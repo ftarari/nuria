@@ -1,0 +1,152 @@
+// Ayudas de interfaz
+import { settings } from './store.js';
+import { esc } from './util.js';
+
+export function h(tag, attrs = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'html') el.innerHTML = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
+  return el;
+}
+export const $ = (s, r = document) => r.querySelector(s);
+
+// Toque protegido: evita dobles toques accidentales
+export function tap(el, fn, gap = 350) {
+  let last = 0;
+  el.addEventListener('click', (e) => {
+    const t = Date.now();
+    if (t - last < gap) return;
+    last = t; fn(e);
+  });
+  return el;
+}
+
+// Imagen con alternativa: si la miniatura no carga se prueba el original, y si tampoco, un recuadro con el título
+export function img(item, cls = '') {
+  if (!item || !item.img) return h('div', { class: 'ph ' + cls }, item ? item.label : '');
+  const ph = () => h('div', { class: 'ph ' + cls }, item.label);
+  const el = h('img', { src: item.img, alt: item.alt || item.label, class: cls, loading: 'eager', decoding: 'async', referrerpolicy: 'no-referrer' });
+  let tried = false;
+  el.addEventListener('error', () => {
+    if (item.orig && !tried) { tried = true; el.src = item.orig; return; }
+    el.replaceWith(ph());
+  });
+  return el;
+}
+const cssUrl = (u) => `url("${u.replace(/"/g, '%22')}")`;
+export function bgImage(el, item) {
+  el.style.backgroundImage = cssUrl(item.img);
+  if (item.orig) {
+    const probe = new Image();
+    probe.referrerPolicy = 'no-referrer';
+    probe.onerror = () => { el.style.backgroundImage = cssUrl(item.orig); };
+    probe.src = item.img;
+  }
+}
+
+export function instr(el, text, sub) {
+  el.append(h('div', { class: 'instr' }, text, sub ? h('small', {}, sub) : null));
+}
+
+// Lista de opciones. onPick(index) devuelve true si es correcta.
+// Si settings.confirm está activo, el primer toque selecciona y aparece «Comprobar».
+export function options(el, labels, onPick, { cols = 1, render } = {}) {
+  const s = settings();
+  const wrap = h('div', { class: 'opts' + (cols > 1 ? ' c' + cols : '') });
+  const btns = labels.map((lab, i) => {
+    const b = render ? render(lab, i) : h('button', { class: 'opt', type: 'button' }, lab);
+    tap(b, () => choose(i));
+    wrap.append(b); return b;
+  });
+  let locked = false, sel = -1, confirmBtn = null;
+  function choose(i) {
+    if (locked) return;
+    if (s.confirm) {
+      sel = i; btns.forEach((b, j) => b.classList.toggle('sel', j === i));
+      if (!confirmBtn) {
+        confirmBtn = h('button', { class: 'btn mt', type: 'button' }, 'Comprobar');
+        tap(confirmBtn, () => { if (sel >= 0) commit(sel); });
+        el.append(confirmBtn);
+      }
+      return;
+    }
+    commit(i);
+  }
+  function commit(i) {
+    locked = true; if (confirmBtn) confirmBtn.remove();
+    onPick(i, btns);
+  }
+  el.append(wrap);
+  return { btns, wrap, lock() { locked = true; } };
+}
+export function markAnswer(btns, chosen, correct) {
+  btns.forEach((b, j) => {
+    b.classList.remove('sel');
+    if (j === correct) b.classList.add('ok');
+    else if (j === chosen) b.classList.add('bad');
+    else b.classList.add('dim');
+  });
+}
+
+// Fase de memorización: barra de tiempo + botón «Ya lo tengo»
+export function memorize(el, ms, onEnd, label = 'Ya lo tengo') {
+  const s = settings();
+  const box = h('div');
+  let done = false, t;
+  const end = () => { if (done) return; done = true; clearTimeout(t); box.remove(); onEnd(); };
+  if (s.memTime !== 'libre') {
+    const bar = h('i'); const tm = h('div', { class: 'timer' }, bar);
+    box.append(tm);
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transitionDuration = ms + 'ms'; bar.style.width = '0%'; }));
+    t = setTimeout(end, ms);
+  }
+  const b = h('button', { class: 'btn sec', type: 'button' }, label);
+  tap(b, end);
+  box.append(b);
+  el.append(box);
+  return { cancel() { done = true; clearTimeout(t); } };
+}
+
+export function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
+}
+
+// Hoja inferior de resultado
+export function feedback({ good, title, text, item, button = 'Continuar' }, onNext) {
+  const sh = $('#sheet');
+  sh.innerHTML = '';
+  const fig = item && item.img ? h('div', { class: 'exfig' }, img(item), h('div', {}, h('b', {}, item.label), item.caption ? h('div', { class: 'muted' }, item.caption) : null)) : null;
+  const btn = h('button', { class: 'btn', type: 'button' }, button);
+  const box = h('div', { class: 'in' + (good ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' },
+    h('h3', {}, h('span', { class: 'ic', html: good ? ICON.check : ICON.dot }), title),
+    text ? h('div', { class: 'ex', html: text }) : null,
+    fig, btn);
+  sh.append(box); sh.hidden = false;
+  tap(btn, () => { sh.hidden = true; sh.innerHTML = ''; onNext(); });
+  setTimeout(() => btn.focus({ preventScroll: true }), 50);
+}
+export function hideSheet() { const sh = $('#sheet'); sh.hidden = true; sh.innerHTML = ''; }
+
+export const ICON = {
+  check: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  dot: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 7v6M12 17h.01"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+};
+export function iconBtn(icon, label, onClick, showLabel = false) {
+  const b = h('button', { class: 'iconbtn', type: 'button', 'aria-label': label, html: icon + (showLabel ? `<span>${esc(label)}</span>` : '') });
+  tap(b, onClick);
+  return b;
+}

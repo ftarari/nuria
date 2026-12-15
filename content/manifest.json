@@ -1,0 +1,41 @@
+{
+ "version": "2026.12.14",
+ "packs": [
+  {
+   "id": "lenguaje",
+   "version": 1,
+   "file": "lenguaje.json",
+   "title": "Banco de lenguaje"
+  },
+  {
+   "id": "guadalcanal",
+   "version": 1,
+   "file": "guadalcanal.json",
+   "title": "Guadalcanal"
+  },
+  {
+   "id": "semanasanta",
+   "version": 1,
+   "file": "semanasanta.json",
+   "title": "Semana Santa de Sevilla"
+  },
+  {
+   "id": "betis",
+   "version": 1,
+   "file": "betis.json",
+   "title": "Real Betis"
+  },
+  {
+   "id": "pintura",
+   "version": 1,
+   "file": "pintura.json",
+   "title": "Pintura española e italiana"
+  },
+  {
+   "id": "cine",
+   "version": 1,
+   "file": "cine.json",
+   "title": "Cine clásico"
+  }
+ ]
+}

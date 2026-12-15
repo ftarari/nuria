@@ -1,0 +1,99 @@
+// Motor: elige el siguiente reto, ajusta la dificultad del día
+import LANG from './ex/lang.js';
+import MEM from './ex/mem.js';
+import RAZON from './ex/razon.js';
+import COORD from './ex/coord.js';
+import { C } from './content.js';
+import { settings, recentSet, THEMES } from './store.js';
+import { weighted, clamp, pick } from './util.js';
+
+export const EXERCISES = [...LANG, ...MEM, ...RAZON, ...COORD];
+const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
+export const exercise = (id) => byId[id];
+
+// Nivel entero para un reto: redondeo aleatorio del nivel continuo del día
+export function levelFor(level) { const f = Math.floor(level); return clamp(f + (Math.random() < level - f ? 1 : 0), 1, 10); }
+
+// Ajuste de dificultad tras cada reto
+export function updateLevel(day, score) {
+  let L = day.level;
+  if (score >= 0.85) { L += L < 4 ? 0.8 : 0.5; day.lowRun = 0; }
+  else if (score >= 0.6) { L += 0.2; day.lowRun = 0; }
+  else { day.lowRun = (day.lowRun || 0) + 1; L -= day.lowRun >= 2 ? 1 : 0.4; }
+  day.level = clamp(L, 1, 10);
+  return day.level;
+}
+
+// Plan de familias para la misión diaria (equilibrado y sin repetir seguidas)
+export function missionPlan(len) {
+  const s = settings();
+  const fams = ['lang', 'mem', 'razon', 'coord'];
+  const base = [];
+  // Cada familia al menos dos veces; lenguaje y memoria (visual) algo más
+  const extra = ['lang', 'mem', 'razon', 'lang', 'mem', 'coord'];
+  for (const f of fams) if (s.fams[f] > 0) base.push(f, f);
+  let i = 0;
+  while (base.length < len) { const f = extra[i++ % extra.length]; if (s.fams[f] > 0) base.push(f); }
+  // Mezcla sin repeticiones consecutivas
+  for (let t = 0; t < 50; t++) {
+    const sh = base.slice(0, len).sort(() => Math.random() - 0.5);
+    if (sh.every((f, k) => k === 0 || f !== sh[k - 1])) return sh;
+  }
+  return base.slice(0, len);
+}
+
+function themeWeights(day) {
+  const s = settings();
+  const avail = new Set(C.themes());
+  return Object.keys(THEMES).filter((t) => avail.has(t) && s.themes[t] > 0).map((t) => {
+    const recentIdx = day.lastTheme.lastIndexOf(t);
+    const since = recentIdx < 0 ? 99 : day.lastTheme.length - recentIdx;
+    const w = s.themes[t] * (since <= 1 ? 0.15 : since <= 2 ? 0.5 : since <= 4 ? 0.85 : 1.2);
+    return [t, w];
+  });
+}
+
+// Elige y genera el siguiente reto
+export function nextChallenge(day, famWanted) {
+  const s = settings();
+  const recent = recentSet();
+  const tw = themeWeights(day);
+  for (let attempt = 0; attempt < 30; attempt++) {
+    let fam = famWanted;
+    if (!fam || attempt > 15) {
+      const fams = Object.keys(s.fams).filter((f) => s.fams[f] > 0);
+      fam = weighted(fams, (f) => s.fams[f] * (day.lastFam[day.lastFam.length - 1] === f ? 0.2 : 1));
+    }
+    const pool = EXERCISES.filter((e) => e.fam === fam);
+    const ex = weighted(pool, (e) => {
+      const idx = day.lastEx.lastIndexOf(e.id);
+      const since = idx < 0 ? 99 : day.lastEx.length - idx;
+      return since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;
+    });
+    let theme = null;
+    if (ex.themed) {
+      const cands = tw.filter(([t]) => !ex.needsImages || C.img(t).length >= 8);
+      if (cands.length) theme = weighted(cands, ([, w]) => w)[0];
+      else if (ex.themed === true) continue;
+    }
+    const lv = levelFor(day.level);
+    let spec = null;
+    try { spec = ex.gen({ lv, theme, C, recent, s }); } catch (e) { console.warn('gen', ex.id, e); }
+    if (!spec) continue;
+    return { ex, spec, lv, theme, fam: ex.fam };
+  }
+  // Último recurso: un reto sin tema
+  const ex = byId.series;
+  return { ex, spec: ex.gen({ lv: levelFor(day.level), C, recent, s }), lv: levelFor(day.level), theme: null, fam: ex.fam };
+}
+
+export function noteChoice(day, ch) {
+  day.lastEx.push(ch.ex.id); day.lastEx = day.lastEx.slice(-12);
+  day.lastFam.push(ch.fam); day.lastFam = day.lastFam.slice(-6);
+  if (ch.theme) { day.lastTheme.push(ch.theme); day.lastTheme = day.lastTheme.slice(-8); }
+}
+
+const GOOD = ['¡Muy bien!', '¡Perfecto!', '¡Eso es!', '¡Bravo!', '¡Exacto!', '¡Estupendo!'];
+const MID = ['Bien hecho', 'Buen trabajo', 'Casi perfecto'];
+const LOW = ['No pasa nada', 'Casi', 'Seguimos', 'La próxima saldrá'];
+export function verdict(score) { return score >= 0.85 ? pick(GOOD) : score >= 0.6 ? pick(MID) : pick(LOW); }

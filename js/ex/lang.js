@@ -1,0 +1,309 @@
+// Familia: Lenguaje
+import { h, tap, img, instr, options, markAnswer } from '../ui.js';
+import { pick, sample, shuffle, tier, norm, distractors, esc, listaY, uniqBy, rnd } from '../util.js';
+import { builder, chipWords } from './common.js';
+
+const STOP = new Set('el la los las lo un una unos unas al a ante con de del desde en entre hacia hasta para por sin sobre tras y o ni que se su sus mi tu le les me te nos no es era fue con como más muy ya'.split(' '));
+const cats = (C) => (C.lang.categories || []).filter((c) => c.words && c.words.length >= 5);
+
+// ---------- Palabra intrusa ----------
+const intrusa = {
+  id: 'intrusa', fam: 'lang', name: 'Palabra intrusa', themed: 'optional',
+  gen({ lv, theme, C }) {
+    const n = tier(lv, [4, 4, 4, 5, 5, 5, 5, 6, 6, 6]);
+    // Variante temática (niveles medios y altos)
+    if (theme && lv >= 4 && Math.random() < 0.45) {
+      const rels = C.rel(theme).filter((r) => r.intruder);
+      if (rels.length) {
+        const r = pick(rels);
+        const its = C.items(theme, (x) => x.kind === r.kind && x.attrs && x.attrs[r.attr] != null);
+        const groups = {};
+        for (const it of uniqBy(shuffle(its), (x) => norm(x.label))) (groups[it.attrs[r.attr]] ||= []).push(it);
+        const big = Object.entries(groups).filter(([, v]) => v.length >= n - 1);
+        if (big.length && Object.keys(groups).length > 1) {
+          const [val, members] = pick(big);
+          const set = sample(members, n - 1);
+          const taken = new Set(set.map((x) => norm(x.label)));
+          const odd = pick(its.filter((x) => x.attrs[r.attr] !== val && !taken.has(norm(x.label))));
+          if (!odd) return null;
+          const all = shuffle([...set, odd]);
+          return { mode: 'theme', words: all.map((x) => x.label), odd: all.indexOf(odd), items: all.map((x) => x.id),
+            explain: `«${odd.label}» no es ${r.intruder.replace('{value}', val)}; es ${r.intruder.replace('{value}', odd.attrs[r.attr])}.`, q: r.intruderQ || '¿Cuál no encaja con los demás?' };
+        }
+      }
+    }
+    const cs = cats(C);
+    if (cs.length < 2) return null;
+    const maxT = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
+    const pool = cs.filter((c) => (c.t || 1) <= maxT);
+    const A = pick(pool.length ? pool : cs);
+    const near = cs.filter((c) => c.id !== A.id && c.group === A.group);
+    const far = cs.filter((c) => c.id !== A.id && c.group !== A.group);
+    const B = pick(lv >= 5 && near.length ? near : far.length ? far : near);
+    const set = sample(A.words, n - 1);
+    const odd = pick(B.words.filter((w) => !A.words.map(norm).includes(norm(w))));
+    if (!odd) return null;
+    const words = shuffle([...set, odd]);
+    return { mode: 'cat', words, odd: words.indexOf(odd), items: ['cat:' + A.id + ':' + odd],
+      explain: `«${odd}» es de otro grupo: las demás son ${A.name}.` };
+  },
+  mount(el, s, done) {
+    instr(el, s.q || '¿Qué palabra no encaja con las demás?');
+    options(el, s.words, (i, btns) => {
+      markAnswer(btns, i, s.odd);
+      done({ score: i === s.odd ? 1 : 0, text: esc(s.explain) });
+    }, { cols: s.words.length > 4 ? 2 : 1 });
+  },
+};
+
+// ---------- Sinónimos y antónimos ----------
+const sinonimos = {
+  id: 'sinonimos', fam: 'lang', name: 'Sinónimos y antónimos', themed: false,
+  gen({ lv, C, recent }) {
+    const L = C.lang;
+    const band = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
+    const n = tier(lv, [3, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
+    const ant = Math.random() < 0.45;
+    const bank = (ant ? L.antonyms : L.synonyms) || [];
+    let cand = bank.filter((e) => (e.t || 1) === band && !recent.has('sa:' + e.w));
+    if (!cand.length) cand = bank.filter((e) => (e.t || 1) <= band);
+    if (!cand.length) return null;
+    const e = pick(cand);
+    const answer = ant ? e.a : pick(e.s);
+    const syns = ant ? (L.synonyms.find((x) => x.w === e.w)?.s || []) : e.s;
+    const avoid = [e.w, answer, ...(ant ? [] : e.s)];
+    const allWords = uniqBy([...L.synonyms.flatMap((x) => [x.w, ...x.s]), ...L.antonyms.flatMap((x) => [x.w, x.a])], norm);
+    let ds = [];
+    // En niveles altos, para antónimos se incluye un sinónimo como trampa; para sinónimos, el antónimo
+    if (lv >= 6) {
+      if (ant && syns.length) ds.push(pick(syns));
+      if (!ant) { const an = L.antonyms.find((x) => x.w === e.w); if (an) ds.push(an.a); }
+    }
+    const sameBand = uniqBy([...L.synonyms.filter((x) => (x.t || 1) === band).flatMap((x) => [x.w, ...x.s]), ...L.antonyms.filter((x) => (x.t || 1) === band).flatMap((x) => [x.w, x.a])], norm);
+    ds = ds.concat(distractors(sameBand.length > 8 ? sameBand : allWords, n - 1 - ds.length, [...avoid, ...ds, ...syns]));
+    const opts = shuffle([answer, ...ds.slice(0, n - 1)]);
+    return { ant, w: e.w, opts, ok: opts.indexOf(answer), answer, items: ['sa:' + e.w] };
+  },
+  mount(el, s, done) {
+    instr(el, s.ant ? '¿Cuál significa lo contrario?' : '¿Cuál significa lo mismo o casi lo mismo?');
+    el.append(h('div', { class: 'prompt' }, h('span', { class: 'big' }, s.w)));
+    options(el, s.opts, (i, btns) => {
+      markAnswer(btns, i, s.ok);
+      done({ score: i === s.ok ? 1 : 0, text: s.ant ? `Lo contrario de «${esc(s.w)}» es «${esc(s.answer)}».` : `«${esc(s.w)}» y «${esc(s.answer)}» significan lo mismo.` });
+    }, { cols: s.opts.length > 3 ? 2 : 1 });
+  },
+};
+
+// Fuentes de frases y títulos
+function titleSources(C, theme) {
+  const out = [];
+  if (theme === 'cine') for (const it of C.items('cine', (x) => x.kind === 'pelicula')) out.push({ text: it.label, item: it, what: 'Título de película' });
+  if (theme === 'pintura') for (const it of C.items('pintura', (x) => x.kind === 'cuadro')) out.push({ text: it.label, item: it, what: 'Título de cuadro' });
+  for (const t of C.sentences(theme || '')) out.push({ text: t, what: 'Frase' });
+  return out;
+}
+
+// ---------- Completar títulos y refranes ----------
+const titulos = {
+  id: 'titulos', fam: 'lang', name: 'Completar', themed: 'optional',
+  gen({ lv, theme, C, recent }) {
+    let src = (theme === 'cine' || theme === 'pintura') && Math.random() < 0.75 ? titleSources(C, theme) : [];
+    let what = '';
+    if (!src.length) { src = (C.lang.refranes || []).map((t) => ({ text: t, what: 'Refrán' })); }
+    src = src.filter((x) => chipWords(x.text).some((w) => w.length >= 4 && !STOP.has(norm(w))) && !recent.has('tt:' + x.text));
+    if (!src.length) return null;
+    const s = pick(src);
+    const words = s.text.replace(/[¡!¿?«»"]/g, '').split(/\s+/);
+    const candIdx = words.map((w, i) => [w.replace(/[.,;:]/g, ''), i]).filter(([w]) => w.length >= 4 && !STOP.has(norm(w)));
+    const [hidden, hi] = pick(candIdx);
+    const n = tier(lv, [3, 3, 4, 4, 4, 5, 5, 5, 5, 5]);
+    // Distractores: palabras de otros textos de la misma fuente, de longitud parecida
+    const pool = src.flatMap((x) => x.text.replace(/[¡!¿?«»".,;:]/g, '').split(/\s+/)).filter((w) => w.length >= 3 && !STOP.has(norm(w)));
+    const tol = lv >= 6 ? 1 : 3;
+    let ds = distractors(pool, n - 1, [hidden], (w) => Math.abs(w.length - hidden.length) <= tol && (lv < 7 || norm(w)[0] === norm(hidden)[0] || Math.random() < 0.5));
+    if (ds.length < n - 1) ds = ds.concat(distractors(pool, n - 1 - ds.length, [hidden, ...ds]));
+    const fix = (w) => (hi === 0 ? w[0].toUpperCase() + w.slice(1) : (/^[A-ZÁÉÍÓÚÑ]/.test(hidden) ? w : w.toLowerCase()));
+    const opts = shuffle([hidden, ...ds.map(fix)]);
+    return { what: s.what, words, hi, opts, ok: opts.indexOf(hidden), hidden, full: s.text, item: s.item ? s.item.id : null,
+      showImg: !!(s.item && s.item.img && lv <= 5), items: ['tt:' + s.text, ...(s.item ? [s.item.id] : [])] };
+  },
+  mount(el, s, done, { C }) {
+    const it = s.item ? C.byId(s.item) : null;
+    instr(el, s.what === 'Refrán' ? 'Completa el refrán' : s.what === 'Frase' ? 'Completa la frase' : `Completa el ${s.what.toLowerCase()}`);
+    if (s.showImg && it) el.append(h('div', { class: 'figure' }, img(it)));
+    const pr = h('div', { class: 'prompt' });
+    s.words.forEach((w, i) => { pr.append(i === s.hi ? h('span', { class: 'gap' }, ' ') : w, ' '); });
+    el.append(pr);
+    options(el, s.opts, (i, btns) => {
+      markAnswer(btns, i, s.ok);
+      done({ score: i === s.ok ? 1 : 0, text: `«${esc(s.full)}»`, item: it && it.img && !s.showImg ? it : null });
+    }, { cols: 2 });
+  },
+};
+
+// ---------- Ordenar frases ----------
+const ordenar = {
+  id: 'ordenar', fam: 'lang', name: 'Ordenar la frase', themed: 'optional',
+  gen({ lv, theme, C, recent }) {
+    const target = tier(lv, [3, 4, 4, 5, 5, 6, 7, 7, 8, 9]);
+    let src = [];
+    if (theme && Math.random() < 0.6) src = titleSources(C, theme).filter((x) => chipWords(x.text).length >= 3);
+    if (src.length < 3) src = (C.lang.refranes || []).map((t) => ({ text: t, what: 'Refrán' }));
+    src = src.filter((x) => !recent.has('or:' + x.text));
+    if (!src.length) return null;
+    const scored = src.map((x) => ({ x, d: Math.abs(chipWords(x.text).length - target) + Math.random() * 0.9 }));
+    scored.sort((a, b) => a.d - b.d);
+    const s = scored[0].x;
+    const tokens = chipWords(s.text);
+    if (new Set(tokens).size === 1) return null;
+    return { tokens, full: s.text, what: s.what, item: s.item ? s.item.id : null, items: ['or:' + s.text, ...(s.item ? [s.item.id] : [])] };
+  },
+  mount(el, s, done, { C }) {
+    const what = s.what === 'Refrán' ? 'el refrán' : s.what === 'Título de película' ? 'el título de la película' : s.what === 'Título de cuadro' ? 'el título del cuadro' : 'la frase';
+    instr(el, `Ordena ${what}`, 'Toca las palabras en orden. Toca una ya colocada para quitarla.');
+    const b = builder(el, s.tokens, {
+      placeholder: 'Aquí irá la frase',
+      onFull(got) {
+        const okPos = got.filter((w, k) => w === s.tokens[k]).length;
+        const exact = okPos === s.tokens.length;
+        b.mark(s.tokens); b.lock();
+        const it = s.item ? C.byId(s.item) : null;
+        setTimeout(() => done({ score: exact ? 1 : 0.5 * okPos / s.tokens.length, text: `«${esc(s.full)}»`, item: it }), 400);
+      },
+    });
+  },
+};
+
+// ---------- Letras desordenadas ----------
+function deaccent(w) { return w.normalize('NFD').replace(/([AEIOUaeiou])́/g, '$1').replace(/([AEIOUaeiou])̈/g, '$1').normalize('NFC'); }
+const anagrama = {
+  id: 'anagrama', fam: 'lang', name: 'Letras desordenadas', themed: 'optional',
+  gen({ lv, theme, C, recent }) {
+    const [mn, mx] = tier(lv, [[4, 5], [4, 5], [5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [7, 9], [8, 10], [8, 11]]);
+    let pool = [];
+    if (theme) pool = C.words(theme).map((w) => (typeof w === 'string' ? { w, hint: null } : w));
+    if (!pool.length || Math.random() < 0.3) pool = cats(C).flatMap((c) => c.words.map((w) => ({ w, hint: c.hint || c.name })));
+    const ok = (o) => !/\s|-/.test(o.w) && o.w.length >= mn && o.w.length <= mx && !recent.has('an:' + o.w);
+    let cand = pool.filter(ok);
+    if (!cand.length) cand = pool.filter((o) => !/\s|-/.test(o.w) && o.w.length >= 4 && o.w.length <= 11);
+    if (!cand.length) return null;
+    const o = pick(cand);
+    const word = deaccent(o.w).toUpperCase();
+    let letters = word.split('');
+    return { word, shown: o.w, letters, hint: o.hint, fixed: lv <= 3 ? 1 : 0, items: ['an:' + o.w] };
+  },
+  mount(el, s, done) {
+    instr(el, 'Forma la palabra con estas letras', s.hint ? `Pista: ${s.hint}` : null);
+    let tries = 0;
+    let b;
+    const ensureShuffled = () => s.letters;
+    b = builder(el, ensureShuffled(), {
+      cls: 'letters', placeholder: 'Toca las letras', fixed: s.fixed,
+      onFull(got) {
+        if (got.join('') === s.word) {
+          b.mark(s.word.split('')); b.lock();
+          setTimeout(() => done({ score: tries === 0 ? 1 : tries === 1 ? 0.7 : 0.5, text: `La palabra era «${esc(s.shown)}».` }), 350);
+        } else {
+          tries++;
+          b.mark(s.word.split(''));
+          if (tries >= 3) { b.lock(); setTimeout(() => done({ score: 0, text: `La palabra era «${esc(s.shown)}».` }), 500); }
+          else setTimeout(() => { el.querySelectorAll('.answer .chipbtn').forEach((x) => x.classList.remove('ok', 'bad')); b.clear(); }, 900);
+        }
+      },
+    });
+    const giveUp = h('button', { class: 'btn ghost small mt', type: 'button' }, 'Ver la solución');
+    tap(giveUp, () => { b.lock(); done({ score: 0, text: `La palabra era «${esc(s.shown)}».` }); });
+    el.append(giveUp);
+  },
+};
+
+// ---------- Analogías ----------
+const analogias = {
+  id: 'analogias', fam: 'lang', name: 'Analogías', themed: false,
+  gen({ lv, C, recent }) {
+    const band = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
+    const bank = C.lang.analogies || [];
+    let cand = bank.filter((a) => (a.t || 1) === band && !recent.has('ag:' + a.c));
+    if (!cand.length) cand = bank.filter((a) => (a.t || 1) <= band);
+    if (!cand.length) return null;
+    const a = pick(cand);
+    const n = tier(lv, [3, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
+    const ds = a.wrong ? sample(a.wrong, n - 1) : distractors(bank.map((x) => x.d), n - 1, [a.d]);
+    const opts = shuffle([a.d, ...ds]);
+    return { a, opts, ok: opts.indexOf(a.d), items: ['ag:' + a.c] };
+  },
+  mount(el, s, done) {
+    instr(el, 'Completa la relación');
+    el.append(h('div', { class: 'prompt', html: `<b>${esc(s.a.a)}</b> es a <b>${esc(s.a.b)}</b><br>como <b>${esc(s.a.c)}</b> es a <span class="gap">&nbsp;</span>` }));
+    options(el, s.opts, (i, btns) => {
+      markAnswer(btns, i, s.ok);
+      done({ score: i === s.ok ? 1 : 0, text: s.a.why ? esc(s.a.why) : `${esc(s.a.a)} → ${esc(s.a.b)}; ${esc(s.a.c)} → ${esc(s.a.d)}.` });
+    }, { cols: 2 });
+  },
+};
+
+// ---------- Fluidez: buscar palabras de una categoría o que empiezan por… ----------
+const fluidez = {
+  id: 'fluidez', fam: 'lang', name: 'Encuentra las palabras', themed: false,
+  gen({ lv, C }) {
+    const cs = cats(C);
+    if (cs.length < 3) return null;
+    const total = tier(lv, [6, 8, 8, 9, 9, 12, 12, 12, 12, 12]);
+    const nT = tier(lv, [3, 3, 3, 4, 4, 4, 5, 5, 5, 6]);
+    if (lv >= 3 && Math.random() < 0.35) {
+      // Variante: empiezan por…
+      const all = uniqBy(cs.flatMap((c) => c.words), norm).filter((w) => !/\s/.test(w));
+      const byStart = {};
+      const k = lv >= 7 ? 3 : 2;
+      for (const w of all) { const p = norm(w).slice(0, k); if (p.length === k) (byStart[p] ||= []).push(w); }
+      const ok = Object.entries(byStart).filter(([, v]) => v.length >= nT);
+      if (ok.length) {
+        const [pre, ws] = pick(ok);
+        const targets = sample(ws, nT);
+        // Distractores que empiezan por la misma letra (más difícil) o distinta
+        const others = all.filter((w) => !norm(w).startsWith(pre) && (lv >= 6 ? norm(w)[0] === pre[0] : true));
+        const ds = distractors(others.length >= total - nT ? others : all.filter((w) => !norm(w).startsWith(pre)), total - nT, targets);
+        const words = shuffle([...targets, ...ds]);
+        return { q: `Toca todas las palabras que empiezan por «${pre.toUpperCase()}»`, words, targets: targets.map(norm), items: [] };
+      }
+    }
+    const A = pick(cs.filter((c) => c.words.length >= nT));
+    const near = cs.filter((c) => c.id !== A.id && c.group === A.group);
+    const far = cs.filter((c) => c.id !== A.id);
+    const src = lv >= 6 && near.length ? near.concat(sample(far, 2)) : far;
+    const targets = sample(A.words, nT);
+    const ds = distractors(src.flatMap((c) => c.words), total - nT, A.words);
+    const words = shuffle([...targets, ...ds]);
+    return { q: `Toca todas las palabras que son ${A.name}`, words, targets: targets.map(norm), items: ['fl:' + A.id] };
+  },
+  mount(el, s, done) {
+    instr(el, s.q, `Hay ${s.targets.length}.`);
+    const sel = new Set();
+    const wrap = h('div', { class: 'opts c2' });
+    const btns = s.words.map((w, i) => {
+      const b = h('button', { class: 'opt', type: 'button' }, w);
+      tap(b, () => { if (locked) return; if (sel.has(i)) sel.delete(i); else sel.add(i); b.classList.toggle('sel'); check.disabled = sel.size === 0; }, 150);
+      wrap.append(b); return b;
+    });
+    let locked = false;
+    const check = h('button', { class: 'btn mt', type: 'button', disabled: true }, 'Comprobar');
+    tap(check, () => {
+      locked = true; check.remove();
+      let hits = 0, fa = 0;
+      const missed = [];
+      s.words.forEach((w, i) => {
+        const t = s.targets.includes(norm(w));
+        btns[i].classList.remove('sel');
+        if (t && sel.has(i)) { hits++; btns[i].classList.add('ok'); }
+        else if (!t && sel.has(i)) { fa++; btns[i].classList.add('bad'); }
+        else if (t) { missed.push(w); btns[i].classList.add('ok'); btns[i].style.opacity = '.65'; }
+        else btns[i].classList.add('dim');
+      });
+      const score = Math.max(0, (hits - fa * 0.7) / s.targets.length);
+      done({ score, text: missed.length ? `Faltaban: ${esc(listaY(missed))}.` : fa ? 'Has marcado alguna que no era.' : 'Las has encontrado todas.' });
+    });
+    el.append(wrap, check);
+  },
+};
+
+export default [intrusa, sinonimos, titulos, ordenar, anagrama, analogias, fluidez];

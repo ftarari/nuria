@@ -119,58 +119,65 @@ const parejas = {
   },
 };
 
-// ---------- Emparejar (obra y autor, película y director…) ----------
+// ---------- Nombres e imágenes: memorizar y unir ----------
 const emparejar = {
-  id: 'emparejar', fam: 'mem', name: 'Emparejar', themed: true,
+  id: 'emparejar', fam: 'mem', name: 'Nombres e imágenes', themed: true, needsImages: true,
   gen({ lv, theme, C, recent }) {
-    const rels = C.rel(theme).filter((r) => r.match);
-    if (!rels.length) return null;
-    const r = pick(rels);
     const n = tier(lv, [3, 3, 3, 4, 4, 4, 5, 5, 5, 5]);
-    let its = C.items(theme, (x) => x.kind === r.kind && x.attrs && x.attrs[r.attr] != null);
-    its = shuffle(its.filter((x) => !recent.has(x.id))).concat(shuffle(its));
-    const chosen = uniqBy(its, (x) => norm(x.attrs[r.attr])).slice(0, n);
-    if (chosen.length < 3) return null;
-    return { q: r.match, attr: r.attr, left: chosen.map((x) => x.id), right: shuffle(chosen.map((x) => x.attrs[r.attr])), useImg: chosen.every((x) => x.img) && Math.random() < 0.7, items: chosen.map((x) => x.id) };
+    let pool = uniqBy(shuffle(C.img(theme).filter((x) => x.label.length <= 42)), (x) => norm(x.label));
+    const fresh = pool.filter((x) => !recent.has(x.id));
+    if (fresh.length >= n) pool = fresh;
+    if (pool.length < n) return null;
+    const its = pool.slice(0, n);
+    return { ids: its.map((x) => x.id), right: shuffle(its.map((x) => x.id)), ms: n * 2600 + 1500, items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    instr(el, s.q, 'Toca uno de cada columna.');
-    const colors = ['#0B5D3B', '#1B2945', '#B7832A', '#6B3A63', '#A8443A'];
-    const L = h('div', { class: 'col' }), R = h('div', { class: 'col' });
-    let selL = -1, selR = -1, made = 0, errors = 0;
-    const lb = s.left.map((id, i) => {
-      const it = C.byId(id);
-      const b = h('button', { class: 'mitem' + (s.useImg ? ' img' : ''), type: 'button' }, s.useImg ? img(it) : it.label);
-      tap(b, () => { if (b.dataset.done) return; selL = i; lb.forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); tryPair(); }, 120);
-      L.append(b); return b;
+    const st = h('div'); el.append(st);
+    instr(st, 'Fíjate en el nombre de cada imagen', 'Luego tendrás que unir cada imagen con su nombre.');
+    const g = h('div', { class: 'memgrid named', style: { gridTemplateColumns: `repeat(${s.ids.length <= 4 ? 2 : 3},minmax(0,1fr))` } });
+    s.ids.forEach((id) => { const it = C.byId(id); g.append(h('figure', { class: 'cell' }, img(it), h('figcaption', {}, it.label))); });
+    st.append(g);
+    memorize(st, s.ms, () => {
+      st.innerHTML = '';
+      instr(st, 'Une cada imagen con su nombre', 'Toca una imagen y después su nombre.');
+      matchBoard(st, s.ids.map((id) => C.byId(id)), s.right.map((id) => C.byId(id)), (errors) => {
+        const score = Math.max(0, 1 - errors / (s.ids.length + 1));
+        done({ score, text: errors ? `${errors === 1 ? 'Un fallo' : errors + ' fallos'}, pero todas unidas.` : 'Todas unidas a la primera.' });
+      });
     });
-    const rb = s.right.map((v, j) => {
-      const b = h('button', { class: 'mitem', type: 'button' }, v);
-      tap(b, () => { if (b.dataset.done) return; selR = j; rb.forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); tryPair(); }, 120);
-      R.append(b); return b;
-    });
-    function tryPair() {
-      if (selL < 0 || selR < 0) return;
-      const it = C.byId(s.left[selL]);
-      const a = lb[selL], b = rb[selR];
-      if (norm(it.attrs[s.attr]) === norm(s.right[selR])) {
-        const col = colors[made % colors.length]; made++;
-        for (const x of [a, b]) { x.dataset.done = 1; x.classList.remove('sel'); x.classList.add('done'); x.style.borderColor = col; x.append(h('span', { class: 'pair', style: { background: col } }, made)); }
-        if (made === s.left.length) {
-          const score = Math.max(0, 1 - errors / (s.left.length + 1));
-          const txt = s.left.map((id) => { const x = C.byId(id); return `${esc(x.label)}: ${esc(x.attrs[s.attr])}`; }).join('<br>');
-          setTimeout(() => done({ score, text: errors ? `${errors === 1 ? 'Un fallo' : errors + ' fallos'}.<br>${txt}` : txt }), 400);
-        }
-      } else {
-        errors++;
-        a.classList.add('bad'); b.classList.add('bad');
-        setTimeout(() => { a.classList.remove('bad', 'sel'); b.classList.remove('bad', 'sel'); }, 400);
-      }
-      selL = selR = -1;
-    }
-    el.append(h('div', { class: 'match' }, L, R));
   },
 };
+// Tablero de unir: izquierda imágenes, derecha nombres
+function matchBoard(el, left, right, onEnd) {
+  const colors = ['#0B5D3B', '#1B2945', '#B7832A', '#6B3A63', '#A8443A'];
+  const L = h('div', { class: 'col' }), R = h('div', { class: 'col' });
+  let selL = -1, selR = -1, made = 0, errors = 0;
+  const lb = left.map((it, i) => {
+    const b = h('button', { class: 'mitem img', type: 'button', 'aria-label': 'Imagen ' + (i + 1) }, img(it));
+    tap(b, () => { if (b.dataset.done) return; selL = i; lb.forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); tryPair(); }, 120);
+    L.append(b); return b;
+  });
+  const rb = right.map((it, j) => {
+    const b = h('button', { class: 'mitem', type: 'button' }, it.label);
+    tap(b, () => { if (b.dataset.done) return; selR = j; rb.forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); tryPair(); }, 120);
+    R.append(b); return b;
+  });
+  function tryPair() {
+    if (selL < 0 || selR < 0) return;
+    const a = lb[selL], b = rb[selR];
+    if (left[selL].id === right[selR].id) {
+      const col = colors[made % colors.length]; made++;
+      for (const x of [a, b]) { x.dataset.done = 1; x.classList.remove('sel'); x.classList.add('done'); x.style.borderColor = col; x.append(h('span', { class: 'pair', style: { background: col } }, made)); }
+      if (made === left.length) setTimeout(() => onEnd(errors), 450);
+    } else {
+      errors++;
+      a.classList.add('bad'); b.classList.add('bad');
+      setTimeout(() => { a.classList.remove('bad', 'sel'); b.classList.remove('bad', 'sel'); }, 450);
+    }
+    selL = selR = -1;
+  }
+  el.append(h('div', { class: 'match' }, L, R));
+}
 
 // ---------- Reconocer un detalle ----------
 const detalle = {
@@ -245,45 +252,79 @@ const donde = {
   },
 };
 
-// ---------- Reconocer (¿qué cuadro es?, ¿de quién es?…) ----------
+// ---------- Recuerda la ficha: memorizar los datos que se muestran ----------
+const fmtV = (v) => String(v);
 const reconocer = {
-  id: 'reconocer', fam: 'mem', name: 'Reconocer', themed: true,
+  id: 'reconocer', fam: 'mem', name: 'Recuerda la ficha', themed: true,
   gen({ lv, theme, C, recent }) {
-    const n = tier(lv, [3, 3, 3, 4, 4, 4, 4, 5, 5, 5]);
-    // Preguntas preparadas del tema (hechos verificados)
-    const facts = C.facts(theme).filter((f) => !recent.has('fa:' + f.q) && (f.t || 1) <= (lv <= 3 ? 1 : lv <= 6 ? 2 : 3));
-    if (facts.length && Math.random() < 0.4) {
-      const f = pick(facts);
-      const opts = shuffle([f.a, ...sample(f.wrong, Math.min(n - 1, f.wrong.length))]);
-      return { q: f.q, opts, ok: opts.indexOf(f.a), why: f.why || null, item: f.item || null, items: ['fa:' + f.q] };
+    const cfgs = C.cards(theme);
+    if (!cfgs.length) return null;
+    const cfg = pick(cfgs);
+    const nC = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
+    const nq = lv <= 2 ? 2 : 3;
+    const has = (x, a) => x.attrs && x.attrs[a] != null && fmtV(x.attrs[a]).length <= 48;
+    let pool = C.items(theme, (x) => x.kind === cfg.kind && cfg.fields.filter(([a]) => has(x, a)).length >= Math.min(2, cfg.fields.length));
+    const withImg = pool.filter((x) => x.img);
+    if (withImg.length >= nC) pool = withImg;
+    const fresh = pool.filter((x) => !recent.has(x.id));
+    if (fresh.length >= nC) pool = fresh;
+    pool = uniqBy(shuffle(pool), (x) => norm(x.label));
+    // Fichas con valores distintos entre sí, para que las preguntas no sean ambiguas
+    const cards = [];
+    for (const x of pool) {
+      if (cards.every((y) => cfg.fields.every(([a]) => !has(x, a) || !has(y, a) || norm(fmtV(x.attrs[a])) !== norm(fmtV(y.attrs[a]))))) cards.push(x);
+      if (cards.length === nC) break;
     }
-    const rels = C.rel(theme).filter((r) => r.q);
-    if (!rels.length) return null;
-    const r = pick(rels);
-    const val0 = (x) => (r.attr === 'label' ? x.label : x.attrs && x.attrs[r.attr]);
-    const has = (x) => x.kind === r.kind && val0(x) != null && (!r.img || x.img) && (!r.need || (x.attrs && x.attrs[r.need] != null));
-    let its = C.items(theme, has);
-    const fresh = its.filter((x) => !recent.has(x.id));
-    if (fresh.length) its = fresh;
-    if (!its.length) return null;
-    const it = pick(its);
-    const answer = String(val0(it));
-    const all = uniqBy(C.items(theme, (x) => x.kind === r.kind && val0(x) != null).map((x) => String(val0(x))), norm).filter((v) => norm(v) !== norm(answer));
-    const ds = sample(all, n - 1);
-    if (ds.length < 2) return null;
-    const opts = shuffle([answer, ...ds]);
-    const q = r.q.replace(/\{(\w+)\}/g, (m, k) => (k === 'label' ? it.label : it.attrs && it.attrs[k] != null ? it.attrs[k] : m));
-    return { q, opts, ok: opts.indexOf(answer), item: it.id, showImg: !!(r.img && it.img), items: [it.id] };
+    if (cards.length < nC) return null;
+    const allVals = (a) => uniqBy(C.items(theme, (x) => x.kind === cfg.kind && has(x, a)).map((x) => fmtV(x.attrs[a])), norm);
+    const asks = shuffle(cards.flatMap((c) => cfg.fields.filter(([a]) => has(c, a)).map((f) => [c, f])));
+    const qs = [];
+    const usedF = new Set();
+    for (const [c, [a, lab, q]] of asks) {
+      if (qs.length >= nq) break;
+      if (nC === 1 && usedF.has(a)) continue;
+      usedF.add(a);
+      const ans = fmtV(c.attrs[a]);
+      const others = cards.filter((y) => y !== c && has(y, a)).map((y) => fmtV(y.attrs[a]));
+      const nOpt = lv <= 2 ? 3 : 4;
+      let ds = lv >= 6 ? others.slice(0, nOpt - 1) : [];
+      ds = ds.concat(sample(allVals(a).filter((v) => norm(v) !== norm(ans) && !ds.map(norm).includes(norm(v))), nOpt - 1 - ds.length));
+      if (ds.length < 2) continue;
+      const opts = shuffle([ans, ...ds]);
+      qs.push({ card: c.id, q, opts, ok: opts.indexOf(ans), ans });
+    }
+    if (qs.length < 2) return null;
+    return { cards: cards.map((x) => x.id), fields: cfg.fields, qs, ms: 3000 + nC * cfg.fields.length * 2200, items: cards.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    const it = s.item ? C.byId(s.item) : null;
-    instr(el, s.q);
-    if (s.showImg && it) el.append(h('div', { class: 'figure' }, img(it)));
-    options(el, s.opts, (i, btns) => {
-      markAnswer(btns, i, s.ok);
-      const text = s.why ? esc(s.why) : it ? `${esc(it.label)}${it.caption ? ' (' + esc(it.caption) + ')' : ''}.` : '';
-      done({ score: i === s.ok ? 1 : 0, text, item: it && it.img && !s.showImg ? it : null });
-    }, { cols: s.opts.some((o) => String(o).length > 22) ? 1 : 2 });
+    const st = h('div'); el.append(st);
+    const its = s.cards.map((id) => C.byId(id));
+    instr(st, its.length === 1 ? 'Lee con atención esta ficha' : `Lee con atención estas ${its.length} fichas`, 'Después te preguntaremos por sus datos.');
+    const wrap = h('div', { class: 'fichas' + (its.length > 1 ? ' multi' : '') });
+    for (const it of its) {
+      const dl = h('dl');
+      for (const [a, lab] of s.fields) if (it.attrs && it.attrs[a] != null) dl.append(h('dt', {}, lab), h('dd', {}, fmtV(it.attrs[a])));
+      wrap.append(h('div', { class: 'ficha' }, it.img ? img(it) : null, h('div', { class: 'fbody' }, h('b', {}, it.label), dl)));
+    }
+    st.append(wrap);
+    memorize(st, s.ms, () => {
+      let k = 0, ok = 0;
+      const notes = [];
+      const ask = () => {
+        st.innerHTML = '';
+        const q = s.qs[k];
+        const it = C.byId(q.card);
+        st.append(h('div', { class: 'cue' }, it.img ? img(it) : null, h('b', {}, it.label)));
+        instr(st, q.q, `Pregunta ${k + 1} de ${s.qs.length}`);
+        options(st, q.opts, (i, btns) => {
+          const good = i === q.ok; if (good) ok++;
+          notes.push(`${esc(it.label)}: <b>${esc(q.ans)}</b>`);
+          markAnswer(btns, i, q.ok);
+          setTimeout(() => { k++; if (k < s.qs.length) ask(); else done({ score: ok / s.qs.length, text: notes.join('<br>') }); }, good ? 550 : 1200);
+        }, { cols: q.opts.some((o) => o.length > 18) ? 1 : 2 });
+      };
+      ask();
+    });
   },
 };
 

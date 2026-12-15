@@ -30,7 +30,7 @@ export const FAMS = {
 const DEFAULTS = {
   themes: { guadalcanal: 2, semanasanta: 2, betis: 2, pintura: 2, cine: 2 },
   fams: { lang: 2, mem: 2, razon: 2, coord: 2 },
-  memTime: 'auto',   // 'auto' | 'libre'
+  memTime: 'libre',  // 'libre' (tú decides) | 'auto' (pasa solo, sin cuenta atrás)
   showTimer: false,
   confirm: false,
   textSize: 1,

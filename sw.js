@@ -1,11 +1,12 @@
 // Service worker de NUR iA: la app funciona sin conexión.
-const VERSION = 'v1-2026-12-14';
+const VERSION = 'v2-2026-12-15';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/content.js', 'js/engine.js',
+  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/content.js', 'js/engine.js', 'js/pueblo.js',
   'js/ex/common.js', 'js/ex/lang.js', 'js/ex/mem.js', 'js/ex/razon.js', 'js/ex/coord.js',
+  'js/ex/palabras.js', 'js/ex/tablero.js', 'js/ex/imagen.js',
   'fonts/atkinson-next-latin.woff2', 'fonts/atkinson-next-latin-ext.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];

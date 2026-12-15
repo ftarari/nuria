@@ -1,5 +1,5 @@
 // Familia: Atención y razonamiento
-import { h, tap, img, instr, options, markAnswer } from '../ui.js';
+import { h, tap, img, instr, options, markAnswer, memorize } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY } from '../util.js';
 import { orderPicker, itemRow, orderScore, COLORS, shapeSvg } from './common.js';
 
@@ -52,7 +52,7 @@ const series = {
   },
 };
 
-// ---------- Orden cronológico ----------
+// ---------- Orden cronológico (las fechas se ven; en niveles altos se memorizan antes) ----------
 const cronologia = {
   id: 'cronologia', fam: 'razon', name: 'Orden cronológico', themed: true,
   gen({ lv, theme, C, recent }) {
@@ -65,49 +65,71 @@ const cronologia = {
     pool = pool.filter((x) => !recent.has(x.id)).concat(pool.filter((x) => recent.has(x.id)));
     const chosen = [];
     for (const x of pool) {
-      if (chosen.every((y) => Math.abs(y.attrs[cfg.attr] - x.attrs[cfg.attr]) >= gap)) chosen.push(x);
+      if (chosen.every((y) => Math.abs(y.attrs[cfg.attr] - x.attrs[cfg.attr]) >= Math.max(1, gap) && norm(y.label) !== norm(x.label))) chosen.push(x);
       if (chosen.length === n) break;
     }
     if (chosen.length < 3) return null;
-    return { q: cfg.q, attr: cfg.attr, show: cfg.show || cfg.attr, ids: chosen.map((x) => x.id), sub: cfg.sub || null, items: chosen.map((x) => x.id) };
+    return { q: cfg.q, attr: cfg.attr, ids: chosen.map((x) => x.id), sub: cfg.sub || null, hide: lv >= 5, ms: 2500 + chosen.length * 1800, items: chosen.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    instr(el, s.q || 'Ordena del más antiguo al más reciente', 'Toca en orden. Para corregir, toca otra vez el último.');
     const its = s.ids.map((id) => C.byId(id));
+    const year = (it) => String(it.attrs[s.attr]);
+    const subOf = (it) => (s.sub && it.attrs[s.sub] ? it.attrs[s.sub] : null);
     const correct = its.map((_, i) => i).sort((a, b) => its[a].attrs[s.attr] - its[b].attrs[s.attr]);
-    orderPicker(el, its, {
-      render: (it) => itemRow(it, s.sub && it.attrs[s.sub] ? it.attrs[s.sub] : null),
-      onDone(seq, btns) {
-        const sc = orderScore(seq, correct);
-        seq.forEach((i, pos) => { btns[i].classList.add(correct[pos] === i ? 'ok' : 'bad'); btns[i].querySelector('span:last-child').append(h('small', {}, String(its[i].attrs[s.show || s.attr]))); });
-        const exact = seq.every((i, pos) => correct[pos] === i);
-        setTimeout(() => done({ score: exact ? 1 : sc * 0.8, text: correct.map((i) => `${esc(its[i].label)} (${esc(String(its[i].attrs[s.show || s.attr]))})`).join('<br>') }), 600);
-      },
-    });
+    const st = h('div'); el.append(st);
+    const ordering = (showYears) => {
+      st.innerHTML = '';
+      instr(st, s.q || 'Ordena del más antiguo al más reciente', 'Toca en orden. Para corregir, toca otra vez el último.');
+      orderPicker(st, its, {
+        render: (it) => itemRow(it, showYears ? [year(it), subOf(it)].filter(Boolean).join(' · ') : subOf(it)),
+        onDone(seq, btns) {
+          const sc = orderScore(seq, correct);
+          seq.forEach((i, pos) => { btns[i].classList.add(correct[pos] === i ? 'ok' : 'bad'); if (!showYears) btns[i].querySelector('span:last-child').append(h('small', {}, year(its[i]))); });
+          const exact = seq.every((i, pos) => correct[pos] === i);
+          setTimeout(() => done({ score: exact ? 1 : sc * 0.8, text: correct.map((i) => `${esc(its[i].label)} (${esc(year(its[i]))})`).join('<br>') }), 600);
+        },
+      });
+    };
+    if (!s.hide) { ordering(true); return; }
+    instr(st, 'Fíjate en la fecha de cada uno', 'Después tendrás que ordenarlos sin ver las fechas.');
+    const list = h('div', { class: 'olist' });
+    its.forEach((it) => list.append(h('div', { class: 'oitem static' }, h('span', { class: 'n yr' }, year(it)), ...itemRow(it, subOf(it)))));
+    st.append(list);
+    memorize(st, s.ms, () => ordering(false));
   },
 };
 
 // ---------- Clasificar ----------
+// Número redondo r con a < r <= b (para cortar por fechas)
+function roundBetween(a, b) {
+  for (const step of [100, 50, 25, 10, 5, 2, 1]) { const r = Math.ceil((a + 1) / step) * step; if (r > a && r <= b) return r; }
+  return null;
+}
 const clasificar = {
   id: 'clasificar', fam: 'razon', name: 'Clasificar', themed: 'optional',
   gen({ lv, theme, C, recent }) {
     const nG = lv >= 6 ? 3 : 2;
     const total = tier(lv, [4, 5, 5, 6, 6, 6, 7, 8, 8, 9]);
     const cfgs = theme ? C.classify(theme) : [];
-    if (cfgs.length && Math.random() < 0.85) {
+    if (cfgs.length && Math.random() < 0.6) {
       const cfg = pick(cfgs);
-      const its = C.items(theme, (x) => (!cfg.kind || x.kind === cfg.kind) && x.attrs && x.attrs[cfg.attr] != null);
-      const groups = {};
-      for (const x of its) (groups[x.attrs[cfg.attr]] ||= []).push(x);
-      let keys = Object.keys(groups).filter((k) => groups[k].length >= 2);
-      if (cfg.values) keys = keys.filter((k) => cfg.values.includes(k));
-      if (keys.length >= 2) {
-        const g = sample(keys, Math.min(nG, keys.length));
-        const per = Math.max(2, Math.floor(total / g.length));
-        let chosen = g.flatMap((k) => sample(groups[k].filter((x) => !recent.has(x.id)).length >= per ? groups[k].filter((x) => !recent.has(x.id)) : groups[k], per));
-        chosen = shuffle(chosen);
-        const order = cfg.values ? g.sort((a, b) => cfg.values.indexOf(a) - cfg.values.indexOf(b)) : g;
-        return { q: cfg.q, groups: order, entries: chosen.map((x) => ({ id: x.id, label: x.label, g: x.attrs[cfg.attr] })), items: chosen.map((x) => x.id) };
+      let its = uniqBy(shuffle(C.items(theme, (x) => x.kind === cfg.kind && x.attrs && typeof x.attrs[cfg.attr] === 'number')), (x) => norm(x.label));
+      its = its.filter((x) => !recent.has(x.id)).concat(its.filter((x) => recent.has(x.id))).slice(0, total);
+      if (its.length >= 4) {
+        const ys = its.map((x) => x.attrs[cfg.attr]).sort((a, b) => a - b);
+        const cuts = [];
+        const parts = Math.min(nG, 3);
+        for (let p = 1; p < parts; p++) {
+          const k = Math.round((ys.length * p) / parts);
+          const r = roundBetween(ys[k - 1], ys[k]);
+          if (r && !cuts.includes(r)) cuts.push(r);
+        }
+        if (cuts.length) {
+          const labels = cuts.length === 1 ? [`Antes de ${cuts[0]}`, `De ${cuts[0]} en adelante`]
+            : [`Antes de ${cuts[0]}`, `De ${cuts[0]} a ${cuts[1] - 1}`, `De ${cuts[1]} en adelante`];
+          const grp = (y) => labels[cuts.filter((c) => y >= c).length];
+          return { q: `Clasifica cada ${cfg.what || 'ficha'} según su fecha`, groups: labels, entries: its.map((x) => ({ id: x.id, label: x.label, year: x.attrs[cfg.attr], g: grp(x.attrs[cfg.attr]) })), items: its.map((x) => x.id) };
+        }
       }
     }
     // Alternativa: categorías de palabras
@@ -117,7 +139,8 @@ const clasificar = {
     const gs = [A, B];
     if (nG === 3) { const D = pick(cs.filter((c) => !gs.includes(c))); gs.push(D); }
     const per = Math.max(2, Math.floor(total / gs.length));
-    const entries = shuffle(gs.flatMap((c) => sample(c.words, per).map((w) => ({ label: w, g: c.name }))));
+    const inOther = (w, c) => gs.some((o) => o !== c && o.words.map(norm).includes(norm(w)));
+    const entries = shuffle(gs.flatMap((c) => sample(c.words.filter((w) => !inOther(w, c)), per).map((w) => ({ label: w, g: c.name }))));
     return { q: 'Clasifica cada palabra', groups: gs.map((c) => c.name), entries, items: [] };
   },
   mount(el, s, done, { C }) {
@@ -130,11 +153,11 @@ const clasificar = {
       const e = s.entries[k];
       const it = e.id ? C.byId(e.id) : null;
       st.append(h('div', { class: 'center muted' }, `${k + 1} de ${s.entries.length}`));
-      if (it && it.img) st.append(h('div', { class: 'figure', style: { maxWidth: '260px', margin: '6px auto 10px' } }, img(it)));
-      st.append(h('div', { class: 'prompt' }, h('b', {}, e.label)));
+      if (it && it.img) st.append(h('div', { class: 'figure', style: { maxWidth: '240px', margin: '6px auto 10px' } }, img(it)));
+      st.append(h('div', { class: 'prompt' }, h('b', {}, e.label), e.year != null ? h('div', { class: 'yearchip' }, String(e.year)) : null));
       options(st, s.groups.map((g) => g[0].toUpperCase() + g.slice(1)), (i, btns) => {
         const good = norm(s.groups[i]) === norm(e.g);
-        if (good) ok++; else errs.push(`${e.label}: ${e.g}`);
+        if (good) ok++; else errs.push(`${e.label}${e.year != null ? ' (' + e.year + ')' : ''}: ${e.g}`);
         markAnswer(btns, i, s.groups.findIndex((g) => norm(g) === norm(e.g)));
         setTimeout(() => { k++; if (k < s.entries.length) next(); else done({ score: ok / s.entries.length, text: errs.length ? `Correcciones:<br>${errs.map(esc).join('<br>')}` : 'Todo bien clasificado.' }); }, good ? 450 : 1100);
       }, { cols: s.groups.length === 2 ? 2 : 1 });
@@ -162,25 +185,10 @@ function arith(lv) {
   return { a: A[0], b: B[0], va: A[1], vb: B[1] };
 }
 const comparar = {
-  id: 'comparar', fam: 'razon', name: 'Comparar', themed: 'optional',
-  gen({ lv, theme, C }) {
+  id: 'comparar', fam: 'razon', name: 'Comparar', themed: false,
+  gen({ lv }) {
     const rounds = 4;
-    const cfgs = theme ? C.chrono(theme) : [];
     const out = [];
-    if (cfgs.length && Math.random() < 0.5) {
-      const cfg = pick(cfgs);
-      const its = C.items(theme, (x) => (!cfg.kind || x.kind === cfg.kind) && x.attrs && typeof x.attrs[cfg.attr] === 'number');
-      const gap = tier(lv, [50, 40, 30, 20, 15, 10, 8, 5, 3, 2]) * (cfg.scale || 1);
-      const used = new Set();
-      for (let i = 0; i < 40 && out.length < rounds; i++) {
-        const [a, b] = sample(its.filter((x) => !used.has(x.id)), 2);
-        if (!a || !b) break;
-        if (a.attrs[cfg.attr] === b.attrs[cfg.attr]) continue;
-        const d = Math.abs(a.attrs[cfg.attr] - b.attrs[cfg.attr]);
-        if (d >= gap && d < gap * 6) { used.add(a.id); used.add(b.id); out.push({ kind: 'item', a: a.id, b: b.id, attr: cfg.attr, show: cfg.show || cfg.attr, ask: cfg.older || '¿Cuál es anterior?' }); }
-      }
-      if (out.length >= 3) return { rounds: out, items: out.flatMap((r) => [r.a, r.b]) };
-    }
     for (let i = 0; i < rounds; i++) out.push({ kind: 'num', ...arith(lv), ask: Math.random() < 0.5 ? '¿Qué resultado es mayor?' : '¿Qué resultado es menor?' });
     return { rounds: out, items: [] };
   },

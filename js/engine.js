@@ -3,11 +3,14 @@ import LANG from './ex/lang.js';
 import MEM from './ex/mem.js';
 import RAZON from './ex/razon.js';
 import COORD from './ex/coord.js';
+import PALABRAS from './ex/palabras.js';
+import TABLERO from './ex/tablero.js';
+import IMAGEN from './ex/imagen.js';
 import { C } from './content.js';
 import { settings, recentSet, THEMES } from './store.js';
 import { weighted, clamp, pick } from './util.js';
 
-export const EXERCISES = [...LANG, ...MEM, ...RAZON, ...COORD];
+export const EXERCISES = [...LANG, ...PALABRAS, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId[id];
 
@@ -54,7 +57,7 @@ function themeWeights(day) {
 }
 
 // Elige y genera el siguiente reto
-export function nextChallenge(day, famWanted) {
+export function nextChallenge(day, famWanted, mode = 'free') {
   const s = settings();
   const recent = recentSet();
   const tw = themeWeights(day);
@@ -68,7 +71,8 @@ export function nextChallenge(day, famWanted) {
     const ex = weighted(pool, (e) => {
       const idx = day.lastEx.lastIndexOf(e.id);
       const since = idx < 0 ? 99 : day.lastEx.length - idx;
-      return since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;
+      const base = since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;
+      return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1);
     });
     let theme = null;
     if (ex.themed) {
@@ -78,13 +82,37 @@ export function nextChallenge(day, famWanted) {
     }
     const lv = levelFor(day.level);
     let spec = null;
-    try { spec = ex.gen({ lv, theme, C, recent, s }); } catch (e) { console.warn('gen', ex.id, e); }
+    try { spec = ex.gen({ lv, theme, C, recent, s, mode }); } catch (e) { console.warn('gen', ex.id, e); }
     if (!spec) continue;
     return { ex, spec, lv, theme, fam: ex.fam };
   }
   // Último recurso: un reto sin tema
   const ex = byId.series;
   return { ex, spec: ex.gen({ lv: levelFor(day.level), C, recent, s }), lv: levelFor(day.level), theme: null, fam: ex.fam };
+}
+
+// Partida de un juego elegido desde «Juegos»
+export function gameChallenge(id, lv, themePref) {
+  const s = settings();
+  const ex = byId[id];
+  const recent = recentSet();
+  const avail = new Set(C.themes());
+  for (let attempt = 0; attempt < 25; attempt++) {
+    let theme = null;
+    if (ex.themed) {
+      let cands = Object.keys(THEMES).filter((t) => avail.has(t) && (!ex.needsImages || C.img(t).length >= 8));
+      const liked = cands.filter((t) => s.themes[t] > 0);
+      if (liked.length) cands = liked;
+      if (themePref && cands.includes(themePref) && attempt < 8) theme = themePref;
+      else if (cands.length) theme = weighted(cands, (t) => Math.max(0.5, s.themes[t] || 0));
+      if (!theme && ex.themed === true) return null;
+    }
+    const L = clamp(Math.round(lv) - (attempt > 12 ? 1 : 0), 1, 10);
+    let spec = null;
+    try { spec = ex.gen({ lv: L, theme, C, recent, s, mode: 'game' }); } catch (e) { console.warn('gen', id, e); }
+    if (spec) return { ex, spec, lv: L, theme, fam: ex.fam };
+  }
+  return null;
 }
 
 export function noteChoice(day, ch) {

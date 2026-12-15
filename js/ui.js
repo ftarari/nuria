@@ -10,7 +10,7 @@ export function h(tag, attrs = {}, ...kids) {
     else if (k === 'html') el.innerHTML = v;
     else if (k === 'text') el.textContent = v;
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') { for (const [sk, sv] of Object.entries(v)) { if (sk.startsWith('--')) el.style.setProperty(sk, sv); else el.style[sk] = sv; } }
     else el.setAttribute(k, v === true ? '' : v);
   }
   for (const c of kids.flat()) if (c != null && c !== false) el.append(c.nodeType ? c : document.createTextNode(String(c)));
@@ -96,18 +96,14 @@ export function markAnswer(btns, chosen, correct) {
   });
 }
 
-// Fase de memorización: barra de tiempo + botón «Ya lo tengo»
+// Fase de memorización: sin cuenta atrás. Por defecto la persona decide cuándo seguir;
+// en modo «automático» se pasa sola al cabo de un rato, sin barra ni aviso que meta prisa.
 export function memorize(el, ms, onEnd, label = 'Ya lo tengo') {
   const s = settings();
-  const box = h('div');
+  const box = h('div', { class: 'memo-actions' });
   let done = false, t;
   const end = () => { if (done) return; done = true; clearTimeout(t); box.remove(); onEnd(); };
-  if (s.memTime !== 'libre') {
-    const bar = h('i'); const tm = h('div', { class: 'timer' }, bar);
-    box.append(tm);
-    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transitionDuration = ms + 'ms'; bar.style.width = '0%'; }));
-    t = setTimeout(end, ms);
-  }
+  if (s.memTime === 'auto') t = setTimeout(end, Math.round(ms * 1.4));
   const b = h('button', { class: 'btn sec', type: 'button' }, label);
   tap(b, end);
   box.append(b);

@@ -5,6 +5,9 @@ const CC = 'nuria-content';   // caché de paquetes
 const IC = 'nuria-img';       // caché de imágenes
 const hasCache = typeof caches !== 'undefined';
 let DB = null;
+let DICT = null;
+// Versión mínima del contenido que necesita esta versión de la aplicación
+const NEED = '2026.12.15';
 
 async function cachedJSON(url, { fresh = false } = {}) {
   if (hasCache && !fresh) {
@@ -30,11 +33,13 @@ function validatePack(p) {
 }
 
 function build(packs, manifest) {
-  const db = { manifest, packs: {}, items: [], byId: {}, byImg: {}, byTheme: {}, lang: null, rel: {}, classify: {}, chrono: {}, words: {}, sentences: {}, facts: {} };
+  const db = { manifest, packs: {}, items: [], byId: {}, byImg: {}, byTheme: {}, lang: null, dict: null, classify: {}, chrono: {}, words: {}, sentences: {}, texts: {}, cards: {} };
   for (const p of packs) {
     db.packs[p.id] = p;
     if (p.id === 'lenguaje') { db.lang = p; continue; }
+    if (p.id === 'diccionario') { db.dict = p; continue; }
     const th = p.theme;
+    if (!th) continue;
     db.byTheme[th] = db.byTheme[th] || [];
     for (const it of p.items || []) {
       if (db.byId[it.id]) continue; // sin duplicados
@@ -42,25 +47,27 @@ function build(packs, manifest) {
       db.byId[it.id] = it; db.items.push(it); db.byTheme[th].push(it);
       if (it.img) db.byImg[it.img] = it;
     }
-    db.rel[th] = (db.rel[th] || []).concat(p.relations || []);
-    db.classify[th] = (db.classify[th] || []).concat(p.classify || []);
-    db.chrono[th] = (db.chrono[th] || []).concat(p.chrono || []);
-    db.words[th] = (db.words[th] || []).concat(p.words || []);
-    db.sentences[th] = (db.sentences[th] || []).concat(p.sentences || []);
-    db.facts[th] = (db.facts[th] || []).concat(p.facts || []);
+    for (const k of ['classify', 'chrono', 'words', 'sentences', 'texts', 'cards']) db[k][th] = (db[k][th] || []).concat(p[k] || []);
   }
+  DICT = null;
   return db;
 }
 
 export async function loadContent() {
-  const m = await cachedJSON('content/manifest.json');
+  let m = await cachedJSON('content/manifest.json');
+  // Tras actualizar la aplicación, el contenido guardado puede ser de una versión anterior
+  if (m.fromCache && String(m.data.version || '') < NEED) {
+    try { m = await cachedJSON('content/manifest.json', { fresh: true }); } catch (e) { /* sin conexión: se usa lo guardado */ }
+  }
   if (!m.fromCache) await store(CC, 'content/manifest.json', m.txt);
   const man = m.data;
+  const fresh = !m.fromCache;
   const packs = [];
   for (const p of man.packs) {
     const url = `content/packs/${p.file}`;
     try {
-      const pk = await cachedJSON(url);
+      let pk = await cachedJSON(url);
+      if (pk.fromCache && fresh && pk.data.version !== p.version) pk = await cachedJSON(url, { fresh: true });
       if (!pk.fromCache) await store(CC, url, pk.txt);
       packs.push(validatePack(pk.data));
     } catch (e) { console.warn(e); }
@@ -80,17 +87,37 @@ export const C = {
   items(theme, f = () => true) { return (DB.byTheme[theme] || []).filter(f); },
   all(f = () => true) { return DB.items.filter(f); },
   img(theme, f = () => true) { const b = get('broken', {}); return C.items(theme, (x) => !!x.img && !b[x.id] && f(x)); },
+  allImg(f = () => true) { const b = get('broken', {}); return DB.items.filter((x) => !!x.img && !b[x.id] && f(x)); },
   byId(id) { return DB.byId[id]; },
-  rel(theme) { return DB.rel[theme] || []; },
   classify(theme) { return DB.classify[theme] || []; },
   chrono(theme) { return DB.chrono[theme] || []; },
   words(theme) { return DB.words[theme] || []; },
+  allWords() { return Object.values(DB.words).flat(); },
   sentences(theme) { return DB.sentences[theme] || []; },
-  facts(theme) { return DB.facts[theme] || []; },
+  texts(theme) { return DB.texts[theme] || []; },
+  cards(theme) { return DB.cards[theme] || []; },
   get lang() { return DB.lang || {}; },
+  // Diccionario de los juegos de palabras (palabras sin tildes, con ñ)
+  dict() {
+    if (!DICT) {
+      const d = DB.dict || { all: '', common: '' };
+      const all = new Set(d.all ? d.all.split(' ') : []);
+      const common = d.common ? d.common.split(' ') : [];
+      for (const w of common) all.add(w);
+      for (const o of C.allWords()) { const n = plain(o.w); if (/^[a-zñ]{3,10}$/.test(n)) all.add(n); }
+      let pre = null;
+      DICT = {
+        all, common, has: (w) => all.has(w),
+        prefixes() { if (!pre) { pre = new Set(); for (const w of all) for (let i = 1; i <= w.length; i++) pre.add(w.slice(0, i)); } return pre; },
+      };
+    }
+    return DICT;
+  },
   themes() { return Object.keys(DB.byTheme); },
   imageUrls() { const b = get('broken', {}); return [...new Set(DB.items.filter((x) => x.img && !b[x.id]).map((x) => x.img))]; },
 };
+// Quita tildes y diéresis pero conserva la ñ
+export function plain(w) { return String(w).toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'ñ'); }
 
 // ---- Imágenes sin conexión ----
 export async function missingImages(urls) {

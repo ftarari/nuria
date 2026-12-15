@@ -3,35 +3,16 @@ import { h, tap, img, instr, options, markAnswer } from '../ui.js';
 import { pick, sample, shuffle, tier, norm, distractors, esc, listaY, uniqBy, rnd } from '../util.js';
 import { builder, chipWords } from './common.js';
 
+import { plain } from '../content.js';
+
 const STOP = new Set('el la los las lo un una unos unas al a ante con de del desde en entre hacia hasta para por sin sobre tras y o ni que se su sus mi tu le les me te nos no es era fue con como más muy ya'.split(' '));
 const cats = (C) => (C.lang.categories || []).filter((c) => c.words && c.words.length >= 5);
 
 // ---------- Palabra intrusa ----------
 const intrusa = {
-  id: 'intrusa', fam: 'lang', name: 'Palabra intrusa', themed: 'optional',
-  gen({ lv, theme, C }) {
+  id: 'intrusa', fam: 'lang', name: 'Palabra intrusa', themed: false,
+  gen({ lv, C }) {
     const n = tier(lv, [4, 4, 4, 5, 5, 5, 5, 6, 6, 6]);
-    // Variante temática (niveles medios y altos)
-    if (theme && lv >= 4 && Math.random() < 0.45) {
-      const rels = C.rel(theme).filter((r) => r.intruder);
-      if (rels.length) {
-        const r = pick(rels);
-        const its = C.items(theme, (x) => x.kind === r.kind && x.attrs && x.attrs[r.attr] != null);
-        const groups = {};
-        for (const it of uniqBy(shuffle(its), (x) => norm(x.label))) (groups[it.attrs[r.attr]] ||= []).push(it);
-        const big = Object.entries(groups).filter(([, v]) => v.length >= n - 1);
-        if (big.length && Object.keys(groups).length > 1) {
-          const [val, members] = pick(big);
-          const set = sample(members, n - 1);
-          const taken = new Set(set.map((x) => norm(x.label)));
-          const odd = pick(its.filter((x) => x.attrs[r.attr] !== val && !taken.has(norm(x.label))));
-          if (!odd) return null;
-          const all = shuffle([...set, odd]);
-          return { mode: 'theme', words: all.map((x) => x.label), odd: all.indexOf(odd), items: all.map((x) => x.id),
-            explain: `«${odd.label}» no es ${r.intruder.replace('{value}', val)}; es ${r.intruder.replace('{value}', odd.attrs[r.attr])}.`, q: r.intruderQ || '¿Cuál no encaja con los demás?' };
-        }
-      }
-    }
     const cs = cats(C);
     if (cs.length < 2) return null;
     const maxT = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
@@ -94,22 +75,14 @@ const sinonimos = {
   },
 };
 
-// Fuentes de frases y títulos
-function titleSources(C, theme) {
-  const out = [];
-  if (theme === 'cine') for (const it of C.items('cine', (x) => x.kind === 'pelicula')) out.push({ text: it.label, item: it, what: 'Título de película' });
-  if (theme === 'pintura') for (const it of C.items('pintura', (x) => x.kind === 'cuadro')) out.push({ text: it.label, item: it, what: 'Título de cuadro' });
-  for (const t of C.sentences(theme || '')) out.push({ text: t, what: 'Frase' });
-  return out;
-}
+// Frases de ambientación del tema (se resuelven solo con la gramática)
+function themeSentences(C, theme) { return C.sentences(theme || '').map((t) => ({ text: t, what: 'Frase' })); }
 
 // ---------- Completar títulos y refranes ----------
 const titulos = {
-  id: 'titulos', fam: 'lang', name: 'Completar', themed: 'optional',
-  gen({ lv, theme, C, recent }) {
-    let src = (theme === 'cine' || theme === 'pintura') && Math.random() < 0.75 ? titleSources(C, theme) : [];
-    let what = '';
-    if (!src.length) { src = (C.lang.refranes || []).map((t) => ({ text: t, what: 'Refrán' })); }
+  id: 'titulos', fam: 'lang', name: 'Completar el refrán', themed: false,
+  gen({ lv, C, recent }) {
+    let src = (C.lang.refranes || []).map((t) => ({ text: t, what: 'Refrán' }));
     src = src.filter((x) => chipWords(x.text).some((w) => w.length >= 4 && !STOP.has(norm(w))) && !recent.has('tt:' + x.text));
     if (!src.length) return null;
     const s = pick(src);
@@ -147,7 +120,7 @@ const ordenar = {
   gen({ lv, theme, C, recent }) {
     const target = tier(lv, [3, 4, 4, 5, 5, 6, 7, 7, 8, 9]);
     let src = [];
-    if (theme && Math.random() < 0.6) src = titleSources(C, theme).filter((x) => chipWords(x.text).length >= 3);
+    if (theme && Math.random() < 0.6) src = themeSentences(C, theme).filter((x) => chipWords(x.text).length >= 3);
     if (src.length < 3) src = (C.lang.refranes || []).map((t) => ({ text: t, what: 'Refrán' }));
     src = src.filter((x) => !recent.has('or:' + x.text));
     if (!src.length) return null;
@@ -181,7 +154,7 @@ const anagrama = {
   gen({ lv, theme, C, recent }) {
     const [mn, mx] = tier(lv, [[4, 5], [4, 5], [5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [7, 9], [8, 10], [8, 11]]);
     let pool = [];
-    if (theme) pool = C.words(theme).map((w) => (typeof w === 'string' ? { w, hint: null } : w));
+    if (theme) pool = C.words(theme).map((o) => ({ w: o.w, hint: o.d || null }));
     if (!pool.length || Math.random() < 0.3) pool = cats(C).flatMap((c) => c.words.map((w) => ({ w, hint: c.hint || c.name })));
     const ok = (o) => !/\s|-/.test(o.w) && o.w.length >= mn && o.w.length <= mx && !recent.has('an:' + o.w);
     let cand = pool.filter(ok);
@@ -306,4 +279,44 @@ const fluidez = {
   },
 };
 
-export default [intrusa, sinonimos, titulos, ordenar, anagrama, analogias, fluidez];
+// ---------- Lee y responde (todas las respuestas están en el texto) ----------
+const lectura = {
+  id: 'lectura', fam: 'lang', name: 'Lee y responde', themed: true,
+  gen({ lv, theme, C, recent }) {
+    let texts = C.texts(theme);
+    if (!texts.length) return null;
+    const fresh = texts.filter((t) => !recent.has('tx:' + t.title));
+    if (fresh.length) texts = fresh;
+    const t = pick(texts);
+    const nq = Math.min(t.qs.length, lv <= 3 ? 2 : 3);
+    const nOpt = lv <= 2 ? 3 : 4;
+    const qs = sample(t.qs, nq).map((q) => { const opts = shuffle([q.a, ...sample(q.wrong, nOpt - 1)]); return { q: q.q, opts, ok: opts.indexOf(q.a), a: q.a }; });
+    return { title: t.title, text: t.text, qs, hide: lv >= 6, items: ['tx:' + t.title] };
+  },
+  mount(el, s, done) {
+    const st = h('div'); el.append(st);
+    const reading = () => h('article', { class: 'reading' }, h('h3', {}, s.title), h('p', {}, s.text));
+    let k = 0, ok = 0;
+    const notes = [];
+    const ask = (withText) => {
+      st.innerHTML = '';
+      if (withText) st.append(reading());
+      const q = s.qs[k];
+      instr(st, q.q, s.qs.length > 1 ? `Pregunta ${k + 1} de ${s.qs.length}` : null);
+      options(st, q.opts, (i, btns) => {
+        const good = i === q.ok; if (good) ok++;
+        notes.push(`${esc(q.q)} <b>${esc(q.a)}</b>`);
+        markAnswer(btns, i, q.ok);
+        setTimeout(() => { k++; if (k < s.qs.length) ask(withText); else done({ score: ok / s.qs.length, text: notes.join('<br>') }); }, good ? 600 : 1300);
+      }, { cols: q.opts.some((o) => o.length > 16) ? 1 : 2 });
+    };
+    if (!s.hide) { ask(true); return; }
+    instr(st, 'Lee con calma este texto', 'Después lo ocultaremos y te haremos unas preguntas.');
+    st.append(reading());
+    const b = h('button', { class: 'btn mt', type: 'button' }, 'Ya lo he leído');
+    tap(b, () => ask(false));
+    st.append(b);
+  },
+};
+
+export default [intrusa, sinonimos, titulos, ordenar, anagrama, analogias, fluidez, lectura];

@@ -8,10 +8,12 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'data'))
 import lenguaje as L  # noqa: E402
 import temas as T  # noqa: E402
+import vocabulario as V  # noqa: E402
+import lecturas as LT  # noqa: E402
 
 WD = os.path.join(ROOT, 'tools', 'data', 'wikidata')
 OUT = os.path.join(ROOT, 'content')
-VERSION = '2026.12.14'
+VERSION = '2026.12.15'
 
 
 def norm(s):
@@ -77,16 +79,6 @@ def decada(year):
     return f'años {year // 10 * 10 % 100:02d}' if year < 2000 else f'años {year // 10 * 10}'
 
 
-def fact(q, a, wrong, t=1, why=None, item=None):
-    assert a not in wrong and len(wrong) >= 3, q
-    f = {'q': q, 'a': a, 'wrong': wrong, 't': t}
-    if why:
-        f['why'] = why
-    if item:
-        f['item'] = item
-    return f
-
-
 def load(name):
     with open(os.path.join(WD, name), encoding='utf-8') as fh:
         return json.load(fh)
@@ -97,7 +89,7 @@ def load(name):
 # ======================================================================
 def pack_lenguaje():
     return {
-        'id': 'lenguaje', 'version': 1, 'title': 'Banco de lenguaje',
+        'id': 'lenguaje', 'version': 2, 'title': 'Banco de lenguaje',
         'categories': [{'id': c[0], 'name': c[1], 'group': c[2], 't': c[3], 'hint': c[4], 'words': c[5]} for c in L.CATEGORIES],
         'synonyms': [{'w': w, 's': s, 't': t} for w, s, t in L.SYNONYMS],
         'antonyms': [{'w': w, 'a': a, 't': t} for w, a, t in L.ANTONYMS],
@@ -160,71 +152,9 @@ def pack_pintura():
             items.append(item('pnt-' + slug(short), 'pintor', full, None, {
                 'nacimiento': born, 'muerte': died, 'escuela': escuela, 'estilo': estilo, 'vida': f'{born}–{died}',
             }, f'Escuela {escuela}, {born}–{died}'))
-    words = [{'w': w, 'hint': h} for w, h in [
-        ('lienzo', 'Tela sobre la que se pinta'), ('pincel', 'Herramienta del pintor'), ('paleta', 'Tabla donde se mezclan colores'),
-        ('caballete', 'Soporte para el cuadro'), ('bodegón', 'Cuadro de objetos y alimentos'), ('retrato', 'Pintura de una persona'),
-        ('paisaje', 'Pintura de la naturaleza'), ('fresco', 'Pintura sobre pared húmeda'), ('tríptico', 'Obra en tres tablas'),
-        ('acuarela', 'Pintura con agua'), ('boceto', 'Dibujo previo'), ('barniz', 'Capa que protege el cuadro'),
-        ('claroscuro', 'Contraste de luz y sombra'), ('retablo', 'Conjunto de pinturas tras el altar'), ('marco', 'Rodea el cuadro'),
-        ('museo', 'Donde se exponen los cuadros'), ('óleo', 'Pintura con aceite'), ('autorretrato', 'El pintor se pinta a sí mismo'),
-        ('Velázquez', 'Pintor sevillano'), ('Murillo', 'Pintor sevillano'), ('Goya', 'Pintor aragonés'), ('Zurbarán', 'Pintor extremeño'),
-        ('Ribera', 'Pintor valenciano'), ('Sorolla', 'Pintor valenciano'), ('Rafael', 'Pintor italiano'), ('Tiziano', 'Pintor veneciano'),
-        ('Giotto', 'Pintor italiano'), ('Caravaggio', 'Pintor italiano'), ('Botticelli', 'Pintor florentino'), ('Leonardo', 'Pintor italiano'),
-        ('Tintoretto', 'Pintor veneciano'), ('Canaletto', 'Pintor veneciano'), ('Mantegna', 'Pintor italiano'), ('Giorgione', 'Pintor veneciano'),
-    ]]
-    def it_by(label):
-        for i in items:
-            if i['kind'] == 'cuadro' and norm(i['label']) == norm(label):
-                return i['id']
-        return None
-    facts = [
-        fact('¿En qué ciudad nació Velázquez?', 'Sevilla', ['Madrid', 'Toledo', 'Córdoba'], 1, 'Velázquez nació en Sevilla en 1599.'),
-        fact('¿En qué ciudad nació Murillo?', 'Sevilla', ['Granada', 'Cádiz', 'Madrid'], 1, 'Murillo nació en Sevilla en 1617.'),
-        fact('¿En qué isla nació El Greco?', 'Creta', ['Sicilia', 'Mallorca', 'Cerdeña'], 2, 'Doménikos Theotokópoulos, El Greco, nació en Creta y trabajó en Toledo.'),
-        fact('¿De qué rey fue pintor de cámara Velázquez?', 'Felipe IV', ['Carlos III', 'Felipe II', 'Carlos IV'], 2, 'Velázquez fue pintor de cámara de Felipe IV.'),
-        fact('¿Quién pintó la bóveda de la Capilla Sixtina?', 'Miguel Ángel', ['Rafael', 'Leonardo', 'Tiziano'], 1, 'Miguel Ángel la pintó entre 1508 y 1512.'),
-        fact('¿En qué museo están Las Meninas?', 'Museo del Prado', ['Museo del Louvre', 'Galería Uffizi', 'Museo Thyssen-Bornemisza'], 1, 'Las Meninas están en el Museo del Prado, en Madrid.', it_by('Las Meninas')),
-        fact('¿Qué pintor es famoso por la luz del Mediterráneo y sus escenas de playa?', 'Sorolla', ['Zurbarán', 'El Greco', 'Ribera'], 1, 'Joaquín Sorolla, valenciano, pintó la luz del mar como nadie.'),
-        fact('¿De qué ciudad era Julio Romero de Torres?', 'Córdoba', ['Sevilla', 'Málaga', 'Jaén'], 2, 'Romero de Torres nació en Córdoba en 1874.'),
-        fact('¿En qué pueblo nació Goya?', 'Fuendetodos', ['Fuente de Cantos', 'Valdepeñas', 'Calatayud'], 3, 'Goya nació en Fuendetodos (Zaragoza) en 1746.'),
-        fact('¿En qué pueblo nació Zurbarán?', 'Fuente de Cantos', ['Fuendetodos', 'Mérida', 'Llerena'], 3, 'Zurbarán nació en Fuente de Cantos (Badajoz) en 1598.'),
-        fact('¿En qué ciudad está La Última Cena de Leonardo?', 'Milán', ['Florencia', 'Roma', 'Venecia'], 2, 'Está pintada en el refectorio de Santa Maria delle Grazie, en Milán.'),
-        fact('¿En qué ciudad está El nacimiento de Venus de Botticelli?', 'Florencia', ['Roma', 'Venecia', 'Nápoles'], 2, 'Se conserva en la Galería Uffizi de Florencia.', it_by('El nacimiento de Venus')),
-        fact('¿En qué ciudad italiana trabajó José de Ribera casi toda su vida?', 'Nápoles', ['Roma', 'Milán', 'Génova'], 3, 'Ribera, «lo Spagnoletto», trabajó en Nápoles.'),
-        fact('¿Qué ciudad pintaba una y otra vez Canaletto?', 'Venecia', ['Florencia', 'Roma', 'Sevilla'], 1, 'Canaletto pintó los canales y plazas de Venecia.'),
-        fact('¿Quién pintó El entierro del conde de Orgaz?', 'El Greco', ['Velázquez', 'Zurbarán', 'Murillo'], 1, 'Lo pintó El Greco para la iglesia de Santo Tomé, en Toledo.', it_by('El entierro del Conde de Orgaz')),
-        fact('¿A qué pintor sevillano se asocian sus Inmaculadas y sus niños de la calle?', 'Murillo', ['Velázquez', 'Valdés Leal', 'Zurbarán'], 1, 'Murillo pintó muchas Inmaculadas y escenas de niños.'),
-        fact('¿De quién son las «Pinturas negras»?', 'Goya', ['El Greco', 'Ribera', 'Zurbarán'], 1, 'Goya las pintó en las paredes de su casa, la Quinta del Sordo.'),
-        fact('¿Qué pintor dejó Toledo retratado en su «Vista de Toledo»?', 'El Greco', ['Velázquez', 'Goya', 'Sorolla'], 2, 'La «Vista de Toledo» de El Greco está en el Metropolitan de Nueva York.', it_by('Vista de Toledo')),
-        fact('¿Qué pintor firmó «La rendición de Breda», también llamada «Las lanzas»?', 'Velázquez', ['Goya', 'Murillo', 'Zurbarán'], 2, 'Velázquez la pintó hacia 1634.', it_by('La rendición de Breda')),
-        fact('¿Qué cuadro de Goya recuerda los fusilamientos de 1808?', 'El tres de mayo de 1808 en Madrid', ['La familia de Carlos IV', 'La maja vestida', 'El quitasol'], 1, 'Goya lo pintó en 1814.', it_by('El tres de mayo de 1808 en Madrid')),
-        fact('¿Quién pintó La Gioconda?', 'Leonardo da Vinci', ['Rafael', 'Miguel Ángel', 'Botticelli'], 1, 'La Gioconda está en el Museo del Louvre, en París.', it_by('La Gioconda')),
-        fact('¿En qué ciudad estudió y trabajó Velázquez antes de ir a la corte?', 'Sevilla', ['Toledo', 'Valladolid', 'Granada'], 2, 'Se formó en Sevilla con Francisco Pacheco, que fue también su suegro.'),
-    ]
     return {
-        'id': 'pintura', 'version': 1, 'theme': 'pintura', 'title': 'Pintura española e italiana', 'items': items,
-        'relations': [
-            {'q': '¿Quién pintó «{label}»?', 'kind': 'cuadro', 'attr': 'autor', 'img': True},
-            {'q': '¿Cómo se titula este cuadro?', 'kind': 'cuadro', 'attr': 'label', 'img': True},
-            {'q': '¿De qué siglo es «{label}»?', 'kind': 'cuadro', 'attr': 'siglo', 'img': True},
-            {'q': '¿En qué museo se puede ver «{label}»?', 'kind': 'cuadro', 'attr': 'museo', 'img': True},
-            {'q': '¿A qué época o estilo pertenece {label}?', 'kind': 'pintor', 'attr': 'estilo'},
-            {'match': 'Une cada cuadro con su pintor', 'kind': 'cuadro', 'attr': 'autor'},
-            {'match': 'Une cada cuadro con el museo donde está', 'kind': 'cuadro', 'attr': 'museo'},
-            {'match': 'Une cada pintor con sus años de vida', 'kind': 'pintor', 'attr': 'vida'},
-            {'intruder': 'de {value}', 'intruderQ': '¿Qué cuadro no es del mismo pintor que los demás?', 'kind': 'cuadro', 'attr': 'autor'},
-            {'intruder': 'del {value}', 'intruderQ': '¿Qué cuadro no es del mismo siglo que los demás?', 'kind': 'cuadro', 'attr': 'siglo'},
-        ],
-        'classify': [
-            {'q': '¿Es pintura española o italiana?', 'kind': 'cuadro', 'attr': 'escuela', 'values': ['española', 'italiana']},
-            {'q': '¿De qué siglo es cada cuadro?', 'kind': 'cuadro', 'attr': 'siglo', 'values': ['siglo XV', 'siglo XVI', 'siglo XVII', 'siglo XIX']},
-            {'q': '¿Quién pintó cada cuadro?', 'kind': 'cuadro', 'attr': 'autor'},
-        ],
-        'chrono': [
-            {'q': 'Ordena los cuadros del más antiguo al más reciente', 'kind': 'cuadro', 'attr': 'año', 'sub': 'autor', 'older': '¿Cuál se pintó antes?', 'scale': 1.5},
-            {'q': 'Ordena a los pintores por su fecha de nacimiento, del primero al último', 'kind': 'pintor', 'attr': 'nacimiento', 'show': 'vida', 'older': '¿Quién nació antes?', 'scale': 1.5},
-        ],
-        'words': words, 'sentences': [], 'facts': facts,
+        'id': 'pintura', 'version': 2, 'theme': 'pintura', 'title': 'Pintura española e italiana', 'items': items,
+        **extras('pintura'),
     }
 
 
@@ -256,65 +186,9 @@ def pack_cine():
         items.append(item('cin-es-' + slug(title), 'pelicula', title, None, {
             'director': director, 'año': y, 'década': decada(y), 'reparto': reparto, 'protagonista': leads[0], 'origen': 'española',
         }, f'{director}, {y}', decada(y)))
-    words = [{'w': w, 'hint': h} for w, h in [
-        ('película', 'Cine'), ('cámara', 'Con ella se rueda'), ('director', 'Quien dirige el rodaje'), ('guion', 'Texto de la película'),
-        ('estreno', 'Primera proyección'), ('taquilla', 'Donde se compran las entradas'), ('reparto', 'Conjunto de actores'),
-        ('escena', 'Parte de una película'), ('actriz', 'Trabaja en el cine'), ('decorado', 'Escenario del rodaje'), ('vaquero', 'Protagonista del oeste'),
-        ('musical', 'Película con canciones'), ('comedia', 'Película para reír'), ('montaje', 'Unir los planos'), ('cartel', 'Anuncio de la película'),
-        ('butaca', 'Asiento del cine'), ('acomodador', 'Te lleva a tu butaca'), ('proyector', 'Lanza la imagen a la pantalla'), ('pantalla', 'Donde se ve la película'),
-        ('Bogart', 'Actor de Casablanca'), ('Hepburn', 'Apellido de dos grandes actrices'), ('Chaplin', 'Creador de Charlot'), ('Monroe', 'Actriz rubia de los 50'),
-        ('Hitchcock', 'Maestro del suspense'), ('Wayne', 'Actor de westerns'), ('Stewart', 'Actor de Vértigo'), ('Bergman', 'Actriz de Casablanca'),
-        ('Garland', 'Actriz de El mago de Oz'), ('Brando', 'Actor de Rebelión a bordo'), ('Berlanga', 'Director de Plácido'), ('Buñuel', 'Director de Viridiana'),
-    ]]
-    def it_by(label):
-        for i in items:
-            if norm(i['label']) == norm(label):
-                return i['id']
-        return None
-    facts = [
-        fact('¿Quién dirigió y protagonizó El gran dictador?', 'Charles Chaplin', ['Buster Keaton', 'Orson Welles', 'Groucho Marx'], 1, 'Chaplin la dirigió y protagonizó en 1940.', it_by('El gran dictador')),
-        fact('¿A quién llamaban «el mago del suspense»?', 'Alfred Hitchcock', ['John Ford', 'Billy Wilder', 'Frank Capra'], 1, 'Alfred Hitchcock, director de Psicosis, Vértigo o Los pájaros.'),
-        fact('¿Qué película de Berlanga cuenta la espera de los americanos en un pueblo?', 'Bienvenido, Mister Marshall', ['Plácido', 'El verdugo', 'Calle Mayor'], 1, 'Bienvenido, Mister Marshall se estrenó en 1953.'),
-        fact('¿Qué actriz interpreta a Escarlata O’Hara en Lo que el viento se llevó?', 'Vivien Leigh', ['Bette Davis', 'Olivia de Havilland', 'Joan Crawford'], 1, 'Vivien Leigh ganó el Óscar por ese papel.', it_by('Lo que el viento se llevó')),
-        fact('¿Qué actor da vida a Rick en Casablanca?', 'Humphrey Bogart', ['Cary Grant', 'Clark Gable', 'Gary Cooper'], 1, 'Humphrey Bogart, junto a Ingrid Bergman.', it_by('Casablanca')),
-        fact('¿Qué canción canta Judy Garland en El mago de Oz?', 'Over the Rainbow', ['Singin’ in the Rain', 'Moon River', 'As Time Goes By'], 2, '«Over the Rainbow» ganó el Óscar a la mejor canción.', it_by('El mago de Oz')),
-        fact('¿Cuántos Óscar ganó Ben-Hur (1959)?', 'Once', ['Siete', 'Nueve', 'Cinco'], 3, 'Ben-Hur ganó 11 Óscar, un récord durante décadas.', it_by('Ben-Hur')),
-        fact('¿Quién protagonizó El último cuplé?', 'Sara Montiel', ['Lola Flores', 'Carmen Sevilla', 'Paquita Rico'], 2, 'Sara Montiel triunfó con El último cuplé en 1957.'),
-        fact('¿Qué niño protagonizó Marcelino, pan y vino?', 'Pablito Calvo', ['Joselito', 'Marisol', 'Miguel Ángel Rodríguez'], 2, 'Pablito Calvo tenía unos siete años en el rodaje.'),
-        fact('¿Qué película de Luis Buñuel ganó la Palma de Oro de Cannes en 1961?', 'Viridiana', ['Calle Mayor', 'Plácido', 'El verdugo'], 3, 'Viridiana compartió la Palma de Oro de 1961.'),
-        fact('¿Cómo se llama el famoso vagabundo de Chaplin?', 'Charlot', ['Pamplinas', 'Cantinflas', 'Tarzán'], 1, 'Charlot, con bombín, bastón y bigote.', it_by('La quimera del oro')),
-        fact('¿Qué actriz protagoniza Vacaciones en Roma junto a Gregory Peck?', 'Audrey Hepburn', ['Grace Kelly', 'Marilyn Monroe', 'Kim Novak'], 1, 'Audrey Hepburn ganó el Óscar por esta película.', it_by('Vacaciones en Roma')),
-        fact('¿En qué película dice Bogart «Siempre nos quedará París»?', 'Casablanca', ['Sabrina', 'La reina de África', 'Tener y no tener'], 1, 'Es una de las frases más famosas de Casablanca (1942).', it_by('Casablanca')),
-        fact('¿Con qué frase termina Con faldas y a lo loco?', 'Nadie es perfecto', ['Siempre nos quedará París', 'Que la fuerza te acompañe', 'Mañana será otro día'], 2, '«Nadie es perfecto», dice Osgood al final.', it_by('Con faldas y a lo loco')),
-        fact('¿Quién dirigió Psicosis?', 'Alfred Hitchcock', ['Billy Wilder', 'Orson Welles', 'Stanley Kubrick'], 1, 'Psicosis es de 1960.', it_by('Psicosis')),
-        fact('¿En qué ciudad pasea Audrey Hepburn en Vespa en Vacaciones en Roma?', 'Roma', ['París', 'Florencia', 'Venecia'], 1, 'Por Roma, con Gregory Peck.', it_by('Vacaciones en Roma')),
-        fact('¿Qué actor protagoniza Ben-Hur?', 'Charlton Heston', ['Kirk Douglas', 'Burt Lancaster', 'Gregory Peck'], 1, 'Charlton Heston ganó el Óscar por Ben-Hur.', it_by('Ben-Hur')),
-        fact('¿Qué famoso actor de westerns protagoniza El hombre tranquilo, rodada en Irlanda?', 'John Wayne', ['Gary Cooper', 'James Stewart', 'Henry Fonda'], 2, 'John Wayne y Maureen O’Hara, dirigidos por John Ford.', it_by('El hombre tranquilo')),
-    ]
     return {
-        'id': 'cine', 'version': 1, 'theme': 'cine', 'title': 'Cine clásico', 'items': items,
-        'relations': [
-            {'q': '¿Quién dirigió «{label}»?', 'kind': 'pelicula', 'attr': 'director'},
-            {'q': '¿Quién protagoniza «{label}»?', 'kind': 'pelicula', 'attr': 'reparto'},
-            {'q': '¿De qué década es «{label}»?', 'kind': 'pelicula', 'attr': 'década'},
-            {'q': '¿Qué película anuncia este cartel?', 'kind': 'pelicula', 'attr': 'label', 'img': True},
-            {'q': '¿Quién dirigió la película de este cartel?', 'kind': 'pelicula', 'attr': 'director', 'img': True},
-            {'match': 'Une cada película con su director', 'kind': 'pelicula', 'attr': 'director'},
-            {'match': 'Une cada película con sus protagonistas', 'kind': 'pelicula', 'attr': 'reparto'},
-            {'match': 'Une cada película con su año', 'kind': 'pelicula', 'attr': 'año'},
-            {'intruder': 'de {value}', 'intruderQ': '¿Qué película no es del mismo director que las demás?', 'kind': 'pelicula', 'attr': 'director'},
-            {'intruder': 'de los {value}', 'intruderQ': '¿Qué película no es de la misma década que las demás?', 'kind': 'pelicula', 'attr': 'década'},
-        ],
-        'classify': [
-            {'q': '¿De qué década es cada película?', 'kind': 'pelicula', 'attr': 'década', 'values': ['años 30', 'años 40', 'años 50', 'años 60']},
-            {'q': '¿Quién dirigió cada película?', 'kind': 'pelicula', 'attr': 'director'},
-        ],
-        'chrono': [
-            {'q': 'Ordena las películas de la más antigua a la más reciente', 'kind': 'pelicula', 'attr': 'año', 'sub': 'director', 'older': '¿Cuál se estrenó antes?', 'scale': 0.35},
-        ],
-        'words': words,
-        'sentences': ['Siempre nos quedará París', 'Nadie es perfecto', 'A Dios pongo por testigo de que nunca volveré a pasar hambre', 'Francamente, querida, me importa un bledo'],
-        'facts': facts,
+        'id': 'cine', 'version': 2, 'theme': 'cine', 'title': 'Cine clásico', 'items': items,
+        **extras('cine'),
     }
 
 
@@ -402,54 +276,9 @@ def pack_semanasanta():
         }, cap, h or 'escena'))
     for w, defin in T.VOCABULARIO:
         items.append(item('ss-v-' + slug(w), 'termino', w, None, {'def': defin}))
-    words = [{'w': w, 'hint': 'Semana Santa'} for w in [
-        'costalero', 'capataz', 'nazareno', 'palio', 'varal', 'candelería', 'trabajadera', 'levantá', 'chicotá', 'igualá', 'saeta',
-        'capirote', 'antifaz', 'llamador', 'mantilla', 'manigueta', 'incienso', 'cirio', 'azahar', 'torrija', 'penitente',
-        'hermandad', 'cofradía', 'Macarena', 'Triana', 'Giralda', 'Catedral', 'túnica', 'monaguillo', 'canastilla']]
-    def img_of(title):
-        for i in items:
-            if i['kind'] == 'imagen' and i['label'] == title:
-                return i['id']
-        return None
-    facts = [
-        fact('¿Quién talló a Jesús del Gran Poder?', 'Juan de Mesa', ['Juan Martínez Montañés', 'Pedro Roldán', 'Francisco Antonio Ruiz Gijón'], 2, 'Juan de Mesa lo talló en 1620.', img_of('Jesús del Gran Poder')),
-        fact('¿Quién talló el Cristo de la Expiración, el Cachorro?', 'Francisco Antonio Ruiz Gijón', ['Juan de Mesa', 'Juan Martínez Montañés', 'Pedro Roldán'], 3, 'Ruiz Gijón lo talló en 1682.', img_of('Cristo de la Expiración (el Cachorro)')),
-        fact('¿Cómo se llama la noche del Jueves al Viernes Santo?', 'La Madrugá', ['La Velá', 'La Levantá', 'La Chicotá'], 1, 'En la Madrugá salen la Macarena, el Gran Poder, la Esperanza de Triana, el Silencio, los Gitanos y el Calvario.'),
-        fact('¿Por qué puente cruzan el río las cofradías de Triana?', 'El puente de Triana', ['El puente de San Telmo', 'El puente del Alamillo', 'El puente de la Barqueta'], 1, 'El puente de Isabel II, al que todos llaman puente de Triana.', img_of('La Esperanza de Triana en el puente')),
-        fact('¿Hasta qué templo llegan todas las cofradías en su estación de penitencia?', 'La Catedral', ['El Salvador', 'La Magdalena', 'San Lorenzo'], 1, 'Todas hacen estación de penitencia en la Catedral.'),
-        fact('¿Qué hermandad sale de la Capilla de los Marineros?', 'La Esperanza de Triana', ['La O', 'El Cachorro', 'La Estrella'], 2, 'La Esperanza de Triana sale en la Madrugá desde la calle Pureza.', img_of('Esperanza de Triana')),
-        fact('¿Qué hermandad cierra la Semana Santa el Domingo de Resurrección?', 'La Resurrección', ['El Santo Entierro', 'La Soledad de San Lorenzo', 'El Sol'], 2, 'La Resurrección sale de Santa Marina.'),
-        fact('¿Qué flor perfuma Sevilla en Semana Santa?', 'El azahar', ['El jazmín', 'La dama de noche', 'La lavanda'], 1, 'La flor del naranjo, el azahar.'),
-        fact('¿Qué dulce típico se hace con pan, leche o vino, huevo y miel?', 'La torrija', ['El pestiño', 'El polvorón', 'El roscón'], 1, 'La torrija es el dulce de la Cuaresma y la Semana Santa.'),
-        fact('¿Dónde comienza la Carrera Oficial?', 'En la Campana', ['En la Plaza de España', 'En la Alameda', 'En la Puerta de Jerez'], 2, 'La Carrera Oficial empieza en la Campana y termina en la Catedral.'),
-        fact('¿Cómo se llama el Cristo de la hermandad de los Gitanos?', 'Jesús de la Salud', ['Jesús de la Pasión', 'Jesús del Silencio', 'Jesús de la Sentencia'], 3, 'Nuestro Padre Jesús de la Salud y María Santísima de las Angustias.'),
-        fact('¿Cómo se llama el Señor de la Macarena?', 'Jesús de la Sentencia', ['Jesús de la Salud', 'Jesús del Gran Poder', 'Jesús de las Tres Caídas'], 2, 'Nuestro Padre Jesús de la Sentencia, de la hermandad de la Macarena.', img_of('Esperanza Macarena')),
-        fact('¿A qué imagen se conoce como «el Señor de Sevilla»?', 'Jesús del Gran Poder', ['Cristo del Amor', 'Jesús de la Pasión', 'Cristo de la Buena Muerte'], 2, 'Así llaman los sevillanos al Gran Poder.', img_of('Jesús del Gran Poder')),
-        fact('¿Qué Cristo acompaña a la Esperanza de Triana?', 'Jesús de las Tres Caídas', ['Jesús de la Sentencia', 'Jesús del Gran Poder', 'Cristo de la Expiración'], 2, 'Nuestro Padre Jesús de las Tres Caídas.', img_of('Jesús de las Tres Caídas')),
-        fact('¿Quién talló el Cristo de la Buena Muerte de los Estudiantes?', 'Juan de Mesa', ['Pedro Roldán', 'Juan Martínez Montañés', 'Luisa Roldán'], 3, 'Juan de Mesa, hacia 1620.'),
-        fact('¿Qué día sale el Cachorro?', 'Viernes Santo', ['Madrugá', 'Jueves Santo', 'Lunes Santo'], 1, 'El Cachorro sale de Triana la tarde del Viernes Santo.', img_of('Cristo de la Expiración (el Cachorro)')),
-    ]
     return {
-        'id': 'semanasanta', 'version': 1, 'theme': 'semanasanta', 'title': 'Semana Santa de Sevilla', 'items': items,
-        'relations': [
-            {'q': '¿Qué día hace su estación de penitencia {label}?', 'kind': 'hermandad', 'attr': 'dia'},
-            {'q': '¿De qué templo sale {label}?', 'kind': 'hermandad', 'attr': 'sede'},
-            {'q': '¿Qué significa «{label}»?', 'kind': 'termino', 'attr': 'def'},
-            {'q': '¿Qué templo es este?', 'kind': 'templo', 'attr': 'label', 'img': True},
-            {'q': '¿De qué hermandad es esta imagen?', 'kind': 'imagen', 'attr': 'hermandad', 'img': True},
-            {'q': '¿Qué día sale en procesión?', 'kind': 'imagen', 'attr': 'dia', 'img': True},
-            {'match': 'Une cada hermandad con el día en que sale', 'kind': 'hermandad', 'attr': 'dia'},
-            {'match': 'Une cada hermandad con su templo', 'kind': 'hermandad', 'attr': 'sede'},
-            {'match': 'Une cada palabra con su significado', 'kind': 'termino', 'attr': 'def'},
-            {'intruder': 'de las que salen {value}', 'intruderQ': '¿Qué hermandad no sale el mismo día que las demás?', 'kind': 'hermandad', 'attr': 'cuando'},
-        ],
-        'classify': [
-            {'q': '¿Qué día sale cada hermandad?', 'kind': 'hermandad', 'attr': 'dia', 'values': T.DIAS_SS},
-        ],
-        'chrono': [
-            {'q': 'Ordena estas hermandades según el día en que salen', 'kind': 'hermandad', 'attr': 'n_dia', 'show': 'dia', 'older': '¿Cuál sale antes en la semana?', 'scale': 0.06},
-        ],
-        'words': words, 'sentences': [], 'facts': facts,
+        'id': 'semanasanta', 'version': 2, 'theme': 'semanasanta', 'title': 'Semana Santa de Sevilla', 'items': items,
+        **extras('semanasanta'),
     }
 
 
@@ -481,54 +310,9 @@ def pack_betis():
         items.append(item('bet-j-' + slug(name), 'jugador', name, JUGADOR_FOTO.get(name), {'posicion': pos, 'epoca': epoca}, f'{pos[0].upper() + pos[1:]}, {epoca}', pos))
     for k, (file, lab) in enumerate(ESTADIO):
         items.append(item(f'bet-l-{k:02d}', 'lugar', lab, file, {'tipo': 'estadio'}, 'Heliópolis, Sevilla', 'estadio'))
-    words = [{'w': w, 'hint': h} for w, h in [
-        ('verdiblanco', 'Los colores del Betis'), ('Heliópolis', 'Barrio del estadio'), ('Villamarín', 'Nombre del estadio'), ('balompié', 'Fútbol, en castizo'),
-        ('estadio', 'Donde se juega'), ('escudo', 'Emblema del club'), ('afición', 'Los seguidores'), ('portero', 'Defiende la portería'),
-        ('delantero', 'Marca goles'), ('penalti', 'Lanzamiento desde once metros'), ('trofeo', 'Se gana en una final'), ('campeón', 'El que gana'),
-        ('Gordillo', 'Jugador del Betis'), ('Cardeñosa', 'Jugador del Betis'), ('Joaquín', 'Jugador del Betis'), ('Esnaola', 'Portero del Betis'),
-        ('Cartuja', 'Estadio de la final de Copa de 2022'), ('bufanda', 'Se lleva al estadio'), ('himno', 'Canción del club'), ('córner', 'Saque de esquina'),
-    ]]
-    def ev(y, frag):
-        for i in items:
-            if i['kind'] == 'evento' and i['attrs']['año'] == y and frag in i['label']:
-                return i['id']
-        return None
-    facts = [
-        fact('¿En qué año se fundó el Betis?', '1907', ['1899', '1914', '1929'], 1, 'Estudiantes de la Escuela Politécnica fundaron el Sevilla Balompié en 1907.'),
-        fact('¿Cómo se llamaba el club al fundarse?', 'Sevilla Balompié', ['Betis Foot-ball Club', 'Sevilla Fútbol Club', 'Real Club Sevillano'], 2, 'El Sevilla Balompié se fusionó en 1914 con el Betis Foot-ball Club.'),
-        fact('¿En qué temporada ganó el Betis su única Liga?', '1934-35', ['1949-50', '1976-77', '2004-05'], 2, 'Con el entrenador Patrick O’Connell, en 1935.'),
-        fact('¿Qué entrenador ganó la Liga con el Betis?', 'Patrick O’Connell', ['Lorenzo Serra Ferrer', 'Manuel Pellegrini', 'Ferenc Szusza'], 3, 'El irlandés Patrick O’Connell, en 1935.'),
-        fact('¿Contra quién ganó el Betis la Copa del Rey de 1977?', 'Athletic Club', ['Real Madrid', 'Valencia', 'Osasuna'], 2, 'En el Vicente Calderón, en una larguísima tanda de penaltis.', ev(1977, 'Copa')),
-        fact('¿Contra quién ganó el Betis la Copa del Rey de 2005?', 'Osasuna', ['Athletic Club', 'Valencia', 'Getafe'], 2, '2-1 en la prórroga, con goles de Ricardo Oliveira y Dani.', ev(2005, 'Copa')),
-        fact('¿Contra quién ganó el Betis la Copa del Rey de 2022?', 'Valencia', ['Osasuna', 'Athletic Club', 'Sevilla'], 1, 'En La Cartuja, en la tanda de penaltis.', ev(2022, 'Copa')),
-        fact('¿Quién marcó el último penalti de la final de Copa de 2022?', 'Juan Miranda', ['Joaquín Sánchez', 'Borja Iglesias', 'Nabil Fekir'], 3, 'Juan Miranda, canterano bético, dio la Copa al Betis.', ev(2022, 'Copa')),
-        fact('¿A qué gran equipo inglés ganó el Betis 1-0 en la Liga de Campeones de 2005?', 'Chelsea', ['Liverpool', 'Arsenal', 'Manchester United'], 2, 'Fue en el estadio del Betis, en la temporada 2005-06.'),
-        fact('¿Cuál es el máximo goleador de la historia del Betis?', 'Rubén Castro', ['Hipólito Rincón', 'Alfonso Pérez', 'Joaquín Sánchez'], 2, 'Rubén Castro marcó 148 goles con el Betis.'),
-        fact('¿En qué barrio de Sevilla está el estadio del Betis?', 'Heliópolis', ['Nervión', 'Triana', 'Los Remedios'], 1, 'El estadio Benito Villamarín está en Heliópolis.'),
-        fact('¿Cómo termina el lema bético «¡Viva el Betis…»?', 'manque pierda!', ['siempre gane!', 'campeón!', 'de corazón!'], 1, '«¡Viva el Betis manque pierda!»'),
-        fact('¿Cuál fue el primer club andaluz en subir a Primera División?', 'El Betis', ['El Sevilla', 'El Málaga', 'El Cádiz'], 2, 'El Betis ascendió en 1932.', ev(1932, 'Primera')),
-        fact('¿Con qué nombre se inauguró el estadio en 1929?', 'Estadio de la Exposición', ['Estadio de Heliópolis', 'Estadio Ruiz de Lopera', 'Estadio Municipal'], 3, 'Se construyó para la Exposición Iberoamericana de 1929.', ev(1929, 'estadio')),
-        fact('¿Contra quién jugó el Betis la final de la Conferencia Europa de 2025?', 'Chelsea', ['Fiorentina', 'Olympiacos', 'Roma'], 2, 'Se jugó en Breslavia (Polonia).', ev(2025, 'Conferencia')),
-        fact('¿En qué puesto jugaba Rafael Gordillo?', 'Defensa y centrocampista por la izquierda', ['Portero', 'Delantero centro', 'Defensa central'], 2, 'Gordillo, un símbolo bético, corría la banda izquierda con las medias bajadas.'),
-    ]
     return {
-        'id': 'betis', 'version': 1, 'theme': 'betis', 'title': 'Real Betis', 'items': items,
-        'relations': [
-            {'q': '¿En qué puesto jugaba {label}?', 'kind': 'jugador', 'attr': 'posicion'},
-            {'q': '¿En qué época jugó {label} en el Betis?', 'kind': 'jugador', 'attr': 'epoca'},
-            {'q': '¿En qué año? {label}', 'kind': 'evento', 'attr': 'año'},
-            {'q': '¿Quién es este jugador del Betis?', 'kind': 'jugador', 'attr': 'label', 'img': True},
-            {'match': 'Une cada jugador con su puesto', 'kind': 'jugador', 'attr': 'posicion'},
-            {'match': 'Une cada momento con su año', 'kind': 'evento', 'attr': 'año'},
-            {'intruder': '{value}', 'intruderQ': '¿Qué jugador no jugaba en el mismo puesto que los demás?', 'kind': 'jugador', 'attr': 'posicion'},
-        ],
-        'classify': [
-            {'q': '¿En qué puesto jugaba cada uno?', 'kind': 'jugador', 'attr': 'posicion', 'values': ['portero', 'defensa', 'centrocampista', 'delantero']},
-        ],
-        'chrono': [
-            {'q': 'Ordena estos momentos de la historia del Betis', 'kind': 'evento', 'attr': 'año', 'older': '¿Qué ocurrió antes?', 'scale': 1},
-        ],
-        'words': words, 'sentences': ['¡Viva el Betis manque pierda!'], 'facts': facts,
+        'id': 'betis', 'version': 2, 'theme': 'betis', 'title': 'Real Betis', 'items': items,
+        **extras('betis'),
     }
 
 
@@ -610,64 +394,64 @@ def pack_guadalcanal():
         }, cap or 'Guadalcanal', mon, **({'puzzle': False, 'pod': False} if tipo == 'documento' else {})))
     for k, (txt, y) in enumerate(HITOS_GUAD):
         items.append(item(f'gua-h-{k:02d}', 'hito', txt, None, {'año': y}, str(y)))
-    words = [{'w': w, 'hint': h} for w, h in [
-        ('Guadalcanal', 'El pueblo'), ('Guaditoca', 'Virgen de la romería'), ('romería', 'Fiesta en el campo'), ('gañotes', 'Dulce típico de miel'),
-        ('sierra', 'Monte'), ('mina', 'De ella se saca plata'), ('plata', 'Metal de sus minas'), ('ermita', 'Pequeña iglesia en el campo'),
-        ('Asunción', 'Iglesia principal'), ('Santiago', 'Orden militar'), ('Almona', 'Edificio civil del siglo XIV'), ('artesonado', 'Techo de madera labrada'),
-        ('mudéjar', 'Estilo de Santa Ana'), ('encina', 'Árbol de la dehesa'), ('dehesa', 'Campo de encinas'), ('cigüeña', 'Ave de los campanarios'),
-        ('Ayala', 'Escritor del pueblo'), ('feria', 'Fiesta de agosto'), ('castaño', 'Árbol de la sierra'), ('Salomón', 'Islas donde está la otra Guadalcanal'),
-    ]]
-    def foto(mon):
-        for i in items:
-            if i['kind'] == 'lugar' and i['attrs']['monumento'] == mon:
-                return i['id']
-        return None
-    facts = [
-        fact('¿En qué comarca está Guadalcanal?', 'Sierra Norte de Sevilla', ['Campiña de Sevilla', 'Aljarafe', 'Vega del Guadalquivir'], 1, 'Está en la Sierra Norte, dentro del Parque Natural.'),
-        fact('¿Entre qué dos sierras se asienta el pueblo?', 'Sierra del Agua y Sierra del Viento', ['Sierra Morena y Sierra Nevada', 'Sierra de Aracena y Sierra de Cazorla', 'Sierra del Pinar y Sierra de Grazalema'], 2, 'Guadalcanal queda entre la Sierra del Agua y la Sierra del Viento.', foto('Vista del pueblo')),
-        fact('¿De qué lengua viene el nombre de Guadalcanal?', 'Del árabe', ['Del latín', 'Del griego', 'Del portugués'], 2, 'Viene del árabe wādī al-qanāl.'),
-        fact('¿Qué orden militar reconquistó Guadalcanal en 1241?', 'La Orden de Santiago', ['La Orden de Calatrava', 'La Orden de Alcántara', 'La Orden del Temple'], 2, 'Desde entonces perteneció a la Orden de Santiago.'),
-        fact('¿Qué metal se sacaba de las famosas minas de Guadalcanal en el siglo XVI?', 'Plata', ['Oro', 'Cobre', 'Hierro'], 1, 'Las minas de plata fueron de las más ricas de su tiempo.', foto('Plano de las minas')),
-        fact('¿Qué banqueros alemanes explotaron las minas de plata?', 'Los Fugger', ['Los Médici', 'Los Rothschild', 'Los Welser'], 3, 'Los Fugger, banqueros de Carlos V, las financiaron.'),
-        fact('¿En qué archipiélago está la isla que lleva el nombre del pueblo?', 'Islas Salomón', ['Islas Filipinas', 'Islas Marianas', 'Islas Canarias'], 1, 'En 1568 Pedro de Ortega Valencia, natural del pueblo, le dio nombre a la isla.'),
-        fact('¿Quién bautizó la isla de Guadalcanal en 1568?', 'Pedro de Ortega Valencia', ['Álvaro de Mendaña', 'Juan Sebastián Elcano', 'Hernán Cortés'], 2, 'Iba en la expedición de Álvaro de Mendaña.'),
-        fact('¿Qué escritor y político nació en Guadalcanal?', 'Adelardo López de Ayala', ['Gustavo Adolfo Bécquer', 'José Zorrilla', 'Manuel Machado'], 1, 'Dramaturgo y presidente del Congreso.', foto('Monumento a López de Ayala')),
-        fact('¿Qué obra escribió Adelardo López de Ayala?', 'El tanto por ciento', ['Don Juan Tenorio', 'La vida es sueño', 'El alcalde de Zalamea'], 2, 'La estrenó en 1861.', foto('Monumento a López de Ayala')),
-        fact('¿Qué cargo ocupó López de Ayala en 1878?', 'Presidente del Congreso', ['Alcalde de Sevilla', 'Ministro de Hacienda', 'Director de la Real Academia'], 3, 'Fue presidente del Congreso de los Diputados.'),
-        fact('¿Qué guitarrista flamenco nació en Guadalcanal?', 'Vicente Amigo', ['Paco de Lucía', 'Tomatito', 'Manolo Sanlúcar'], 2, 'Vicente Amigo nació en Guadalcanal, aunque creció en Córdoba.'),
-        fact('¿A qué Virgen se dedica la romería de Guadalcanal?', 'Virgen de Guaditoca', ['Virgen del Rocío', 'Virgen de la Cabeza', 'Virgen de Setefilla'], 1, 'La ermita de Guaditoca está a unos 11 km del pueblo.', foto('Virgen de Guaditoca')),
-        fact('¿Qué dulce de miel es típico de Guadalcanal?', 'Los gañotes', ['Los pestiños', 'Los polvorones', 'Las torrijas'], 2, 'Los gañotes son un dulce frito bañado en miel.'),
-        fact('¿Cuál es el monumento civil más antiguo de la comarca?', 'La Almona', ['El Ayuntamiento', 'El Hospital de los Milagros', 'La estación'], 2, 'La Almona data de 1307.', foto('La Almona')),
-        fact('¿En qué plaza está la Iglesia de la Asunción?', 'Plaza de España', ['Plaza Mayor', 'Plaza de la Constitución', 'Plaza del Ayuntamiento'], 2, 'La Asunción preside la Plaza de España.', foto('Iglesia de la Asunción')),
-        fact('¿De qué estilo es la Iglesia de Santa Ana?', 'Mudéjar', ['Barroco', 'Románico', 'Neoclásico'], 2, 'Es mudéjar, de finales del siglo XV.', foto('Iglesia de Santa Ana')),
-        fact('¿A qué distancia de Sevilla está Guadalcanal, más o menos?', 'Unos 80 km', ['Unos 20 km', 'Unos 150 km', 'Unos 250 km'], 2, 'Está a unos 80 km al norte de Sevilla.'),
-        fact('¿Cuándo es la feria de Guadalcanal?', 'A finales de agosto', ['En abril', 'En Navidad', 'En mayo'], 2, 'La feria se celebra la última semana de agosto.'),
-        fact('¿Cuántos habitantes tiene Guadalcanal, aproximadamente?', 'Unos 2.500', ['Unos 500', 'Unos 10.000', 'Unos 25.000'], 3, 'Según el padrón de 2025, 2.544 habitantes.'),
-        fact('¿A qué altitud está el pueblo, más o menos?', 'Unos 660 metros', ['Unos 50 metros', 'Unos 1.500 metros', 'Unos 2.000 metros'], 3, 'Guadalcanal está a 662 metros sobre el nivel del mar.'),
-    ]
     return {
-        'id': 'guadalcanal', 'version': 1, 'theme': 'guadalcanal', 'title': 'Guadalcanal', 'items': items,
-        'relations': [
-            {'q': '¿Qué lugar de Guadalcanal es este?', 'kind': 'lugar', 'attr': 'monumento', 'img': True},
-            {'q': '¿De qué siglo es {monumento}?', 'kind': 'lugar', 'attr': 'siglo', 'img': True},
-            {'q': '¿Qué es lo que se ve en la foto?', 'kind': 'lugar', 'attr': 'tipo', 'img': True},
-            {'q': '¿En qué año? {label}', 'kind': 'hito', 'attr': 'año'},
-            {'match': 'Une cada lugar con su siglo', 'kind': 'lugar', 'attr': 'siglo'},
-            {'match': 'Une cada hecho con su año', 'kind': 'hito', 'attr': 'año'},
-            {'intruder': '{value}', 'intruderQ': '¿Cuál no es del mismo tipo que los demás?', 'kind': 'lugar', 'attr': 'es'},
-        ],
-        'classify': [
-            {'q': '¿Qué es cada lugar?', 'kind': 'lugar', 'attr': 'tipo', 'values': ['iglesia', 'convento', 'ermita', 'edificio civil', 'fuente', 'paisaje', 'imagen religiosa']},
-        ],
-        'chrono': [
-            {'q': 'Ordena estos hechos de la historia de Guadalcanal', 'kind': 'hito', 'attr': 'año', 'older': '¿Qué ocurrió antes?', 'scale': 1.5},
-        ],
-        'words': words, 'sentences': [], 'facts': facts,
+        'id': 'guadalcanal', 'version': 2, 'theme': 'guadalcanal', 'title': 'Guadalcanal', 'items': items,
+        **extras('guadalcanal'),
+    }
+
+
+def extras(theme):
+    """Material de ambientación de cada tema: nada exige saber cosas del tema."""
+    return {
+        'words': [{'w': w, 'd': d} for w, d in V.VOCABULARIO[theme]],
+        'sentences': V.FRASES[theme],
+        'texts': [{'title': ti, 'text': tx, 'qs': [{'q': q, 'a': a, 'wrong': w} for q, a, w in qs]} for ti, tx, qs in LT.TEXTOS[theme]],
+        'cards': LT.FICHAS.get(theme, []),
+        'classify': LT.CLASIFICAR.get(theme, []),
+        'chrono': LT.CRONO.get(theme, []),
+    }
+
+
+# Diccionario para los juegos de palabras (sin tildes; la ñ se conserva)
+TACOS = set('''culo puta puto putas putos mierda joder coño polla cojones cabron cabrona gilipollas hostia hostias follar pene teta tetas
+marica maricon zorra pedo mear cagar idiota imbecil estupido estupida carajo pendejo verga chingar culos mierdas nazi nazis'''.split())
+SENSIBLES = set('''muerte muerto muerta muertos morir murio matar mata asesino asesina asesinato cancer tumor enfermo enferma enfermedad
+hospital droga drogas sexo sexual violencia violacion suicidio guerra cadaver herida heridas sangre dolor'''.split())
+
+
+def normw(w):
+    w = w.lower().replace('ñ', '\0')
+    w = ''.join(c for c in unicodedata.normalize('NFD', w) if unicodedata.category(c) != 'Mn')
+    return w.replace('\0', 'ñ')
+
+
+def pack_diccionario():
+    z = {}
+    with open(os.path.join(ROOT, 'tools', 'data', 'palabras_es.txt'), encoding='utf-8') as fh:
+        for line in fh:
+            if line.startswith('#') or not line.strip():
+                continue
+            w, f = line.rstrip('\n').split('\t')
+            n = normw(w)
+            if re.fullmatch('[a-zñ]{3,9}', n):
+                z[n] = max(z.get(n, 0), float(f))
+    # Las palabras del vocabulario de los temas siempre son válidas
+    for th in V.VOCABULARIO.values():
+        for w, _ in th:
+            n = normw(w)
+            if re.fullmatch('[a-zñ]{3,10}', n):
+                z.setdefault(n, 4.0)
+    allw = sorted(z)
+    common = sorted(w for w, f in z.items() if f >= 3.9 and 4 <= len(w) <= 8 and w not in TACOS and w not in SENSIBLES)
+    return {
+        'id': 'diccionario', 'version': 1, 'title': 'Diccionario de los juegos de palabras',
+        'source': 'wordfreq 3.1.1 (CC BY-SA 4.0) filtrado con el diccionario ortográfico RLA-ES de LibreOffice',
+        'all': ' '.join(w for w in allw if w not in TACOS), 'common': ' '.join(common),
     }
 
 
 def main():
-    packs = [pack_lenguaje(), pack_guadalcanal(), pack_semanasanta(), pack_betis(), pack_pintura(), pack_cine()]
+    packs = [pack_lenguaje(), pack_diccionario(), pack_guadalcanal(), pack_semanasanta(), pack_betis(), pack_pintura(), pack_cine()]
     os.makedirs(os.path.join(OUT, 'packs'), exist_ok=True)
     man = {'version': VERSION, 'packs': []}
     for p in packs:
@@ -679,7 +463,7 @@ def main():
             json.dump(p, fh, ensure_ascii=False, separators=(',', ':'))
         man['packs'].append({'id': p['id'], 'version': p['version'], 'file': fn, 'title': p['title']})
         n_img = sum(1 for i in p.get('items', []) if i.get('img'))
-        print(f"{p['id']:12s} items={len(p.get('items', [])):4d} imágenes={n_img:4d} hechos={len(p.get('facts', []))}")
+        print(f"{p['id']:12s} items={len(p.get('items', [])):4d} imágenes={n_img:4d} textos={len(p.get('texts', []))}")
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as fh:
         json.dump(man, fh, ensure_ascii=False, indent=1)
 

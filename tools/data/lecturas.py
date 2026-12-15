@@ -1,0 +1,259 @@
+# -*- coding: utf-8 -*-
+"""Lecturas breves y configuración de fichas para NUR iA.
+
+Los temas son solo ambientación: todas las respuestas están en el propio texto
+o en la ficha que se muestra en pantalla. Los datos de los textos están
+contrastados (Wikipedia en español y fuentes oficiales), pero el ejercicio
+nunca exige saberlos de antemano.
+
+TEXTOS[tema] = [(título, texto, [(pregunta, respuesta, [tres opciones falsas]), ...]), ...]
+"""
+
+TEXTOS = {
+    'guadalcanal': [
+        ('Un pueblo en la sierra',
+         'Guadalcanal es un pueblo de la Sierra Norte de Sevilla, a unos 80 kilómetros de la capital. '
+         'Está a 662 metros de altitud, entre la Sierra del Agua y la Sierra del Viento. '
+         'En otoño, los castaños y las encinas tiñen el campo de tonos dorados.',
+         [('¿A cuántos kilómetros de Sevilla está el pueblo?', 'Unos 80', ['Unos 40', 'Unos 120', 'Unos 200']),
+          ('¿Entre qué dos sierras está?', 'Sierra del Agua y Sierra del Viento', ['Sierra del Sol y Sierra del Viento', 'Sierra del Agua y Sierra Blanca', 'Sierra Alta y Sierra del Fuego']),
+          ('¿Qué árboles tiñen el campo en otoño?', 'Castaños y encinas', ['Pinos y olmos', 'Naranjos y limoneros', 'Chopos y sauces']),
+          ('¿A qué altitud está el pueblo?', '662 metros', ['262 metros', '1.062 metros', '462 metros'])]),
+        ('La mina de plata',
+         'En 1555 se descubrió cerca del pueblo una mina de plata muy rica, a la que llamaron Pozo Rico. '
+         'Llegaron mineros de muchos lugares y Guadalcanal se llenó de vida. '
+         'Durante unos años fue una de las minas de plata más importantes de España.',
+         [('¿En qué año se descubrió la mina?', '1555', ['1505', '1575', '1655']),
+          ('¿Cómo llamaron a la mina?', 'Pozo Rico', ['Pozo Hondo', 'Mina Grande', 'Cueva de la Plata']),
+          ('¿Qué metal se sacaba de ella?', 'Plata', ['Oro', 'Cobre', 'Hierro'])]),
+        ('Una isla con el mismo nombre',
+         'En 1568, el navegante Pedro de Ortega Valencia, nacido en Guadalcanal, viajaba en una expedición por el océano Pacífico. '
+         'Al llegar a una gran isla del archipiélago de las Salomón, le puso el nombre de su pueblo. '
+         'Por eso hoy hay una isla llamada Guadalcanal al otro lado del mundo.',
+         [('¿En qué año llegó a la isla?', '1568', ['1528', '1586', '1658']),
+          ('¿Por qué océano viajaba la expedición?', 'Por el Pacífico', ['Por el Atlántico', 'Por el Índico', 'Por el Ártico']),
+          ('¿Qué nombre le puso a la isla?', 'El de su pueblo', ['El de su barco', 'El de un santo', 'El de su capitán']),
+          ('¿Cómo se llamaba el navegante?', 'Pedro de Ortega Valencia', ['Pedro de Valencia Ortega', 'Juan de Ortega Valencia', 'Pedro de Ortega Sevilla'])]),
+        ('Romería de Guaditoca',
+         'La ermita de Guaditoca está en el campo, a unos 11 kilómetros del pueblo. '
+         'Cada año los vecinos acuden en romería, con carretas engalanadas y a caballo, '
+         'para acompañar a la Virgen de Guaditoca entre encinas y caminos de tierra.',
+         [('¿A cuántos kilómetros del pueblo está la ermita?', 'A unos 11', ['A unos 3', 'A unos 25', 'A unos 40']),
+          ('¿Cómo van los vecinos a la romería?', 'Con carretas y a caballo', ['En tren', 'En barca', 'En bicicleta']),
+          ('¿A quién acompañan?', 'A la Virgen de Guaditoca', ['Al santo patrón', 'Al alcalde', 'A la banda de música'])]),
+        ('Dulces de Semana Santa',
+         'Por Semana Santa, en muchas casas de Guadalcanal se preparan gañotes. '
+         'Son dulces de masa fina, enrollada y alargada, que se fríen en aceite '
+         'y se endulzan con miel o con azúcar.',
+         [('¿Cuándo se preparan los gañotes?', 'Por Semana Santa', ['En Navidad', 'En la feria de agosto', 'En carnaval']),
+          ('¿Cómo se cocinan?', 'Se fríen en aceite', ['Se cuecen en agua', 'Se asan al horno', 'Se hacen a la plancha']),
+          ('¿Qué forma tienen?', 'Enrollada y alargada', ['Redonda y plana', 'De estrella', 'Cuadrada'])]),
+        ('Un escritor del pueblo',
+         'Adelardo López de Ayala nació en Guadalcanal en 1828. Escribió obras de teatro y se dedicó a la política. '
+         'Una de sus comedias más conocidas es «El tanto por ciento», estrenada en 1861. '
+         'En 1878 fue elegido presidente del Congreso de los Diputados.',
+         [('¿En qué año nació el escritor?', '1828', ['1818', '1882', '1861']),
+          ('¿Qué obra se estrenó en 1861?', '«El tanto por ciento»', ['«El nuevo don Juan»', '«Consuelo»', '«El tejado de vidrio»']),
+          ('¿Qué cargo tuvo en 1878?', 'Presidente del Congreso', ['Alcalde de Sevilla', 'Embajador en Roma', 'Rector de la universidad'])]),
+    ],
+    'semanasanta': [
+        ('El Señor de Sevilla',
+         'La imagen de Jesús del Gran Poder fue tallada por Juan de Mesa en 1620. '
+         'Los sevillanos la llaman con cariño «el Señor de Sevilla». '
+         'Sale en la Madrugá, la noche del Jueves al Viernes Santo.',
+         [('¿Quién talló la imagen?', 'Juan de Mesa', ['Juan de Sevilla', 'Pedro de Mesa', 'Juan del Poder']),
+          ('¿En qué año?', '1620', ['1602', '1720', '1660']),
+          ('¿Cómo la llaman los sevillanos?', 'El Señor de Sevilla', ['El Señor del Barrio', 'El Cristo de la Noche', 'El Señor del Río']),
+          ('¿Cuándo sale?', 'En la Madrugá', ['El Domingo de Ramos', 'El Lunes Santo', 'El Sábado Santo'])]),
+        ('El Cachorro',
+         'El Cristo de la Expiración, al que todos llaman el Cachorro, es obra de Francisco Antonio Ruiz Gijón, de 1682. '
+         'Cada Viernes Santo por la tarde cruza el puente de Triana camino de la Catedral.',
+         [('¿Cómo llaman al Cristo de la Expiración?', 'El Cachorro', ['El Moreno', 'El Pequeño', 'El Marinero']),
+          ('¿En qué año se talló?', '1682', ['1628', '1782', '1662']),
+          ('¿Qué puente cruza?', 'El de Triana', ['El de la Barqueta', 'El del Alamillo', 'El de San Telmo']),
+          ('¿Qué día sale?', 'El Viernes Santo', ['El Miércoles Santo', 'El Martes Santo', 'El Domingo de Ramos'])]),
+        ('Debajo del paso',
+         'Los pasos los llevan los costaleros, que van debajo y no ven la calle. '
+         'El capataz los guía con la voz y con el llamador, un aldabón de metal en la parte delantera del paso. '
+         'Cuando dice «¡A esta es!», todos levantan el paso a la vez: es la levantá.',
+         [('¿Quién guía a los costaleros?', 'El capataz', ['El nazareno', 'El monaguillo', 'El músico']),
+          ('¿Dónde está el llamador?', 'En la parte delantera del paso', ['En la parte de atrás', 'En el techo del palio', 'En la mano del costalero']),
+          ('¿Cómo se llama el momento en que levantan el paso?', 'La levantá', ['La chicotá', 'La revirá', 'La parada']),
+          ('¿Qué frase dice el capataz para levantar?', '«¡A esta es!»', ['«¡Ahora sí!»', '«¡Todos arriba!»', '«¡Vamos allá!»'])]),
+        ('Olor de primavera',
+         'En primavera, cuando florecen los naranjos, las calles de Sevilla huelen a azahar. '
+         'A ese aroma se suman el del incienso y el de la cera de los cirios. '
+         'En las casas no faltan las torrijas: pan empapado en leche o en vino, frito y endulzado con miel o azúcar.',
+         [('¿A qué huelen las calles en primavera?', 'A azahar', ['A jazmín', 'A romero', 'A lavanda']),
+          ('¿Qué árboles florecen?', 'Los naranjos', ['Los almendros', 'Los cerezos', 'Los olivos']),
+          ('¿En qué se empapa el pan de las torrijas?', 'En leche o en vino', ['En aceite', 'En agua', 'En café'])]),
+        ('La Esperanza de Triana',
+         'La Esperanza de Triana tiene su casa en la Capilla de los Marineros, en el barrio de Triana. '
+         'Sale en la Madrugá, acompañada por el paso de Jesús de las Tres Caídas.',
+         [('¿Cómo se llama su capilla?', 'Capilla de los Marineros', ['Capilla del Puerto', 'Capilla de los Pescadores', 'Capilla del Río']),
+          ('¿En qué barrio está?', 'En Triana', ['En la Macarena', 'En San Bernardo', 'En el Arenal']),
+          ('¿Qué paso la acompaña?', 'El de Jesús de las Tres Caídas', ['El del Gran Poder', 'El del Cachorro', 'El de la Sentencia'])]),
+        ('Camino de la Catedral',
+         'Las hermandades recorren la Carrera Oficial, que empieza en La Campana y termina en la Catedral. '
+         'Los nazarenos caminan en silencio, con su túnica, su antifaz y un cirio encendido en la mano.',
+         [('¿Dónde empieza la Carrera Oficial?', 'En La Campana', ['En la Giralda', 'En el puente de Triana', 'En la Alameda']),
+          ('¿Dónde termina?', 'En la Catedral', ['En el Ayuntamiento', 'En la Maestranza', 'En San Lorenzo']),
+          ('¿Qué llevan los nazarenos en la mano?', 'Un cirio encendido', ['Una flor', 'Un abanico', 'Un libro'])]),
+    ],
+    'betis': [
+        ('Unos estudiantes y un balón',
+         'El Betis nació en 1907, cuando un grupo de estudiantes fundó el Sevilla Balompié. '
+         'En 1914 se unió con el Betis Foot-ball Club y así nació el Real Betis Balompié.',
+         [('¿En qué año se fundó el Sevilla Balompié?', '1907', ['1917', '1897', '1904']),
+          ('¿Quiénes lo fundaron?', 'Un grupo de estudiantes', ['Unos marineros', 'Unos profesores', 'Unos ferroviarios']),
+          ('¿En qué año se unieron los dos clubes?', '1914', ['1941', '1910', '1924'])]),
+        ('La primera Liga',
+         'En la temporada 1934-35 el Betis ganó su primera Liga. '
+         'Su entrenador era el irlandés Patrick O\'Connell, que había llegado a Sevilla unos años antes.',
+         [('¿En qué temporada ganó su primera Liga?', '1934-35', ['1943-44', '1924-25', '1953-54']),
+          ('¿De dónde era el entrenador?', 'De Irlanda', ['De Escocia', 'De Inglaterra', 'De Gales']),
+          ('¿Cómo se llamaba?', 'Patrick O\'Connell', ['Peter O\'Neill', 'Patrick O\'Brien', 'Paul O\'Connor'])]),
+        ('Copa en La Cartuja',
+         'En 2022 el Betis ganó la Copa del Rey en el estadio de La Cartuja, en Sevilla. '
+         'La final se decidió en los penaltis, y el último lo marcó Juan Miranda, formado en la cantera del club.',
+         [('¿En qué año fue?', '2022', ['2012', '2020', '2002']),
+          ('¿En qué estadio se jugó?', 'En La Cartuja', ['En el Calderón', 'En Mestalla', 'En el Bernabéu']),
+          ('¿Quién marcó el último penalti?', 'Juan Miranda', ['Juan Moreno', 'Luis Miranda', 'Joaquín Miranda'])]),
+        ('Un estadio en Heliópolis',
+         'El estadio del Betis está en el barrio de Heliópolis. Se inauguró en 1929 con el nombre de Estadio de la Exposición, '
+         'por la Exposición Iberoamericana que se celebró en Sevilla ese año. Hoy se llama Benito Villamarín.',
+         [('¿En qué barrio está el estadio?', 'En Heliópolis', ['En Nervión', 'En Triana', 'En Los Remedios']),
+          ('¿En qué año se inauguró?', '1929', ['1992', '1909', '1939']),
+          ('¿Cómo se llamaba al principio?', 'Estadio de la Exposición', ['Estadio del Río', 'Estadio de Sevilla', 'Estadio de la Feria'])]),
+        ('La Copa de 2005',
+         'En 2005 el Betis ganó la Copa del Rey al Osasuna por 2 a 1, en el estadio Vicente Calderón de Madrid. '
+         'Los goles los marcaron Ricardo Oliveira y Dani.',
+         [('¿Contra qué equipo jugó la final?', 'Contra el Osasuna', ['Contra el Valencia', 'Contra el Zaragoza', 'Contra el Mallorca']),
+          ('¿Cuál fue el resultado?', '2 a 1', ['1 a 0', '3 a 1', '2 a 0']),
+          ('¿En qué estadio se jugó?', 'En el Vicente Calderón', ['En La Cartuja', 'En el Villamarín', 'En Montjuïc'])]),
+        ('El gran goleador',
+         'Rubén Castro, delantero canario, es el máximo goleador de la historia del Betis. '
+         'Marcó 148 goles con la camiseta verdiblanca.',
+         [('¿Cuántos goles marcó?', '148', ['184', '118', '84']),
+          ('¿De dónde era?', 'Canario', ['Gallego', 'Asturiano', 'Vasco']),
+          ('¿En qué puesto jugaba?', 'Delantero', ['Portero', 'Defensa', 'Centrocampista'])]),
+    ],
+    'pintura': [
+        ('El pintor del rey',
+         'Diego Velázquez nació en Sevilla en 1599. Fue pintor de cámara del rey Felipe IV, en Madrid. '
+         'En 1656 pintó Las Meninas, donde se retrató a sí mismo con el pincel en la mano.',
+         [('¿En qué año nació Velázquez?', '1599', ['1559', '1699', '1609']),
+          ('¿De qué rey fue pintor?', 'De Felipe IV', ['De Felipe II', 'De Carlos III', 'De Felipe V']),
+          ('¿Qué cuadro pintó en 1656?', 'Las Meninas', ['Las hilanderas', 'La fragua de Vulcano', 'Los borrachos'])]),
+        ('Ternura sevillana',
+         'Bartolomé Esteban Murillo nació en Sevilla en 1617. '
+         'Pintó muchas Inmaculadas y también escenas de niños de la calle, llenas de ternura y de luz.',
+         [('¿En qué año nació Murillo?', '1617', ['1671', '1599', '1627']),
+          ('¿En qué ciudad nació?', 'En Sevilla', ['En Cádiz', 'En Córdoba', 'En Granada']),
+          ('¿Qué escenas pintó además de Inmaculadas?', 'Niños de la calle', ['Batallas navales', 'Paisajes nevados', 'Bodegones de caza'])]),
+        ('Las paredes de la Quinta',
+         'Francisco de Goya nació en Fuendetodos, un pueblo de Zaragoza, en 1746. '
+         'Ya mayor, pintó en las paredes de su casa, la Quinta del Sordo, las llamadas Pinturas negras.',
+         [('¿En qué pueblo nació Goya?', 'En Fuendetodos', ['En Fuentevaqueros', 'En Fuenteheridos', 'En Fuencarral']),
+          ('¿En qué año nació?', '1746', ['1764', '1646', '1774']),
+          ('¿Dónde pintó las Pinturas negras?', 'En las paredes de su casa', ['En una iglesia', 'En el palacio real', 'En un barco'])]),
+        ('La luz del Mediterráneo',
+         'Joaquín Sorolla era valenciano. Es famoso por pintar la luz del Mediterráneo: '
+         'playas, barcas de pesca, niños jugando en el agua y velas blancas al sol.',
+         [('¿De dónde era Sorolla?', 'De Valencia', ['De Bilbao', 'De Zaragoza', 'De Salamanca']),
+          ('¿Por qué luz es famoso?', 'Por la del Mediterráneo', ['Por la de la luna', 'Por la de las velas', 'Por la del norte']),
+          ('¿Qué barcas pintaba?', 'Barcas de pesca', ['Barcas de remo de competición', 'Barcos de guerra', 'Góndolas'])]),
+        ('Pintar un techo',
+         'Miguel Ángel pintó la bóveda de la Capilla Sixtina, en el Vaticano, entre 1508 y 1512. '
+         'Trabajó durante años subido a un andamio, pintando sobre su cabeza.',
+         [('¿Qué pintó Miguel Ángel?', 'La bóveda de la Capilla Sixtina', ['El suelo de una catedral', 'Un retablo de madera', 'La fachada de un palacio']),
+          ('¿Entre qué años?', 'Entre 1508 y 1512', ['Entre 1408 y 1412', 'Entre 1580 y 1582', 'Entre 1518 y 1522']),
+          ('¿Dónde se subía para pintar?', 'A un andamio', ['A una torre', 'A un árbol', 'A un caballo'])]),
+        ('De Creta a Toledo',
+         'El Greco nació en la isla de Creta. Después de vivir en Venecia y en Roma, se instaló en Toledo, '
+         'donde pintó El entierro del conde de Orgaz para la iglesia de Santo Tomé.',
+         [('¿En qué isla nació El Greco?', 'En Creta', ['En Sicilia', 'En Mallorca', 'En Chipre']),
+          ('¿En qué ciudad se instaló?', 'En Toledo', ['En Sevilla', 'En Valencia', 'En Burgos']),
+          ('¿Para qué iglesia pintó El entierro del conde de Orgaz?', 'Para Santo Tomé', ['Para San Pedro', 'Para Santa Ana', 'Para San Juan'])]),
+    ],
+    'cine': [
+        ('Siempre nos quedará París',
+         'Casablanca se estrenó en 1942. La dirigió Michael Curtiz y la protagonizaron Humphrey Bogart e Ingrid Bergman. '
+         'En español es famosa su frase «Siempre nos quedará París».',
+         [('¿En qué año se estrenó?', '1942', ['1924', '1952', '1940']),
+          ('¿Quién la dirigió?', 'Michael Curtiz', ['Michael Bergman', 'Martin Curtiz', 'Michael Bogart']),
+          ('¿Qué ciudad aparece en la frase famosa?', 'París', ['Roma', 'Londres', 'Viena'])]),
+        ('Una carrera de cuadrigas',
+         'Ben-Hur, de 1959, ganó 11 premios Óscar. Su protagonista, Charlton Heston, '
+         'conduce un carro tirado por caballos en una carrera que se hizo legendaria.',
+         [('¿De qué año es la película?', '1959', ['1995', '1949', '1969']),
+          ('¿Cuántos Óscar ganó?', '11', ['7', '9', '13']),
+          ('¿Qué conduce el protagonista?', 'Un carro tirado por caballos', ['Un barco de vela', 'Un tren de vapor', 'Un coche antiguo'])]),
+        ('Un pueblo en fiestas',
+         'En 1953 Luis García Berlanga estrenó «¡Bienvenido, Mister Marshall!». '
+         'Cuenta cómo un pequeño pueblo se prepara con mucha ilusión para recibir a los americanos.',
+         [('¿En qué año se estrenó?', '1953', ['1935', '1963', '1950']),
+          ('¿Quién la dirigió?', 'Luis García Berlanga', ['Luis García Marshall', 'Juan García Berlanga', 'José Luis Berlanga']),
+          ('¿Para qué se prepara el pueblo?', 'Para recibir a los americanos', ['Para una boda', 'Para la vendimia', 'Para unas elecciones'])]),
+        ('El vagabundo del bombín',
+         'Charles Chaplin creó a Charlot, un vagabundo con bombín, bastón y bigote. '
+         'En 1940 estrenó «El gran dictador», su primera película completamente hablada.',
+         [('¿Cómo se llama el personaje de Chaplin?', 'Charlot', ['Pamplinas', 'Cantinflas', 'Tarzán']),
+          ('¿Qué lleva en la cabeza?', 'Un bombín', ['Una boina', 'Una chistera', 'Un sombrero de paja']),
+          ('¿En qué año estrenó «El gran dictador»?', '1940', ['1914', '1930', '1950'])]),
+        ('Paseo en Vespa',
+         'En «Vacaciones en Roma», de 1953, Audrey Hepburn y Gregory Peck recorren la ciudad en una Vespa. '
+         'Audrey Hepburn ganó el Óscar a la mejor actriz por este papel.',
+         [('¿En qué recorren la ciudad?', 'En una Vespa', ['En un coche de caballos', 'En bicicleta', 'En autobús']),
+          ('¿Qué premio ganó Audrey Hepburn?', 'El Óscar a la mejor actriz', ['Un premio de canto', 'La Concha de Oro', 'Ningún premio']),
+          ('¿De qué año es la película?', '1953', ['1935', '1963', '1943'])]),
+        ('Canciones de cuplé',
+         '«El último cuplé», dirigida por Juan de Orduña en 1957, fue un gran éxito del cine español. '
+         'En ella Sara Montiel cantaba canciones como «El relicario» y «La violetera».',
+         [('¿Quién la dirigió?', 'Juan de Orduña', ['Juan de Montiel', 'Luis de Orduña', 'José de Orduña']),
+          ('¿En qué año?', '1957', ['1975', '1947', '1967']),
+          ('¿Quién cantaba en la película?', 'Sara Montiel', ['Sara Orduña', 'Lola Montiel', 'Carmen Montiel'])]),
+        ('Baldosas amarillas',
+         'En «El mago de Oz», de 1939, Judy Garland es Dorothy, una niña que viaja a un mundo de fantasía '
+         'siguiendo un camino de baldosas amarillas. Allí canta «Over the Rainbow».',
+         [('¿Cómo se llama la niña?', 'Dorothy', ['Judy', 'Rainbow', 'Olivia']),
+          ('¿De qué color son las baldosas?', 'Amarillas', ['Rojas', 'Verdes', 'Azules']),
+          ('¿De qué año es la película?', '1939', ['1993', '1949', '1929'])]),
+    ],
+}
+
+# Campos que se muestran en «Recuerda la ficha» (atributo, etiqueta, pregunta)
+FICHAS = {
+    'pintura': [
+        {'kind': 'cuadro', 'fields': [['autor', 'Pintor', '¿Quién lo pintó?'], ['año', 'Año', '¿En qué año se pintó?'], ['museo', 'Museo', '¿En qué museo está?']]},
+    ],
+    'cine': [
+        {'kind': 'pelicula', 'fields': [['director', 'Dirección', '¿Quién la dirigió?'], ['año', 'Año', '¿De qué año es?'], ['reparto', 'Protagonistas', '¿Quiénes la protagonizan?']]},
+    ],
+    'semanasanta': [
+        {'kind': 'imagen', 'fields': [['hermandad', 'Hermandad', '¿De qué hermandad es?'], ['dia', 'Día', '¿Qué día sale?']]},
+        {'kind': 'templo', 'fields': [['hermandades', 'Hermandades', '¿Qué hermandades tienen aquí su sede?']]},
+    ],
+    'betis': [
+        {'kind': 'jugador', 'fields': [['posicion', 'Puesto', '¿En qué puesto jugaba?'], ['epoca', 'Época', '¿En qué época jugó?']]},
+    ],
+    'guadalcanal': [
+        {'kind': 'lugar', 'fields': [['tipo', 'Tipo', '¿Qué tipo de lugar es?'], ['siglo', 'Siglo', '¿De qué siglo es?']]},
+    ],
+}
+
+# Clasificar por la fecha que aparece en pantalla
+CLASIFICAR = {
+    'pintura': [{'kind': 'cuadro', 'attr': 'año', 'what': 'cuadro'}],
+    'cine': [{'kind': 'pelicula', 'attr': 'año', 'what': 'película'}],
+    'betis': [{'kind': 'evento', 'attr': 'año', 'what': 'momento'}],
+    'guadalcanal': [{'kind': 'hito', 'attr': 'año', 'what': 'hecho'}],
+}
+
+# Ordenar con las fechas a la vista (o memorizadas antes, en niveles altos)
+CRONO = {
+    'pintura': [{'q': 'Ordena los cuadros del más antiguo al más reciente', 'kind': 'cuadro', 'attr': 'año', 'sub': 'autor', 'scale': 1.5}],
+    'cine': [{'q': 'Ordena las películas de la más antigua a la más reciente', 'kind': 'pelicula', 'attr': 'año', 'sub': 'director', 'scale': 0.35}],
+    'betis': [{'q': 'Ordena estos momentos del más antiguo al más reciente', 'kind': 'evento', 'attr': 'año', 'scale': 1}],
+    'guadalcanal': [{'q': 'Ordena estos hechos del más antiguo al más reciente', 'kind': 'hito', 'attr': 'año', 'scale': 1.5}],
+}

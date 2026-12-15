@@ -2,7 +2,8 @@
 import { h, tap, img, toast, feedback, hideSheet, ICON, iconBtn, $ } from './ui.js';
 import { loadContent, C, missingImages, precacheImages, updateContent } from './content.js';
 import { settings, saveSettings, day, saveDay, record, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll } from './store.js';
-import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, EXERCISES } from './engine.js';
+import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, EXERCISES, exercise, gameChallenge } from './engine.js';
+import { townCard, townScreen, reward, addPlata, COIN } from './pueblo.js';
 import { fechaLarga, dayKey, addDays, parseDay, fmtMin, fmtPct, esc, pick, clamp } from './util.js';
 
 const app = $('#app');
@@ -24,7 +25,8 @@ function route() {
   const r = (location.hash || '#inicio').slice(1);
   window.scrollTo(0, 0);
   app.innerHTML = '';
-  ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), estadisticas: stats, ajustes: settingsScreen, creditos: credits }[r] || home)();
+  if (r.startsWith('juego/') && exercise(r.slice(6))) { play('game', r.slice(6)); return; }
+  ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, pueblo: () => townScreen(app, iconBtn(ICON.back, 'Volver', () => go('inicio'), true)), estadisticas: stats, ajustes: settingsScreen, creditos: credits }[r] || home)();
 }
 
 // ---------------- Inicio ----------------
@@ -54,7 +56,10 @@ function home() {
   app.append(h('section', { class: 'card mission' }, h('h2', {}, 'Misión de hoy'), h('div', { class: 'sub' }, mdone ? '¡Completada! Puedes seguir cuando quieras.' : `${len} retos variados · unos 10 minutos`), dots, mbtn));
   const free = h('button', { class: 'btn sec', type: 'button' }, 'Modo libre');
   tap(free, () => go('libre'));
-  app.append(h('div', { style: { marginBottom: '14px' } }, free));
+  const gm = h('button', { class: 'btn sec', type: 'button' }, 'Juegos');
+  tap(gm, () => go('juegos'));
+  app.append(h('div', { class: 'row2' }, free, gm));
+  app.append(townCard(go));
   const t1 = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'big' }, String(st)), h('b', {}, st === 1 ? 'día seguido' : 'días seguidos'), h('span', {}, 'Tu racha'));
   const t2 = h('button', { class: 'tile', type: 'button' }, h('span', { html: ICON.chart, style: { width: '30px', height: '30px', color: 'var(--green)' } }), h('b', {}, 'Estadísticas'), h('span', {}, `Nivel de hoy: ${Math.floor(d.level)}`));
   tap(t1, () => go('estadisticas')); tap(t2, () => go('estadisticas'));
@@ -75,7 +80,11 @@ async function prepareImages() {
 }
 
 // ---------------- Juego ----------------
-function play(mode) {
+// Nivel propio de cada juego elegido desde «Juegos» (se adapta igual que el del día)
+function gameLevel(id) { const m = get('gameLv', {}); return m[id] || { level: 2, lowRun: 0 }; }
+function saveGameLevel(id, o) { const m = get('gameLv', {}); m[id] = o; set('gameLv', m); }
+
+function play(mode, gameId) {
   const s = settings();
   const d = day();
   if (mode === 'mission') {
@@ -90,9 +99,9 @@ function play(mode) {
   const exit = () => {
     const box = h('div', { class: 'in' }, h('h3', {}, '¿Quieres parar?'), h('p', { class: 'ex' }, 'Tu progreso queda guardado. Puedes continuar cuando quieras.'));
     const keep = h('button', { class: 'btn', type: 'button' }, 'Seguir jugando');
-    const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Terminar y ver resumen' : 'Salir al inicio');
+    const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Terminar y ver resumen' : mode === 'game' ? 'Volver a los juegos' : 'Salir al inicio');
     tap(keep, hideSheet);
-    tap(out, () => { hideSheet(); if (mode === 'free' && session.n) freeSummary(); else go('inicio'); });
+    tap(out, () => { hideSheet(); if (mode === 'free' && session.n) freeSummary(); else go(mode === 'game' ? 'juegos' : 'inicio'); });
     box.append(keep, out);
     const sh = $('#sheet'); sh.innerHTML = ''; sh.append(box); sh.hidden = false;
   };
@@ -108,7 +117,7 @@ function play(mode) {
     app.append(b);
   }
 
-  function missionSummary() {
+  function missionSummary(bonus) {
     const dd = day();
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     const res = dd.mission.results;
@@ -118,28 +127,39 @@ function play(mode) {
       h('div', { class: 'wordmark big' }, h('span', { class: 'nur' }, 'NUR'), h('span', { class: 'ia' }, 'iA')),
       h('h1', {}, '¡Misión completada!'),
       h('p', { class: 'muted' }, `Racha: ${streak()} ${streak() === 1 ? 'día' : 'días'}`),
-      h('div', { class: 'kpis' }, kpi(`${ok}/${res.length}`, 'retos bien'), kpi(fmtMin(dd.mission.ms || 0), 'de juego'), kpi(Math.floor(dd.level), 'nivel alcanzado'))));
+      h('div', { class: 'kpis' }, kpi(`${ok}/${res.length}`, 'retos bien'), settings().showTimer ? kpi(fmtMin(dd.mission.ms || 0), 'de juego') : kpi(String(res.reduce((a, x) => a + (x >= 0.85 ? 3 : x >= 0.6 ? 2 : 1), 0) + (bonus || 0)), 'monedas ganadas'), kpi(Math.floor(dd.level), 'nivel alcanzado')),
+      bonus ? h('p', { class: 'reward center', html: `${COIN} +${bonus} monedas de plata extra para tu pueblo` }) : null));
     const b1 = h('button', { class: 'btn', type: 'button' }, 'Seguir en modo libre'); tap(b1, () => go('libre'));
+    const b3 = h('button', { class: 'btn sec mt', type: 'button' }, 'Ir a mi pueblo'); tap(b3, () => go('pueblo'));
     const b2 = h('button', { class: 'btn ghost mt', type: 'button' }, 'Volver al inicio'); tap(b2, () => go('inicio'));
-    app.append(b1, b2);
+    app.append(b1, b3, b2);
   }
 
   function next() {
     const dd = day();
     if (mode === 'mission' && dd.mission.idx >= dd.mission.plan.length) {
-      dd.mission.done = true; saveDay(dd); markMission(); missionSummary(); return;
+      dd.mission.done = true; saveDay(dd); markMission(); addPlata(5); missionSummary(5); return;
     }
-    const famWanted = mode === 'mission' ? dd.mission.plan[dd.mission.idx] : null;
-    const ch = nextChallenge(dd, famWanted);
-    noteChoice(dd, ch); saveDay(dd);
+    let ch;
+    if (mode === 'game') {
+      const gl = gameLevel(gameId);
+      ch = gameChallenge(gameId, gl.level, dd.lastTheme[dd.lastTheme.length - 1]);
+      if (!ch) { app.innerHTML = ''; app.append(h('div', { class: 'top' }, iconBtn(ICON.back, 'Volver', () => go('juegos'), true)), h('p', { class: 'muted' }, 'Este juego no está disponible ahora mismo. Prueba con otro.')); return; }
+      if (ch.theme) { dd.lastTheme.push(ch.theme); dd.lastTheme = dd.lastTheme.slice(-8); saveDay(dd); }
+    } else {
+      const famWanted = mode === 'mission' ? dd.mission.plan[dd.mission.idx] : null;
+      ch = nextChallenge(dd, famWanted, mode);
+      noteChoice(dd, ch); saveDay(dd);
+    }
     app.innerHTML = '';
     const total = mode === 'mission' ? dd.mission.plan.length : 0;
-    const progTxt = mode === 'mission' ? `${dd.mission.idx + 1} de ${total}` : `Reto ${session.n + 1}`;
-    const timerEl = h('span', { class: 'chip', style: { background: 'var(--night-soft)', color: 'var(--night)' } }, '0:00');
-    app.append(h('div', { class: 'playtop' }, iconBtn(ICON.close, 'Parar', exit, true), h('div', { class: 'prog' }, progTxt), s.showTimer ? timerEl : h('span', { class: 'chip' }, `Nivel ${Math.floor(dd.level)}`)));
+    const progTxt = mode === 'mission' ? `${dd.mission.idx + 1} de ${total}` : mode === 'game' ? ch.ex.name : `Reto ${session.n + 1}`;
+    const timerEl = h('span', { class: 'chip soft' }, '0:00');
+    const lvTxt = mode === 'game' ? Math.floor(gameLevel(gameId).level) : Math.floor(dd.level);
+    app.append(h('div', { class: 'playtop' }, iconBtn(ICON.close, mode === 'game' ? 'Salir' : 'Parar', exit, true), h('div', { class: 'prog' }, progTxt), s.showTimer ? timerEl : h('span', { class: 'chip' }, `Nivel ${lvTxt}`)));
     if (mode === 'mission') app.append(h('div', { class: 'pbar' }, h('i', { style: { width: (100 * dd.mission.idx / total) + '%' } })));
-    const head = h('div', {}, h('div', { class: 'fam ' + ch.fam }, FAMS[ch.fam].name + (ch.theme ? ' · ' + THEMES[ch.theme].short : '')));
-    const stage = h('div', { class: 'stage' });
+    const head = h('div', {}, h('div', { class: 'fam ' + ch.fam }, (mode === 'game' ? '' : FAMS[ch.fam].name) + (ch.theme ? (mode === 'game' ? '' : ' · ') + THEMES[ch.theme].short : '')));
+    const stage = h('div', { class: 'stage' + (ch.ex.game ? ' game' : '') });
     app.append(head, stage, h('div', { class: 'spacer' }));
     const t0 = Date.now();
     clearInterval(timerInt);
@@ -152,17 +172,64 @@ function play(mode) {
       const score = clamp(res.score, 0, 1);
       const d2 = day();
       record({ ex: ch.ex.id, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, items: ch.spec.items || [] });
-      updateLevel(d2, score);
+      if (mode === 'game') { const gl = gameLevel(gameId); updateLevel(gl, score); saveGameLevel(gameId, gl); }
+      else updateLevel(d2, score);
       if (mode === 'mission') { d2.mission.results.push(score); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; }
-      else d2.free++;
+      else if (mode === 'free') d2.free++;
       session.n++; session.s += score;
       saveDay(d2);
-      feedback({ good: score >= 0.6, title: verdict(score), text: res.text, item: res.item }, next);
+      const plata = reward(score);
+      const text = (res.text || '') + `<div class="reward">${COIN} +${plata} ${plata === 1 ? 'moneda' : 'monedas'} de plata para tu pueblo</div>`;
+      feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: mode === 'game' ? 'Otra partida' : 'Continuar' }, next);
     };
     try { ch.ex.mount(stage, ch.spec, done, { C, lv: ch.lv }); }
     catch (e) { console.error(e); stage.innerHTML = ''; finished = true; setTimeout(next, 10); }
   }
   next();
+}
+
+// ---------------- Juegos ----------------
+const GAME_ICONS = {
+  escondida: '<rect x="2" y="9" width="4" height="6" rx="1"/><rect x="7" y="9" width="4" height="6" rx="1" class="f"/><rect x="12" y="9" width="4" height="6" rx="1"/><rect x="17" y="9" width="4" height="6" rx="1" class="g"/>',
+  atril: '<rect x="2" y="13" width="20" height="4" rx="1"/><rect x="4" y="6" width="5" height="6" rx="1"/><rect x="10" y="6" width="5" height="6" rx="1" class="f"/><rect x="16" y="6" width="5" height="6" rx="1"/>',
+  vecinas: '<circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2" class="f"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2" class="f"/><circle cx="18" cy="12" r="2" class="f"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 6v6h6"/>',
+  crucigrama: '<rect x="9" y="3" width="5" height="5"/><rect x="9" y="8" width="5" height="5" class="f"/><rect x="9" y="13" width="5" height="5"/><rect x="4" y="8" width="5" height="5"/><rect x="14" y="8" width="5" height="5"/><rect x="19" y="8" width="3" height="5"/>',
+  grupos: '<rect x="3" y="4" width="18" height="3.5" rx="1.5" class="f"/><rect x="3" y="9" width="18" height="3.5" rx="1.5"/><rect x="3" y="14" width="18" height="3.5" rx="1.5"/><rect x="3" y="19" width="10" height="2" rx="1"/>',
+  sopa: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M6 7h8M6 10h8M6 13h5"/><circle cx="16" cy="16" r="4" class="f"/><path d="M19 19l3 3"/>',
+  gemelas: '<rect x="3" y="8" width="8" height="11" rx="1.5"/><rect x="8" y="5" width="8" height="11" rx="1.5" class="f"/><rect x="13" y="8" width="8" height="11" rx="1.5"/>',
+  hilera: '<path d="M6 8l3 4-3 4-3-4z" class="f"/><path d="M12 8l3 4-3 4-3-4z" class="f"/><path d="M18 8l3 4-3 4-3-4z" class="f"/>',
+  solitario: '<rect x="4" y="5" width="9" height="13" rx="1.5" transform="rotate(-10 8 12)"/><rect x="10" y="5" width="9" height="13" rx="1.5" class="f" transform="rotate(8 15 12)"/>',
+  combinar: '<rect x="3" y="7" width="7" height="7" rx="1.5"/><rect x="14" y="7" width="7" height="7" rx="1.5" class="f"/><path d="M10.5 10.5h3"/><path d="M6.5 12.5v-3M17.5 9v3"/>',
+  sudoku: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/><circle cx="7.5" cy="7.5" r="2" class="f"/><rect x="14.5" y="14.5" width="4" height="4" class="g"/>',
+  nonograma: '<rect x="7" y="7" width="14" height="14" rx="1"/><rect x="7" y="7" width="4.6" height="4.6" class="f"/><rect x="11.6" y="11.6" width="4.6" height="4.6" class="f"/><rect x="16.2" y="7" width="4.6" height="4.6" class="f"/><path d="M3 9h2M3 14h2M9 3v2M14 3v2"/>',
+  caminos: '<circle cx="5" cy="5" r="2.2" class="f"/><circle cx="19" cy="19" r="2.2" class="f"/><path d="M5 5v8h8v6h6"/><circle cx="19" cy="5" r="2.2" class="g"/><circle cx="5" cy="19" r="2.2" class="g"/>',
+  bloques: '<rect x="3" y="3" width="6" height="6"/><rect x="9" y="3" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/><rect x="15" y="9" width="6" height="6" class="f"/><rect x="15" y="15" width="6" height="6" class="f"/>',
+  diferencias: '<rect x="2" y="5" width="9" height="14" rx="1.5"/><rect x="13" y="5" width="9" height="14" rx="1.5"/><circle cx="17.5" cy="10" r="2.5" class="f"/>',
+  colorear: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="8" cy="10" r="1.6" class="f"/><circle cx="12" cy="7" r="1.6" class="g"/><circle cx="16" cy="10" r="1.6" class="f"/>',
+  deslizante: '<rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="3" width="5.5" height="5.5" rx="1" class="f"/><rect x="15.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="9.25" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="9.25" width="5.5" height="5.5" rx="1"/><rect x="3" y="15.5" width="5.5" height="5.5" rx="1" class="f"/><rect x="9.25" y="15.5" width="5.5" height="5.5" rx="1"/><rect x="15.5" y="15.5" width="5.5" height="5.5" rx="1"/>',
+  puzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/><path d="M12 12h4" class="g"/>',
+  parejas: '<rect x="3" y="5" width="8" height="12" rx="1.5" class="f"/><rect x="13" y="5" width="8" height="12" rx="1.5"/><circle cx="17" cy="11" r="2"/>',
+};
+const GAME_SECTIONS = [
+  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras, cuatro grupos'], ['sopa', 'Busca las palabras escondidas']]],
+  ['Fichas y lógica', [['gemelas', 'Empareja fichas libres del montón'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'Con baraja española, una más o una menos'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Cada figura una vez por fila y columna'], ['nonograma', 'Pinta las casillas que dicen los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Encaja todas las piezas']]],
+  ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales']]],
+];
+function games() {
+  app.append(h('div', { class: 'top' }, iconBtn(ICON.back, 'Volver', () => go('inicio'), true)));
+  app.append(h('h1', { class: 'pagetitle' }, 'Juegos'));
+  app.append(h('p', { class: 'muted' }, 'Elige el que te apetezca. Cada juego recuerda tu nivel y se adapta poco a poco.'));
+  for (const [title, list] of GAME_SECTIONS) {
+    app.append(h('h2', { class: 'section' }, title));
+    const grid = h('div', { class: 'games' });
+    for (const [id, desc] of list) {
+      const ex = exercise(id); if (!ex) continue;
+      const b = h('button', { class: 'gcard', type: 'button' }, h('span', { class: 'gic', html: `<svg viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>` }), h('b', {}, ex.name), h('small', {}, desc));
+      tap(b, () => go('juego/' + id));
+      grid.append(b);
+    }
+    app.append(grid);
+  }
 }
 const kpi = (v, l) => h('div', { class: 'kpi' }, h('b', {}, String(v)), h('span', {}, l));
 
@@ -250,9 +317,9 @@ function settingsScreen() {
   app.append(h('h1', { class: 'pagetitle' }, 'Ajustes'));
   app.append(h('div', { class: 'card' },
     settingRow('Tamaño del texto', null, seg([[1, 'A'], [2, 'A+'], [3, 'A++']], s.textSize, (v) => upd((x) => (x.textSize = v)))),
-    settingRow('Tiempo para memorizar', 'Con «Sin límite» tú decides cuándo seguir.', seg([['auto', 'Auto'], ['libre', 'Sin límite']], s.memTime, (v) => upd((x) => (x.memTime = v)))),
+    settingRow('Al memorizar', 'Con «Tú decides» la pantalla espera a que pulses «Ya lo tengo». Nunca hay cuenta atrás.', seg([['libre', 'Tú decides'], ['auto', 'Pasa sola']], s.memTime, (v) => upd((x) => (x.memTime = v))), true),
     settingRow('Confirmar respuestas', 'Primero eliges y luego pulsas «Comprobar».', seg([[false, 'No'], [true, 'Sí']], s.confirm, (v) => upd((x) => (x.confirm = v)))),
-    settingRow('Mostrar cronómetro', 'Solo informativo; nunca hay límite.', seg([[false, 'No'], [true, 'Sí']], s.showTimer, (v) => upd((x) => (x.showTimer = v)))),
+    settingRow('Mostrar el tiempo jugado', 'Solo informativo; nunca hay límite.', seg([[false, 'No'], [true, 'Sí']], s.showTimer, (v) => upd((x) => (x.showTimer = v)))),
     settingRow('Reducir animaciones', null, seg([[false, 'No'], [true, 'Sí']], s.reduceMotion, (v) => upd((x) => (x.reduceMotion = v)))),
     settingRow('Retos en la misión', null, seg([[8, '8'], [10, '10'], [12, '12']], s.missionLen, (v) => upd((x) => (x.missionLen = v)))),
   ));
@@ -281,7 +348,7 @@ function settingsScreen() {
     } catch (e) { prog.textContent = e.message; }
     ub.disabled = false; ub.textContent = 'Actualizar contenido';
   });
-  const cr = h('button', { class: 'btn ghost mt', type: 'button' }, 'Créditos de las imágenes'); tap(cr, () => go('creditos'));
+  const cr = h('button', { class: 'btn ghost mt', type: 'button' }, 'Créditos'); tap(cr, () => go('creditos'));
   app.append(h('div', { class: 'card' }, info, ub, prog, cr));
   // Acerca de
   app.append(h('h2', { class: 'section' }, 'Acerca de NUR iA'));
@@ -297,8 +364,9 @@ function settingsScreen() {
 // ---------------- Créditos ----------------
 async function credits() {
   app.append(h('div', { class: 'top' }, iconBtn(ICON.back, 'Volver', () => go('ajustes'), true)));
-  app.append(h('h1', { class: 'pagetitle' }, 'Créditos de las imágenes'));
+  app.append(h('h1', { class: 'pagetitle' }, 'Créditos'));
   app.append(h('p', { class: 'muted' }, 'Las imágenes proceden de Wikimedia Commons y son de dominio público o tienen licencias libres. Toca un título para ver su página original.'));
+  app.append(h('div', { class: 'card' }, h('b', {}, 'Diccionario de los juegos de palabras'), h('p', { class: 'note' }, 'Lista de palabras basada en wordfreq (Robyn Speer y colaboradores, licencia CC BY-SA 4.0), filtrada con el diccionario ortográfico de español RLA-ES de LibreOffice.')));
   const list = h('div', { class: 'credits' });
   app.append(list);
   const its = C.all((x) => x.img && x.file);

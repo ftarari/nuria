@@ -6,25 +6,27 @@ import COORD from './ex/coord.js';
 import PALABRAS from './ex/palabras.js';
 import TABLERO from './ex/tablero.js';
 import IMAGEN from './ex/imagen.js';
+import MESA from './ex/mesa.js';
 import { C } from './content.js';
 import { settings, recentSet, THEMES } from './store.js';
 import { weighted, clamp, pick } from './util.js';
 
-export const EXERCISES = [...LANG, ...PALABRAS, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD];
+export const EXERCISES = [...LANG, ...PALABRAS, ...MESA, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId[id];
 
 // Nivel entero para un reto: redondeo aleatorio del nivel continuo del día
 export function levelFor(level) { const f = Math.floor(level); return clamp(f + (Math.random() < level - f ? 1 : 0), 1, 10); }
 
-// Ajuste de dificultad tras cada reto
-export function updateLevel(day, score) {
-  let L = day.level;
-  if (score >= 0.85) { L += L < 4 ? 0.8 : 0.5; day.lowRun = 0; }
-  else if (score >= 0.6) { L += 0.2; day.lowRun = 0; }
-  else { day.lowRun = (day.lowRun || 0) + 1; L -= day.lowRun >= 2 ? 1 : 0.4; }
-  day.level = clamp(L, 1, 10);
-  return day.level;
+// Ajuste de dificultad tras cada reto (sirve para el nivel del día, el del modo libre y el de cada juego)
+// Sube deprisa cuando sale muy bien y baja con suavidad cuando cuesta
+export function updateLevel(o, score, key = 'level') {
+  let L = o[key];
+  if (score >= 0.85) { L += L < 5 ? 1 : 0.7; o.lowRun = 0; }
+  else if (score >= 0.6) { L += 0.35; o.lowRun = 0; }
+  else { o.lowRun = (o.lowRun || 0) + 1; L -= o.lowRun >= 2 ? 1 : 0.5; }
+  o[key] = clamp(L, 1, 10);
+  return o[key];
 }
 
 // Plan de familias para la misión diaria (equilibrado y sin repetir seguidas)
@@ -57,7 +59,7 @@ function themeWeights(day) {
 }
 
 // Elige y genera el siguiente reto
-export function nextChallenge(day, famWanted, mode = 'free') {
+export function nextChallenge(day, famWanted, mode = 'free', level = day.level) {
   const s = settings();
   const recent = recentSet();
   const tw = themeWeights(day);
@@ -80,7 +82,7 @@ export function nextChallenge(day, famWanted, mode = 'free') {
       if (cands.length) theme = weighted(cands, ([, w]) => w)[0];
       else if (ex.themed === true) continue;
     }
-    const lv = levelFor(day.level);
+    const lv = levelFor(level);
     let spec = null;
     try { spec = ex.gen({ lv, theme, C, recent, s, mode }); } catch (e) { console.warn('gen', ex.id, e); }
     if (!spec) continue;
@@ -88,7 +90,8 @@ export function nextChallenge(day, famWanted, mode = 'free') {
   }
   // Último recurso: un reto sin tema
   const ex = byId.series;
-  return { ex, spec: ex.gen({ lv: levelFor(day.level), C, recent, s }), lv: levelFor(day.level), theme: null, fam: ex.fam };
+  const lv = levelFor(level);
+  return { ex, spec: ex.gen({ lv, C, recent, s }), lv, theme: null, fam: ex.fam };
 }
 
 // Partida de un juego elegido desde «Juegos»

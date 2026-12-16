@@ -54,8 +54,8 @@ const diferencias = {
   gen({ lv, theme, C, recent }) {
     const its = pickImg(C, theme, recent, 3);
     if (!its.length) return null;
-    const k = tier(lv, [3, 3, 3, 4, 4, 4, 5, 5, 5, 5]);
-    const r = tier(lv, [0.13, 0.12, 0.115, 0.11, 0.1, 0.095, 0.09, 0.085, 0.08, 0.075]);
+    const k = tier(lv, [3, 4, 4, 4, 5, 5, 5, 6, 6, 7]);
+    const r = tier(lv, [0.115, 0.11, 0.1, 0.095, 0.09, 0.085, 0.08, 0.075, 0.07, 0.065]);
     const AR = 0.66;
     const diffs = [];
     for (let t = 0; t < 400 && diffs.length < k; t++) {
@@ -140,13 +140,13 @@ const deslizante = {
   gen({ lv, theme, C, recent, mode }) {
     const its = pickImg(C, theme, recent, 1);
     if (!its.length) return null;
-    const n = lv >= 9 && mode !== 'mission' ? 4 : 3;
-    const m = tier(lv, [8, 12, 16, 20, 26, 32, 40, 50, 60, 80]);
+    const n = lv >= 6 && mode !== 'mission' ? 4 : 3;
+    const m = tier(lv, [14, 18, 24, 30, 40, 40, 50, 60, 80, 100]);
     const N = n * n;
     let st = [...Array(N).keys()], empty = N - 1, last = -1;
     const nb = (p) => { const r = Math.floor(p / n), c = p % n; return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n).map(([a, b]) => a * n + b); };
     for (let i = 0; i < m || st.every((v, k) => v === k); i++) { const q = pick(nb(empty).filter((x) => x !== last)); [st[empty], st[q]] = [st[q], st[empty]]; last = empty; empty = q; }
-    return { id: its[0].id, n, state: st, m, nums: lv <= 3, items: [its[0].id] };
+    return { id: its[0].id, n, state: st, m, nums: lv <= 1, items: [its[0].id] };
   },
   mount(el, s, done, { C }) {
     const it = C.byId(s.id);
@@ -278,8 +278,8 @@ const colorear = {
   gen({ lv, theme, C, recent, mode }) {
     const its = pickImg(C, theme, recent, 3);
     if (!its.length) return null;
-    const k = tier(lv, [5, 5, 6, 6, 6, 7, 7, 8, 8, 8]);
-    let minSize = tier(lv, [60, 52, 46, 40, 36, 32, 28, 26, 24, 22]);
+    const k = tier(lv, [6, 6, 7, 7, 8, 8, 9, 9, 10, 10]);
+    let minSize = tier(lv, [48, 42, 38, 34, 30, 28, 26, 24, 22, 20]);
     if (mode === 'mission') minSize = Math.max(minSize, 40);
     return { ids: its.map((x) => x.id), k, minSize, seed: rnd(100000), items: its.map((x) => x.id) };
   },

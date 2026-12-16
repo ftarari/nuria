@@ -21,6 +21,7 @@ const LAYOUTS = {
   24: [[0, 5, 4, 0, 0], [1, 2, 2, 3, 2]],
   28: [[0, 5, 4, 0, 0], [1, 4, 2, 1, 2]],
   36: [[0, 6, 4, 0, 0], [1, 4, 2, 2, 2], [2, 2, 2, 3, 3]],
+  44: [[0, 6, 5, 0, 0], [1, 4, 3, 2, 2], [2, 2, 1, 4, 4]],
 };
 function layoutSlots(n) {
   const out = [];
@@ -57,7 +58,7 @@ function assignFaces(slots, nFaces) {
 const gemelas = {
   id: 'gemelas', fam: 'razon', name: 'Fichas gemelas', themed: true, needsImages: true, game: true, long: true,
   gen({ lv, theme, C, recent, mode }) {
-    let n = tier(lv, [12, 16, 18, 24, 24, 28, 28, 36, 36, 36]);
+    let n = tier(lv, [16, 18, 24, 24, 28, 28, 36, 36, 44, 44]);
     if (mode === 'mission') n = Math.min(n, 24);
     let imgs = C.img(theme);
     const fresh = imgs.filter((x) => !recent.has(x.id));
@@ -175,8 +176,8 @@ function sudokuSolve(g, n, br, bc, limit = 2) {
 const sudoku = {
   id: 'sudoku', fam: 'razon', name: 'Cuadro de símbolos', themed: false, game: true,
   gen({ lv, mode }) {
-    let n = lv <= 5 ? 4 : 6;
-    if (mode === 'mission' && lv <= 7) n = 4;
+    let n = lv <= 2 ? 4 : 6;
+    if (mode === 'mission' && lv <= 5) n = 4;
     const [br, bc] = n === 4 ? [2, 2] : [2, 3];
     // Solución: patrón base barajado
     const perm = shuffle([...Array(n).keys()]);
@@ -185,7 +186,7 @@ const sudoku = {
     const base = (r, c) => (bc * (r % br) + Math.floor(r / br) + c) % n;
     const sol = [];
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) sol.push(perm[base(bands[r], stacks[c])]);
-    const givens = n === 4 ? tier(lv, [11, 10, 9, 8, 7, 7, 6, 6, 6, 6]) : tier(lv, [24, 24, 24, 22, 21, 20, 18, 16, 15, 14]);
+    const givens = n === 4 ? tier(lv, [9, 8, 7, 6, 6, 6, 6, 6, 6, 6]) : tier(lv, [24, 24, 22, 20, 18, 16, 15, 14, 13, 12]);
     const g = sol.slice();
     for (const p of shuffle([...Array(n * n).keys()])) {
       if (g.filter((x) => x >= 0).length <= givens) break;
@@ -286,7 +287,7 @@ function lineSolvable(rows, cols, n) {
 const nonograma = {
   id: 'nonograma', fam: 'razon', name: 'Mosaico escondido', themed: false, game: true,
   gen({ lv }) {
-    const n = tier(lv, [5, 5, 6, 6, 6, 7, 7, 7, 8, 8]);
+    const n = tier(lv, [6, 6, 7, 7, 8, 8, 9, 9, 10, 10]);
     for (let t = 0; t < 200; t++) {
       const g = Array(n * n).fill(0);
       const half = Math.ceil(n / 2);
@@ -358,8 +359,8 @@ function hamiltonPath(n) {
 const caminos = {
   id: 'caminos', fam: 'coord', name: 'Caminos de colores', themed: false, game: true,
   gen({ lv }) {
-    const n = tier(lv, [5, 5, 5, 6, 6, 6, 7, 7, 7, 7]);
-    const k = tier(lv, [4, 4, 5, 5, 5, 6, 6, 6, 7, 7]);
+    const n = tier(lv, [5, 6, 6, 6, 7, 7, 7, 8, 8, 8]);
+    const k = tier(lv, [4, 5, 5, 6, 6, 6, 7, 7, 8, 8]);
     const path = hamiltonPath(n);
     // Cortes en k tramos de longitud >= 3
     const L = path.length;
@@ -479,9 +480,9 @@ function solitaireSolvable(cols, stock, first, wrap, limit = 15000) {
 const solitario = {
   id: 'solitario', fam: 'razon', name: 'Solitario tranquilo', themed: false, game: true, long: true,
   gen({ lv, mode }) {
-    let [nc, depth] = tier(lv, [[5, 3], [5, 3], [6, 3], [6, 3], [6, 4], [7, 3], [7, 4], [7, 4], [7, 4], [7, 5]]);
+    let [nc, depth] = tier(lv, [[6, 3], [6, 3], [7, 3], [6, 4], [8, 3], [7, 4], [7, 4], [6, 5], [6, 5], [8, 4]]);
     if (mode === 'mission') [nc, depth] = [Math.min(nc, 6), Math.min(depth, 3)];
-    const wrap = lv <= 5;
+    const wrap = lv <= 2;
     let last = null;
     for (let t = 0; t < 30; t++) {
       const deck = shuffle(SUITS.flatMap((s) => RANKS.map((_, r) => ({ s, r }))));
@@ -564,7 +565,7 @@ const LET = 'ABCDEFGHIJK';
 const combinar = {
   id: 'combinar', fam: 'razon', name: 'Escalera de letras', themed: false, game: true, long: true,
   gen({ lv, mode }) {
-    let goal = tier(lv, [4, 5, 5, 6, 6, 6, 7, 7, 7, 8]);
+    let goal = tier(lv, [5, 6, 6, 6, 7, 7, 7, 8, 8, 9]);
     if (mode === 'mission') goal = Math.min(goal, 6);
     return { goal, items: [] };
   },
@@ -655,11 +656,11 @@ const rot = (cells) => normShape(cells.map(([r, c]) => [c, -r]));
 const bloques = {
   id: 'bloques', fam: 'coord', name: 'Bloques que encajan', themed: false, game: true,
   gen({ lv }) {
-    const [w, hg] = tier(lv, [[4, 3], [4, 4], [4, 4], [5, 4], [5, 4], [5, 5], [5, 5], [6, 5], [6, 5], [6, 6]]);
-    const [mn, mx] = lv <= 2 ? [3, 4] : [3, 5];
+    const [w, hg] = tier(lv, [[4, 4], [5, 4], [5, 4], [5, 5], [5, 5], [6, 5], [6, 5], [6, 6], [6, 6], [7, 6]]);
+    const [mn, mx] = lv <= 1 ? [3, 4] : [3, 5];
     const parts = partition(w, hg, mn, mx);
     if (!parts) return null;
-    const rotate = lv >= 5;
+    const rotate = lv >= 3;
     const pieces = parts.map((cells, i) => {
       let shape = normShape(cells.map((p) => [Math.floor(p / w), p % w]));
       const home = cells.map((p) => [Math.floor(p / w), p % w]);
@@ -752,10 +753,10 @@ const hilera = {
   id: 'hilera', fam: 'coord', name: 'Azulejos en hilera', themed: false, game: true, long: true,
   gen({ lv, mode }) {
     const n = 7;
-    const types = lv <= 5 ? 5 : 6;
-    const goals = lv <= 3 ? [[rnd(types), tier(lv, [10, 12, 14])]] : sample([...Array(types).keys()], 2).map((t) => [t, tier(lv, [0, 0, 0, 10, 12, 12, 14, 15, 16, 18])]);
-    if (mode === 'mission') goals.forEach((g) => (g[1] = Math.min(g[1], 12)));
-    return { n, types, goals, par: goals.reduce((a, g) => a + g[1], 0) / 2.2, items: [] };
+    const types = lv <= 3 ? 5 : 6;
+    const goals = lv <= 1 ? [[rnd(types), 14]] : sample([...Array(types).keys()], lv >= 8 ? 3 : 2).map((t) => [t, tier(lv, [0, 12, 12, 14, 15, 16, 18, 14, 15, 16])]);
+    if (mode === 'mission') { goals.splice(2); goals.forEach((g) => (g[1] = Math.min(g[1], 12))); }
+    return { n, types, goals, par: goals.reduce((a, g) => a + g[1], 0) / (lv <= 4 ? 2.2 : lv <= 7 ? 2.5 : 2.8), items: [] };
   },
   mount(el, s, done) {
     const { n, types } = s;

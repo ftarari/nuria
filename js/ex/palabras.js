@@ -57,7 +57,7 @@ const escondida = {
   id: 'escondida', fam: 'lang', name: 'Palabra escondida', themed: 'optional', game: true, long: true,
   gen({ lv, theme, C, recent }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
-    const [mn, mx] = tier(lv, [[4, 5], [5, 5], [5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [6, 6], [6, 7], [6, 7]]);
+    const [mn, mx] = tier(lv, [[5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [6, 6], [6, 7], [6, 7], [7, 7], [7, 7]]);
     const dict = C.dict();
     const ok = (o) => o.w.length >= mn && o.w.length <= mx && dict.has(o.w) && !recent.has('es:' + o.w);
     let pool = themeWords(C, theme, ok);
@@ -65,7 +65,7 @@ const escondida = {
     if (pool.length < 3) pool = pool.concat(catWords(C, ok));
     if (!pool.length) return null;
     const o = pick(pool);
-    return { word: o.w, shown: o.shown, hint: o.d, tries: lv <= 3 ? 7 : 6, showHint: lv <= 4, items: ['es:' + o.w] };
+    return { word: o.w, shown: o.shown, hint: o.d, tries: lv <= 1 ? 7 : 6, showHint: lv <= 2, items: ['es:' + o.w] };
   },
   mount(el, s, done, { C }) {
     const L = s.word.length;
@@ -118,9 +118,9 @@ const atril = {
   gen({ lv, theme, C, recent }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
     const dict = C.dict();
-    const minLen = lv <= 3 ? 3 : 4;
-    const goal = tier(lv, [3, 4, 4, 5, 5, 6, 6, 7, 8, 8]);
-    const [mn, mx] = lv <= 4 ? [6, 7] : [7, 8];
+    const minLen = lv <= 1 ? 3 : 4;
+    const goal = tier(lv, [4, 5, 5, 6, 6, 7, 8, 8, 9, 10]);
+    const [mn, mx] = lv <= 2 ? [6, 7] : [7, 8];
     const common = new Set(dict.common);
     let cands = shuffle(themeWords(C, theme, (o) => o.w.length >= mn && o.w.length <= mx && !recent.has('at:' + o.w)));
     cands = cands.concat(shuffle(dict.common.filter((w) => w.length >= mn && w.length <= mx)).slice(0, 30).map((w) => ({ w, shown: w, d: null })));
@@ -223,9 +223,9 @@ const vecinas = {
   id: 'vecinas', fam: 'lang', name: 'Letras vecinas', themed: 'optional', game: true,
   gen({ lv, theme, C, recent }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
-    const n = lv <= 6 ? 4 : 5;
-    const minLen = lv <= 4 ? 3 : 4;
-    const goal = tier(lv, [4, 4, 5, 5, 6, 6, 6, 7, 8, 8]);
+    const n = lv <= 4 ? 4 : 5;
+    const minLen = lv <= 2 ? 3 : 4;
+    const goal = tier(lv, [5, 5, 6, 6, 7, 7, 8, 8, 9, 10]);
     const dict = C.dict();
     const common = new Set(dict.common);
     const tw = shuffle(themeWords(C, theme, (o) => o.w.length >= 4 && o.w.length <= (n === 4 ? 7 : 8) && !recent.has('ve:' + o.w)));
@@ -368,7 +368,7 @@ function buildCrossword(words, want, size = 13) {
 const crucigrama = {
   id: 'crucigrama', fam: 'lang', name: 'Crucigrama breve', themed: true, game: true, long: true,
   gen({ lv, theme, C }) {
-    const want = tier(lv, [4, 4, 5, 5, 5, 6, 6, 7, 7, 8]);
+    const want = tier(lv, [5, 5, 6, 6, 7, 7, 8, 8, 9, 9]);
     let ws = themeWords(C, theme, (o) => o.w.length >= 3 && o.w.length <= 8 && o.d);
     if (ws.length < want + 2) return null;
     const cw = buildCrossword(sample(ws, Math.min(ws.length, want + 8)), want);
@@ -471,9 +471,9 @@ const grupos = {
   gen({ lv, theme, C }) {
     const thematic = new Set(['futbol', 'pintura', 'cine', 'cofrade']);
     let cs = (C.lang.categories || []).filter((c) => c.words.length >= 6);
-    const maxT = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
+    const maxT = lv <= 1 ? 1 : lv <= 4 ? 2 : 3;
     const groups = [];
-    const useTheme = theme && lv >= 3 && Math.random() < 0.5;
+    const useTheme = theme && lv >= 1 && Math.random() < 0.5;
     if (useTheme) {
       const tw = themeWords(C, theme, (o) => o.w.length <= 9).map((o) => o.shown);
       if (tw.length >= 8) { groups.push({ name: `palabras ${THEME_WORD[theme] || 'del tema'}`, words: tw, all: tw }); cs = cs.filter((c) => !thematic.has(c.id)); }
@@ -481,7 +481,7 @@ const grupos = {
     const pool = shuffle(cs.filter((c) => (c.t || 1) <= maxT));
     for (const c of pool) {
       if (groups.length >= 4) break;
-      if (lv <= 4 && groups.some((g) => g.group && g.group === c.group)) continue;
+      if (lv <= 2 && groups.some((g) => g.group && g.group === c.group)) continue;
       groups.push({ name: c.name, words: c.words, all: c.words, group: c.group });
     }
     if (groups.length < 4) return null;
@@ -550,11 +550,11 @@ const grupos = {
 const sopa = {
   id: 'sopa', fam: 'lang', name: 'Sopa de letras', themed: true, game: true,
   gen({ lv, theme, C }) {
-    const n = tier(lv, [7, 7, 8, 8, 8, 9, 9, 9, 10, 10]);
-    const nw = tier(lv, [4, 5, 5, 6, 6, 7, 7, 8, 8, 9]);
+    const n = tier(lv, [8, 8, 9, 9, 10, 10, 10, 11, 11, 11]);
+    const nw = tier(lv, [5, 6, 6, 7, 8, 8, 9, 10, 11, 12]);
     let dirs = [[0, 1], [1, 0]];
-    if (lv >= 4) dirs = dirs.concat([[1, 1], [-1, 1]]);
-    if (lv >= 7) dirs = dirs.concat([[0, -1], [-1, 0], [-1, -1], [1, -1]]);
+    if (lv >= 2) dirs = dirs.concat([[1, 1], [-1, 1]]);
+    if (lv >= 5) dirs = dirs.concat([[0, -1], [-1, 0], [-1, -1], [1, -1]]);
     const ws = shuffle(themeWords(C, theme, (o) => o.w.length >= 3 && o.w.length <= n));
     if (ws.length < nw) return null;
     for (let t = 0; t < 20; t++) {

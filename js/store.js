@@ -43,12 +43,15 @@ export function settings() {
 }
 export function saveSettings(s) { set('settings', s); }
 
-// Estado del día: el nivel se reinicia cada día
+// Estado del día. Cada día se empieza con un calentamiento: dos niveles por debajo
+// del más alto que salió bien la última vez (entre 2 y 7), y desde ahí sube deprisa.
 export function day() {
   const k = dayKey();
   let d = get('day', null);
   if (!d || d.date !== k) {
-    d = { date: k, level: 1, lowRun: 0, mission: { idx: 0, results: [], done: false }, free: 0, lastEx: [], lastTheme: [], lastFam: [] };
+    const ref = d ? (d.top || d.ref || Math.floor(d.level || 1) + 1) : 0;
+    const start = ref ? Math.min(7, Math.max(2, ref - 2)) : 2;
+    d = { date: k, level: start, ref, top: 0, lowRun: 0, mission: { idx: 0, results: [], done: false }, free: 0, lastEx: [], lastTheme: [], lastFam: [] };
     set('day', d);
   }
   return d;
@@ -110,4 +113,30 @@ export function streak() {
 }
 export function resetAll() {
   for (const k of ['days', 'recent', 'best', 'day']) del(k);
+}
+
+// Copia de seguridad: todo el progreso en un archivo para pasarlo a otro móvil
+// Versión 2: el pueblo pasa a 10 × 10 (las copias de versión 1 se siguen pudiendo recuperar)
+const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'pueblo'];
+const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
+export function exportProgress() {
+  const data = {};
+  for (const k of BACKUP_KEYS) { const v = get(k, undefined); if (v !== undefined) data[k] = v; }
+  return { app: 'nuria', tipo: 'copia', version: 2, fecha: new Date().toISOString(), data };
+}
+// Comprueba el archivo antes de tocar nada; devuelve la fecha de la copia
+export function checkBackup(obj) {
+  if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NUR iA.');
+  if (obj.version > 2) throw new Error('Esta copia es de una versión más nueva de NUR iA. Actualiza la app y vuelve a intentarlo.');
+  const d = obj.data;
+  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'pueblo']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  if ('recent' in d && !Array.isArray(d.recent)) throw new Error('La copia está dañada y no se puede recuperar.');
+  if (d.pueblo && !(Array.isArray(d.pueblo.grid) && typeof d.pueblo.plata === 'number')) throw new Error('La copia está dañada y no se puede recuperar.');
+  const f = new Date(obj.fecha);
+  return isNaN(f) ? null : f;
+}
+// Sustituye el progreso de este móvil por el de la copia
+export function importProgress(obj) {
+  checkBackup(obj);
+  for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else del(k); }
 }

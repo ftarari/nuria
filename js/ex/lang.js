@@ -12,15 +12,15 @@ const cats = (C) => (C.lang.categories || []).filter((c) => c.words && c.words.l
 const intrusa = {
   id: 'intrusa', fam: 'lang', name: 'Palabra intrusa', themed: false,
   gen({ lv, C }) {
-    const n = tier(lv, [4, 4, 4, 5, 5, 5, 5, 6, 6, 6]);
+    const n = tier(lv, [4, 5, 5, 5, 6, 6, 6, 6, 6, 6]);
     const cs = cats(C);
     if (cs.length < 2) return null;
-    const maxT = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
+    const maxT = lv <= 1 ? 1 : lv <= 4 ? 2 : 3;
     const pool = cs.filter((c) => (c.t || 1) <= maxT);
     const A = pick(pool.length ? pool : cs);
     const near = cs.filter((c) => c.id !== A.id && c.group === A.group);
     const far = cs.filter((c) => c.id !== A.id && c.group !== A.group);
-    const B = pick(lv >= 5 && near.length ? near : far.length ? far : near);
+    const B = pick(lv >= 3 && near.length ? near : far.length ? far : near);
     const set = sample(A.words, n - 1);
     const odd = pick(B.words.filter((w) => !A.words.map(norm).includes(norm(w))));
     if (!odd) return null;
@@ -42,8 +42,8 @@ const sinonimos = {
   id: 'sinonimos', fam: 'lang', name: 'Sinónimos y antónimos', themed: false,
   gen({ lv, C, recent }) {
     const L = C.lang;
-    const band = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
-    const n = tier(lv, [3, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
+    const band = lv <= 1 ? 1 : lv <= 4 ? 2 : 3;
+    const n = tier(lv, [4, 4, 4, 4, 5, 5, 5, 5, 5, 5]);
     const ant = Math.random() < 0.45;
     const bank = (ant ? L.antonyms : L.synonyms) || [];
     let cand = bank.filter((e) => (e.t || 1) === band && !recent.has('sa:' + e.w));
@@ -56,7 +56,7 @@ const sinonimos = {
     const allWords = uniqBy([...L.synonyms.flatMap((x) => [x.w, ...x.s]), ...L.antonyms.flatMap((x) => [x.w, x.a])], norm);
     let ds = [];
     // En niveles altos, para antónimos se incluye un sinónimo como trampa; para sinónimos, el antónimo
-    if (lv >= 6) {
+    if (lv >= 4) {
       if (ant && syns.length) ds.push(pick(syns));
       if (!ant) { const an = L.antonyms.find((x) => x.w === e.w); if (an) ds.push(an.a); }
     }
@@ -89,16 +89,16 @@ const titulos = {
     const words = s.text.replace(/[¡!¿?«»"]/g, '').split(/\s+/);
     const candIdx = words.map((w, i) => [w.replace(/[.,;:]/g, ''), i]).filter(([w]) => w.length >= 4 && !STOP.has(norm(w)));
     const [hidden, hi] = pick(candIdx);
-    const n = tier(lv, [3, 3, 4, 4, 4, 5, 5, 5, 5, 5]);
+    const n = tier(lv, [4, 4, 4, 5, 5, 5, 5, 6, 6, 6]);
     // Distractores: palabras de otros textos de la misma fuente, de longitud parecida
     const pool = src.flatMap((x) => x.text.replace(/[¡!¿?«»".,;:]/g, '').split(/\s+/)).filter((w) => w.length >= 3 && !STOP.has(norm(w)));
-    const tol = lv >= 6 ? 1 : 3;
-    let ds = distractors(pool, n - 1, [hidden], (w) => Math.abs(w.length - hidden.length) <= tol && (lv < 7 || norm(w)[0] === norm(hidden)[0] || Math.random() < 0.5));
+    const tol = lv >= 4 ? 1 : 3;
+    let ds = distractors(pool, n - 1, [hidden], (w) => Math.abs(w.length - hidden.length) <= tol && (lv < 5 || norm(w)[0] === norm(hidden)[0] || Math.random() < 0.5));
     if (ds.length < n - 1) ds = ds.concat(distractors(pool, n - 1 - ds.length, [hidden, ...ds]));
     const fix = (w) => (hi === 0 ? w[0].toUpperCase() + w.slice(1) : (/^[A-ZÁÉÍÓÚÑ]/.test(hidden) ? w : w.toLowerCase()));
     const opts = shuffle([hidden, ...ds.map(fix)]);
     return { what: s.what, words, hi, opts, ok: opts.indexOf(hidden), hidden, full: s.text, item: s.item ? s.item.id : null,
-      showImg: !!(s.item && s.item.img && lv <= 5), items: ['tt:' + s.text, ...(s.item ? [s.item.id] : [])] };
+      showImg: !!(s.item && s.item.img && lv <= 3), items: ['tt:' + s.text, ...(s.item ? [s.item.id] : [])] };
   },
   mount(el, s, done, { C }) {
     const it = s.item ? C.byId(s.item) : null;
@@ -118,7 +118,7 @@ const titulos = {
 const ordenar = {
   id: 'ordenar', fam: 'lang', name: 'Ordenar la frase', themed: 'optional',
   gen({ lv, theme, C, recent }) {
-    const target = tier(lv, [3, 4, 4, 5, 5, 6, 7, 7, 8, 9]);
+    const target = tier(lv, [5, 5, 6, 6, 7, 8, 8, 9, 10, 11]);
     let src = [];
     if (theme && Math.random() < 0.6) src = themeSentences(C, theme).filter((x) => chipWords(x.text).length >= 3);
     if (src.length < 3) src = (C.lang.refranes || []).map((t) => ({ text: t, what: 'Refrán' }));
@@ -152,18 +152,18 @@ function deaccent(w) { return w.normalize('NFD').replace(/([AEIOUaeiou])́/g, '$
 const anagrama = {
   id: 'anagrama', fam: 'lang', name: 'Letras desordenadas', themed: 'optional',
   gen({ lv, theme, C, recent }) {
-    const [mn, mx] = tier(lv, [[4, 5], [4, 5], [5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [7, 9], [8, 10], [8, 11]]);
+    const [mn, mx] = tier(lv, [[5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [7, 9], [8, 10], [8, 11], [9, 12], [10, 13]]);
     let pool = [];
     if (theme) pool = C.words(theme).map((o) => ({ w: o.w, hint: o.d || null }));
     if (!pool.length || Math.random() < 0.3) pool = cats(C).flatMap((c) => c.words.map((w) => ({ w, hint: c.hint || c.name })));
     const ok = (o) => !/\s|-/.test(o.w) && o.w.length >= mn && o.w.length <= mx && !recent.has('an:' + o.w);
     let cand = pool.filter(ok);
-    if (!cand.length) cand = pool.filter((o) => !/\s|-/.test(o.w) && o.w.length >= 4 && o.w.length <= 11);
+    if (!cand.length) cand = pool.filter((o) => !/\s|-/.test(o.w) && o.w.length >= 4 && o.w.length <= 13);
     if (!cand.length) return null;
     const o = pick(cand);
     const word = deaccent(o.w).toUpperCase();
     let letters = word.split('');
-    return { word, shown: o.w, letters, hint: o.hint, fixed: lv <= 3 ? 1 : 0, items: ['an:' + o.w] };
+    return { word, shown: o.w, letters, hint: o.hint, fixed: lv <= 1 ? 1 : 0, items: ['an:' + o.w] };
   },
   mount(el, s, done) {
     instr(el, 'Forma la palabra con estas letras', s.hint ? `Pista: ${s.hint}` : null);
@@ -194,13 +194,13 @@ const anagrama = {
 const analogias = {
   id: 'analogias', fam: 'lang', name: 'Analogías', themed: false,
   gen({ lv, C, recent }) {
-    const band = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
+    const band = lv <= 1 ? 1 : lv <= 4 ? 2 : 3;
     const bank = C.lang.analogies || [];
     let cand = bank.filter((a) => (a.t || 1) === band && !recent.has('ag:' + a.c));
     if (!cand.length) cand = bank.filter((a) => (a.t || 1) <= band);
     if (!cand.length) return null;
     const a = pick(cand);
-    const n = tier(lv, [3, 3, 4, 4, 4, 4, 5, 5, 5, 5]);
+    const n = tier(lv, [4, 4, 4, 4, 5, 5, 5, 5, 5, 5]);
     const ds = a.wrong ? sample(a.wrong, n - 1) : distractors(bank.map((x) => x.d), n - 1, [a.d]);
     const opts = shuffle([a.d, ...ds]);
     return { a, opts, ok: opts.indexOf(a.d), items: ['ag:' + a.c] };
@@ -221,20 +221,20 @@ const fluidez = {
   gen({ lv, C }) {
     const cs = cats(C);
     if (cs.length < 3) return null;
-    const total = tier(lv, [6, 8, 8, 9, 9, 12, 12, 12, 12, 12]);
-    const nT = tier(lv, [3, 3, 3, 4, 4, 4, 5, 5, 5, 6]);
-    if (lv >= 3 && Math.random() < 0.35) {
+    const total = tier(lv, [8, 9, 9, 10, 12, 12, 12, 14, 14, 14]);
+    const nT = tier(lv, [3, 4, 4, 4, 5, 5, 5, 6, 6, 7]);
+    if (lv >= 1 && Math.random() < 0.35) {
       // Variante: empiezan por…
       const all = uniqBy(cs.flatMap((c) => c.words), norm).filter((w) => !/\s/.test(w));
       const byStart = {};
-      const k = lv >= 7 ? 3 : 2;
+      const k = lv >= 5 ? 3 : 2;
       for (const w of all) { const p = norm(w).slice(0, k); if (p.length === k) (byStart[p] ||= []).push(w); }
       const ok = Object.entries(byStart).filter(([, v]) => v.length >= nT);
       if (ok.length) {
         const [pre, ws] = pick(ok);
         const targets = sample(ws, nT);
         // Distractores que empiezan por la misma letra (más difícil) o distinta
-        const others = all.filter((w) => !norm(w).startsWith(pre) && (lv >= 6 ? norm(w)[0] === pre[0] : true));
+        const others = all.filter((w) => !norm(w).startsWith(pre) && (lv >= 4 ? norm(w)[0] === pre[0] : true));
         const ds = distractors(others.length >= total - nT ? others : all.filter((w) => !norm(w).startsWith(pre)), total - nT, targets);
         const words = shuffle([...targets, ...ds]);
         return { q: `Toca todas las palabras que empiezan por «${pre.toUpperCase()}»`, words, targets: targets.map(norm), items: [] };
@@ -243,7 +243,7 @@ const fluidez = {
     const A = pick(cs.filter((c) => c.words.length >= nT));
     const near = cs.filter((c) => c.id !== A.id && c.group === A.group);
     const far = cs.filter((c) => c.id !== A.id);
-    const src = lv >= 6 && near.length ? near.concat(sample(far, 2)) : far;
+    const src = lv >= 4 && near.length ? near.concat(sample(far, 2)) : far;
     const targets = sample(A.words, nT);
     const ds = distractors(src.flatMap((c) => c.words), total - nT, A.words);
     const words = shuffle([...targets, ...ds]);
@@ -288,10 +288,10 @@ const lectura = {
     const fresh = texts.filter((t) => !recent.has('tx:' + t.title));
     if (fresh.length) texts = fresh;
     const t = pick(texts);
-    const nq = Math.min(t.qs.length, lv <= 3 ? 2 : 3);
-    const nOpt = lv <= 2 ? 3 : 4;
+    const nq = Math.min(t.qs.length, lv <= 1 ? 2 : 3);
+    const nOpt = 4;
     const qs = sample(t.qs, nq).map((q) => { const opts = shuffle([q.a, ...sample(q.wrong, nOpt - 1)]); return { q: q.q, opts, ok: opts.indexOf(q.a), a: q.a }; });
-    return { title: t.title, text: t.text, qs, hide: lv >= 6, items: ['tx:' + t.title] };
+    return { title: t.title, text: t.text, qs, hide: lv >= 4, items: ['tx:' + t.title] };
   },
   mount(el, s, done) {
     const st = h('div'); el.append(st);

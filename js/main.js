@@ -1,10 +1,10 @@
 // NUR iA — aplicación principal
 import { h, tap, img, toast, feedback, hideSheet, ICON, iconBtn, $ } from './ui.js';
 import { loadContent, C, missingImages, precacheImages, updateContent } from './content.js';
-import { settings, saveSettings, day, saveDay, record, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll } from './store.js';
+import { settings, saveSettings, day, saveDay, record, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress } from './store.js';
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, EXERCISES, exercise, gameChallenge } from './engine.js';
-import { townCard, townScreen, reward, addPlata, COIN } from './pueblo.js';
-import { fechaLarga, dayKey, addDays, parseDay, fmtMin, fmtPct, esc, pick, clamp } from './util.js';
+import { townCard, townScreen, reward, addPlata, COIN, population } from './pueblo.js';
+import { fechaLarga, dayKey, addDays, parseDay, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
 
 const app = $('#app');
 let leaveCurrent = null; // limpieza al salir de una pantalla
@@ -18,15 +18,90 @@ function applySettings() {
   root.classList.toggle('rm', !!s.reduceMotion);
 }
 
-function go(name) { if (location.hash !== '#' + name) location.hash = name; else route(); }
+// ---------------- Navegación ----------------
+// Una aplicación web solo puede cerrarse sola (window.close) si su historial tiene una única entrada.
+// Donde el navegador tiene CloseWatcher (Chrome y Samsung en Android) no se apila historial: el gesto
+// «Atrás» lo atendemos nosotros (vuelve a la pantalla anterior) y en el inicio cierra la aplicación,
+// igual que el botón «Salir». Sin CloseWatcher (iPhone, Firefox) se usa un historial corto que sigue
+// el camino desde el inicio, para que «Atrás» tampoco tenga que recorrer todas las pantallas visitadas.
+const CW = typeof window.CloseWatcher === 'function';
+const curRoute = () => (location.hash || '').slice(1) || 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r.startsWith('juego/') ? 'juegos' : r === 'creditos' ? 'ajustes' : 'inicio';
+const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
+const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
+let pendingGo = null;
+function go(name) {
+  const c = curRoute();
+  if (c === name) { route(); return; }
+  if (CW) history.replaceState(null, '', '#' + name);
+  else if (parentOf(name) === c) history.pushState({ nur: 1 }, '', '#' + name);
+  else if (parentOf(c) === name) { history.back(); return; }
+  else if (parentOf(name) === parentOf(c)) history.replaceState({ nur: 1 }, '', '#' + name);
+  else {
+    const back = chainOf(c).length - 1;
+    if (back > 0) { pendingGo = name; history.go(-back); return; }
+    pushChain(name);
+  }
+  route();
+}
+function onPop() {
+  if (pendingGo) { const n = pendingGo; pendingGo = null; if (n !== curRoute()) pushChain(n); }
+  route();
+}
+function startNav() {
+  if (!location.hash) history.replaceState(history.state, '', '#inicio');
+  if (CW) return;
+  // Al abrir en una pantalla interior (p. ej. tras recargar), se rehace el camino desde el inicio
+  if (curRoute() !== 'inicio' && !(history.state && history.state.nur)) { const r = curRoute(); history.replaceState(null, '', '#inicio'); pushChain(r); }
+}
+// Gesto «Atrás» de Android (y tecla Esc en el ordenador) con CloseWatcher
+let backW = null, screenBack = null;
+function armBack() {
+  if (!CW) return;
+  const need = curRoute() !== 'inicio';
+  if (need && !backW) {
+    try { const w = new CloseWatcher(); w.onclose = () => { if (backW === w) backW = null; onBackGesture(); armBack(); }; backW = w; } catch (e) { backW = null; }
+  } else if (!need && backW) { const w = backW; backW = null; w.destroy(); }
+}
+function onBackGesture() {
+  const sh = $('#sheet');
+  if (!sh.hidden) { const b = sh.querySelector('[data-back]'); if (b) b.click(); else hideSheet(); return; }
+  if (screenBack) { screenBack(); return; }
+  const p = parentOf(curRoute()); if (p) go(p);
+}
 function route() {
   hideSheet();
+  screenBack = null;
   if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
-  const r = (location.hash || '#inicio').slice(1);
+  const r = curRoute();
   window.scrollTo(0, 0);
   app.innerHTML = '';
-  if (r.startsWith('juego/') && exercise(r.slice(6))) { play('game', r.slice(6)); return; }
-  ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, pueblo: () => townScreen(app, iconBtn(ICON.back, 'Volver', () => go('inicio'), true)), estadisticas: stats, ajustes: settingsScreen, creditos: credits }[r] || home)();
+  if (r.startsWith('juego/') && exercise(r.slice(6))) play('game', r.slice(6));
+  else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, pueblo: () => { leaveCurrent = townScreen(app, iconBtn(ICON.back, 'Volver', () => go('inicio'))); }, estadisticas: stats, ajustes: settingsScreen, creditos: credits }[r] || home)();
+  armBack();
+}
+
+// Salir de la aplicación. En Android (aplicación instalada) se cierra de verdad; donde el sistema no lo
+// permite (iPhone, o si se abrió en una pestaña del navegador) se explica cómo salir.
+function exitApp() {
+  if (!isIOS()) { try { window.close(); } catch (e) {} }
+  setTimeout(() => { if (document.visibilityState !== 'hidden') exitHelp(); }, isIOS() ? 0 : 400);
+}
+function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function exitHelp() {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const android = /Android/.test(navigator.userAgent);
+  const how = isIOS()
+    ? 'En el iPhone, Apple no deja que una aplicación web se cierre sola. Para salir, desliza el dedo hacia arriba desde el borde de abajo de la pantalla (o pulsa el botón redondo, si tu iPhone lo tiene).'
+    : android && standalone
+      ? 'El móvil no ha dejado cerrarla desde aquí. Para salir, haz el gesto «Atrás» en esta pantalla (desliza el dedo desde un borde lateral hacia dentro) o ve a la pantalla de inicio del móvil.'
+      : android
+        ? 'Estás usando NUR iA dentro del navegador. Para salir, cierra la pestaña o ve a la pantalla de inicio del móvil.'
+        : 'Para salir, cierra esta pestaña o la ventana del navegador.';
+  const ok = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Entendido');
+  tap(ok, hideSheet);
+  const box = h('div', { class: 'in' }, h('h3', {}, 'Para salir de NUR iA'), h('p', { class: 'ex' }, how), h('p', { class: 'ex' }, 'Tu progreso se guarda solo en cada reto, así que puedes salir cuando quieras.'), ok);
+  const sh = $('#sheet'); sh.innerHTML = ''; sh.append(box); sh.hidden = false;
 }
 
 // ---------------- Inicio ----------------
@@ -40,7 +115,7 @@ function pictureOfDay() {
 function home() {
   const d = day(); const s = settings();
   const st = streak();
-  app.append(h('div', { class: 'top' }, h('div', { class: 'wordmark' }, h('span', { class: 'nur' }, 'NUR'), h('span', { class: 'ia' }, 'iA')), iconBtn(ICON.gear, 'Ajustes', () => go('ajustes'))));
+  app.append(h('div', { class: 'top' }, h('div', { class: 'wordmark' }, h('span', { class: 'nur' }, 'NUR'), h('span', { class: 'ia' }, 'iA')), h('div', { class: 'topr' }, iconBtn(HOME_IC.salir, 'Salir', exitApp, true), iconBtn(ICON.gear, 'Ajustes', () => go('ajustes')))));
   app.append(h('div', { class: 'hello' }, h('h1', {}, `${saludo()}, Nuria`), h('div', { class: 'date' }, fechaLarga())));
   app.append(prepBanner);
   const pod = pictureOfDay();
@@ -53,18 +128,24 @@ function home() {
   const mdone = d.mission.done;
   const mbtn = h('button', { class: 'btn', type: 'button' }, mdone ? 'Repasar en modo libre' : idx > 0 ? `Continuar (${idx} de ${len})` : 'Empezar');
   tap(mbtn, () => go(mdone ? 'libre' : 'mision'));
-  app.append(h('section', { class: 'card mission' }, h('h2', {}, 'Misión de hoy'), h('div', { class: 'sub' }, mdone ? '¡Completada! Puedes seguir cuando quieras.' : `${len} retos variados · unos 10 minutos`), dots, mbtn));
-  const free = h('button', { class: 'btn sec', type: 'button' }, 'Modo libre');
-  tap(free, () => go('libre'));
-  const gm = h('button', { class: 'btn sec', type: 'button' }, 'Juegos');
-  tap(gm, () => go('juegos'));
-  app.append(h('div', { class: 'row2' }, free, gm));
+  app.append(h('section', { class: 'card mission' + (mdone ? ' done' : '') }, h('div', { class: 'kick' }, mdone ? '¡Completada!' : 'Entrenamiento diario'), h('h2', {}, 'Misión de hoy'), h('div', { class: 'sub' }, mdone ? 'Muy bien. Si te apetece, puedes seguir un rato más.' : `${len} retos variados · unos 10 minutos`), dots, mbtn));
+  const nGames = GAME_SECTIONS.reduce((a, [, l]) => a + l.length, 0);
+  const act = (icon, cls, title, sub, to) => { const b = h('button', { class: 'act', type: 'button' }, h('span', { class: 'aic ' + cls, html: icon }), h('b', {}, title), h('small', {}, sub)); tap(b, () => go(to)); return b; };
+  app.append(h('div', { class: 'row2' }, act(HOME_IC.libre, '', 'Modo libre', 'Retos a tu aire; tú eliges el nivel', 'libre'), act(HOME_IC.juegos, 'gold', 'Juegos', `${nGames} juegos para elegir`, 'juegos')));
   app.append(townCard(go));
-  const t1 = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'big' }, String(st)), h('b', {}, st === 1 ? 'día seguido' : 'días seguidos'), h('span', {}, 'Tu racha'));
-  const t2 = h('button', { class: 'tile', type: 'button' }, h('span', { html: ICON.chart, style: { width: '30px', height: '30px', color: 'var(--green)' } }), h('b', {}, 'Estadísticas'), h('span', {}, `Nivel de hoy: ${Math.floor(d.level)}`));
+  const t1 = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'big' }, String(st)), h('b', {}, st === 1 ? 'día seguido' : 'días seguidos'), h('span', {}, st ? 'Tu racha' : 'Empieza hoy'));
+  const t2 = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'aic night', html: ICON.chart }), h('b', {}, 'Estadísticas'), h('span', {}, `Nivel de hoy: ${Math.floor(d.level)}`));
   tap(t1, () => go('estadisticas')); tap(t2, () => go('estadisticas'));
   app.append(h('div', { class: 'row' }, t1, t2));
 }
+
+const HOME_IC = {
+  salir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10"/><path d="M15.5 7.5L20 12l-4.5 4.5M20 12H9.5"/></svg>',
+  libre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 8.4C5.5 8.4 4 10 4 12s1.5 3.6 3.4 3.6c3.6 0 5.6-7.2 9.2-7.2 1.9 0 3.4 1.6 3.4 3.6s-1.5 3.6-3.4 3.6c-3.6 0-5.6-7.2-9.2-7.2z"/></svg>',
+  juegos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2" fill="currentColor"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
+};
+// Sello del final de la misión y del modo libre
+const SEAL = '<svg viewBox="0 0 96 96" fill="none"><circle cx="48" cy="48" r="44" fill="#F6EBD5"/><circle cx="48" cy="48" r="44" stroke="#D9AC55" stroke-width="2"/><circle cx="48" cy="48" r="33" fill="#0B5D3B"/><g stroke="#B7832A" stroke-width="2" stroke-linecap="round"><path d="M17 56c3 9 10 16 19 19M79 56c-3 9-10 16-19 19"/><path d="M19 47l-4-3M17 55l-5-1M21 63l-4 1M27 70l-2 4M77 47l4-3M79 55l5-1M75 63l4 1M69 70l2 4"/></g><path d="M35 49l9 9 18-19" stroke="#FBF6EA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // Banner de preparación de imágenes para usar sin conexión
 const prepBanner = h('div', { class: 'prep', hidden: true }, h('span', {}, 'Guardando imágenes para usar sin conexión…'), h('div', { class: 'bar' }, h('i')), h('b', {}, ''));
@@ -81,7 +162,25 @@ async function prepareImages() {
 
 // ---------------- Juego ----------------
 // Nivel propio de cada juego elegido desde «Juegos» (se adapta igual que el del día)
-function gameLevel(id) { const m = get('gameLv', {}); return m[id] || { level: 2, lowRun: 0 }; }
+function gameLevel(id) { const m = get('gameLv', {}); return m[id] || { level: 3, lowRun: 0 }; }
+// Nivel del modo libre: lo elige Nuria al entrar y luego se adapta solo
+const freeLevel = (d) => (d.fl ? d.fl.level : d.level);
+
+// Hoja para cambiar de nivel (modo libre y juegos)
+function levelSheet(cur, title, onPick) {
+  const box = h('div', { class: 'in' }, h('h3', {}, title), h('p', { class: 'ex' }, 'El 1 es el más suave y el 10 el más difícil. Después se sigue adaptando solo.'));
+  const grid = h('div', { class: 'lvpick' });
+  for (let i = 1; i <= 10; i++) {
+    const b = h('button', { class: 'lvb', type: 'button', 'aria-pressed': String(i === cur) }, String(i));
+    tap(b, () => { hideSheet(); if (i !== cur) onPick(i); }, 60);
+    grid.append(b);
+  }
+  const keep = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, `Seguir en el nivel ${cur}`);
+  tap(keep, hideSheet);
+  box.append(grid, h('div', { class: 'lvends' }, h('span', {}, 'Más suave'), h('span', {}, 'Más difícil')), keep);
+  const sh = $('#sheet'); sh.innerHTML = ''; sh.append(box); sh.hidden = false;
+}
+const CARET = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 function saveGameLevel(id, o) { const m = get('gameLv', {}); m[id] = o; set('gameLv', m); }
 
 function play(mode, gameId) {
@@ -98,7 +197,7 @@ function play(mode, gameId) {
 
   const exit = () => {
     const box = h('div', { class: 'in' }, h('h3', {}, '¿Quieres parar?'), h('p', { class: 'ex' }, 'Tu progreso queda guardado. Puedes continuar cuando quieras.'));
-    const keep = h('button', { class: 'btn', type: 'button' }, 'Seguir jugando');
+    const keep = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando');
     const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Terminar y ver resumen' : mode === 'game' ? 'Volver a los juegos' : 'Salir al inicio');
     tap(keep, hideSheet);
     tap(out, () => { hideSheet(); if (mode === 'free' && session.n) freeSummary(); else go(mode === 'game' ? 'juegos' : 'inicio'); });
@@ -107,24 +206,26 @@ function play(mode, gameId) {
   };
 
   function freeSummary() {
+    screenBack = null;
     const dd = day();
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     app.innerHTML = '';
-    app.append(h('div', { class: 'summary' }, h('div', { class: 'wordmark big' }, h('span', { class: 'nur' }, 'NUR'), h('span', { class: 'ia' }, 'iA')),
+    app.append(h('div', { class: 'summary' }, h('div', { class: 'seal', html: SEAL }),
       h('h1', {}, 'Buen rato de entrenamiento'),
-      h('div', { class: 'kpis' }, kpi(session.n, 'retos'), kpi(fmtPct(session.n ? session.s / session.n : 0), 'acierto medio'), kpi(Math.floor(dd.level), 'nivel alcanzado'))));
+      h('div', { class: 'kpis' }, kpi(session.n, 'retos'), kpi(fmtPct(session.n ? session.s / session.n : 0), 'acierto medio'), kpi(Math.floor(freeLevel(dd)), 'nivel alcanzado'))));
     const b = h('button', { class: 'btn', type: 'button' }, 'Volver al inicio'); tap(b, () => go('inicio'));
     app.append(b);
   }
 
   function missionSummary(bonus) {
+    screenBack = null;
     const dd = day();
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     const res = dd.mission.results;
     const ok = res.filter((x) => x >= 0.6).length;
     app.innerHTML = '';
     app.append(h('div', { class: 'summary' },
-      h('div', { class: 'wordmark big' }, h('span', { class: 'nur' }, 'NUR'), h('span', { class: 'ia' }, 'iA')),
+      h('div', { class: 'seal', html: SEAL }),
       h('h1', {}, '¡Misión completada!'),
       h('p', { class: 'muted' }, `Racha: ${streak()} ${streak() === 1 ? 'día' : 'días'}`),
       h('div', { class: 'kpis' }, kpi(`${ok}/${res.length}`, 'retos bien'), settings().showTimer ? kpi(fmtMin(dd.mission.ms || 0), 'de juego') : kpi(String(res.reduce((a, x) => a + (x >= 0.85 ? 3 : x >= 0.6 ? 2 : 1), 0) + (bonus || 0)), 'monedas ganadas'), kpi(Math.floor(dd.level), 'nivel alcanzado')),
@@ -137,6 +238,7 @@ function play(mode, gameId) {
 
   function next() {
     const dd = day();
+    screenBack = exit; // «Atrás» durante el juego pregunta antes de parar
     if (mode === 'mission' && dd.mission.idx >= dd.mission.plan.length) {
       dd.mission.done = true; saveDay(dd); markMission(); addPlata(5); missionSummary(5); return;
     }
@@ -144,20 +246,32 @@ function play(mode, gameId) {
     if (mode === 'game') {
       const gl = gameLevel(gameId);
       ch = gameChallenge(gameId, gl.level, dd.lastTheme[dd.lastTheme.length - 1]);
-      if (!ch) { app.innerHTML = ''; app.append(h('div', { class: 'top' }, iconBtn(ICON.back, 'Volver', () => go('juegos'), true)), h('p', { class: 'muted' }, 'Este juego no está disponible ahora mismo. Prueba con otro.')); return; }
+      if (!ch) { screenBack = null; app.innerHTML = ''; app.append(h('div', { class: 'top' }, iconBtn(ICON.back, 'Volver', () => go('juegos'), true)), h('p', { class: 'muted' }, 'Este juego no está disponible ahora mismo. Prueba con otro.')); return; }
       if (ch.theme) { dd.lastTheme.push(ch.theme); dd.lastTheme = dd.lastTheme.slice(-8); saveDay(dd); }
     } else {
       const famWanted = mode === 'mission' ? dd.mission.plan[dd.mission.idx] : null;
-      ch = nextChallenge(dd, famWanted, mode);
+      ch = nextChallenge(dd, famWanted, mode, mode === 'free' ? freeLevel(dd) : dd.level);
       noteChoice(dd, ch); saveDay(dd);
     }
     app.innerHTML = '';
     const total = mode === 'mission' ? dd.mission.plan.length : 0;
     const progTxt = mode === 'mission' ? `${dd.mission.idx + 1} de ${total}` : mode === 'game' ? ch.ex.name : `Reto ${session.n + 1}`;
     const timerEl = h('span', { class: 'chip soft' }, '0:00');
-    const lvTxt = mode === 'game' ? Math.floor(gameLevel(gameId).level) : Math.floor(dd.level);
-    app.append(h('div', { class: 'playtop' }, iconBtn(ICON.close, mode === 'game' ? 'Salir' : 'Parar', exit, true), h('div', { class: 'prog' }, progTxt), s.showTimer ? timerEl : h('span', { class: 'chip' }, `Nivel ${lvTxt}`)));
-    if (mode === 'mission') app.append(h('div', { class: 'pbar' }, h('i', { style: { width: (100 * dd.mission.idx / total) + '%' } })));
+    // Nivel del reto en curso; en el modo libre y en los juegos se puede cambiar tocándolo
+    let lvEl;
+    if (mode === 'mission') lvEl = h('span', { class: 'chip' }, `Nivel ${ch.lv}`);
+    else {
+      lvEl = h('button', { class: 'chip lvchip', type: 'button', 'aria-label': `Nivel ${ch.lv}. Toca para cambiarlo` }, `Nivel ${ch.lv}`, h('span', { class: 'car', html: CARET }));
+      tap(lvEl, () => levelSheet(ch.lv, mode === 'game' ? 'Nivel de este juego' : 'Cambiar de nivel', (i) => {
+        if (finished) return;
+        finished = true; clearInterval(timerInt);
+        if (mode === 'game') saveGameLevel(gameId, { level: i, lowRun: 0 });
+        else { const d2 = day(); d2.fl = { level: i, lowRun: 0 }; saveDay(d2); }
+        next();
+      }));
+    }
+    app.append(h('div', { class: 'playtop' }, iconBtn(ICON.close, mode === 'game' ? 'Salir' : 'Parar', exit, true), h('div', { class: 'prog' }, progTxt), lvEl, s.showTimer ? timerEl : null));
+    if (mode === 'mission') { const seg = h('div', { class: 'pseg', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(dd.mission.idx) }); for (let i = 0; i < total; i++) seg.append(h('i', { class: i < dd.mission.idx ? (dd.mission.results[i] >= 0.6 ? 'on' : 'half') : i === dd.mission.idx ? 'cur' : '' })); app.append(seg); }
     const head = h('div', {}, h('div', { class: 'fam ' + ch.fam }, (mode === 'game' ? '' : FAMS[ch.fam].name) + (ch.theme ? (mode === 'game' ? '' : ' · ') + THEMES[ch.theme].short : '')));
     const stage = h('div', { class: 'stage' + (ch.ex.game ? ' game' : '') });
     app.append(head, stage, h('div', { class: 'spacer' }));
@@ -173,7 +287,10 @@ function play(mode, gameId) {
       const d2 = day();
       record({ ex: ch.ex.id, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, items: ch.spec.items || [] });
       if (mode === 'game') { const gl = gameLevel(gameId); updateLevel(gl, score); saveGameLevel(gameId, gl); }
+      else if (mode === 'free') { if (!d2.fl) d2.fl = { level: d2.level, lowRun: 0 }; updateLevel(d2.fl, score); }
       else updateLevel(d2, score);
+      // Lo más alto que ha salido bien hoy: mañana se calienta un par de niveles por debajo
+      if (mode !== 'game' && score >= 0.6) d2.top = Math.max(d2.top || 0, ch.lv);
       if (mode === 'mission') { d2.mission.results.push(score); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; }
       else if (mode === 'free') d2.free++;
       session.n++; session.s += score;
@@ -185,7 +302,26 @@ function play(mode, gameId) {
     try { ch.ex.mount(stage, ch.spec, done, { C, lv: ch.lv }); }
     catch (e) { console.error(e); stage.innerHTML = ''; finished = true; setTimeout(next, 10); }
   }
-  next();
+
+  // Modo libre: antes de empezar se elige el nivel (por defecto, el que lleva hoy)
+  function freeStart() {
+    screenBack = null;
+    const dd = day();
+    let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
+    app.innerHTML = '';
+    app.append(h('div', { class: 'playtop' }, iconBtn(ICON.close, 'Volver', () => go('inicio'), true), h('div', { class: 'prog' }, 'Modo libre'), h('span', { class: 'chip', style: { visibility: 'hidden' } }, 'Nivel 10')));
+    app.append(h('h1', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
+    app.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Puedes elegir otro: después se adapta solo, sube si te sale bien y baja si cuesta.`));
+    const grid = h('div', { class: 'lvpick big' });
+    const start = h('button', { class: 'btn mt', type: 'button' }, '');
+    const btns = [];
+    const upd = () => { btns.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === sel))); start.textContent = `Empezar en el nivel ${sel}`; };
+    for (let i = 1; i <= 10; i++) { const b = h('button', { class: 'lvb', type: 'button' }, String(i)); tap(b, () => { sel = i; upd(); }, 60); btns.push(b); grid.append(b); }
+    tap(start, () => { const d2 = day(); d2.fl = { level: sel, lowRun: 0 }; saveDay(d2); next(); });
+    upd();
+    app.append(grid, h('div', { class: 'lvends' }, h('span', {}, 'Más suave'), h('span', {}, 'Más difícil')), start);
+  }
+  if (mode === 'free') freeStart(); else next();
 }
 
 // ---------------- Juegos ----------------
@@ -208,28 +344,30 @@ const GAME_ICONS = {
   colorear: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="8" cy="10" r="1.6" class="f"/><circle cx="12" cy="7" r="1.6" class="g"/><circle cx="16" cy="10" r="1.6" class="f"/>',
   deslizante: '<rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="3" width="5.5" height="5.5" rx="1" class="f"/><rect x="15.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="9.25" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="9.25" width="5.5" height="5.5" rx="1"/><rect x="3" y="15.5" width="5.5" height="5.5" rx="1" class="f"/><rect x="9.25" y="15.5" width="5.5" height="5.5" rx="1"/><rect x="15.5" y="15.5" width="5.5" height="5.5" rx="1"/>',
   puzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/><path d="M12 12h4" class="g"/>',
+  tablero: '<rect x="2.5" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="9.2" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="15.9" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="15.9" y="10.7" width="5.6" height="5.6" rx="1"/><rect x="15.9" y="17.4" width="5.6" height="5.6" rx="1" class="g"/><path d="M3 14.5h9M3 18.5h6"/>',
   parejas: '<rect x="3" y="5" width="8" height="12" rx="1.5" class="f"/><rect x="13" y="5" width="8" height="12" rx="1.5"/><circle cx="17" cy="11" r="2"/>',
 };
 const GAME_SECTIONS = [
-  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras, cuatro grupos'], ['sopa', 'Busca las palabras escondidas']]],
+  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras, cuatro grupos'], ['sopa', 'Busca las palabras escondidas']]],
   ['Fichas y lógica', [['gemelas', 'Empareja fichas libres del montón'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'Con baraja española, una más o una menos'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Cada figura una vez por fila y columna'], ['nonograma', 'Pinta las casillas que dicen los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Encaja todas las piezas']]],
   ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales']]],
 ];
 function games() {
   app.append(h('div', { class: 'top' }, iconBtn(ICON.back, 'Volver', () => go('inicio'), true)));
   app.append(h('h1', { class: 'pagetitle' }, 'Juegos'));
-  app.append(h('p', { class: 'muted' }, 'Elige el que te apetezca. Cada juego recuerda tu nivel y se adapta poco a poco.'));
-  for (const [title, list] of GAME_SECTIONS) {
-    app.append(h('h2', { class: 'section' }, title));
-    const grid = h('div', { class: 'games' });
+  app.append(h('p', { class: 'muted' }, 'Elige el que te apetezca. Cada juego recuerda tu nivel y se adapta solo; si quieres otro, toca «Nivel» arriba durante la partida.'));
+  const lvs = get('gameLv', {});
+  GAME_SECTIONS.forEach(([title, list], si) => {
+    app.append(h('h2', { class: 'section' }, title, h('span', { class: 'n' }, String(list.length))));
+    const grid = h('div', { class: 'games s' + si });
     for (const [id, desc] of list) {
       const ex = exercise(id); if (!ex) continue;
-      const b = h('button', { class: 'gcard', type: 'button' }, h('span', { class: 'gic', html: `<svg viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>` }), h('b', {}, ex.name), h('small', {}, desc));
+      const b = h('button', { class: 'gcard', type: 'button' }, h('span', { class: 'gic', html: `<svg viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>` }), h('b', {}, ex.name), h('small', {}, desc), lvs[id] ? h('span', { class: 'glv' }, `Nivel ${Math.floor(lvs[id].level)}`) : null);
       tap(b, () => go('juego/' + id));
       grid.append(b);
     }
     app.append(grid);
-  }
+  });
 }
 const kpi = (v, l) => h('div', { class: 'kpi' }, h('b', {}, String(v)), h('span', {}, l));
 
@@ -245,7 +383,7 @@ function stats() {
   const active30 = L30.filter((x) => x.n > 0).length;
   const st = streak();
   const td = days[today] || { n: 0, s: 0 };
-  app.append(h('div', { class: 'kpis' }, kpi(st, st === 1 ? 'día seguido' : 'días seguidos'), kpi(active30, 'días activos (30 d)'), kpi(td.n, 'retos hoy')));
+  app.append(h('div', { class: 'kpis' }, kpi(st, st === 1 ? 'día seguido' : 'días seguidos'), kpi(active30, 'días activos en el último mes'), kpi(td.n, 'retos hoy')));
   // Semana
   app.append(h('h2', { class: 'section' }, 'Esta semana'));
   const wk = h('div', { class: 'week' });
@@ -328,6 +466,9 @@ function settingsScreen() {
   app.append(h('div', { class: 'card' }, ...Object.entries(THEMES).map(([k, t]) => settingRow(t.name, null, seg(lv, s.themes[k], (v) => upd((x) => (x.themes[k] = v))), true))));
   app.append(h('h2', { class: 'section' }, 'Frecuencia de los ejercicios'));
   app.append(h('div', { class: 'card' }, ...Object.entries(FAMS).map(([k, t]) => settingRow(t.name, null, seg(lv, s.fams[k], (v) => upd((x) => { x.fams[k] = v; if (Object.values(x.fams).every((y) => y === 0)) x.fams.lang = 1; })), true))));
+  // Copia de seguridad
+  app.append(h('h2', { class: 'section' }, 'Copia de seguridad'));
+  app.append(backupCard());
   // Contenido
   app.append(h('h2', { class: 'section' }, 'Contenido'));
   const info = h('p', { class: 'muted' }, `Versión ${C.db.manifest.version} · ${C.db.items.length} fichas culturales.`);
@@ -358,7 +499,66 @@ function settingsScreen() {
   app.append(h('div', { class: 'card' },
     h('p', {}, 'NUR iA es un juego para ejercitar la atención, la memoria, el lenguaje, el razonamiento y la coordinación.'),
     h('p', { class: 'note' }, 'Es un juego, no una herramienta médica, y no sustituye ningún tratamiento. Las estadísticas se guardan solo en este móvil y no se envían a ningún sitio.'),
-    del));
+    del, h('p', { class: 'note' }, 'Borrar las estadísticas no toca el pueblo ni el nivel de cada juego.')));
+}
+
+// Copia de seguridad: guardar el progreso en un archivo y recuperarlo en otro móvil
+const fechaCopia = (d) => `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+function backupCard() {
+  const last = get('lastBackup', null);
+  const lastTxt = h('p', { class: 'note' }, last ? `Última copia: ${fechaCopia(new Date(last))}.` : 'Todavía no has guardado ninguna copia.');
+  const made = () => { set('lastBackup', new Date().toISOString()); lastTxt.textContent = `Última copia: ${fechaCopia(new Date())}.`; };
+  const build = () => { const name = `nuria-copia-${dayKey()}.json`; const txt = JSON.stringify(exportProgress()); return { name, txt }; };
+  const download = () => {
+    const { name, txt } = build();
+    const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
+    const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    made(); toast('Copia guardada en la carpeta de descargas.', 3500);
+  };
+  let canShare = false;
+  try { canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.json', { type: 'application/json' })] })); } catch (e) { canShare = false; }
+  const kids = [h('p', {}, 'Guarda en un archivo todo lo que llevas: estadísticas, pueblo, nivel de cada juego y ajustes. Si cambias de móvil, abre NUR iA en el nuevo y recupera ese archivo.')];
+  if (canShare) {
+    const sb = h('button', { class: 'btn', type: 'button' }, 'Enviar copia');
+    tap(sb, async () => {
+      const { name, txt } = build();
+      try { await navigator.share({ files: [new File([txt], name, { type: 'application/json' })], title: 'Copia de NUR iA' }); made(); toast('Copia enviada.'); }
+      catch (e) { if (!e || e.name !== 'AbortError') download(); }
+    });
+    kids.push(sb, h('p', { class: 'note' }, 'Por ejemplo, mándatela por WhatsApp o por correo para tenerla guardada.'));
+  }
+  const db = h('button', { class: 'btn' + (canShare ? ' ghost' : ''), type: 'button' }, 'Descargar copia'); tap(db, download);
+  const input = h('input', { type: 'file', hidden: true });
+  const rb = h('button', { class: 'btn ghost mt', type: 'button' }, 'Recuperar una copia');
+  tap(rb, () => { input.value = ''; input.click(); });
+  input.addEventListener('change', async () => {
+    const f = input.files && input.files[0];
+    if (!f) return;
+    let obj, fecha;
+    try {
+      if (f.size > 5e6) throw new SyntaxError('grande');
+      obj = JSON.parse(await f.text());
+      fecha = checkBackup(obj);
+    } catch (e) { toast(e instanceof SyntaxError ? 'Este archivo no es una copia de NUR iA.' : e.message, 4500); return; }
+    let town = '';
+    try { const t = obj.data.pueblo; if (t) { const p = population(t); town = ` En esa copia, tu pueblo tiene ${p} vecinos.`; } } catch (e) { town = ''; }
+    const ok = h('button', { class: 'btn', type: 'button' }, 'Recuperar');
+    const no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar');
+    tap(no, hideSheet);
+    tap(ok, () => {
+      try { importProgress(obj); } catch (e) { hideSheet(); toast(e.message, 4500); return; }
+      hideSheet(); toast('Copia recuperada.');
+      setTimeout(() => { history.replaceState(null, '', '#inicio'); location.reload(); }, 700);
+    });
+    const tt = $('#toast'); if (tt) tt.hidden = true;
+    const sh = $('#sheet'); sh.innerHTML = '';
+    sh.append(h('div', { class: 'in town-sheet' }, h('h3', {}, 'Recuperar la copia'),
+      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, pueblo, nivel de cada juego y ajustes.${town}`), ok, no));
+    sh.hidden = false;
+  });
+  kids.push(db, rb, input, lastTxt);
+  return h('div', { class: 'card' }, ...kids);
 }
 
 // ---------------- Créditos ----------------
@@ -367,6 +567,7 @@ async function credits() {
   app.append(h('h1', { class: 'pagetitle' }, 'Créditos'));
   app.append(h('p', { class: 'muted' }, 'Las imágenes proceden de Wikimedia Commons y son de dominio público o tienen licencias libres. Toca un título para ver su página original.'));
   app.append(h('div', { class: 'card' }, h('b', {}, 'Diccionario de los juegos de palabras'), h('p', { class: 'note' }, 'Lista de palabras basada en wordfreq (Robyn Speer y colaboradores, licencia CC BY-SA 4.0), filtrada con el diccionario ortográfico de español RLA-ES de LibreOffice.')));
+  app.append(h('div', { class: 'card' }, h('b', {}, 'Tipografías'), h('p', { class: 'note' }, 'Fraunces (The Fraunces Project Authors) para los títulos y Figtree (The Figtree Project Authors) para el texto, ambas con licencia SIL Open Font License 1.1.')));
   const list = h('div', { class: 'credits' });
   app.append(list);
   const its = C.all((x) => x.img && x.file);
@@ -409,7 +610,8 @@ async function boot() {
     app.append(h('div', { class: 'boot' }, h('div', { class: 'center' }, h('div', { class: 'wordmark big' }, h('span', { class: 'nur' }, 'NUR'), h('span', { class: 'ia' }, 'iA')), h('p', {}, 'No se ha podido cargar el contenido. Comprueba la conexión y vuelve a abrir la aplicación.'))));
     return;
   }
-  window.addEventListener('hashchange', route);
+  startNav();
+  window.addEventListener('popstate', onPop);
   route();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
     try { await navigator.serviceWorker.register('sw.js'); } catch (e) {}

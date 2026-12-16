@@ -6,12 +6,13 @@ import { orderPicker, itemRow, orderScore, COLORS, shapeSvg } from './common.js'
 // ---------- Series ----------
 function makeSeries(lv) {
   const r = (a, b) => a + rnd(b - a + 1);
-  const L = Math.round(lv);
+  const L = Math.round(lv) + 2; // la escala empieza ya en un nivel con algo de reto
   const kinds = [];
   if (L <= 2) kinds.push('add');
   if (L >= 2 && L <= 4) kinds.push('add', 'sub', 'mul2');
   if (L >= 4 && L <= 7) kinds.push('alt', 'inc', 'mul');
   if (L >= 6) kinds.push('inter', 'sq', 'fib', 'mulAdd', 'incInc');
+  if (L >= 10) kinds.push('inter', 'fib', 'mulAdd', 'incInc');
   if (L >= 3 && Math.random() < 0.2) kinds.push('letters');
   const k = pick(kinds);
   let seq = [], rule = '';
@@ -29,7 +30,7 @@ function makeSeries(lv) {
     case 'fib': { let x = r(1, 3), y = r(2, 5); for (let i = 0; i < len; i++) { seq.push(x); [x, y] = [y, x + y]; } rule = 'Cada número es la suma de los dos anteriores.'; break; }
     case 'mulAdd': { let v = r(1, 3); const m = 2, a = r(1, 3); for (let i = 0; i < len; i++) { seq.push(v); v = v * m + a; } rule = `Cada número se multiplica por 2 y se le suma ${a}.`; break; }
     case 'letters': {
-      const AB = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'; const d = L <= 5 ? 2 : pick([2, 3]); const s0 = rnd(5);
+      const AB = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'; const d = L <= 5 ? 2 : L <= 8 ? pick([2, 3]) : pick([3, 4]); const s0 = rnd(5);
       for (let i = 0; i < 5; i++) seq.push(AB[s0 + i * d]);
       rule = `Se avanza ${d} letras cada vez (alfabeto con Ñ).`;
       const ans = seq.pop();
@@ -59,8 +60,8 @@ const cronologia = {
     const cfgs = C.chrono(theme);
     if (!cfgs.length) return null;
     const cfg = pick(cfgs);
-    const n = tier(lv, [3, 3, 4, 4, 4, 5, 5, 5, 6, 6]);
-    const gap = tier(lv, [40, 30, 25, 18, 14, 10, 8, 6, 4, 3]) * (cfg.scale || 1);
+    const n = tier(lv, [4, 4, 4, 5, 5, 5, 6, 6, 6, 6]);
+    const gap = tier(lv, [25, 18, 14, 10, 8, 6, 4, 3, 2, 1]) * (cfg.scale || 1);
     let pool = shuffle(C.items(theme, (x) => (!cfg.kind || x.kind === cfg.kind) && x.attrs && typeof x.attrs[cfg.attr] === 'number'));
     pool = pool.filter((x) => !recent.has(x.id)).concat(pool.filter((x) => recent.has(x.id)));
     const chosen = [];
@@ -69,7 +70,7 @@ const cronologia = {
       if (chosen.length === n) break;
     }
     if (chosen.length < 3) return null;
-    return { q: cfg.q, attr: cfg.attr, ids: chosen.map((x) => x.id), sub: cfg.sub || null, hide: lv >= 5, ms: 2500 + chosen.length * 1800, items: chosen.map((x) => x.id) };
+    return { q: cfg.q, attr: cfg.attr, ids: chosen.map((x) => x.id), sub: cfg.sub || null, hide: lv >= 3, ms: 2500 + chosen.length * 1800, items: chosen.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
     const its = s.ids.map((id) => C.byId(id));
@@ -108,8 +109,8 @@ function roundBetween(a, b) {
 const clasificar = {
   id: 'clasificar', fam: 'razon', name: 'Clasificar', themed: 'optional',
   gen({ lv, theme, C, recent }) {
-    const nG = lv >= 6 ? 3 : 2;
-    const total = tier(lv, [4, 5, 5, 6, 6, 6, 7, 8, 8, 9]);
+    const nG = lv >= 4 ? 3 : 2;
+    const total = tier(lv, [5, 6, 6, 7, 8, 8, 9, 9, 10, 10]);
     const cfgs = theme ? C.classify(theme) : [];
     if (cfgs.length && Math.random() < 0.6) {
       const cfg = pick(cfgs);
@@ -134,7 +135,7 @@ const clasificar = {
     }
     // Alternativa: categorías de palabras
     const cs = (C.lang.categories || []).filter((c) => c.words.length >= 4);
-    const A = pick(cs); const near = cs.filter((c) => c.id !== A.id && (lv >= 4 ? c.group === A.group : true));
+    const A = pick(cs); const near = cs.filter((c) => c.id !== A.id && (lv >= 2 ? c.group === A.group : true));
     const B = pick(near.length ? near : cs.filter((c) => c.id !== A.id));
     const gs = [A, B];
     if (nG === 3) { const D = pick(cs.filter((c) => !gs.includes(c))); gs.push(D); }
@@ -169,7 +170,7 @@ const clasificar = {
 // ---------- Comparar ----------
 function arith(lv) {
   const r = (a, b) => a + rnd(b - a + 1);
-  const L = Math.round(lv);
+  const L = Math.round(lv) + 2;
   const mk = () => {
     if (L <= 2) { const a = r(1, 9), b = r(1, 9); return [`${a} + ${b}`, a + b]; }
     if (L <= 4) { const a = r(10, 60), b = r(2, 30); return Math.random() < 0.5 ? [`${a} + ${b}`, a + b] : [`${a + b} − ${b}`, a]; }
@@ -180,7 +181,7 @@ function arith(lv) {
   const fix = (x) => x;
   let A = fix(mk()), B = fix(mk());
   let guard = 0;
-  while ((A[1] === B[1] || Math.abs(A[1] - B[1]) > (L <= 4 ? 15 : 30)) && guard++ < 20) B = fix(mk());
+  while ((A[1] === B[1] || Math.abs(A[1] - B[1]) > (L <= 4 ? 15 : L <= 9 ? 30 : 12)) && guard++ < 20) B = fix(mk());
   if (A[1] === B[1]) B = [B[0] + ' + 1', B[1] + 1];
   return { a: A[0], b: B[0], va: A[1], vb: B[1] };
 }
@@ -235,18 +236,18 @@ const REL = [
 const logica = {
   id: 'logica', fam: 'razon', name: 'Problema lógico', themed: false,
   gen({ lv }) {
-    const n = tier(lv, [3, 3, 3, 4, 4, 4, 5, 5, 5, 5]);
+    const n = tier(lv, [3, 4, 4, 4, 5, 5, 5, 6, 6, 6]);
     const people = sample(NOMBRES, n); // orden real: people[0] es el "más"
     const R = pick(REL);
     // Pistas encadenadas entre vecinos, desordenadas; en niveles altos se mezclan formas inversas
     let clues = [];
     for (let i = 0; i < n - 1; i++) {
-      const inv = lv >= 4 && Math.random() < 0.5;
+      const inv = lv >= 2 && Math.random() < 0.5;
       clues.push(inv ? `${people[i + 1]} ${R.less} ${people[i]}.` : `${people[i]} ${R.more} ${people[i + 1]}.`);
     }
     clues = shuffle(clues);
     let q, ans;
-    const t = lv >= 7 && n >= 4 ? rnd(3) : rnd(2);
+    const t = lv >= 4 && n >= 4 ? rnd(3) : rnd(2);
     if (t === 0) { q = R.top; ans = people[0]; }
     else if (t === 1) { q = R.bottom; ans = people[n - 1]; }
     else { q = R === REL[2] ? '¿Quién llegó en segundo lugar?' : `¿Quién ocupa el segundo puesto (${R.more.replace('es ', '').replace(' que', '')})?`; ans = people[1]; }
@@ -273,9 +274,9 @@ const PAIRS = [
 const diferente = {
   id: 'diferente', fam: 'razon', name: 'Encuentra el diferente', themed: false,
   gen({ lv }) {
-    const n = tier(lv, [3, 3, 4, 4, 4, 5, 5, 5, 6, 6]);
-    const band = lv <= 2 ? 0 : lv <= 4 ? 1 : lv <= 7 ? 2 : 3;
-    const rounds = Array.from({ length: 3 }, () => ({ p: pick(PAIRS[band]), pos: rnd(n * n), swap: Math.random() < 0.5 }));
+    const n = tier(lv, [4, 4, 5, 5, 5, 6, 6, 6, 7, 7]);
+    const band = lv <= 2 ? 1 : lv <= 5 ? 2 : 3;
+    const rounds = Array.from({ length: lv >= 7 ? 4 : 3 }, () => ({ p: pick(PAIRS[band]), pos: rnd(n * n), swap: Math.random() < 0.5 }));
     return { n, rounds, items: [] };
   },
   mount(el, s, done) {
@@ -308,11 +309,11 @@ const diferente = {
 const stroop = {
   id: 'stroop', fam: 'razon', name: 'Colores', themed: false,
   gen({ lv }) {
-    const nC = lv <= 3 ? 3 : 4;
+    const nC = lv <= 1 ? 3 : lv <= 6 ? 4 : 5;
     const cols = COLORS.slice(0, nC);
-    const rounds = tier(lv, [6, 6, 7, 7, 8, 8, 8, 9, 10, 10]);
-    const pCong = tier(lv, [0.7, 0.6, 0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2, 0.2]);
-    const switching = lv >= 6;
+    const rounds = tier(lv, [7, 8, 8, 9, 9, 10, 10, 11, 12, 12]);
+    const pCong = tier(lv, [0.5, 0.45, 0.4, 0.35, 0.3, 0.25, 0.2, 0.2, 0.15, 0.15]);
+    const switching = lv >= 4;
     const trials = Array.from({ length: rounds }, () => {
       const ink = pick(cols);
       const word = Math.random() < pCong ? ink : pick(cols.filter((c) => c !== ink));

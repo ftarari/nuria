@@ -9,7 +9,7 @@ function pickImages(C, theme, n, lv, recent, similar = false) {
   if (pool.length < n) return null;
   const fresh = pool.filter((x) => !recent.has(x.id));
   if (fresh.length >= n * 1.5) pool = fresh;
-  if (similar && lv >= 6) {
+  if (similar && lv >= 4) {
     const groups = {};
     for (const x of pool) { const k = x.group || x.kind; (groups[k] ||= []).push(x); }
     const big = Object.values(groups).filter((g) => g.length >= n);
@@ -23,12 +23,15 @@ const cols = (n) => (n <= 4 ? 2 : n <= 9 ? 3 : 4);
 const recordar = {
   id: 'recordar', fam: 'mem', name: 'Recordar imágenes', themed: true, needsImages: true,
   gen({ lv, theme, C, recent }) {
-    const k = tier(lv, [2, 3, 3, 4, 4, 5, 5, 6, 6, 7]);
-    const m = tier(lv, [2, 2, 3, 3, 4, 4, 5, 5, 6, 6]);
+    let k = tier(lv, [3, 4, 4, 5, 5, 6, 6, 7, 8, 9]);
+    let m = tier(lv, [2, 3, 3, 4, 4, 5, 5, 6, 6, 7]);
+    // Temas con pocas imágenes: se reparte lo que hay
+    const avail = C.img(theme).length;
+    if (k + m > avail) { m = Math.max(2, Math.floor(avail * 0.4)); k = Math.max(2, Math.min(k, avail - m)); }
     const all = pickImages(C, theme, k + m, lv, recent, true);
     if (!all) return null;
     const shown = all.slice(0, k);
-    const ms = k * (lv <= 3 ? 2600 : lv <= 6 ? 2100 : 1700) + 1500;
+    const ms = k * (lv <= 1 ? 2600 : lv <= 4 ? 2100 : 1700) + 1500;
     return { shown: shown.map((x) => x.id), test: shuffle(all).map((x) => x.id), ms, items: all.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
@@ -79,7 +82,7 @@ const recordar = {
 const parejas = {
   id: 'parejas', fam: 'mem', name: 'Parejas', themed: true, needsImages: true,
   gen({ lv, theme, C, recent }) {
-    const p = tier(lv, [3, 3, 4, 4, 5, 5, 6, 6, 7, 8]);
+    const p = Math.min(tier(lv, [4, 5, 5, 6, 6, 7, 8, 8, 9, 10]), C.img(theme).length);
     const its = pickImages(C, theme, p, lv, recent, true);
     if (!its) return null;
     const cards = shuffle([...its, ...its].map((x) => x.id));
@@ -123,7 +126,7 @@ const parejas = {
 const emparejar = {
   id: 'emparejar', fam: 'mem', name: 'Nombres e imágenes', themed: true, needsImages: true,
   gen({ lv, theme, C, recent }) {
-    const n = tier(lv, [3, 3, 3, 4, 4, 4, 5, 5, 5, 5]);
+    const n = tier(lv, [3, 4, 4, 4, 5, 5, 5, 6, 6, 6]);
     let pool = uniqBy(shuffle(C.img(theme).filter((x) => x.label.length <= 42)), (x) => norm(x.label));
     const fresh = pool.filter((x) => !recent.has(x.id));
     if (fresh.length >= n) pool = fresh;
@@ -183,11 +186,11 @@ function matchBoard(el, left, right, onEnd) {
 const detalle = {
   id: 'detalle', fam: 'mem', name: 'Reconocer el detalle', themed: true, needsImages: true,
   gen({ lv, theme, C, recent }) {
-    const n = tier(lv, [3, 3, 3, 4, 4, 4, 4, 6, 6, 6]);
+    const n = tier(lv, [3, 4, 4, 4, 4, 6, 6, 6, 6, 6]);
     const its = pickImages(C, theme, n, lv, recent, true);
     if (!its) return null;
     const target = pick(its);
-    const z = tier(lv, [2, 2.2, 2.5, 2.7, 3, 3, 3.4, 3.6, 4, 4.4]);
+    const z = tier(lv, [2.5, 2.7, 3, 3.2, 3.4, 3.6, 4, 4.4, 4.8, 5.2]);
     const px = 20 + rnd(61), py = 20 + rnd(61);
     return { opts: its.map((x) => x.id), ok: its.indexOf(target), z, px, py, items: its.map((x) => x.id) };
   },
@@ -210,12 +213,14 @@ const detalle = {
 const donde = {
   id: 'donde', fam: 'mem', name: '¿Dónde estaba?', themed: true, needsImages: true,
   gen({ lv, theme, C, recent }) {
-    const n = tier(lv, [4, 4, 6, 6, 6, 9, 9, 9, 12, 12]);
+    let n = tier(lv, [4, 6, 6, 9, 9, 9, 12, 12, 16, 16]);
+    const av = C.img(theme).length;
+    while (n > 4 && n > av) n = { 16: 12, 12: 9, 9: 6, 6: 4 }[n];
     const its = pickImages(C, theme, n, lv, recent, false);
     if (!its) return null;
-    const rounds = lv <= 4 ? 2 : 3;
+    const rounds = lv <= 2 ? 2 : lv <= 7 ? 3 : 4;
     const asks = sample(its.map((_, i) => i), rounds);
-    return { cells: its.map((x) => x.id), asks, ms: n * (lv <= 4 ? 1300 : 1000) + 1500, items: its.map((x) => x.id) };
+    return { cells: its.map((x) => x.id), asks, ms: n * (lv <= 2 ? 1300 : 1000) + 1500, items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
     const st = h('div'); el.append(st);
@@ -260,8 +265,8 @@ const reconocer = {
     const cfgs = C.cards(theme);
     if (!cfgs.length) return null;
     const cfg = pick(cfgs);
-    const nC = lv <= 3 ? 1 : lv <= 6 ? 2 : 3;
-    const nq = lv <= 2 ? 2 : 3;
+    const nC = lv <= 1 ? 1 : lv <= 4 ? 2 : 3;
+    const nq = lv <= 1 ? 2 : lv <= 6 ? 3 : 4;
     const has = (x, a) => x.attrs && x.attrs[a] != null && fmtV(x.attrs[a]).length <= 48;
     let pool = C.items(theme, (x) => x.kind === cfg.kind && cfg.fields.filter(([a]) => has(x, a)).length >= Math.min(2, cfg.fields.length));
     const withImg = pool.filter((x) => x.img);
@@ -286,8 +291,8 @@ const reconocer = {
       usedF.add(a);
       const ans = fmtV(c.attrs[a]);
       const others = cards.filter((y) => y !== c && has(y, a)).map((y) => fmtV(y.attrs[a]));
-      const nOpt = lv <= 2 ? 3 : 4;
-      let ds = lv >= 6 ? others.slice(0, nOpt - 1) : [];
+      const nOpt = 4;
+      let ds = lv >= 4 ? others.slice(0, nOpt - 1) : [];
       ds = ds.concat(sample(allVals(a).filter((v) => norm(v) !== norm(ans) && !ds.map(norm).includes(norm(v))), nOpt - 1 - ds.length));
       if (ds.length < 2) continue;
       const opts = shuffle([ans, ...ds]);
@@ -332,10 +337,10 @@ const reconocer = {
 const patron = {
   id: 'patron', fam: 'mem', name: 'Reconstruir el patrón', themed: false,
   gen({ lv }) {
-    const n = tier(lv, [3, 3, 3, 4, 4, 4, 4, 5, 5, 5]);
-    const k = tier(lv, [3, 4, 5, 5, 6, 7, 8, 8, 9, 10]);
+    const n = tier(lv, [3, 4, 4, 4, 4, 5, 5, 5, 6, 6]);
+    const k = tier(lv, [4, 5, 5, 6, 7, 8, 8, 9, 11, 13]);
     const cells = sample([...Array(n * n).keys()], k);
-    return { n, cells, ms: 1500 + k * (lv <= 4 ? 500 : 350), items: [] };
+    return { n, cells, ms: 1500 + k * (lv <= 2 ? 500 : 350), items: [] };
   },
   mount(el, s, done) {
     const st = h('div'); el.append(st);
@@ -372,10 +377,10 @@ const patron = {
 const secuenciaImg = {
   id: 'secuencia_img', fam: 'mem', name: 'Orden de aparición', themed: true, needsImages: true,
   gen({ lv, theme, C, recent }) {
-    const n = tier(lv, [3, 3, 4, 4, 4, 5, 5, 6, 6, 7]);
+    const n = tier(lv, [4, 4, 5, 5, 6, 6, 7, 7, 8, 9]);
     const its = pickImages(C, theme, n, lv, recent, true);
     if (!its) return null;
-    return { seq: its.map((x) => x.id), step: lv <= 3 ? 1900 : lv <= 6 ? 1500 : 1200, items: its.map((x) => x.id) };
+    return { seq: its.map((x) => x.id), step: lv <= 1 ? 1900 : lv <= 4 ? 1500 : 1200, items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
     const st = h('div'); el.append(st);

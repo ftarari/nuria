@@ -1,13 +1,13 @@
 // Service worker de NUR iA: la app funciona sin conexión.
-const VERSION = 'v2-2026-12-15';
+const VERSION = 'v2.5-2026-12-16';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/content.js', 'js/engine.js', 'js/pueblo.js',
+  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/content.js', 'js/engine.js', 'js/pueblo.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/lib/three.min.js',
   'js/ex/common.js', 'js/ex/lang.js', 'js/ex/mem.js', 'js/ex/razon.js', 'js/ex/coord.js',
-  'js/ex/palabras.js', 'js/ex/tablero.js', 'js/ex/imagen.js',
-  'fonts/atkinson-next-latin.woff2', 'fonts/atkinson-next-latin-ext.woff2',
+  'js/ex/palabras.js', 'js/ex/tablero.js', 'js/ex/imagen.js', 'js/ex/mesa.js',
+  'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/fraunces-latin.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
 ];
 self.addEventListener('install', (e) => {

@@ -7,8 +7,8 @@ import { COLORS, shapeSvg } from './common.js';
 const tocar = {
   id: 'tocar', fam: 'coord', name: 'Tocar en orden', themed: false,
   gen({ lv }) {
-    const alt = lv >= 7 && Math.random() < 0.6;
-    const n = alt ? tier(lv, [0, 0, 0, 0, 0, 0, 8, 8, 10, 12]) : tier(lv, [5, 6, 7, 8, 9, 10, 10, 12, 12, 14]);
+    const alt = lv >= 5 && Math.random() < 0.6;
+    const n = alt ? tier(lv, [0, 0, 0, 0, 10, 10, 12, 12, 14, 16]) : tier(lv, [7, 8, 9, 10, 10, 12, 12, 14, 15, 16]);
     const L = 'ABCDEFGH';
     const labels = alt ? Array.from({ length: n }, (_, i) => (i % 2 === 0 ? String(i / 2 + 1) : L[(i - 1) / 2])) : Array.from({ length: n }, (_, i) => String(i + 1));
     return { labels, alt, items: [] };
@@ -18,7 +18,8 @@ const tocar = {
     const field = h('div', { class: 'field' });
     el.append(field);
     const W = field.clientWidth || 340;
-    const size = Math.max(60, Math.min(76, Math.floor(W / 4.6)));
+    const many = s.labels.length > 12;
+    const size = Math.max(many ? 52 : 60, Math.min(many ? 62 : 76, Math.floor(W / (many ? 5.4 : 4.6))));
     const H = Math.max(380, Math.min(window.innerHeight * 0.62, 560));
     field.style.height = H + 'px';
     // Colocación sin solapes
@@ -53,11 +54,11 @@ const PADS = [
 const simon = {
   id: 'simon', fam: 'coord', name: 'Repetir la secuencia', themed: false,
   gen({ lv }) {
-    const nP = lv >= 7 ? 6 : 4;
-    const len = tier(lv, [3, 3, 4, 4, 5, 5, 6, 6, 7, 8]);
+    const nP = lv >= 5 ? 6 : 4;
+    const len = tier(lv, [4, 4, 5, 5, 6, 6, 7, 8, 9, 10]);
     const seq = [];
     for (let i = 0; i < len; i++) { let x; do { x = rnd(nP); } while (seq.length >= 2 && x === seq[i - 1] && x === seq[i - 2]); seq.push(x); }
-    return { nP, seq, step: lv <= 3 ? 850 : lv <= 6 ? 700 : 600, items: [] };
+    return { nP, seq, step: lv <= 1 ? 850 : lv <= 4 ? 700 : lv <= 8 ? 600 : 520, items: [] };
   },
   mount(el, s, done) {
     const head = h('div'); el.append(head);
@@ -103,8 +104,8 @@ const puzle = {
     if (fresh.length) pool = fresh;
     if (!pool.length) return null;
     const it = pick(pool);
-    const n = tier(lv, [2, 2, 3, 3, 3, 3, 4, 4, 4, 4]);
-    const fixedN = tier(lv, [0, 0, 4, 3, 2, 0, 6, 4, 2, 0]);
+    const n = tier(lv, [3, 3, 3, 3, 4, 4, 4, 4, 5, 5]);
+    const fixedN = tier(lv, [3, 2, 0, 0, 6, 4, 2, 0, 0, 0]);
     const N = n * n;
     const keep = new Set(sample([...Array(N).keys()], fixedN));
     let perm;

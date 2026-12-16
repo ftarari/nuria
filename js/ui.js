@@ -121,7 +121,7 @@ export function feedback({ good, title, text, item, button = 'Continuar' }, onNe
   const sh = $('#sheet');
   sh.innerHTML = '';
   const fig = item && item.img ? h('div', { class: 'exfig' }, img(item), h('div', {}, h('b', {}, item.label), item.caption ? h('div', { class: 'muted' }, item.caption) : null)) : null;
-  const btn = h('button', { class: 'btn', type: 'button' }, button);
+  const btn = h('button', { class: 'btn', type: 'button', 'data-back': true }, button);
   const box = h('div', { class: 'in' + (good ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' },
     h('h3', {}, h('span', { class: 'ic', html: good ? ICON.check : ICON.dot }), title),
     text ? h('div', { class: 'ex', html: text }) : null,

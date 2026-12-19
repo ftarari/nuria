@@ -1,0 +1,5 @@
+SELECT ?x ?name (SAMPLE(?img) AS ?image) (COUNT(DISTINCT ?sl) AS ?n) WHERE {
+  VALUES ?name { "guitarra española"@es "guitarra clásica"@es "guitarra flamenca"@es "castañuelas"@es "piano"@es "órgano"@es "órgano de tubos"@es "violín"@es "bandurria"@es "laúd español"@es "gaita gallega"@es "cajón flamenco"@es "cajón peruano"@es "pandereta"@es "arpa"@es "trompeta"@es "tambor"@es "flauta travesera"@es "clarinete"@es "acordeón"@es "zambomba"@es "dulzaina"@es "tuba"@es "saxofón"@es "violonchelo"@es "contrabajo"@es "corneta"@es "timbal"@es "triángulo"@es "platillos"@es "xilófono"@es "mandolina"@es "bombo"@es "trombón"@es "oboe"@es "fagot"@es "trompa"@es "pandero"@es "campana"@es "campanillas"@es "piano de cola"@es "laúd"@es "vihuela"@es "flauta dulce"@es "armónica"@es "bombardino"@es }
+  ?x rdfs:label ?name . ?x wdt:P18 ?img .
+  OPTIONAL { ?sl schema:about ?x }
+} GROUP BY ?x ?name ORDER BY ?name DESC(?n)

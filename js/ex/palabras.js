@@ -6,7 +6,7 @@ import { plain } from '../content.js';
 
 const UP = (w) => w.toUpperCase();
 const DEL_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>';
-const THEME_WORD = { guadalcanal: 'del pueblo y la sierra', semanasanta: 'de la Semana Santa', betis: 'del fútbol', pintura: 'de la pintura', cine: 'del cine' };
+const THEME_WORD = { guadalcanal: 'del pueblo y la sierra', semanasanta: 'de la Semana Santa', betis: 'del fútbol', pintura: 'de la pintura', cine: 'del cine', musica: 'de la música' };
 
 // Frecuencia aproximada de las letras en español (para rellenar tableros)
 const FREQ = { a: 12.5, b: 1.4, c: 4.4, d: 5.6, e: 13.2, f: 0.7, g: 1.0, h: 0.8, i: 6.2, j: 0.4, l: 5.0, m: 3.0, n: 6.7, ñ: 0.3, o: 8.7, p: 2.5, q: 0.3, r: 6.9, s: 7.6, t: 4.6, u: 3.9, v: 0.9, y: 0.7, z: 0.5 };
@@ -469,7 +469,7 @@ const GCOLORS = ['g1', 'g2', 'g3', 'g4'];
 const grupos = {
   id: 'grupos', fam: 'lang', name: 'Cuatro grupos', themed: 'optional', game: true,
   gen({ lv, theme, C }) {
-    const thematic = new Set(['futbol', 'pintura', 'cine', 'cofrade']);
+    const thematic = new Set(['futbol', 'pintura', 'cine', 'cofrade', 'instrumentos']);
     let cs = (C.lang.categories || []).filter((c) => c.words.length >= 6);
     const maxT = lv <= 1 ? 1 : lv <= 4 ? 2 : 3;
     const groups = [];

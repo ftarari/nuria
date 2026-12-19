@@ -10,10 +10,11 @@ import lenguaje as L  # noqa: E402
 import temas as T  # noqa: E402
 import vocabulario as V  # noqa: E402
 import lecturas as LT  # noqa: E402
+import musica as MU  # noqa: E402
 
 WD = os.path.join(ROOT, 'tools', 'data', 'wikidata')
 OUT = os.path.join(ROOT, 'content')
-VERSION = '2026.12.15'
+VERSION = '2026.12.19'
 
 
 def norm(s):
@@ -400,6 +401,35 @@ def pack_guadalcanal():
     }
 
 
+# ======================================================================
+# MÚSICA
+# ======================================================================
+def pack_musica():
+    items = []
+    for k, (title, autor, fecha, file) in enumerate(MU.CUADROS):
+        items.append(item(f'mus-c-{k:02d}-' + slug(title), 'cuadro', title, file, {'autor': autor, 'fecha': fecha}, f'{autor}, {fecha}', 'cuadro'))
+    for name, oficio, ciudad, born, died, file in MU.MUSICOS:
+        vida = f'{born}–{died}' if born else None
+        items.append(item('mus-m-' + slug(name), 'musico', name, file, {
+            'oficio': oficio, 'ciudad': ciudad, 'nacimiento': born, 'vida': vida,
+        }, f'{oficio}' + (f' · {vida}' if vida else ''), 'musico'))
+    for name, familia, toca, file in MU.INSTRUMENTOS:
+        png = file.lower().endswith('.png')
+        items.append(item('mus-i-' + slug(name), 'instrumento', name, file, {'familia': familia, 'toca': toca},
+                          f'Instrumento de {familia.lower()}' if familia != 'Teclado' else 'Instrumento de teclado', familia.lower(),
+                          **({'puzzle': False} if png else {})))
+    for name, ciudad, y, file, cap in MU.LUGARES:
+        items.append(item('mus-l-' + slug(name), 'lugar', name, file, {'ciudad': ciudad, 'año': y},
+                          cap or (f'{ciudad}, {y}' if y else ciudad), 'lugar'))
+    for title, genero, autor, y in MU.OBRAS:
+        items.append(item('mus-o-' + slug(title), 'obra', title, None, {'autor': autor, 'año': y, 'genero': genero},
+                          f'{genero} · {autor}, {y}', genero.lower()))
+    return {
+        'id': 'musica', 'version': 1, 'theme': 'musica', 'title': 'Música', 'items': items,
+        **extras('musica'),
+    }
+
+
 def extras(theme):
     """Material de ambientación de cada tema: nada exige saber cosas del tema."""
     return {
@@ -444,14 +474,14 @@ def pack_diccionario():
     allw = sorted(z)
     common = sorted(w for w, f in z.items() if f >= 3.9 and 4 <= len(w) <= 8 and w not in TACOS and w not in SENSIBLES)
     return {
-        'id': 'diccionario', 'version': 1, 'title': 'Diccionario de los juegos de palabras',
+        'id': 'diccionario', 'version': 2, 'title': 'Diccionario de los juegos de palabras',
         'source': 'wordfreq 3.1.1 (CC BY-SA 4.0) filtrado con el diccionario ortográfico RLA-ES de LibreOffice',
         'all': ' '.join(w for w in allw if w not in TACOS), 'common': ' '.join(common),
     }
 
 
 def main():
-    packs = [pack_lenguaje(), pack_diccionario(), pack_guadalcanal(), pack_semanasanta(), pack_betis(), pack_pintura(), pack_cine()]
+    packs = [pack_lenguaje(), pack_diccionario(), pack_guadalcanal(), pack_semanasanta(), pack_betis(), pack_pintura(), pack_cine(), pack_musica()]
     os.makedirs(os.path.join(OUT, 'packs'), exist_ok=True)
     man = {'version': VERSION, 'packs': []}
     for p in packs:

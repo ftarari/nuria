@@ -5,6 +5,7 @@ import { settings, saveSettings, day, saveDay, record, addDuration, markMission,
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, EXERCISES, exercise, gameChallenge } from './engine.js';
 import { townCard, townScreen, reward, addPlata, COIN, population } from './pueblo.js';
 import { fechaLarga, dayKey, addDays, parseDay, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
+import { end as audioEnd, stopAll as audioStop } from './sonido.js';
 
 const app = $('#app');
 let leaveCurrent = null; // limpieza al salir de una pantalla
@@ -73,6 +74,7 @@ function route() {
   hideSheet();
   screenBack = null;
   if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
+  audioEnd();
   const r = curRoute();
   window.scrollTo(0, 0);
   app.innerHTML = '';
@@ -129,7 +131,7 @@ function home() {
   const mbtn = h('button', { class: 'btn', type: 'button' }, mdone ? 'Repasar en modo libre' : idx > 0 ? `Continuar (${idx} de ${len})` : 'Empezar');
   tap(mbtn, () => go(mdone ? 'libre' : 'mision'));
   app.append(h('section', { class: 'card mission' + (mdone ? ' done' : '') }, h('div', { class: 'kick' }, mdone ? '¡Completada!' : 'Entrenamiento diario'), h('h2', {}, 'Misión de hoy'), h('div', { class: 'sub' }, mdone ? 'Muy bien. Si te apetece, puedes seguir un rato más.' : `${len} retos variados · unos 10 minutos`), dots, mbtn));
-  const nGames = GAME_SECTIONS.reduce((a, [, l]) => a + l.length, 0);
+  const nGames = gameSections().reduce((a, [, l]) => a + l.length, 0);
   const act = (icon, cls, title, sub, to) => { const b = h('button', { class: 'act', type: 'button' }, h('span', { class: 'aic ' + cls, html: icon }), h('b', {}, title), h('small', {}, sub)); tap(b, () => go(to)); return b; };
   app.append(h('div', { class: 'row2' }, act(HOME_IC.libre, '', 'Modo libre', 'Retos a tu aire; tú eliges el nivel', 'libre'), act(HOME_IC.juegos, 'gold', 'Juegos', `${nGames} juegos para elegir`, 'juegos')));
   app.append(townCard(go));
@@ -191,7 +193,7 @@ function play(mode, gameId) {
     if (!d.mission.plan) { d.mission.plan = missionPlan(s.missionLen); d.mission.ms = 0; saveDay(d); }
   }
   const started = Date.now();
-  let session = { n: 0, s: 0 };
+  let session = { n: 0, s: 0, noSound: false };
   let timerInt = null;
   leaveCurrent = () => { clearInterval(timerInt); addDuration(Date.now() - started, mode); };
 
@@ -237,6 +239,7 @@ function play(mode, gameId) {
   }
 
   function next() {
+    audioStop();
     const dd = day();
     screenBack = exit; // «Atrás» durante el juego pregunta antes de parar
     if (mode === 'mission' && dd.mission.idx >= dd.mission.plan.length) {
@@ -250,9 +253,10 @@ function play(mode, gameId) {
       if (ch.theme) { dd.lastTheme.push(ch.theme); dd.lastTheme = dd.lastTheme.slice(-8); saveDay(dd); }
     } else {
       const famWanted = mode === 'mission' ? dd.mission.plan[dd.mission.idx] : null;
-      ch = nextChallenge(dd, famWanted, mode, mode === 'free' ? freeLevel(dd) : dd.level);
+      ch = nextChallenge(dd, famWanted, mode, mode === 'free' ? freeLevel(dd) : dd.level, session.noSound);
       noteChoice(dd, ch); saveDay(dd);
     }
+    if (!ch.ex.sound) audioEnd();
     app.innerHTML = '';
     const total = mode === 'mission' ? dd.mission.plan.length : 0;
     const progTxt = mode === 'mission' ? `${dd.mission.idx + 1} de ${total}` : mode === 'game' ? ch.ex.name : `Reto ${session.n + 1}`;
@@ -274,7 +278,14 @@ function play(mode, gameId) {
     if (mode === 'mission') { const seg = h('div', { class: 'pseg', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(dd.mission.idx) }); for (let i = 0; i < total; i++) seg.append(h('i', { class: i < dd.mission.idx ? (dd.mission.results[i] >= 0.6 ? 'on' : 'half') : i === dd.mission.idx ? 'cur' : '' })); app.append(seg); }
     const head = h('div', {}, h('div', { class: 'fam ' + ch.fam }, (mode === 'game' ? '' : FAMS[ch.fam].name) + (ch.theme ? (mode === 'game' ? '' : ' · ') + THEMES[ch.theme].short : '')));
     const stage = h('div', { class: 'stage' + (ch.ex.game ? ' game' : '') });
-    app.append(head, stage, h('div', { class: 'spacer' }));
+    app.append(head, stage);
+    // Retos con sonido en la misión o en el modo libre: se pueden cambiar por otro si ahora no se puede oír
+    if (ch.ex.sound && mode !== 'game') {
+      const sw = h('button', { class: 'swap-sound', type: 'button' }, 'Ahora no puedo oírlo: cambiar de reto');
+      tap(sw, () => { if (finished) return; finished = true; clearInterval(timerInt); session.noSound = true; toast('Hasta que salgas, solo retos sin sonido'); next(); });
+      app.append(sw);
+    }
+    app.append(h('div', { class: 'spacer' }));
     const t0 = Date.now();
     clearInterval(timerInt);
     if (s.showTimer) timerInt = setInterval(() => { const t = Math.floor((Date.now() - t0) / 1000); timerEl.textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; }, 1000);
@@ -299,6 +310,7 @@ function play(mode, gameId) {
       const text = (res.text || '') + `<div class="reward">${COIN} +${plata} ${plata === 1 ? 'moneda' : 'monedas'} de plata para tu pueblo</div>`;
       feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: mode === 'game' ? 'Otra partida' : 'Continuar' }, next);
     };
+    window.__ch = ch; // para las pruebas automáticas
     try { ch.ex.mount(stage, ch.spec, done, { C, lv: ch.lv }); }
     catch (e) { console.error(e); stage.innerHTML = ''; finished = true; setTimeout(next, 10); }
   }
@@ -346,18 +358,34 @@ const GAME_ICONS = {
   puzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/><path d="M12 12h4" class="g"/>',
   tablero: '<rect x="2.5" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="9.2" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="15.9" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="15.9" y="10.7" width="5.6" height="5.6" rx="1"/><rect x="15.9" y="17.4" width="5.6" height="5.6" rx="1" class="g"/><path d="M3 14.5h9M3 18.5h6"/>',
   parejas: '<rect x="3" y="5" width="8" height="12" rx="1.5" class="f"/><rect x="13" y="5" width="8" height="12" rx="1.5"/><circle cx="17" cy="11" r="2"/>',
+  eco: '<path d="M12 3.5c-3.5 0-5.8 2.8-5.8 6.5V14c0 2-1.1 3.2-2.4 4h16.4c-1.3-.8-2.4-2-2.4-4v-4c0-3.7-2.3-6.5-5.8-6.5z" class="f"/><circle cx="12" cy="20.4" r="1.5"/><path d="M19.6 5.2A7 7 0 0 1 21.4 9M4.4 5.2A7 7 0 0 0 2.6 9" class="gs"/>',
+  escalera: '<path d="M3 20.5h18M4 20.5v-3.5h4v-4h4v-4h4v-4h4"/><circle cx="6" cy="14.6" r="1.3" class="f"/><circle cx="10" cy="10.6" r="1.3" class="f"/><circle cx="14" cy="6.6" r="1.3" class="f"/><circle cx="18" cy="2.8" r="1.3" class="gs f2"/>',
+  parejas_son: '<rect x="3" y="5" width="8" height="12" rx="1.5" class="f"/><rect x="13" y="5" width="8" height="12" rx="1.5"/><path d="M17.6 14V8.6l2.2-.7"/><circle cx="16.5" cy="14.1" r="1.3" class="f"/>',
+  melodia: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7.25 19v-5.5M12 19v-5.5M16.75 19v-5.5"/><rect x="5.9" y="5" width="2.7" height="8.5" rx=".6" class="f"/><rect x="10.65" y="5" width="2.7" height="8.5" rx=".6" class="f"/><rect x="15.4" y="5" width="2.7" height="8.5" rx=".6" class="f"/>',
+  palmas: '<rect x="5" y="2.5" width="14" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.6" class="f"/><path d="M8.4 15.2h7.2M8.4 18.2h7.2" class="gs"/>',
+  distinto: '<path d="M2.5 12h2l1.4-4 2 8 1.4-4h1.2"/><path d="M12.5 12h1.4l1.6-6.5 2.2 13 1.6-6.5h2.2" class="gs"/>',
 };
 const GAME_SECTIONS = [
   ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras, cuatro grupos'], ['sopa', 'Busca las palabras escondidas']]],
   ['Fichas y lógica', [['gemelas', 'Empareja fichas libres del montón'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'Con baraja española, una más o una menos'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Cada figura una vez por fila y columna'], ['nonograma', 'Pinta las casillas que dicen los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Encaja todas las piezas']]],
   ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales']]],
+  ['Música', [['eco', 'Escucha las campanas y repite el toque'], ['melodia', 'Toca melodías conocidas en un teclado'], ['palmas', 'Repite el ritmo con palmas'], ['escalera', 'Ordena campanas de grave a aguda'], ['parejas_son', 'Parejas que se escuchan'], ['distinto', 'Encuentra la versión que cambia']]],
 ];
+// Con «Sin sonido» el grupo de música se oculta
+const gameSections = () => (settings().sound === false ? GAME_SECTIONS.filter(([t]) => t !== 'Música') : GAME_SECTIONS);
 function games() {
   app.append(h('div', { class: 'top' }, iconBtn(ICON.back, 'Volver', () => go('inicio'), true)));
   app.append(h('h1', { class: 'pagetitle' }, 'Juegos'));
   app.append(h('p', { class: 'muted' }, 'Elige el que te apetezca. Cada juego recuerda tu nivel y se adapta solo; si quieres otro, toca «Nivel» arriba durante la partida.'));
   const lvs = get('gameLv', {});
   GAME_SECTIONS.forEach(([title, list], si) => {
+    if (title === 'Música' && settings().sound === false) {
+      app.append(h('h2', { class: 'section' }, title, h('span', { class: 'n' }, String(list.length))));
+      const on = h('button', { class: 'btn sec small mt', type: 'button' }, 'Activar el sonido');
+      tap(on, () => { const x = settings(); x.sound = true; saveSettings(x); go('juegos'); });
+      app.append(h('div', { class: 'card' }, h('div', { class: 'mu-off' }, h('span', { class: 'mu-volic', html: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' }), h('p', { class: 'muted', style: { margin: 0 } }, 'Hay seis juegos con sonido, pero ahora está elegido «Sin sonido» en Ajustes.')), on));
+      return;
+    }
     app.append(h('h2', { class: 'section' }, title, h('span', { class: 'n' }, String(list.length))));
     const grid = h('div', { class: 'games s' + si });
     for (const [id, desc] of list) {
@@ -460,6 +488,7 @@ function settingsScreen() {
     settingRow('Mostrar el tiempo jugado', 'Solo informativo; nunca hay límite.', seg([[false, 'No'], [true, 'Sí']], s.showTimer, (v) => upd((x) => (x.showTimer = v)))),
     settingRow('Reducir animaciones', null, seg([[false, 'No'], [true, 'Sí']], s.reduceMotion, (v) => upd((x) => (x.reduceMotion = v)))),
     settingRow('Retos en la misión', null, seg([[8, '8'], [10, '10'], [12, '12']], s.missionLen, (v) => upd((x) => (x.missionLen = v)))),
+    settingRow('Sonido', 'Con «Sin sonido», los juegos de música no salen en la misión ni en el modo libre, y se ocultan en Juegos.', seg([[true, 'Con sonido'], [false, 'Sin sonido']], s.sound !== false, (v) => upd((x) => (x.sound = v))), true),
   ));
   app.append(h('h2', { class: 'section' }, 'Frecuencia de los temas'));
   const lv = [[0, 'Nunca'], [1, 'Poco'], [2, 'Normal'], [3, 'Mucho']];

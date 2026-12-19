@@ -1,0 +1,8 @@
+SELECT ?p ?pLabel ?img ?birth ?death ?bpLabel ?dpLabel WHERE {
+  VALUES ?name { "Ruperto Chapí"@es "Federico Chueca"@es "Tomás Bretón"@es "Francisco Asenjo Barbieri"@es "Gerónimo Giménez"@es "José Serrano Simeón"@es "Amadeo Vives"@es "Emilio Arrieta"@es "Manuel Fernández Caballero"@es "Jacinto Guerrero"@es "Pablo Sorozábal"@es "Federico Moreno Torroba"@es "Manuel de Falla"@es "Isaac Albéniz"@es "Enrique Granados"@es "Joaquín Turina"@es "Francisco Tárrega"@es "Pablo Sarasate"@es "Georges Bizet"@es "Gioachino Rossini"@es "Wolfgang Amadeus Mozart"@es "Giuseppe Verdi"@es "Ludwig van Beethoven"@es "Manuel Font de Anta"@es "Manuel López Farfán"@es "Concha Piquer"@es "Lola Flores"@es "Juanita Reina"@es "Imperio Argentina"@es "Estrellita Castro"@es "Rafael de León"@es "Manuel Quiroga"@es "Pastora Imperio"@es "La Argentinita"@es "Antonio Chacón"@es "Pastora Pavón"@es "Joaquín Valverde Durán"@es "Pablo Luna"@es "Reveriano Soutullo"@es "Jesús Guridi"@es "Vicente Gómez-Zarzuela"@es "Pedro Gámez Laserna"@es "Abel Moreno"@es "Andrés Segovia"@es "Sebastián Iradier"@es "Manuel Penella"@es "Miguel Fleta"@es "Julián Gayarre"@es }
+  ?p rdfs:label ?name ; wdt:P31 wd:Q5 .
+  OPTIONAL { ?p wdt:P18 ?img }
+  OPTIONAL { ?p wdt:P569 ?birth } OPTIONAL { ?p wdt:P570 ?death }
+  OPTIONAL { ?p wdt:P19 ?bp } OPTIONAL { ?p wdt:P20 ?dp }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+}

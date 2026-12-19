@@ -220,6 +220,77 @@ TEXTOS = {
           ('¿De qué color son las baldosas?', 'Amarillas', ['Rojas', 'Verdes', 'Azules']),
           ('¿De qué año es la película?', '1939', ['1993', '1949', '1929'])]),
     ],
+    'musica': [
+        ('Un nombre entre zarzas',
+         'La zarzuela debe su nombre a un palacio. Entre 1627 y 1635, el rey Felipe IV mandó construir un pabellón de caza cerca de Madrid, '
+         'en un lugar lleno de zarzas: por eso se llamó la Zarzuela. En su teatro nacieron las obras con partes habladas y partes cantadas '
+         'que hoy llamamos zarzuelas.',
+         [('¿De dónde viene el nombre del palacio?', 'De las zarzas que había allí', ['De un río cercano', 'De su arquitecto', 'De una reina']),
+          ('¿Qué rey mandó construirlo?', 'Felipe IV', ['Felipe II', 'Carlos III', 'Felipe V']),
+          ('¿Para qué se construyó?', 'Como pabellón de caza', ['Como teatro', 'Como convento', 'Como cuartel']),
+          ('¿Cómo son las zarzuelas?', 'Con partes habladas y cantadas', ['Solo cantadas', 'Solo bailadas', 'Sin música'])]),
+        ('La verbena de la Paloma',
+         '«La verbena de la Paloma», con música de Tomás Bretón y letra de Ricardo de la Vega, se estrenó en el Teatro Apolo de Madrid en 1894. '
+         'La historia ocurre la noche del 14 de agosto, durante las fiestas de la Virgen de la Paloma. '
+         'Julián, un cajista de imprenta, tiene celos porque su novia Susana se va a la verbena con don Hilarión, un viejo boticario.',
+         [('¿Quién compuso la música?', 'Tomás Bretón', ['Ricardo de la Vega', 'Ruperto Chapí', 'Federico Chueca']),
+          ('¿En qué teatro se estrenó?', 'En el Teatro Apolo', ['En el Teatro Real', 'En el Teatro de la Zarzuela', 'En el Teatro Español']),
+          ('¿Qué noche ocurre la historia?', 'La del 14 de agosto', ['La del 24 de junio', 'La del 15 de mayo', 'La del 31 de diciembre']),
+          ('¿Qué oficio tiene don Hilarión?', 'Boticario', ['Cajista de imprenta', 'Tabernero', 'Guardia'])]),
+        ('Carmen, cigarrera de Sevilla',
+         'La ópera «Carmen», del francés Georges Bizet, se estrenó en París en 1875. Está basada en una novela de Prosper Mérimée '
+         'y transcurre en Sevilla hacia 1820. Carmen trabaja con las cigarreras de la Fábrica de Tabacos, el edificio que hoy ocupa '
+         'la Universidad de Sevilla. Su famosa habanera se inspira en «El arreglito», una canción del español Sebastián Iradier.',
+         [('¿Dónde se estrenó la ópera?', 'En París', ['En Sevilla', 'En Madrid', 'En Roma']),
+          ('¿Dónde trabaja Carmen?', 'En la Fábrica de Tabacos', ['En una taberna', 'En un teatro', 'En el mercado']),
+          ('¿Qué hay hoy en aquel edificio?', 'La Universidad de Sevilla', ['Un museo', 'El ayuntamiento', 'Un hotel']),
+          ('¿En qué canción se inspira la habanera?', 'En «El arreglito»', ['En «La paloma»', 'En «Ojos verdes»', 'En «Amarguras»'])]),
+        ('Un barbero con prisa',
+         'Gioachino Rossini compuso «El barbero de Sevilla» en menos de tres semanas. El estreno fue en Roma, en 1816, y salió fatal: '
+         'el público silbó y hubo varios accidentes en el escenario. Pero en la segunda función la ópera triunfó, y hoy todo el mundo '
+         'conoce el aria de Fígaro, el barbero, que empieza «Largo al factotum».',
+         [('¿Cuánto tardó Rossini en componerla?', 'Menos de tres semanas', ['Tres meses', 'Un año', 'Dos días']),
+          ('¿En qué ciudad fue el estreno?', 'En Roma', ['En Sevilla', 'En Milán', 'En Viena']),
+          ('¿Cómo fue el estreno?', 'Salió fatal', ['Fue un gran éxito', 'Se suspendió', 'No fue nadie']),
+          ('¿Qué oficio tiene Fígaro?', 'Barbero', ['Sastre', 'Boticario', 'Cochero'])]),
+        ('Amarguras',
+         'Manuel Font de Anta nació en Sevilla en 1889. En 1919 compuso «Amarguras», una marcha procesional que con el tiempo '
+         'se ha convertido en el gran emblema musical de la Semana Santa de Sevilla. Font de Anta también escribió coplas y obras de concierto.',
+         [('¿En qué año se compuso «Amarguras»?', '1919', ['1889', '1929', '1909']),
+          ('¿Dónde nació su autor?', 'En Sevilla', ['En Cádiz', 'En Madrid', 'En Málaga']),
+          ('¿Qué más escribió Font de Anta?', 'Coplas y obras de concierto', ['Novelas', 'Óperas italianas', 'Himnos de fútbol'])]),
+        ('Del ut al do',
+         'Los nombres de las notas vienen de un himno a San Juan. En el siglo XI, el monje Guido de Arezzo tomó la primera sílaba '
+         'de cada verso: ut, re, mi, fa, sol, la. Más tarde, el ut se cambió por do, que se canta mejor, y se añadió el si, '
+         'por «Sancte Ioannes», San Juan en latín.',
+         [('¿A quién está dedicado el himno?', 'A San Juan', ['A San Pedro', 'A la Virgen', 'A Santa Cecilia']),
+          ('¿Quién puso nombre a las notas?', 'Guido de Arezzo', ['Juan de Arezzo', 'Guido de Milán', 'Santo Tomás']),
+          ('¿Qué sílaba se cambió por do?', 'Ut', ['Re', 'La', 'Si']),
+          ('¿De dónde viene el si?', 'De «Sancte Ioannes»', ['De «Sol y Luna»', 'De «Silencio»', 'De «Sevilla»'])]),
+        ('Las voces del coro',
+         'En un coro mixto, las voces se reparten en cuatro cuerdas. Las sopranos cantan lo más agudo y las contraltos, más grave; '
+         'entre los hombres, los tenores cantan agudo y los bajos, muy grave. El director marca el compás con las manos '
+         'y cada cantor sigue su parte en la partitura.',
+         [('¿En cuántas cuerdas se reparten las voces?', 'En cuatro', ['En dos', 'En tres', 'En seis']),
+          ('¿Quiénes cantan lo más agudo?', 'Las sopranos', ['Las contraltos', 'Los tenores', 'Los bajos']),
+          ('¿Con qué marca el compás el director?', 'Con las manos', ['Con un tambor', 'Con los pies', 'Con la voz']),
+          ('¿Dónde sigue cada cantor su parte?', 'En la partitura', ['En una pantalla', 'En el programa', 'En una pizarra'])]),
+        ('Los autores de la copla',
+         'Antonio Quintero, Rafael de León y Manuel Quiroga escribieron juntos muchas de las coplas más conocidas. '
+         'Rafael de León nació en Sevilla en 1908, y Quiroga también era sevillano. '
+         'De ellos son «Ojos verdes», de 1937, «Tatuaje», de 1941, y «A tu vera», de 1962.',
+         [('¿Cuántos autores eran?', 'Tres', ['Dos', 'Cuatro', 'Cinco']),
+          ('¿En qué año nació Rafael de León?', '1908', ['1918', '1937', '1898']),
+          ('¿De qué año es «Tatuaje»?', '1941', ['1937', '1962', '1951']),
+          ('¿De dónde era Quiroga?', 'De Sevilla', ['De Madrid', 'De Valencia', 'De Cádiz'])]),
+        ('Un sevillano en París',
+         'Joaquín Turina nació en Sevilla en 1882. De 1905 a 1914 vivió en París, donde estudió composición y se hizo amigo de Manuel de Falla. '
+         'En 1914 volvieron juntos a Madrid. Entre sus obras más conocidas están las «Danzas fantásticas», de 1919, y «La oración del torero».',
+         [('¿En qué ciudad nació Turina?', 'En Sevilla', ['En Madrid', 'En Cádiz', 'En París']),
+          ('¿Dónde estudió composición?', 'En París', ['En Viena', 'En Roma', 'En Londres']),
+          ('¿Con quién volvió a Madrid?', 'Con Manuel de Falla', ['Con Isaac Albéniz', 'Con Enrique Granados', 'Con Pablo Sarasate']),
+          ('¿De qué año son las «Danzas fantásticas»?', '1919', ['1914', '1905', '1882'])]),
+    ],
 }
 
 # Campos que se muestran en «Recuerda la ficha» (atributo, etiqueta, pregunta)
@@ -240,6 +311,11 @@ FICHAS = {
     'guadalcanal': [
         {'kind': 'lugar', 'fields': [['tipo', 'Tipo', '¿Qué tipo de lugar es?'], ['siglo', 'Siglo', '¿De qué siglo es?']]},
     ],
+    'musica': [
+        {'kind': 'instrumento', 'fields': [['familia', 'Familia', '¿De qué familia es?'], ['toca', 'Se toca', '¿Cómo se toca?']]},
+        {'kind': 'musico', 'fields': [['oficio', 'Fue', '¿A qué se dedicó?'], ['ciudad', 'Nació en', '¿Dónde nació?'], ['vida', 'Vivió', '¿Cuándo vivió?']]},
+        {'kind': 'obra', 'fields': [['genero', 'Género', '¿Qué tipo de obra es?'], ['autor', 'Autor', '¿Quién es el autor?'], ['año', 'Año', '¿De qué año es?']]},
+    ],
 }
 
 # Clasificar por la fecha que aparece en pantalla
@@ -248,6 +324,7 @@ CLASIFICAR = {
     'cine': [{'kind': 'pelicula', 'attr': 'año', 'what': 'película'}],
     'betis': [{'kind': 'evento', 'attr': 'año', 'what': 'momento'}],
     'guadalcanal': [{'kind': 'hito', 'attr': 'año', 'what': 'hecho'}],
+    'musica': [{'kind': 'obra', 'attr': 'año', 'what': 'obra'}],
 }
 
 # Ordenar con las fechas a la vista (o memorizadas antes, en niveles altos)
@@ -256,4 +333,6 @@ CRONO = {
     'cine': [{'q': 'Ordena las películas de la más antigua a la más reciente', 'kind': 'pelicula', 'attr': 'año', 'sub': 'director', 'scale': 0.35}],
     'betis': [{'q': 'Ordena estos momentos del más antiguo al más reciente', 'kind': 'evento', 'attr': 'año', 'scale': 1}],
     'guadalcanal': [{'q': 'Ordena estos hechos del más antiguo al más reciente', 'kind': 'hito', 'attr': 'año', 'scale': 1.5}],
+    'musica': [{'q': 'Ordena las obras de la más antigua a la más reciente', 'kind': 'obra', 'attr': 'año', 'sub': 'autor', 'scale': 1},
+               {'q': 'Ordena a estos músicos del que nació antes al que nació después', 'kind': 'musico', 'attr': 'nacimiento', 'sub': 'oficio', 'scale': 1}],
 }

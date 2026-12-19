@@ -1,0 +1,9 @@
+SELECT DISTINCT ?w ?wLabel ?cname ?died ?inception ?img ?sl WHERE {
+  VALUES ?cname { "Joaquín Sorolla"@es "Julio Romero de Torres"@es "Gonzalo Bilbao"@es "José García Ramos"@es "Ramón Casas"@es "Mariano Fortuny"@es "Raimundo de Madrazo"@es "Valeriano Domínguez Bécquer"@es "José Jiménez Aranda"@es "Ramón Bayeu"@es "Antonio Fillol Granell"@es "Darío de Regoyos"@es "Santiago Rusiñol"@es "Federico de Madrazo"@es "Isidre Nonell"@es "Hermen Anglada Camarasa"@es "Manuel Cabral Aguado Bejarano"@es "José Villegas Cordero"@es "Ignacio Zuloaga"@es "Edgar Degas"@es "John Singer Sargent"@es "Gustave Doré"@es }
+  ?creator rdfs:label ?cname. ?creator wdt:P31 wd:Q5.
+  ?w wdt:P170 ?creator; wdt:P18 ?img; wikibase:sitelinks ?sl.
+  ?creator wdt:P570 ?died.
+  OPTIONAL { ?w wdt:P571 ?inception }
+  ?w rdfs:label ?wLabel. FILTER(LANG(?wLabel) = "es")
+  FILTER(REGEX(LCASE(?wLabel), "guitarr|músic|music|cant|baile|bailar|copla|seren|violín|piano|flaut|gaiter|tambor|zambomb|panderet|castañ|jaleo|flamenc|fandango|seguidill|bolero|coro|ópera|bandurr|danza|sevillanas|canci|laúd|órgano|arpa|orquesta|concierto|bulería|tango|zapatead|cigarrer|feria"))
+} ORDER BY DESC(?sl) LIMIT 200

@@ -1,0 +1,9 @@
+SELECT ?w ?wLabel (GROUP_CONCAT(DISTINCT ?compLabel; separator=" / ") AS ?comps) (MIN(?d1) AS ?estreno) (MIN(?d2) AS ?pub) (SAMPLE(?img) AS ?image) (COUNT(DISTINCT ?sl) AS ?n) WHERE {
+  { ?w wdt:P136 wd:Q148163 } UNION { ?w wdt:P31 wd:Q148163 }
+  ?w wdt:P86 ?comp . ?comp rdfs:label ?compLabel . FILTER(LANG(?compLabel)="es")
+  OPTIONAL { ?w wdt:P1191 ?d1 }
+  OPTIONAL { ?w wdt:P577 ?d2 }
+  OPTIONAL { ?w wdt:P18 ?img }
+  OPTIONAL { ?sl schema:about ?w }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+} GROUP BY ?w ?wLabel ORDER BY DESC(?n) LIMIT 150

@@ -76,6 +76,26 @@ VOCABULARIO = {
     ('canción', 'Música con letra'), ('premio', 'Galardón'), ('telón', 'Cortina del escenario'), ('proyector', 'Lanza la imagen a la pantalla'),
     ('fila', 'Hilera de butacas'), ('sala', 'Habitación donde se proyecta'), ('aplauso', 'Se da al final si gusta'), ('misterio', 'Intriga por resolver'),
   ],
+  'musica': [
+    ('nota', 'Cada uno de los sonidos de la música'), ('pentagrama', 'Cinco líneas donde se escriben las notas'), ('clave', 'Signo al principio del pentagrama'),
+    ('compás', 'Medida del tiempo en la música'), ('ritmo', 'Orden de sonidos largos y cortos'), ('melodía', 'Notas seguidas que forman una canción'),
+    ('acorde', 'Varias notas que suenan a la vez'), ('coro', 'Grupo de personas que cantan juntas'), ('voz', 'Sonido que sale de la garganta'),
+    ('soprano', 'La voz más aguda del coro'), ('contralto', 'La voz más grave de mujer'), ('tenor', 'Voz aguda de hombre'),
+    ('bajo', 'La voz más grave del coro'), ('guitarra', 'Instrumento de seis cuerdas'), ('piano', 'Instrumento de teclas blancas y negras'),
+    ('violín', 'Instrumento de cuerda que se toca con arco'), ('flauta', 'Instrumento de viento con agujeros'), ('tambor', 'Instrumento de percusión con parche'),
+    ('arpa', 'Instrumento de muchas cuerdas que se pulsan'), ('órgano', 'Instrumento de tubos de las iglesias'), ('trompeta', 'Instrumento de metal con pistones'),
+    ('copla', 'Canción popular española'), ('zarzuela', 'Teatro con partes habladas y cantadas'), ('ópera', 'Obra de teatro cantada'),
+    ('marcha', 'Música que acompaña al paso'), ('banda', 'Grupo de músicos de viento y percusión'), ('orquesta', 'Conjunto grande de músicos'),
+    ('director', 'Quien dirige el coro o la orquesta'), ('batuta', 'Varilla del director de orquesta'), ('partitura', 'Papel con la música escrita'),
+    ('solfeo', 'Leer y entonar las notas'), ('escala', 'Notas seguidas de grave a agudo'), ('tecla', 'Pieza que se pulsa en el piano'),
+    ('cuerda', 'Hilo tenso que vibra y suena'), ('arco', 'Vara con crines para tocar el violín'), ('atril', 'Soporte para la partitura'),
+    ('ensayo', 'Práctica antes del concierto'), ('concierto', 'Actuación musical ante el público'), ('estribillo', 'Parte de la canción que se repite'),
+    ('aplauso', 'Palmadas del público al final'), ('canción', 'Música con letra para cantar'), ('silencio', 'Pausa en la que no suena nada'),
+    ('agudo', 'Sonido alto, como el de un pájaro'), ('grave', 'Sonido bajo, como el de un bombo'), ('tono', 'Altura de un sonido'),
+    ('baile', 'Mover el cuerpo al son de la música'), ('palmas', 'Golpes con las manos al compás'), ('pandereta', 'Aro con sonajas y parche'),
+    ('teatro', 'Edificio donde se representan obras'), ('escenario', 'Lugar donde actúan los artistas'), ('afinar', 'Poner en el tono justo'),
+    ('cantar', 'Hacer música con la voz'),
+  ],
 }
 
 # Frases sencillas de ambientación para ordenar (se resuelven solo con el sentido de la frase)
@@ -114,5 +134,12 @@ FRASES = {
     'El vaquero cabalga hacia el horizonte', 'La música sube en la escena del beso',
     'Comemos palomitas en la última fila', 'El director grita acción en el rodaje',
     'El villano se esconde detrás de la puerta', 'La pantalla se ilumina en la sala oscura',
+  ],
+  'musica': [
+    'El coro ensaya la nueva canción antes del concierto', 'La directora levanta la batuta y empieza la música',
+    'El público aplaude al final del concierto', 'La banda toca una marcha por la calle',
+    'Las sopranos cantan la melodía principal', 'El pianista pasa la página de la partitura',
+    'Suena una guitarra en el patio de la casa', 'Todos cantan juntos el estribillo',
+    'La orquesta afina antes de empezar', 'Las palmas marcan el compás de la copla',
   ],
 }

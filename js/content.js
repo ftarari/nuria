@@ -7,7 +7,7 @@ const hasCache = typeof caches !== 'undefined';
 let DB = null;
 let DICT = null;
 // Versión mínima del contenido que necesita esta versión de la aplicación
-const NEED = '2026.12.15';
+const NEED = '2026.12.19';
 
 async function cachedJSON(url, { fresh = false } = {}) {
   if (hasCache && !fresh) {

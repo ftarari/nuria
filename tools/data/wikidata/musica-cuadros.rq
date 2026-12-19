@@ -1,0 +1,11 @@
+SELECT ?w ?wLabel ?creatorLabel ?died ?inception ?img ?sl (GROUP_CONCAT(DISTINCT ?dLabel; separator="|") AS ?deps) WHERE {
+  ?w wdt:P31 wd:Q3305213; wdt:P18 ?img; wdt:P170 ?creator; wikibase:sitelinks ?sl.
+  ?creator wdt:P570 ?died. FILTER(YEAR(?died) < 1945)
+  ?w wdt:P180 ?d.
+  { ?d wdt:P279* wd:Q34379 } UNION { VALUES ?d { wd:Q639669 wd:Q638 wd:Q177220 wd:Q11399 wd:Q36834 wd:Q11424 } }
+  OPTIONAL { ?w wdt:P571 ?inception }
+  ?w rdfs:label ?wLabel. FILTER(LANG(?wLabel) = "es")
+  ?d rdfs:label ?dLabel. FILTER(LANG(?dLabel) = "es")
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". ?creator rdfs:label ?creatorLabel. }
+  FILTER(?sl >= 3)
+} GROUP BY ?w ?wLabel ?creatorLabel ?died ?inception ?img ?sl ORDER BY DESC(?sl) LIMIT 300

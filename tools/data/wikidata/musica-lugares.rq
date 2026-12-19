@@ -1,0 +1,7 @@
+SELECT ?x ?name ?img ?inc ?open ?cityLabel WHERE {
+  VALUES ?name { "Teatro de la Zarzuela"@es "Teatro Real"@es "Gran Teatre del Liceu"@es "Teatro de la Maestranza"@es "Teatro Lope de Vega"@es "Palacio de la Música Catalana"@es "Real Fábrica de Tabacos de Sevilla"@es "Teatro Arriaga"@es "Teatro Campoamor"@es "Gran Teatro Falla"@es "Teatro Apolo"@es "Palacio de la Zarzuela"@es "Auditorio Nacional de Música"@es "Teatro Romea"@es "Teatro Principal"@es "Ópera Garnier"@es "Teatro de La Scala"@es "Teatro Colón"@es "Teatro Pérez Galdós"@es "Teatro Villamarta"@es "Palacio de Garnier"@es }
+  ?x rdfs:label ?name . ?x wdt:P18 ?img .
+  OPTIONAL { ?x wdt:P571 ?inc } OPTIONAL { ?x wdt:P1619 ?open }
+  OPTIONAL { ?x wdt:P131 ?city }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es". ?city rdfs:label ?cityLabel. }
+}

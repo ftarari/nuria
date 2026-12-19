@@ -19,6 +19,7 @@ export const THEMES = {
   betis: { name: 'Real Betis', short: 'Betis' },
   pintura: { name: 'Pintura española e italiana', short: 'Pintura' },
   cine: { name: 'Cine clásico', short: 'Cine' },
+  musica: { name: 'Música', short: 'Música' },
 };
 export const FAMS = {
   lang: { name: 'Lenguaje' },
@@ -28,7 +29,7 @@ export const FAMS = {
 };
 
 const DEFAULTS = {
-  themes: { guadalcanal: 2, semanasanta: 2, betis: 2, pintura: 2, cine: 2 },
+  themes: { guadalcanal: 2, semanasanta: 2, betis: 2, pintura: 2, cine: 2, musica: 2 },
   fams: { lang: 2, mem: 2, razon: 2, coord: 2 },
   memTime: 'libre',  // 'libre' (tú decides) | 'auto' (pasa solo, sin cuenta atrás)
   showTimer: false,
@@ -36,6 +37,7 @@ const DEFAULTS = {
   textSize: 1,
   reduceMotion: false,
   missionLen: 10,
+  sound: true,       // con «Sin sonido» los juegos de música no salen en la misión ni en el modo libre
 };
 export function settings() {
   const s = get('settings', {});

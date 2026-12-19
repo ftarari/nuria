@@ -1,5 +1,5 @@
 {
- "version": "2026.12.15",
+ "version": "2026.12.19",
  "packs": [
   {
    "id": "lenguaje",
@@ -9,7 +9,7 @@
   },
   {
    "id": "diccionario",
-   "version": 1,
+   "version": 2,
    "file": "diccionario.json",
    "title": "Diccionario de los juegos de palabras"
   },
@@ -42,6 +42,12 @@
    "version": 2,
    "file": "cine.json",
    "title": "Cine clásico"
+  },
+  {
+   "id": "musica",
+   "version": 1,
+   "file": "musica.json",
+   "title": "Música"
   }
  ]
 }

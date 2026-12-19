@@ -7,11 +7,12 @@ import PALABRAS from './ex/palabras.js';
 import TABLERO from './ex/tablero.js';
 import IMAGEN from './ex/imagen.js';
 import MESA from './ex/mesa.js';
+import MUSICA from './ex/musica.js';
 import { C } from './content.js';
 import { settings, recentSet, THEMES } from './store.js';
 import { weighted, clamp, pick } from './util.js';
 
-export const EXERCISES = [...LANG, ...PALABRAS, ...MESA, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD];
+export const EXERCISES = [...LANG, ...PALABRAS, ...MESA, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD, ...MUSICA];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId[id];
 
@@ -59,7 +60,8 @@ function themeWeights(day) {
 }
 
 // Elige y genera el siguiente reto
-export function nextChallenge(day, famWanted, mode = 'free', level = day.level) {
+// noSound: sin retos de música (ajuste «Sin sonido» o «Ahora no puedo oírlo» en esta sesión)
+export function nextChallenge(day, famWanted, mode = 'free', level = day.level, noSound = false) {
   const s = settings();
   const recent = recentSet();
   const tw = themeWeights(day);
@@ -69,12 +71,13 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level) 
       const fams = Object.keys(s.fams).filter((f) => s.fams[f] > 0);
       fam = weighted(fams, (f) => s.fams[f] * (day.lastFam[day.lastFam.length - 1] === f ? 0.2 : 1));
     }
-    const pool = EXERCISES.filter((e) => e.fam === fam);
+    const quiet = noSound || s.sound === false;
+    const pool = EXERCISES.filter((e) => e.fam === fam && !(quiet && e.sound));
     const ex = weighted(pool, (e) => {
       const idx = day.lastEx.lastIndexOf(e.id);
       const since = idx < 0 ? 99 : day.lastEx.length - idx;
       const base = since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;
-      return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1);
+      return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1) * (e.sound ? 0.75 : 1);
     });
     let theme = null;
     if (ex.themed) {

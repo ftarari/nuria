@@ -294,7 +294,7 @@ const lectura = {
     return { title: t.title, text: t.text, qs, hide: lv >= 4, items: ['tx:' + t.title] };
   },
   mount(el, s, done) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     const reading = () => h('article', { class: 'reading' }, h('h3', {}, s.title), h('p', {}, s.text));
     let k = 0, ok = 0;
     const notes = [];

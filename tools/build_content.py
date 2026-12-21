@@ -1,4 +1,4 @@
-# Genera los paquetes de contenido de NUR iA (content/packs/*.json y content/manifest.json)
+# Genera los paquetes de contenido de NURiA (content/packs/*.json y content/manifest.json)
 # a partir de los datos revisados en tools/data y de las consultas a Wikidata guardadas en tools/data/wikidata/.
 # Uso: python3 tools/build_content.py
 import hashlib, json, os, re, sys, unicodedata, urllib.parse

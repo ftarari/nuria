@@ -109,7 +109,7 @@ const eco = {
       const score = best === T ? (retried ? 0.85 : 1) : Math.min(0.8, 0.9 * best / T);
       done({ score, text: best === T ? `Has repetido las ${T} campanadas${retried ? ' (con un segundo intento)' : ''}.` : best ? `Has llegado a repetir ${best} campanadas seguidas de ${T}.` : 'Esta vez no ha salido. Prueba otra vez con calma.' });
     }
-    const game = h('div', { class: 'mu-game' }, tower, dots, status, again);
+    const game = h('div', { class: 'mu-game' }, tower, dots, status, h('div', { class: 'grow' }), again);
     el.append(game);
     startPanel(el, { prep: s.notes.map((m) => ['campana', m]) }, playRound, game);
   },
@@ -151,8 +151,8 @@ const escalera = {
       slots.push(sl); ladder.append(sl);
     }
     const ends = h('div', { class: 'mu-ends' }, h('span', {}, 'Más grave'), h('span', {}, 'Más aguda'));
-    const listen = roundBtn('Escuchar la escalera', IC.play);
-    const check = h('button', { class: 'btn mt', type: 'button', disabled: true }, 'Comprobar');
+    const listen = roundBtn('Escuchar', IC.play);
+    const check = h('button', { class: 'btn small main', type: 'button', disabled: true }, 'Comprobar');
     const ring = (i) => { S.play('campanilla', s.notes[i], { vel: 0.85, ring: true }); flash(bells[i], 'on', 420); };
     function pickBell(i) {
       if (locked) return;
@@ -196,7 +196,7 @@ const escalera = {
       await sleep(400);
       done({ score, text: right === k ? `Las ${k} campanas están en su sitio.` : `${right} de ${k} campanas en su sitio. Así sonaba la escalera bien ordenada.` });
     });
-    const game = h('div', { class: 'mu-game' }, tray, ladder, ends, listen, check);
+    const game = h('div', { class: 'mu-game' }, tray, ladder, ends, h('div', { class: 'grow' }), h('div', { class: 'gbar' }, listen, check));
     el.append(game);
     startPanel(el, { prep: s.notes.map((m) => ['campanilla', m]) }, () => {}, game);
   },
@@ -418,7 +418,7 @@ const melodia = {
       const score = clamp(1 - errors / notes.length * 1.5, 0, 1);
       done({ score, text: `Has tocado ${notes.length} notas${errors ? ` con ${errors} ${errors === 1 ? 'fallo' : 'fallos'}` : ' sin ningún fallo'}.<br><br>Era ${credit(mel)}. ${mel.info}` });
     }
-    const game = h('div', { class: 'mu-game' }, prog, status, kb, again);
+    const game = h('div', { class: 'mu-game' }, prog, status, kb, h('div', { class: 'grow' }), again);
     el.append(game);
     const prep = [...new Set(notes.map((n) => n.m))].map((m) => [inst, m]);
     for (let m = lo - 3; m <= hi + 3; m++) prep.push([inst, m]);
@@ -543,6 +543,7 @@ const palmas = {
     tap(redo, () => { if (!listening) return; taps = []; drawCount(); drawUser([]); });
     head.textContent = `Ritmo 1 de ${s.rounds.length}`;
     const game = h('div', { class: 'mu-game' }, head, viz, status, pad, count, tools, nextB);
+    game.classList.add('mu-fill');
     el.append(game);
     drawTarget(s.show !== 'nunca'); drawCount();
     startPanel(el, { prep: [['palmas', null], ['cajon2', null]] }, listen, game);
@@ -599,7 +600,7 @@ const distinto = {
     const row = h('div', { class: 'mu-vers mu-n' + s.V });
     const status = h('div', { class: 'mu-status' }, '');
     const all = roundBtn('Escuchar todas', IC.play);
-    const choose = h('button', { class: 'btn mt', type: 'button', disabled: true }, 'Es esta');
+    const choose = h('button', { class: 'btn main', type: 'button', disabled: true }, 'Es esta');
     let r = 0, sel = -1, right = 0, locked = true;
     const cards = [];
     for (let v = 0; v < s.V; v++) {
@@ -654,7 +655,7 @@ const distinto = {
       if (r >= s.rounds.length) { done({ score: right / s.rounds.length, text: `Has encontrado la versión distinta ${right} de ${s.rounds.length} veces.` }); return; }
       startRound();
     });
-    const game = h('div', { class: 'mu-game' }, head, row, status, all, choose);
+    const game = h('div', { class: 'mu-game' }, head, row, status, h('div', { class: 'grow' }), h('div', { class: 'gbar' }, all, choose));
     el.append(game);
     const prep = [];
     for (const R of s.rounds) for (const x of [...R.base, ...R.alt]) prep.push([R.inst, x.m]);

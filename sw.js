@@ -1,5 +1,5 @@
-// Service worker de NUR iA: la app funciona sin conexión.
-const VERSION = 'v2.6-2026-12-19';
+// Service worker de NURiA: la app funciona sin conexión.
+const VERSION = 'v2.7-2026-12-21';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 const FILES = [
@@ -9,7 +9,7 @@ const FILES = [
   'js/ex/palabras.js', 'js/ex/tablero.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js',
   'js/sonido.js', 'js/sintes.js', 'js/melodias.js',
   'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/fraunces-latin.woff2',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.svg',
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

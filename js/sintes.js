@@ -1,4 +1,4 @@
-// Síntesis de los sonidos de NUR iA. Todo se calcula en el propio móvil: no hay grabaciones.
+// Síntesis de los sonidos de NURiA. Todo se calcula en el propio móvil: no hay grabaciones.
 // Funciones puras (sin Web Audio) para poder probarlas fuera del navegador.
 //   piano, órgano, flauta, violín, clarinete, trompeta: síntesis aditiva con envolventes por parcial
 //   guitarra y arpa: Karplus-Strong con retardo fraccionario (paso todo) y caja de resonancia

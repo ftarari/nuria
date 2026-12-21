@@ -128,8 +128,8 @@ export function exportProgress() {
 }
 // Comprueba el archivo antes de tocar nada; devuelve la fecha de la copia
 export function checkBackup(obj) {
-  if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NUR iA.');
-  if (obj.version > 2) throw new Error('Esta copia es de una versión más nueva de NUR iA. Actualiza la app y vuelve a intentarlo.');
+  if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NURiA.');
+  if (obj.version > 2) throw new Error('Esta copia es de una versión más nueva de NURiA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
   for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'pueblo']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('recent' in d && !Array.isArray(d.recent)) throw new Error('La copia está dañada y no se puede recuperar.');

@@ -1,4 +1,4 @@
-# NUR iA
+# NURiA
 
 Retos mentales diarios para el móvil: lenguaje, memoria y percepción visual, atención y razonamiento, y coordinación.
 Seis ambientaciones (Guadalcanal, Semana Santa de Sevilla, Real Betis, pintura española e italiana, cine clásico y música)
@@ -6,6 +6,7 @@ ponen las imágenes y las palabras. Los temas son solo ambientación: todo se re
 nunca hace falta saber nada de antemano.
 
 - Misión diaria de unos 10 minutos, modo libre sin límite y una sección de juegos para elegir.
+- Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En el modo libre se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
 - Sin cronómetros ni cuentas atrás. El tiempo jugado solo se ve si se activa en Ajustes.
 - Cada reto da monedas de plata para construir un pueblo de la sierra en 3D, ambientado en Guadalcanal. Nada se pierde ni se estropea.
@@ -24,7 +25,7 @@ nunca hace falta saber nada de antemano.
 | Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas |
 | Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
 
-Son juegos propios, con mecánicas de juegos casuales conocidos pero con diseño, nombres y reglas de NUR iA.
+Son juegos propios, con mecánicas de juegos casuales conocidos pero con diseño, nombres y reglas de NURiA.
 
 Los sonidos de los juegos de música no son grabaciones: se fabrican en el propio móvil con Web Audio
 (`js/sintes.js` y `js/sonido.js`), así que no ocupan espacio, funcionan sin conexión y no tienen derechos de autor.
@@ -66,7 +67,7 @@ En el tema «Música» las canciones, coplas y marchas aparecen solo por su tít
 la app no reproduce letras ni melodías que tengan derechos.
 
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
-y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Créditos.
+y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Contenido y créditos → Créditos.
 
 El diccionario de los juegos de palabras (`content/packs/diccionario.json`) se ha hecho con la lista de frecuencias
 de [wordfreq](https://github.com/rspeer/wordfreq) (CC BY-SA 4.0), filtrada con el diccionario ortográfico RLA-ES

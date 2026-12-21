@@ -106,6 +106,20 @@ export function townCard(go) {
   return b;
 }
 
+// Versión compacta para la pantalla de inicio (desde v2.7, que tiene aspecto de app)
+export function townTile(go) {
+  const t = town(); const p = population(t);
+  const foto = get('puebloFoto', null);
+  const art = foto && typeof foto === 'string' && foto.startsWith('data:image/')
+    ? h('img', { class: 'tt-photo', src: foto, alt: '' })
+    : h('div', { class: 'tt-art', html: SIERRA + MINI });
+  const b = h('button', { class: 'tile tt', type: 'button', 'aria-label': `Tu pueblo: ${townTitle(p)}, ${p} vecinos, ${t.plata} monedas de plata` },
+    art,
+    h('span', { class: 'tt-txt' }, h('b', {}, 'Tu pueblo'), h('small', {}, `${townTitle(p)} · ${p} vecinos`), h('span', { class: 'coins', html: `${COIN}<b>${t.plata}</b>` })));
+  tap(b, () => go('pueblo'));
+  return b;
+}
+
 // ---------------- Iconos de la pantalla ----------------
 const I = {
   plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',

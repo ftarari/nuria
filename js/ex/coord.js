@@ -1,5 +1,5 @@
 // Familia: Coordinación (sin penalizar la velocidad)
-import { h, tap, img, instr, bgImage } from '../ui.js';
+import { h, tap, img, instr, bgImage, fit } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, sleep } from '../util.js';
 import { COLORS, shapeSvg } from './common.js';
 
@@ -120,7 +120,7 @@ const puzle = {
   mount(el, s, done, { C }) {
     const it = C.byId(s.id);
     instr(el, 'Recompón la imagen', 'Toca dos piezas para intercambiarlas, o arrastra una sobre otra.');
-    const ref = h('div', { class: 'figure', style: { maxWidth: '120px', margin: '0 auto 12px' } }, img(it));
+    const ref = h('div', { class: 'figure', style: { maxWidth: 'min(120px, 15dvh)', margin: '0 auto 12px' } }, img(it));
     el.append(ref);
     const W = Math.min(el.clientWidth || 340, 420);
     const P = h('div', { class: 'puzzle', style: { gridTemplateColumns: `repeat(${s.n},minmax(0,1fr))`, width: W + 'px', maxWidth: '100%' } });
@@ -171,14 +171,16 @@ const puzle = {
       if (!w || !hgt) return;
       const ar = Math.min(1.5, Math.max(0.6, w / hgt));
       P.style.setProperty('--ar', ar.toFixed(3));
-      P.style.width = Math.min(W, window.innerHeight * 0.55 * ar) + 'px';
+      fbox.style.setProperty('--ar', ar.toFixed(3));
     };
     const probe = new Image();
     probe.referrerPolicy = 'no-referrer';
     probe.onload = () => setAR(probe.naturalWidth, probe.naturalHeight);
     probe.onerror = () => { if (it.orig && probe.src !== it.orig) probe.src = it.orig; };
     probe.src = it.img;
-    el.append(P);
+    // El tablero ocupa el hueco libre de la pantalla (ver .fit)
+    const fbox = fit(P, 1, 200, 460);
+    el.append(fbox);
   },
 };
 

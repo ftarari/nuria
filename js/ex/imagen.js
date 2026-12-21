@@ -1,5 +1,5 @@
 // Juegos con imágenes: las diferencias, cuadro deslizante y colorear por números.
-import { h, tap, img, instr, toast, bgImage } from '../ui.js';
+import { h, tap, img, instr, toast, bgImage, fit } from '../ui.js';
 import { pick, sample, shuffle, tier, rnd, clamp } from '../util.js';
 
 const gbar = (...btns) => h('div', { class: 'gbar' }, ...btns.filter(Boolean));
@@ -75,7 +75,9 @@ const diferencias = {
     const mk = () => { const box = h('div', { class: 'dbox' }); const cv = h('canvas'); box.append(cv); wrap.append(box); return { box, cv }; };
     const A = mk(), B = mk();
     const status = h('div', { class: 'count' }, 'Cargando la imagen…');
-    el.append(wrap, status);
+    // Las dos imágenes, una encima de otra, ocupan el hueco libre de la pantalla
+    const actions = h('div', { class: 'gbar' });
+    el.append(fit(wrap, 1 / (2 * s.AR + 0.03), 260, 520), status, actions);
     const W = Math.round(wrap.clientWidth || 340), H = Math.round(W * s.AR);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     for (const x of [A, B]) { x.cv.width = W * dpr; x.cv.height = H * dpr; x.cv.style.height = H + 'px'; x.box.style.height = H + 'px'; }
@@ -128,7 +130,7 @@ const diferencias = {
       const m = h('i', { class: 'dmiss', style: { left: x * 100 + '%', top: y * 100 + '%' } }); box.append(m); setTimeout(() => m.remove(), 700);
     };
     A.box.addEventListener('click', (e) => onTap(e, A.box)); B.box.addEventListener('click', (e) => onTap(e, B.box));
-    el.append(gbar(gbtn('Ver las que faltan', () => end(true))));
+    actions.append(gbtn('Ver las que faltan', () => end(true)));
   },
 };
 
@@ -176,10 +178,11 @@ const deslizante = {
     }
     // Proporción del tablero según la imagen
     const probe = new Image(); probe.referrerPolicy = 'no-referrer';
-    probe.onload = () => { const ar = clamp(probe.naturalWidth / probe.naturalHeight, 0.7, 1.4); board.style.aspectRatio = String(ar); };
+    const fbox = fit(board, 1, 220, 480);
+    probe.onload = () => { const ar = clamp(probe.naturalWidth / probe.naturalHeight, 0.7, 1.4); board.style.aspectRatio = String(ar); fbox.style.setProperty('--ar', String(ar)); };
     probe.src = it.img;
     const peekBtn = gbtn('Ver el cuadro', () => { peek.classList.toggle('on'); peekBtn.textContent = peek.classList.contains('on') ? 'Ocultar el cuadro' : 'Ver el cuadro'; });
-    el.append(board, gbar(peekBtn, gbtn('Terminar', () => { if (ended) return; ended = true; const ok = st.filter((x, k) => x === k).length; done({ score: 0.5 * ok / N, text: 'Así era el cuadro.', item: it }); })));
+    el.append(fbox, gbar(peekBtn, gbtn('Terminar', () => { if (ended) return; ended = true; const ok = st.filter((x, k) => x === k).length; done({ score: 0.5 * ok / N, text: 'Así era el cuadro.', item: it }); })));
     place();
   },
 };
@@ -290,8 +293,9 @@ const colorear = {
     box.append(cv);
     const pal = h('div', { class: 'cpal' });
     const status = h('div', { class: 'count' }, 'Preparando el dibujo…');
-    el.append(box, status, pal);
-    const Wpx = Math.round(box.clientWidth || 340);
+    // El dibujo ocupa el hueco libre de la pantalla; su tamaño se fija cuando se sabe su forma
+    const fbox = fit(box, 0.85, 200, 560);
+    el.append(fbox, status, pal);
     let model = null, sel = 0, wrong = 0, ended = false, item = null;
     const build = async () => {
       for (const id of s.ids) {
@@ -333,13 +337,16 @@ const colorear = {
       model.used = used; model.numOf = numOf;
       model.filled = new Uint8Array(count);
       model.spots = labelSpots(reg, gw, gh, count);
+      fbox.style.setProperty('--ar', String(gw / gh));
+      sel = used[0];
+      drawPal(); // la paleta va antes de medir: si no, el dibujo se mide con más alto del que le queda
+      const Wpx = Math.round(box.clientWidth || 340);
       const cell = Wpx / gw;
       const H = Math.round(cell * gh);
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       cv.width = Wpx * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
       model.cell = cell; model.dpr = dpr; model.H = H;
-      sel = used[0];
-      drawPal(); render();
+      render();
     })();
     const left = (c) => { let n = 0; for (let i = 0; i < model.count; i++) if (model.color[i] === c && !model.filled[i]) n++; return n; };
     function drawPal() {

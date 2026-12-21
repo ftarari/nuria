@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tema «Música» de NUR iA: solo ambientación (imágenes, palabras y fichas que se ven en pantalla).
+"""Tema «Música» de NURiA: solo ambientación (imágenes, palabras y fichas que se ven en pantalla).
 
 Imágenes: archivos de Wikimedia Commons tomados de Wikidata (propiedad P18). Consultas en
 tools/data/wikidata/musica-*.rq (diciembre de 2026).

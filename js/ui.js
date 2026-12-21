@@ -18,6 +18,10 @@ export function h(tag, attrs = {}, ...kids) {
 }
 export const $ = (s, r = document) => r.querySelector(s);
 
+// Nombre de la app: «NURiA» con una estrella dorada de ocho puntas como punto de la i (ı + estrella)
+const WM_STAR = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon points="50,0 64.6,14.6 85.4,14.6 85.4,35.4 100,50 85.4,64.6 85.4,85.4 64.6,85.4 50,100 35.4,85.4 14.6,85.4 14.6,64.6 0,50 14.6,35.4 14.6,14.6 35.4,14.6"/></svg>';
+export const wordmark = (cls = '') => h('div', { class: ('wordmark ' + cls).trim(), role: 'img', 'aria-label': 'NURiA', html: 'NUR<span class="wm-i">ı' + WM_STAR + '</span>A' });
+
 // Toque protegido: evita dobles toques accidentales
 export function tap(el, fn, gap = 350) {
   let last = 0;
@@ -50,6 +54,15 @@ export function bgImage(el, item) {
     probe.onerror = () => { el.style.backgroundImage = cssUrl(item.orig); };
     probe.src = item.img;
   }
+}
+
+// Caja que ocupa el alto libre de la pantalla del reto: el tablero de dentro crece o se encoge
+// para caber sin que haya que desplazar la pantalla. ar = ancho / alto del tablero.
+// max (opcional): ancho máximo del tablero en píxeles, para que no crezca de más en pantallas grandes.
+export function fit(board, ar = 1, min = 180, max = 0) {
+  const st = { '--ar': String(ar), '--fmin': min + 'px' };
+  if (max) st['--fmax'] = max + 'px';
+  return h('div', { class: 'fit', style: st }, board);
 }
 
 export function instr(el, text, sub) {
@@ -116,21 +129,40 @@ export function toast(msg, ms = 2600) {
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
 }
 
-// Hoja inferior de resultado
-export function feedback({ good, title, text, item, button = 'Continuar' }, onNext) {
+// Hojas inferiores. Las «modales» oscurecen el fondo y se cierran tocándolo (como en una app);
+// la del resultado de un reto deja ver la respuesta marcada.
+export function openSheet(box, { modal = true } = {}) {
   const sh = $('#sheet');
   sh.innerHTML = '';
+  sh.classList.toggle('modal', !!modal);
+  sh.append(box); sh.hidden = false;
+  // Tocar fuera de una hoja modal la cierra (como si se pulsara su botón de cancelar)
+  sh.onclick = (e) => { if (e.target !== sh || !sh.classList.contains('modal')) return; const b = sh.querySelector('[data-back]'); if (b) b.click(); else hideSheet(); };
+  return sh;
+}
+export function hideSheet() {
+  const sh = $('#sheet'); sh.hidden = true; sh.innerHTML = ''; sh.classList.remove('modal');
+  const v = document.querySelector('.view.has-sheet'); if (v) v.classList.remove('has-sheet');
+}
+
+// Hoja inferior de resultado
+export function feedback({ good, title, text, item, button = 'Continuar' }, onNext) {
   const fig = item && item.img ? h('div', { class: 'exfig' }, img(item), h('div', {}, h('b', {}, item.label), item.caption ? h('div', { class: 'muted' }, item.caption) : null)) : null;
   const btn = h('button', { class: 'btn', type: 'button', 'data-back': true }, button);
   const box = h('div', { class: 'in' + (good ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' },
     h('h3', {}, h('span', { class: 'ic', html: good ? ICON.check : ICON.dot }), title),
     text ? h('div', { class: 'ex', html: text }) : null,
     fig, btn);
-  sh.append(box); sh.hidden = false;
-  tap(btn, () => { sh.hidden = true; sh.innerHTML = ''; onNext(); });
+  // El reto se queda como está y, debajo, se deja sitio para poder verlo entero desplazando
+  const view = document.querySelector('.view.play');
+  const stage = view && view.querySelector('.stage');
+  if (stage) stage.style.flex = `0 0 ${stage.offsetHeight}px`;
+  const sh = openSheet(box, { modal: false });
+  if (view) { view.style.setProperty('--sheet', box.offsetHeight + 'px'); view.classList.add('has-sheet'); }
+  tap(btn, () => { hideSheet(); onNext(); });
   setTimeout(() => btn.focus({ preventScroll: true }), 50);
+  return sh;
 }
-export function hideSheet() { const sh = $('#sheet'); sh.hidden = true; sh.innerHTML = ''; }
 
 export const ICON = {
   check: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -139,6 +171,7 @@ export const ICON = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V11M12 20V5M19 20v-7"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>',
   pause: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
 };
 export function iconBtn(icon, label, onClick, showLabel = false) {

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Lecturas breves y configuración de fichas para NUR iA.
+"""Lecturas breves y configuración de fichas para NURiA.
 
 Los temas son solo ambientación: todas las respuestas están en el propio texto
 o en la ficha que se muestra en pantalla. Los datos de los textos están

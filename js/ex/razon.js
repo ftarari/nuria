@@ -77,7 +77,7 @@ const cronologia = {
     const year = (it) => String(it.attrs[s.attr]);
     const subOf = (it) => (s.sub && it.attrs[s.sub] ? it.attrs[s.sub] : null);
     const correct = its.map((_, i) => i).sort((a, b) => its[a].attrs[s.attr] - its[b].attrs[s.attr]);
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     const ordering = (showYears) => {
       st.innerHTML = '';
       instr(st, s.q || 'Ordena del más antiguo al más reciente', 'Toca en orden. Para corregir, toca otra vez el último.');
@@ -146,7 +146,7 @@ const clasificar = {
   },
   mount(el, s, done, { C }) {
     instr(el, s.q);
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     let k = 0, ok = 0;
     const errs = [];
     const next = () => {
@@ -154,7 +154,7 @@ const clasificar = {
       const e = s.entries[k];
       const it = e.id ? C.byId(e.id) : null;
       st.append(h('div', { class: 'center muted' }, `${k + 1} de ${s.entries.length}`));
-      if (it && it.img) st.append(h('div', { class: 'figure', style: { maxWidth: '240px', margin: '6px auto 10px' } }, img(it)));
+      if (it && it.img) st.append(h('div', { class: 'figure', style: { maxWidth: 'min(240px, 28dvh)', margin: '6px auto 10px' } }, img(it)));
       st.append(h('div', { class: 'prompt' }, h('b', {}, e.label), e.year != null ? h('div', { class: 'yearchip' }, String(e.year)) : null));
       options(st, s.groups.map((g) => g[0].toUpperCase() + g.slice(1)), (i, btns) => {
         const good = norm(s.groups[i]) === norm(e.g);
@@ -194,7 +194,7 @@ const comparar = {
     return { rounds: out, items: [] };
   },
   mount(el, s, done, { C }) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     let k = 0, ok = 0;
     const notes = [];
     const next = () => {
@@ -280,7 +280,7 @@ const diferente = {
     return { n, rounds, items: [] };
   },
   mount(el, s, done) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     let k = 0, score = 0;
     const next = () => {
       st.innerHTML = '';
@@ -323,7 +323,7 @@ const stroop = {
     return { cols: cols.map((c) => c.n), trials, items: [] };
   },
   mount(el, s, done) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     const C2 = Object.fromEntries(COLORS.map((c) => [c.n, c.c]));
     let k = 0, ok = 0;
     const next = () => {

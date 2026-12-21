@@ -1,5 +1,5 @@
 // Familia: Memoria y percepción visual
-import { h, tap, img, instr, options, markAnswer, memorize, bgImage } from '../ui.js';
+import { h, tap, img, instr, options, markAnswer, memorize, bgImage, fit } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY } from '../util.js';
 import { orderPicker, itemRow } from './common.js';
 
@@ -35,7 +35,7 @@ const recordar = {
     return { shown: shown.map((x) => x.id), test: shuffle(all).map((x) => x.id), ms, items: all.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     const phase1 = () => {
       instr(st, `Fíjate en estas ${s.shown.length} imágenes`, 'Después tendrás que reconocerlas entre otras.');
       const g = h('div', { class: 'memgrid', style: { gridTemplateColumns: `repeat(${cols(s.shown.length)},minmax(0,1fr))` } });
@@ -135,7 +135,7 @@ const emparejar = {
     return { ids: its.map((x) => x.id), right: shuffle(its.map((x) => x.id)), ms: n * 2600 + 1500, items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     instr(st, 'Fíjate en el nombre de cada imagen', 'Luego tendrás que unir cada imagen con su nombre.');
     const g = h('div', { class: 'memgrid named', style: { gridTemplateColumns: `repeat(${s.ids.length <= 4 ? 2 : 3},minmax(0,1fr))` } });
     s.ids.forEach((id) => { const it = C.byId(id); g.append(h('figure', { class: 'cell' }, img(it), h('figcaption', {}, it.label))); });
@@ -201,7 +201,7 @@ const detalle = {
     bgImage(crop, t);
     crop.style.backgroundSize = `${s.z * 100}%`;
     crop.style.backgroundPosition = `${s.px}% ${s.py}%`;
-    el.append(crop);
+    el.append(fit(crop, 1, 150, 340));
     options(el, s.opts.map((id) => C.byId(id)), (i, btns) => {
       markAnswer(btns, i, s.ok);
       done({ score: i === s.ok ? 1 : 0, text: `Es un detalle de «${esc(t.label)}»${t.caption ? ', ' + esc(t.caption) : ''}.`, item: t });
@@ -223,7 +223,7 @@ const donde = {
     return { cells: its.map((x) => x.id), asks, ms: n * (lv <= 2 ? 1300 : 1000) + 1500, items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     const c = cols(s.cells.length);
     instr(st, 'Fíjate en dónde está cada imagen');
     const g = h('div', { class: 'memgrid', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))` } });
@@ -235,8 +235,8 @@ const donde = {
         st.innerHTML = '';
         const target = C.byId(s.cells[s.asks[r]]);
         instr(st, '¿Dónde estaba esta imagen?', `Pregunta ${r + 1} de ${s.asks.length}`);
-        st.append(h('div', { class: 'figure', style: { maxWidth: '200px', margin: '0 auto 14px' } }, img(target)));
-        const grid = h('div', { class: 'grid', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))`, maxWidth: (c * 96) + 'px' } });
+        st.append(h('div', { class: 'figure', style: { maxWidth: 'min(200px, 24dvh)', margin: '0 auto 14px' } }, img(target)));
+        const grid = h('div', { class: 'grid', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))`, maxWidth: `min(${c * 96}px, 42dvh)` } });
         let locked = false;
         s.cells.forEach((id, i) => {
           const b = h('button', { class: 'gcell', type: 'button', 'aria-label': 'Casilla ' + (i + 1) });
@@ -302,7 +302,7 @@ const reconocer = {
     return { cards: cards.map((x) => x.id), fields: cfg.fields, qs, ms: 3000 + nC * cfg.fields.length * 2200, items: cards.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     const its = s.cards.map((id) => C.byId(id));
     instr(st, its.length === 1 ? 'Lee con atención esta ficha' : `Lee con atención estas ${its.length} fichas`, 'Después te preguntaremos por sus datos.');
     const wrap = h('div', { class: 'fichas' + (its.length > 1 ? ' multi' : '') });
@@ -343,7 +343,7 @@ const patron = {
     return { n, cells, ms: 1500 + k * (lv <= 2 ? 500 : 350), items: [] };
   },
   mount(el, s, done) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     instr(st, 'Memoriza las casillas iluminadas');
     const mk = () => h('div', { class: 'grid', style: { gridTemplateColumns: `repeat(${s.n},minmax(0,1fr))`, maxWidth: (s.n * 84) + 'px' } });
     const g = mk();
@@ -383,7 +383,7 @@ const secuenciaImg = {
     return { seq: its.map((x) => x.id), step: lv <= 1 ? 1900 : lv <= 4 ? 1500 : 1200, items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    const st = h('div'); el.append(st);
+    const st = h('div', { class: 'phase' }); el.append(st);
     instr(st, 'Mira el orden en que aparecen las imágenes');
     const fig = h('div', { class: 'figure', style: { maxWidth: '320px', margin: '0 auto 14px' } });
     const counter = h('div', { class: 'center muted' });

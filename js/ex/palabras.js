@@ -1,6 +1,6 @@
 // Juegos de palabras: palabra escondida, atril de letras, letras vecinas, crucigrama, cuatro grupos y sopa de letras.
 // Mecánicas propias; el tema solo aporta el vocabulario y las pistas.
-import { h, tap, instr, toast } from '../ui.js';
+import { h, tap, instr, toast, fit, openSheet, hideSheet } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY, weighted } from '../util.js';
 import { plain } from '../content.js';
 
@@ -98,7 +98,7 @@ const escondida = {
     }, { enter: 'Probar' });
     const hintBtn = gbtn('Ver una pista', () => { hintBox.classList.remove('hidden'); usedHint = true; hintBtn.remove(); });
     const give = gbtn('Ver la palabra', () => { if (!over) { over = true; finish(false); } });
-    el.append(hintBox, board, kb.el, gbar(s.showHint || !s.hint ? null : hintBtn, give));
+    el.append(hintBox, fit(board, L / s.tries, 150, L * 58), kb.el, gbar(s.showHint || !s.hint ? null : hintBtn, give));
   },
 };
 
@@ -177,8 +177,8 @@ const atril = {
       if (found.length >= s.goal) setTimeout(() => end(false), 500);
     };
     const okBtn = h('button', { class: 'btn', type: 'button' }, 'Aceptar palabra'); tap(okBtn, accept);
-    el.append(cur, rack, gbar(gbtn('Borrar', () => { picked = []; draw(); }), gbtn('Mezclar', () => { letters = shuffle(letters); picked = []; draw(); })), okBtn,
-      h('div', { class: 'foundhead' }, h('b', {}, 'Tus palabras'), count), list, gbar(gbtn('Terminar', () => end(true))));
+    el.append(cur, rack, h('div', { class: 'foundhead' }, h('b', {}, 'Tus palabras'), count), list, h('div', { class: 'grow' }), okBtn,
+      gbar(gbtn('Borrar', () => { picked = []; draw(); }), gbtn('Mezclar', () => { letters = shuffle(letters); picked = []; draw(); }), gbtn('Terminar', () => end(true))));
     draw();
   },
 };
@@ -301,8 +301,8 @@ const vecinas = {
       if (found.length >= s.goal && (!s.planted || isP || found.length >= s.goal + 2)) setTimeout(() => end(false), 500);
       else if (found.length === s.goal && s.planted) toast('¡Objetivo cumplido! Si quieres, busca la palabra escondida o pulsa Terminar.');
     };
-    const okBtn = h('button', { class: 'btn', type: 'button' }, 'Aceptar palabra'); tap(okBtn, accept);
-    el.append(hintBox, cur, g, gbar(gbtn('Borrar', () => { path = []; draw(); })), okBtn, h('div', { class: 'foundhead' }, h('b', {}, 'Tus palabras'), count), list, gbar(gbtn('Terminar', () => end(true))));
+    const okBtn = h('button', { class: 'btn small main', type: 'button' }, 'Aceptar'); tap(okBtn, accept);
+    el.append(hintBox, h('div', { class: 'foundhead' }, h('b', {}, 'Tus palabras'), count), list, cur, fit(g, 1, 200, 420), gbar(gbtn('Borrar', () => { path = []; draw(); }), okBtn, gbtn('Terminar', () => end(true))));
     draw();
   },
 };
@@ -389,7 +389,12 @@ const crucigrama = {
     const val = {};
     const fixed = {};
     let sel = words[0], pos = 0, ended = false, hints = 0, checks = 0;
-    const clueBar = h('div', { class: 'cluebar' });
+    const clueTxt = h('button', { class: 'cb-txt', type: 'button', 'aria-label': 'Ver todas las definiciones' });
+    const CHL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg>';
+    const CHR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>';
+    const prevB = h('button', { class: 'cb-nav', type: 'button', 'aria-label': 'Definición anterior', html: CHL });
+    const nextB = h('button', { class: 'cb-nav', type: 'button', 'aria-label': 'Definición siguiente', html: CHR });
+    const clueBar = h('div', { class: 'cluebar' }, prevB, clueTxt, nextB);
     const grid = h('div', { class: 'cw', style: { gridTemplateColumns: `repeat(${W},1fr)`, '--w': W } });
     const cellEl = {};
     for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
@@ -400,15 +405,22 @@ const crucigrama = {
       tap(b, () => select(id), 60);
       cellEl[id] = b; grid.append(b);
     }
-    const clues = h('div', { class: 'clues' });
-    const clueEls = {};
-    for (const dir of ['h', 'v']) {
-      const ws = words.filter((w) => w.dir === dir).sort((a, b) => a.n - b.n);
-      if (!ws.length) continue;
-      const box = h('div', {}, h('b', {}, dir === 'h' ? 'Horizontales' : 'Verticales'));
-      for (const w of ws) { const li = h('button', { class: 'clue', type: 'button' }, h('i', {}, String(w.n)), `${w.d} (${w.w.length})`); tap(li, () => { sel = w; pos = firstEmpty(w); draw(); }, 80); clueEls[w.i] = li; box.append(li); }
-      clues.append(box);
-    }
+    // Orden de las definiciones para las flechas; la lista completa se abre en una hoja
+    const order = ['h', 'v'].flatMap((dir) => words.filter((w) => w.dir === dir).sort((a, b) => a.n - b.n));
+    const step = (k) => { const i = order.indexOf(sel); sel = order[(i + k + order.length) % order.length]; pos = firstEmpty(sel); draw(); };
+    tap(prevB, () => step(-1), 80); tap(nextB, () => step(1), 80);
+    tap(clueTxt, () => {
+      const clues = h('div', { class: 'clues' });
+      for (const dir of ['h', 'v']) {
+        const ws = words.filter((w) => w.dir === dir).sort((a, b) => a.n - b.n);
+        if (!ws.length) continue;
+        const box = h('div', {}, h('b', {}, dir === 'h' ? 'Horizontales' : 'Verticales'));
+        for (const w of ws) { const li = h('button', { class: 'clue' + (w === sel ? ' on' : ''), type: 'button' }, h('i', {}, String(w.n)), `${w.d} (${w.w.length})`); tap(li, () => { hideSheet(); sel = w; pos = firstEmpty(w); draw(); }, 80); box.append(li); }
+        clues.append(box);
+      }
+      const ok = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cerrar'); tap(ok, hideSheet);
+      openSheet(h('div', { class: 'in' }, h('h3', {}, 'Definiciones'), clues, ok));
+    }, 150);
     const firstEmpty = (w) => { const k = w.cells.findIndex((id) => !val[id]); return k < 0 ? 0 : k; };
     function select(id) {
       const here = words.filter((w) => w.cells.includes(id));
@@ -424,10 +436,8 @@ const crucigrama = {
         b.classList.toggle('cur', sel.cells[pos] === +id);
         b.querySelector('span').textContent = val[id] ? UP(val[id]) : '';
       }
-      Object.values(clueEls).forEach((x) => x.classList.remove('on'));
-      if (clueEls[sel.i]) clueEls[sel.i].classList.add('on');
-      clueBar.innerHTML = '';
-      clueBar.append(h('i', {}, `${sel.n} ${sel.dir === 'h' ? 'horizontal' : 'vertical'}`), h('span', {}, sel.d));
+      clueTxt.innerHTML = '';
+      clueTxt.append(h('i', {}, `${sel.n} ${sel.dir === 'h' ? 'horizontal' : 'vertical'} · ${sel.w.length} letras`), h('span', {}, sel.d));
     }
     const allCells = Object.keys(cellEl).map(Number);
     const solved = () => allCells.every((id) => val[id] === sol[Math.floor(id / W)][id % W]);
@@ -457,7 +467,7 @@ const crucigrama = {
     });
     const check = gbtn('Comprobar', () => { checks++; let bad = 0; allCells.forEach((id) => { if (val[id] && val[id] !== sol[Math.floor(id / W)][id % W]) { cellEl[id].classList.add('wrong'); bad++; } }); toast(bad ? `Hay ${bad} ${bad === 1 ? 'letra que no encaja' : 'letras que no encajan'} (en rojo).` : 'De momento, todo bien.'); });
     const hint = gbtn('Una letra', () => { const id = sel.cells.find((c) => val[c] !== sol[Math.floor(c / W)][c % W]); if (id == null) return; val[id] = sol[Math.floor(id / W)][id % W]; fixed[id] = 1; hints++; cellEl[id].classList.add('given'); cellEl[id].classList.remove('wrong'); draw(); if (solved()) finish(false); });
-    el.append(grid, clueBar, kb.el, gbar(check, hint, gbtn('Ver solución', () => finish(true))), clues);
+    el.append(fit(grid, W / H, 150, W * 48), clueBar, kb.el, gbar(check, hint, gbtn('Ver solución', () => finish(true))));
     draw();
   },
 };
@@ -505,11 +515,11 @@ const grupos = {
     let sel = new Set();
     let mistakes = 0, solved = [], gaveUp = false, mine = 0;
     const longest = Math.max(...s.tiles.map((t) => t.w.length));
-    grid.classList.toggle('narrow', longest > 9);
+    grid.classList.toggle('narrow', longest > 12);
     const draw = () => {
       grid.innerHTML = '';
       tiles.forEach((t) => {
-        const b = h('button', { class: 'gtile' + (sel.has(t) ? ' sel' : '') + (t.w.length > 8 ? ' long' : ''), type: 'button' }, t.w);
+        const b = h('button', { class: 'gtile' + (sel.has(t) ? ' sel' : '') + (t.w.length > 8 ? ' long' : '') + (t.w.length > 10 ? ' xlong' : ''), type: 'button' }, t.w);
         tap(b, () => { if (sel.has(t)) sel.delete(t); else if (sel.size < 4) sel.add(t); draw(); }, 60);
         grid.append(b);
       });
@@ -539,7 +549,7 @@ const grupos = {
       draw();
     });
     const give = gbtn('Ver solución', () => { gaveUp = true; mine = solved.length; for (let gi = 0; gi < 4; gi++) if (!solved.includes(gi)) reveal(gi); sel = new Set(); draw(); finish(); });
-    el.append(solvedBox, grid, info, check, gbar(gbtn('Mezclar', () => { tiles = shuffle(tiles); draw(); }), gbtn('Deseleccionar', () => { sel = new Set(); draw(); }), give));
+    el.append(solvedBox, grid, info, h('div', { class: 'grow' }), check, gbar(gbtn('Mezclar', () => { tiles = shuffle(tiles); draw(); }), gbtn('Deseleccionar', () => { sel = new Set(); draw(); }), give));
     draw();
   },
 };
@@ -634,7 +644,7 @@ const sopa = {
       downP = null;
     });
     g.addEventListener('pointercancel', () => { downP = null; cells.forEach((c) => c.classList.remove('press')); });
-    el.append(g, list, gbar(gbtn('Terminar', () => end(true))));
+    el.append(fit(g, 1, 220, 480), list, gbar(gbtn('Terminar', () => end(true))));
   },
 };
 

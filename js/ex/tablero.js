@@ -1,7 +1,7 @@
 // Juegos de fichas y lógica: fichas gemelas, cuadro de símbolos, mosaico escondido, caminos de colores,
 // solitario tranquilo, escalera de letras, bloques que encajan y azulejos en hilera.
 // Diseños y nombres propios; ninguno tiene cuenta atrás ni se puede «perder» de golpe.
-import { h, tap, img, instr, toast } from '../ui.js';
+import { h, tap, img, instr, toast, fit } from '../ui.js';
 import { pick, sample, shuffle, tier, rnd, clamp } from '../util.js';
 import { shapeSvg } from './common.js';
 
@@ -74,18 +74,19 @@ const gemelas = {
     const tiles = s.slots.map((t) => ({ ...t }));
     const maxX = Math.max(...tiles.map((t) => t.x)) + 2, maxY = Math.max(...tiles.map((t) => t.y)) + 2;
     const maxZ = Math.max(...tiles.map((t) => t.z));
-    const board = h('div', { class: 'mj' });
-    el.append(board);
-    const W = Math.min(board.clientWidth || 340, 460);
+    // Medidas de referencia; el montón se dibuja en porcentajes para ajustarse al hueco libre de la pantalla
+    const W = 400;
     const lift = 5;
     const tw = Math.floor((W - maxZ * lift - 4) / (maxX / 2));
     const th = Math.round(tw * 1.25);
-    board.style.height = (maxY / 2) * th + maxZ * lift + 8 + 'px';
-    board.style.width = (maxX / 2) * tw + maxZ * lift + 'px';
+    const BW = (maxX / 2) * tw + maxZ * lift, BH = (maxY / 2) * th + maxZ * lift + 8;
+    const pc = (v, t) => (100 * v / t).toFixed(3) + '%';
+    const board = h('div', { class: 'mj', style: { aspectRatio: `${BW} / ${BH}` } });
+    el.append(fit(board, BW / BH, 200, 470));
     let rest = tiles.slice(), sel = null, hints = 0, shuffles = 0, ended = false;
     const els = new Map();
     const render = (t) => {
-      const b = h('button', { class: 'mjt', type: 'button', style: { left: (t.x / 2) * tw + t.z * lift + 'px', top: (t.y / 2) * th - t.z * lift + maxZ * lift + 'px', width: tw - 2 + 'px', height: th - 2 + 'px', zIndex: t.z * 100 + t.y * 2 + t.x } });
+      const b = h('button', { class: 'mjt', type: 'button', style: { left: pc((t.x / 2) * tw + t.z * lift, BW), top: pc((t.y / 2) * th - t.z * lift + maxZ * lift, BH), width: pc(tw - 2, BW), height: pc(th - 2, BH), zIndex: t.z * 100 + t.y * 2 + t.x } });
       b.append(img(C.byId(s.faces[t.f])));
       tap(b, () => pickTile(t), 80);
       els.set(t, b); board.append(b);
@@ -239,7 +240,7 @@ const sudoku = {
     const pal = h('div', { class: 'sdpal', style: { gridTemplateColumns: `repeat(${n + 1},1fr)` } });
     for (let v = 0; v < n; v++) { const b = h('button', { class: 'sdp', type: 'button', html: shapeSvg(SYMS[v][0], SYMS[v][1]), 'aria-label': 'Figura ' + (v + 1) }); tap(b, () => put(v), 60); pal.append(b); }
     const er = h('button', { class: 'sdp er', type: 'button', 'aria-label': 'Borrar', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H9L4 15a2 2 0 0 1 0-2.8l8.2-8.2a2 2 0 0 1 2.8 0l4.6 4.6a2 2 0 0 1 0 2.8L13 18"/><path d="M8.5 9.5l6 6"/></svg>' }); tap(er, () => put(-1), 60); pal.append(er);
-    el.append(grid, pal, gbar(gbtn('Pista', () => { if (ended) return; const p = sel >= 0 && g[sel] !== s.sol[sel] ? sel : g.findIndex((x, i) => x !== s.sol[i]); if (p < 0) return; hints++; sel = p; put(s.sol[p]); }), gbtn('Ver solución', () => { if (ended) return; ended = true; const good = g.filter((x, i) => x === s.sol[i] && s.puzzle[i] < 0).length; const tot = s.puzzle.filter((x) => x < 0).length; for (let i = 0; i < g.length; i++) g[i] = s.sol[i]; sel = -1; draw(); setTimeout(() => done({ score: 0.5 * good / tot, text: 'Aquí tienes el cuadro resuelto.' }), 900); })));
+    el.append(fit(grid, 1, 190, 440), pal, gbar(gbtn('Pista', () => { if (ended) return; const p = sel >= 0 && g[sel] !== s.sol[sel] ? sel : g.findIndex((x, i) => x !== s.sol[i]); if (p < 0) return; hints++; sel = p; put(s.sol[p]); }), gbtn('Ver solución', () => { if (ended) return; ended = true; const good = g.filter((x, i) => x === s.sol[i] && s.puzzle[i] < 0).length; const tot = s.puzzle.filter((x) => x < 0).length; for (let i = 0; i < g.length; i++) g[i] = s.sol[i]; sel = -1; draw(); setTimeout(() => done({ score: 0.5 * good / tot, text: 'Aquí tienes el cuadro resuelto.' }), 900); })));
     draw();
   },
 };
@@ -328,7 +329,7 @@ const nonograma = {
       for (let k = 0; k < n; k++) if (!lineOk(k, true) || !lineOk(k, false)) { all = false; break; }
       if (all) { ended = true; grid.classList.add('solved'); setTimeout(() => done({ score: Math.max(0.4, 1 - 0.08 * hints), text: '¡Mosaico descubierto!' }), 900); }
     };
-    el.append(grid, gbar(gbtn('Pista', () => {
+    el.append(fit(grid, 1, 200, 470), gbar(gbtn('Pista', () => {
       if (ended) return;
       const wrong = [...Array(n * n).keys()].filter((p) => (st[p] === 1) !== (s.sol[p] === 1) || (st[p] === 0 && s.sol[p] === 0));
       const p = pick(wrong.filter((q) => (st[q] === 1) !== (s.sol[q] === 1)).length ? wrong.filter((q) => (st[q] === 1) !== (s.sol[q] === 1)) : wrong);
@@ -387,7 +388,7 @@ const caminos = {
     svg.setAttribute('viewBox', `0 0 ${n} ${n}`); svg.setAttribute('class', 'fsvg');
     box.append(grid, svg);
     const status = h('div', { class: 'count' });
-    el.append(box, status);
+    el.append(fit(box, 1, 200, 470), status);
     let cur = -1, ended = false, finishedBtn = null;
     const adj = (a, b) => (Math.abs(a - b) === 1 && Math.floor(a / n) === Math.floor(b / n)) || Math.abs(a - b) === n;
     const owner = (p) => paths.findIndex((pt) => pt.includes(p));
@@ -553,7 +554,7 @@ const solitario = {
       if (hst.t === 'p') cols[hst.i].push(top); else stock.unshift(top);
       top = hst.prev; draw();
     };
-    el.append(table, foot, gbar(gbtn('Deshacer', undo), gbtn('Terminar', () => finish(false))));
+    el.append(table, foot, h('div', { class: 'grow' }), gbar(gbtn('Deshacer', undo), gbtn('Terminar', () => finish(false))));
     draw();
   },
 };
@@ -609,8 +610,8 @@ const combinar = {
       slide(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
     });
     const arrow = (d, path, label) => { const b = h('button', { class: 'arrow', type: 'button', 'aria-label': label, html: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>` }); tap(b, () => slide(d), 90); return b; };
-    const pad = h('div', { class: 'arrows' }, h('span'), arrow('U', 'M6 15l6-6 6 6', 'Arriba'), h('span'), arrow('L', 'M15 6l-6 6 6 6', 'Izquierda'), arrow('D', 'M6 9l6 6 6-6', 'Abajo'), arrow('R', 'M9 6l6 6-6 6', 'Derecha'));
-    el.append(target, board, pad, gbar(gbtn('Deshacer', () => { if (ended || !prev) return; g = prev; prev = null; draw(); }), gbtn('Terminar', () => { if (ended) return; ended = true; const best = Math.max(...g); done({ score: clamp((best - 1) / (s.goal - 1), 0, 1) * 0.8, text: `Has llegado hasta la ${LET[best - 1]}.` }); })));
+    const pad = h('div', { class: 'arrows' }, arrow('L', 'M15 6l-6 6 6 6', 'Izquierda'), arrow('U', 'M6 15l6-6 6 6', 'Arriba'), arrow('D', 'M6 9l6 6 6-6', 'Abajo'), arrow('R', 'M9 6l6 6-6 6', 'Derecha'));
+    el.append(target, fit(board, 1, 200, 440), pad, gbar(gbtn('Deshacer', () => { if (ended || !prev) return; g = prev; prev = null; draw(); }), gbtn('Terminar', () => { if (ended) return; ended = true; const best = Math.max(...g); done({ score: clamp((best - 1) / (s.goal - 1), 0, 1) * 0.8, text: `Has llegado hasta la ${LET[best - 1]}.` }); })));
     draw();
   },
 };
@@ -715,7 +716,7 @@ const bloques = {
       p.cur = p.home.map((x) => x.slice()); p.pos = p.at.slice(); hints++; sel = null; draw();
       if (pcs.every((x) => x.pos)) { ended = true; setTimeout(() => done({ score: Math.max(0.4, 1 - 0.1 * hints), text: '¡Todas las piezas encajadas!' }), 500); }
     });
-    el.append(board, tray, gbar(s.rotate ? rotBtn : null, hint, gbtn('Quitar todas', () => { pcs.forEach((p) => (p.pos = null)); sel = null; draw(); })));
+    el.append(fit(board, w / H, 170, w * 72), tray, gbar(s.rotate ? rotBtn : null, hint, gbtn('Quitar todas', () => { pcs.forEach((p) => (p.pos = null)); sel = null; draw(); })));
     draw();
   },
 };
@@ -820,7 +821,7 @@ const hilera = {
       if (sel < 0) { sel = p; draw(); } else if (sel === p) { sel = -1; draw(); } else trySwap(sel, p);
     });
     const giveUp = () => { if (ended) return; ended = true; const prog = s.goals.reduce((a, [t, need]) => a + Math.min(1, got[t] / need), 0) / s.goals.length; done({ score: 0.8 * prog, text: 'Partida terminada. ¡Otra vez será!' }); };
-    el.append(goalBox, board, movesEl, gbar(gbtn('Pista', () => { if (busy || ended) return; const sw = findSwap(g, n); if (!sw) return; hints++; sw.forEach((p) => cells[p].classList.add('hintme')); }), gbtn('Terminar', giveUp)));
+    el.append(goalBox, fit(board, 1, 200, 460), movesEl, gbar(gbtn('Pista', () => { if (busy || ended) return; const sw = findSwap(g, n); if (!sw) return; hints++; sw.forEach((p) => cells[p].classList.add('hintme')); }), gbtn('Terminar', giveUp)));
     draw();
   },
 };

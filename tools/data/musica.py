@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""Tema «Música» de NURiA: solo ambientación (imágenes, palabras y fichas que se ven en pantalla).
+"""Tema «Música» de NurIA: solo ambientación (imágenes, palabras y fichas que se ven en pantalla).
 
 Imágenes: archivos de Wikimedia Commons tomados de Wikidata (propiedad P18). Consultas en
 tools/data/wikidata/musica-*.rq (diciembre de 2026).
-Fechas: Wikidata contrastado con Wikipedia (artículos «Marcha procesional», «Quintero, León y Quiroga»,
-«Zarzuela» y los de cada obra). Lo dudoso se ha dejado fuera.
-Las canciones y marchas aparecen solo por su título y su año: la app no reproduce letras ni
-melodías con derechos.
+Fechas: Wikidata contrastado con Wikipedia (artículos «Quintero, León y Quiroga», «Zarzuela» y los de cada
+obra). Lo dudoso se ha dejado fuera. El año de cada aria es el del estreno de su ópera.
+Las canciones y arias aparecen solo por su título y su año: la app no reproduce letras ni
+melodías con derechos. Las arias que se pueden tocar están en js/melodias.js, con sus fuentes.
 """
 
 # Cuadros con música: (título, pintor, fecha para el pie, archivo)
@@ -45,6 +45,21 @@ CUADROS = [
     ('La lección de música', 'Fragonard', 'hacia 1770', 'Jean-Honoré Fragonard - Die Musikstunde - ca1770.jpeg'),
     ('Autorretrato con un arpa', 'Rose-Adélaïde Ducreux', '1791', 'Rose adelaide ducreux color.jpg'),
     ('El guitarrista', 'Greuze', '1757', 'Petit Palais Greuze enfance IMG 8842.jpg'),
+    # Ópera: palcos, escenas y retratos
+    ('El palco', 'Renoir', '1874', 'Pierre-Auguste Renoir (1841-1919) - Theatre Box (La Loge) - P.1948.SC.338 - Courtauld Gallery.jpg'),
+    ('En el palco', 'Mary Cassatt', '1878', 'Mary Stevenson Cassatt - In the Loge - Google Art Project.jpg'),
+    ('Mujer con collar de perlas en un palco', 'Mary Cassatt', '1879', 'Mary Stevenson Cassatt, American - Woman with a Pearl Necklace in a Loge - Google Art Project.jpg'),
+    ('Un palco en el Teatro de los Italianos', 'Eva Gonzalès', 'hacia 1874', 'Eva Gonzalès - Une loge aux Italiens - 1873.jpg'),
+    ('Baile de máscaras en la Ópera', 'Manet', '1873', 'Masked Ball at the Opera (1873) Edouard Manet (National Gallery of Art, Washington D.C.).jpg'),
+    ('Émilie Ambre en el papel de Carmen', 'Manet', '1880', 'Manet Emilie Ambre as Carmen.jpg'),
+    ('El barítono Faure en el papel de Hamlet', 'Manet', '1877', 'Edouard Manet Faure as Hamlet.JPG'),
+    ('El ballet de «Roberto el Diablo»', 'Degas', '1876', 'Degas Ballet from Robert le Diable.jpg'),
+    ('En la Ópera', 'Adolph von Menzel', '1862', 'Menzel Adolph At the Opera@Kunsthalle Hamburg.JPG'),
+    ('Discusión en los pasillos de la Ópera', 'Jean Béraud', '1889', 'Jean Béraud - An Argument in the Corridors of the Opera.jpg'),
+    ('Retrato de Giuseppe Verdi', 'Boldini', '1886', 'Boldini - Ritratto di Giuseppe Verdi (1886) Google Art Project.jpg'),
+    ('Retrato de Richard Wagner', 'Renoir', '1882', 'Pierre-Auguste Renoir - Richard Wagner.jpg'),
+    ('Mozart al piano', 'Joseph Lange', '1789', 'Mozart-Lange.jpg'),
+    ('Retrato de Pauline Viardot', 'Ary Scheffer', '1840', 'Ary Scheffer - Portrait de Pauline Viardot - 2010.8 - Musée de la Vie romantique - 2.jpg'),
 ]
 
 # Músicos: (nombre, oficio, ciudad natal, nacimiento, muerte, archivo o None)
@@ -54,6 +69,35 @@ MUSICOS = [
     ('Gioachino Rossini', 'Compositor de óperas', 'Pésaro', 1792, 1868, 'Composer Rossini G 1865 by Carjat.jpg'),
     ('Giuseppe Verdi', 'Compositor de óperas', 'Le Roncole', 1813, 1901, 'Giuseppi Verdi by Ferdinand Mulnier c1870.jpg'),
     ('Georges Bizet', 'Compositor de óperas', 'París', 1838, 1875, 'Georges bizet.jpg'),
+    ('Claudio Monteverdi', 'Compositor', 'Cremona', 1567, 1643, 'Bernardo Strozzi - Claudio Monteverdi (c.1630).jpg'),
+    ('Georg Friedrich Händel', 'Compositor', 'Halle', 1685, 1759, 'George Frideric Handel by Balthasar Denner.jpg'),
+    ('Wolfgang Amadeus Mozart', 'Compositor', 'Salzburgo', 1756, 1791, 'Wolfgang-amadeus-mozart 1.jpg'),
+    ('Gaetano Donizetti', 'Compositor de óperas', 'Bérgamo', 1797, 1848, 'Fotoreproductie van Gaetano Donizetti.png'),
+    ('Vincenzo Bellini', 'Compositor de óperas', 'Catania', 1801, 1835, 'Lucchini-Bellini.jpg'),
+    ('Richard Wagner', 'Compositor de óperas', 'Leipzig', 1813, 1883, 'RichardWagner.jpg'),
+    ('Charles Gounod', 'Compositor', 'París', 1818, 1893, 'Charles Gounod (1890) by Nadar.jpg'),
+    ('Jacques Offenbach', 'Compositor de operetas', 'Colonia', 1819, 1880, 'Jacques Offenbach by Félix Nadar (restored).jpg'),
+    ('Giacomo Puccini', 'Compositor de óperas', 'Lucca', 1858, 1924, 'GiacomoPuccini.jpg'),
+    ('Pietro Mascagni', 'Compositor de óperas', 'Livorno', 1863, 1945, 'Pietro Mascagni 1.jpg'),
+    ('Arturo Toscanini', 'Director de orquesta', 'Parma', 1867, 1957, 'Arturo Toscanini c1930.jpg'),
+    # Voces de la ópera
+    ('Manuel García', 'Tenor', 'Sevilla', 1775, 1832, 'Manuel Garcia as Otello in Paris from Gallica.jpg'),
+    ('María Malibrán', 'Cantante de ópera', 'París', 1808, 1836, '(Gaillac) Maria Malibran - Firmin Salabert - Musée des Beaux-Arts de Gaillac.jpg'),
+    ('Adelina Patti', 'Soprano', 'Madrid', 1843, 1919, 'Adelina Patti portrait (11063797055) (cropped).jpg'),
+    ('Enrico Caruso', 'Tenor', 'Nápoles', 1873, 1921, 'Enrico Caruso tenor.jpg'),
+    ('Lucrecia Bori', 'Soprano', 'Valencia', 1887, 1960, 'Lucrezia Bori cph.3a45948.jpg'),
+    ('Hipólito Lázaro', 'Tenor', 'Barcelona', 1887, 1974, 'Hipolito Lazaro in 1917.jpg'),
+    ('Elvira de Hidalgo', 'Soprano', 'Valderrobres', None, 1980, 'Elvira de Hidalgo standing portrait extracted.jpg'),
+    ('Conchita Supervía', 'Mezzosoprano', 'Barcelona', 1895, 1936, 'Concepció "Conxita" Supervia i Pascual N-4826.jpg'),
+    ('Renata Tebaldi', 'Soprano', 'Pésaro', 1922, 2004, 'Photo Portrait of the soprano Renata Tebaldi 1956 - Touring Club Italiano 11 5563.jpg'),
+    ('María Callas', 'Soprano', 'Nueva York', 1923, 1977, 'Maria Callas 1958.jpg'),
+    ('Victoria de los Ángeles', 'Soprano', 'Barcelona', 1923, 2005, 'Victoria de los Angeles Allan warren.jpg'),
+    ('Alfredo Kraus', 'Tenor', 'Las Palmas de Gran Canaria', 1927, 1999, None),
+    ('Pilar Lorengar', 'Soprano', 'Zaragoza', 1928, 1996, 'Pilar Lorengar 1.jpg'),
+    ('Montserrat Caballé', 'Soprano', 'Barcelona', 1933, 2018, 'Montserrat Caballé c. 1969 (1).jpg'),
+    ('Teresa Berganza', 'Mezzosoprano', 'Madrid', 1933, 2022, 'Teresa Berganza 1957.jpg'),
+    ('Luciano Pavarotti', 'Tenor', 'Módena', 1935, 2007, 'Luciano Pavarotti 2004.jpg'),
+    # Música española
     ('Sebastián Iradier', 'Compositor de canciones', 'Lanciego', 1809, 1865, 'Sebastian Iradier.jpg'),
     ('Isaac Albéniz', 'Pianista y compositor', 'Camprodón', 1860, 1909, 'Isaac Albéniz, de Napoleon.jpg'),
     ('Enrique Granados', 'Pianista y compositor', 'Lérida', 1867, 1916, 'Enric Granados - Ilustració Catalana.jpg'),
@@ -80,8 +124,6 @@ MUSICOS = [
     ('Jacinto Guerrero', 'Compositor de zarzuela', 'Ajofrín', 1895, 1951, 'Jacinto Guerrero.JPG'),
     ('Pablo Sorozábal', 'Compositor de zarzuela', 'San Sebastián', 1897, 1988, None),
     ('Federico Moreno Torroba', 'Compositor de zarzuela', 'Madrid', 1891, 1982, None),
-    ('Manuel López Farfán', 'Compositor de marchas', 'Sevilla', 1872, 1944, None),
-    ('Manuel Font de Anta', 'Compositor de marchas y coplas', 'Sevilla', 1889, 1936, '1918-01-22, La Mañana, Manuel Font de Anta (cropped).jpg'),
     ('Rafael de León', 'Poeta y autor de coplas', 'Sevilla', 1908, 1982, 'Rafael de Leon.jpg'),
     ('Antonio Chacón', 'Cantaor flamenco', 'Jerez de la Frontera', 1869, 1929, 'Chacon 03.jpg'),
     ('Pastora Imperio', 'Bailaora', 'Sevilla', 1887, 1979, 'Pastora Imperio junio 1914.png'),
@@ -144,6 +186,19 @@ LUGARES = [
     ('Teatro Pérez Galdós', 'Las Palmas de Gran Canaria', 1890, 'Teatro Pérez Galdós 2014.jpg', None),
     ('Ópera Garnier', 'París', 1875, 'Paris Palais Garnier 2010-04-06 16.55.07.jpg', None),
     ('Teatro Colón', 'Buenos Aires', 1908, 'Fachada del Teatro Colón en Buenos Aires, Argentina.jpg', None),
+    ('Gran Teatro del Liceo', 'Barcelona', 1847, 'Théâtre Liceu Barcelone 3.jpg', None),
+    ('Teatro Arriaga', 'Bilbao', 1890, 'Casco viejo de Bilbao (1).jpg', None),
+    ('Palacio de las Artes Reina Sofía', 'Valencia', 2005, 'Ciutat de les Arts i les Ciències, València, Valencia, Spain - panoramio (19).jpg', None),
+    ('La Scala', 'Milán', 1778, '20110725 Milano La Scala 5507.jpg', None),
+    ('La Fenice', 'Venecia', 1792, 'Teatro La Fenice (Venice) - Facade.jpg', 'Venecia, 1792 · aquí se estrenó «La traviata»'),
+    ('Teatro de San Carlos', 'Nápoles', 1737, 'Teatro de San Carlos, Nápoles, Italia, 2023-03-25, DD 184-186 HDR.jpg', None),
+    ('Teatro Argentina', 'Roma', 1732, 'Roma Teatro Argentina.jpg', 'Roma, 1732 · aquí se estrenó «El barbero de Sevilla»'),
+    ('Arena de Verona', 'Verona', None, 'Arena-XE3F2406a.jpg', 'Un anfiteatro romano donde hoy se canta ópera'),
+    ('Teatro Estatal', 'Praga', 1783, 'Praha Stavovské divadlo 5.jpg', 'Praga, 1783 · aquí se estrenó «Don Giovanni»'),
+    ('Ópera Estatal de Viena', 'Viena', 1869, 'Staatsoper Wien DSC 5273w.jpg', None),
+    ('Ópera Semper', 'Dresde', 1878, 'Dresden - Semperoper - 2013.jpg', None),
+    ('Ópera de Sídney', 'Sídney', 1973, 'Sydney Opera House Sails.jpg', None),
+    ('Teatro Amazonas', 'Manaos', 1896, 'Teatro Amazonas Atualmente 01.jpg', 'Manaos, 1896 · un teatro de ópera en plena Amazonia'),
 ]
 
 # Obras: (título, género, autor, año de estreno o composición)
@@ -180,27 +235,44 @@ OBRAS = [
     ('La del manojo de rosas', 'Zarzuela', 'Pablo Sorozábal', 1934),
     ('La tabernera del puerto', 'Zarzuela', 'Pablo Sorozábal', 1936),
     # Ópera
+    ('Orfeo y Eurídice', 'Ópera', 'Gluck', 1762),
     ('Las bodas de Fígaro', 'Ópera', 'Mozart', 1786),
     ('Don Giovanni', 'Ópera', 'Mozart', 1787),
+    ('La flauta mágica', 'Ópera', 'Mozart', 1791),
     ('Fidelio', 'Ópera', 'Beethoven', 1805),
     ('El barbero de Sevilla', 'Ópera', 'Rossini', 1816),
+    ('Norma', 'Ópera', 'Bellini', 1831),
+    ('El elixir de amor', 'Ópera', 'Donizetti', 1832),
+    ('Lucia di Lammermoor', 'Ópera', 'Donizetti', 1835),
+    ('Nabucco', 'Ópera', 'Verdi', 1842),
+    ('Rigoletto', 'Ópera', 'Verdi', 1851),
     ('La traviata', 'Ópera', 'Verdi', 1853),
+    ('Il trovatore', 'Ópera', 'Verdi', 1853),
+    ('La forza del destino', 'Ópera', 'Verdi', 1862),
     ('Aida', 'Ópera', 'Verdi', 1871),
     ('Carmen', 'Ópera', 'Bizet', 1875),
-    # Marchas procesionales (Sevilla)
-    ('Quinta Angustia', 'Marcha procesional', 'José Font Marimont', 1895),
-    ('Virgen del Valle', 'Marcha procesional', 'Vicente Gómez-Zarzuela', 1898),
-    ('Amarguras', 'Marcha procesional', 'Manuel Font de Anta', 1919),
-    ('Pasan los campanilleros', 'Marcha procesional', 'Manuel López Farfán', 1924),
-    ('La estrella sublime', 'Marcha procesional', 'Manuel López Farfán', 1925),
-    ('Mektub', 'Marcha procesional', 'Mariano San Miguel', 1925),
-    ('Nuestro Padre Jesús', 'Marcha procesional', 'Emilio Cebrián', 1935),
-    ('Jesús de las Penas', 'Marcha procesional', 'Antonio Pantión', 1943),
-    ('Pasa la Virgen Macarena', 'Marcha procesional', 'Pedro Gámez Laserna', 1959),
-    ('Coronación de la Macarena', 'Marcha procesional', 'Pedro Braña', 1964),
-    ('Esperanza Macarena', 'Marcha procesional', 'Pedro Morales', 1968),
-    ('Hermanos costaleros', 'Marcha procesional', 'Abel Moreno', 1985),
-    ('La Madrugá', 'Marcha procesional', 'Abel Moreno', 1987),
+    ('Los cuentos de Hoffmann', 'Ópera', 'Offenbach', 1881),
+    ('Cavalleria rusticana', 'Ópera', 'Mascagni', 1890),
+    ('La bohème', 'Ópera', 'Puccini', 1896),
+    ('Tosca', 'Ópera', 'Puccini', 1900),
+    ('Madama Butterfly', 'Ópera', 'Puccini', 1904),
+    ('La vida breve', 'Ópera', 'Manuel de Falla', 1913),
+    ('Turandot', 'Ópera', 'Puccini', 1926),
+    # Arias famosas (el año es el del estreno de la ópera)
+    ('Lascia ch’io pianga', 'Aria de ópera', 'Händel', 1711),
+    ('Ombra mai fu', 'Aria de ópera', 'Händel', 1738),
+    ('Voi che sapete', 'Aria de ópera', 'Mozart', 1786),
+    ('Largo al factotum', 'Aria de ópera', 'Rossini', 1816),
+    ('Casta diva', 'Aria de ópera', 'Bellini', 1831),
+    ('Una furtiva lagrima', 'Aria de ópera', 'Donizetti', 1832),
+    ('La donna è mobile', 'Aria de ópera', 'Verdi', 1851),
+    ('Celeste Aida', 'Aria de ópera', 'Verdi', 1871),
+    ('Habanera de Carmen', 'Aria de ópera', 'Bizet', 1875),
+    ('Che gelida manina', 'Aria de ópera', 'Puccini', 1896),
+    ('E lucevan le stelle', 'Aria de ópera', 'Puccini', 1900),
+    ('Un bel dì vedremo', 'Aria de ópera', 'Puccini', 1904),
+    ('O mio babbino caro', 'Aria de ópera', 'Puccini', 1918),
+    ('Nessun dorma', 'Aria de ópera', 'Puccini', 1926),
     # Copla (solo el título y el año)
     ('Ojos verdes', 'Copla', 'Quintero, León y Quiroga', 1937),
     ('A la lima y al limón', 'Copla', 'Quintero, León y Quiroga', 1940),

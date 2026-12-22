@@ -1,0 +1,9 @@
+# Compositores y cantantes de ópera: oficio, ciudad natal, fechas e imagen (P18)
+SELECT ?en ?pLabel (GROUP_CONCAT(DISTINCT ?bl;separator="|") AS ?ciudad) (GROUP_CONCAT(DISTINCT STR(YEAR(?b));separator="|") AS ?nac) (GROUP_CONCAT(DISTINCT STR(YEAR(?d));separator="|") AS ?mue) (GROUP_CONCAT(DISTINCT STR(?img);separator="|") AS ?imgs) WHERE {
+  VALUES ?en { "Wolfgang Amadeus Mozart"@en "George Frideric Handel"@en "Christoph Willibald Gluck"@en "Henry Purcell"@en "Claudio Monteverdi"@en "Vincenzo Bellini"@en "Gaetano Donizetti"@en "Giacomo Puccini"@en "Jacques Offenbach"@en "Richard Wagner"@en "Charles Gounod"@en "Jules Massenet"@en "Ruggero Leoncavallo"@en "Pietro Mascagni"@en "Manuel García"@en "Manuel del Pópulo Vicente García"@en "Maria Malibran"@en "Pauline Viardot"@en "Isabella Colbran"@en "Adelina Patti"@en "Enrico Caruso"@en "Maria Callas"@en "Renata Tebaldi"@en "Victoria de los Ángeles"@en "Montserrat Caballé"@en "Teresa Berganza"@en "Alfredo Kraus"@en "Luciano Pavarotti"@en "Plácido Domingo"@en "José Carreras"@en "María Barrientos"@en "Conchita Supervía"@en "Hipólito Lázaro"@en "Lucrezia Bori"@en "Elvira de Hidalgo"@en "Titta Ruffo"@en "Farinelli"@en "Nellie Melba"@en "Emma Calvé"@en "Célestine Galli-Marié"@en "Giuditta Pasta"@en "Geraldine Farrar"@en "Beniamino Gigli"@en "Feodor Chaliapin"@en "Lorenzo Da Ponte"@en "Arturo Toscanini"@en "Pilar Lorengar"@en "Ángeles Ottein"@en "Giuseppina Strepponi"@en }
+  ?p rdfs:label ?en ; wdt:P31 wd:Q5 ; wdt:P569 ?b ; wdt:P106 ?oc .
+  VALUES ?oc { wd:Q36834 wd:Q2865819 wd:Q177220 wd:Q158852 wd:Q8178443 wd:Q486748 }
+  OPTIONAL { ?p wdt:P570 ?d } OPTIONAL { ?p wdt:P18 ?img }
+  OPTIONAL { ?p wdt:P19 ?bp . ?bp rdfs:label ?bl . FILTER(LANG(?bl)="es") }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+} GROUP BY ?en ?pLabel ORDER BY ?en

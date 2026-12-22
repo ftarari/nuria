@@ -72,7 +72,7 @@ def svg():
     f = lambda pts: ' '.join('%.2f,%.2f' % p for p in pts)
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">'
-        '<title>NURiA</title>'
+        '<title>NurIA</title>'
         '<rect width="100" height="100" rx="22.5" fill="%(green)s"/>'
         '<polygon points="%(s34)s" fill="%(ivory)s"/>'
         '<polygon points="%(s28)s" fill="none" stroke="%(green)s" stroke-width="%(line)s"/>'

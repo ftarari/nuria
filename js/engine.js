@@ -59,6 +59,11 @@ function themeWeights(day) {
   });
 }
 
+// Temática que se enseña y se cuenta en las estadísticas: solo si de verdad condiciona el reto.
+// En los juegos de palabras (themed: 'elegida') no hay tema salvo que se elija uno: en automático valen todas las palabras.
+// En los «ambient» el tema solo da algo de color (un grupo de los cuatro), así que no se dice; y con spec.plain el reto ha salido sin nada del tema.
+const themeOf = (ex, spec, theme) => (ex.themed && !spec.plain ? theme : null);
+
 // Elige y genera el siguiente reto
 // noSound: sin retos de música (ajuste «Sin sonido» o «Ahora no puedo oírlo» en esta sesión)
 export function nextChallenge(day, famWanted, mode = 'free', level = day.level, noSound = false) {
@@ -72,7 +77,10 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
       fam = weighted(fams, (f) => s.fams[f] * (day.lastFam[day.lastFam.length - 1] === f ? 0.2 : 1));
     }
     const quiet = noSound || s.sound === false;
-    const pool = EXERCISES.filter((e) => e.fam === fam && !(quiet && e.sound));
+    let pool = EXERCISES.filter((e) => e.fam === fam && !(quiet && e.sound));
+    // Juegos quitados en Ajustes (si se han quitado todos los de un tipo, no se hace caso)
+    const kept = pool.filter((e) => !s.off[e.id]);
+    if (kept.length) pool = kept;
     const ex = weighted(pool, (e) => {
       const idx = day.lastEx.lastIndexOf(e.id);
       const since = idx < 0 ? 99 : day.lastEx.length - idx;
@@ -80,16 +88,16 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
       return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1) * (e.sound ? 0.75 : 1);
     });
     let theme = null;
-    if (ex.themed) {
+    if (ex.themed !== 'elegida' && (ex.themed || ex.ambient)) {
       const cands = tw.filter(([t]) => !ex.needsImages || C.img(t).length >= 8);
       if (cands.length) theme = weighted(cands, ([, w]) => w)[0];
       else if (ex.themed === true) continue;
     }
     const lv = levelFor(level);
     let spec = null;
-    try { spec = ex.gen({ lv, theme, C, recent, s, mode }); } catch (e) { console.warn('gen', ex.id, e); }
+    try { spec = ex.gen({ lv, theme, mix: tw, C, recent, s, mode }); } catch (e) { console.warn('gen', ex.id, e); }
     if (!spec) continue;
-    return { ex, spec, lv, theme, fam: ex.fam };
+    return { ex, spec, lv, theme: themeOf(ex, spec, theme), fam: ex.fam };
   }
   // Último recurso: un reto sin tema
   const ex = byId.series;
@@ -97,26 +105,37 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
   return { ex, spec: ex.gen({ lv, C, recent, s }), lv, theme: null, fam: ex.fam };
 }
 
-// Partida de un juego elegido desde «Juegos»
-export function gameChallenge(id, lv, themePref) {
+// Temáticas con las que se puede jugar a un juego (ninguna si no usa temas)
+export function gameThemes(id) {
+  const ex = byId[id];
+  if (!ex || !ex.themed) return [];
+  const avail = new Set(C.themes());
+  return Object.keys(THEMES).filter((t) => avail.has(t) && (!ex.needsImages || C.img(t).length >= 8));
+}
+
+// Partida de un juego elegido desde «Juegos». Con pinned se juega siempre con esa temática;
+// si no, va cambiando sola según los gustos de Ajustes y sin repetir la última.
+export function gameChallenge(id, lv, day, pinned = null) {
   const s = settings();
   const ex = byId[id];
   const recent = recentSet();
-  const avail = new Set(C.themes());
+  const cands = gameThemes(id);
+  const liked = themeWeights(day).filter(([t]) => ex.ambient || cands.includes(t));
+  if (!cands.includes(pinned)) pinned = null;
   for (let attempt = 0; attempt < 25; attempt++) {
+    const pin = pinned && attempt < 18;
     let theme = null;
-    if (ex.themed) {
-      let cands = Object.keys(THEMES).filter((t) => avail.has(t) && (!ex.needsImages || C.img(t).length >= 8));
-      const liked = cands.filter((t) => s.themes[t] > 0);
-      if (liked.length) cands = liked;
-      if (themePref && cands.includes(themePref) && attempt < 8) theme = themePref;
-      else if (cands.length) theme = weighted(cands, (t) => Math.max(0.5, s.themes[t] || 0));
+    if (ex.themed || ex.ambient) {
+      if (pin) theme = pinned;
+      else if (ex.themed === 'elegida') theme = null;
+      else if (liked.length) theme = weighted(liked, ([, w]) => w)[0];
+      else if (cands.length) theme = pick(cands);
       if (!theme && ex.themed === true) return null;
     }
     const L = clamp(Math.round(lv) - (attempt > 12 ? 1 : 0), 1, 10);
     let spec = null;
-    try { spec = ex.gen({ lv: L, theme, C, recent, s, mode: 'game' }); } catch (e) { console.warn('gen', id, e); }
-    if (spec) return { ex, spec, lv: L, theme, fam: ex.fam };
+    try { spec = ex.gen({ lv: L, theme, mix: themeWeights(day), C, recent, s, mode: 'game' }); } catch (e) { console.warn('gen', id, e); }
+    if (spec) return { ex, spec, lv: L, theme: themeOf(ex, spec, theme), fam: ex.fam };
   }
   return null;
 }
@@ -127,7 +146,8 @@ export function noteChoice(day, ch) {
   if (ch.theme) { day.lastTheme.push(ch.theme); day.lastTheme = day.lastTheme.slice(-8); }
 }
 
-const GOOD = ['¡Muy bien!', '¡Perfecto!', '¡Eso es!', '¡Bravo!', '¡Exacto!', '¡Estupendo!'];
-const MID = ['Bien hecho', 'Buen trabajo', 'Casi perfecto'];
+const TOP = ['¡Perfecto!', '¡Exacto!', '¡Bravo!'];
+const GOOD = ['¡Muy bien!', '¡Eso es!', '¡Estupendo!'];
+const MID = ['Bien hecho', 'Buen trabajo'];
 const LOW = ['No pasa nada', 'Casi', 'Seguimos', 'La próxima saldrá'];
-export function verdict(score) { return score >= 0.85 ? pick(GOOD) : score >= 0.6 ? pick(MID) : pick(LOW); }
+export function verdict(score) { return score >= 0.995 ? pick(TOP) : score >= 0.85 ? pick(GOOD) : score >= 0.6 ? pick(MID) : pick(LOW); }

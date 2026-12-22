@@ -1,6 +1,7 @@
 // Ayudas de interfaz
 import { settings } from './store.js';
 import { esc } from './util.js';
+import { touch, pop, wiggle, burst, anim } from './anim.js';
 
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -18,17 +19,33 @@ export function h(tag, attrs = {}, ...kids) {
 }
 export const $ = (s, r = document) => r.querySelector(s);
 
-// Nombre de la app: «NURiA» con una estrella dorada de ocho puntas como punto de la i (ı + estrella)
+// Nombre de la app: «NurIA» con una estrella dorada de ocho puntas junto a la A. Siempre en Fraunces: es el logotipo
 const WM_STAR = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon points="50,0 64.6,14.6 85.4,14.6 85.4,35.4 100,50 85.4,64.6 85.4,85.4 64.6,85.4 50,100 35.4,85.4 14.6,85.4 14.6,64.6 0,50 14.6,35.4 14.6,14.6 35.4,14.6"/></svg>';
-export const wordmark = (cls = '') => h('div', { class: ('wordmark ' + cls).trim(), role: 'img', 'aria-label': 'NURiA', html: 'NUR<span class="wm-i">ı' + WM_STAR + '</span>A' });
+export const wordmark = (cls = '') => h('div', { class: ('wordmark ' + cls).trim(), role: 'img', 'aria-label': 'NurIA', html: 'NurIA' + WM_STAR });
+
+// El icono de la app en vector, con el color de la paleta elegida
+const star8 = (r, k = 0.7071) => Array.from({ length: 16 }, (_, i) => { const a = (Math.PI / 8) * i, q = i % 2 ? r * k / Math.cos(Math.PI / 8) * 1.0 : r; return `${(50 + q * Math.sin(a)).toFixed(2)},${(50 - q * Math.cos(a)).toFixed(2)}`; }).join(' ');
+export const brandmark = (size, cls = 'brandmark') => h('span', { class: cls, 'aria-hidden': 'true', style: { width: size + 'px', height: size + 'px' }, html: `<svg viewBox="0 0 100 100" focusable="false"><rect width="100" height="100" fill="var(--fill)"/><polygon points="${star8(34)}" fill="#F7F2E7"/><polygon points="${star8(28)}" fill="none" stroke="var(--fill)" stroke-width="1.6"/><polygon points="${star8(17)}" fill="#EAD6A6"/><circle cx="50" cy="50" r="6" fill="var(--gold-fill)"/></svg>` });
 
 // Toque protegido: evita dobles toques accidentales
+const noScroll = (el) => { for (let x = el; x && !x.classList.contains('stage'); x = x.parentElement) if (getComputedStyle(x).touchAction === 'none') return true; return false; };
 export function tap(el, fn, gap = 350) {
-  let last = 0;
+  let last = 0, seen = 0, saved = 0;
+  // Justo después de soltar una pieza con impulso, Chrome se come el toque siguiente (cree que es para frenar un desplazamiento).
+  // En lo que se arrastra (touch-action: none) no hay desplazamiento que frenar: si el toque no llega, se da por bueno.
+  let down = null;
+  el.addEventListener('pointerdown', (e) => { down = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY, t: Date.now() } : null; });
+  el.addEventListener('pointerup', (e) => {
+    const d = down; down = null;
+    if (!d || Date.now() - d.t > 500 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+    setTimeout(() => { if (seen < d.t && el.isConnected && !el.disabled && noScroll(el)) { saved = Date.now(); el.click(); } }, 120);
+  });
   el.addEventListener('click', (e) => {
-    const t = Date.now();
-    if (t - last < gap) return;
-    last = t; fn(e);
+    const t = seen = Date.now();
+    if (t - last < gap || (e.isTrusted && t - saved < 400)) return;
+    last = t;
+    if (el.closest('.stage') && !el.closest('.stage.snd')) touch(); // golpecito o vibración, si están activados
+    fn(e);
   });
   return el;
 }
@@ -65,12 +82,24 @@ export function fit(board, ar = 1, min = 180, max = 0) {
   return h('div', { class: 'fit', style: st }, board);
 }
 
+// Pregunta o tarea del reto, siempre a la vista
 export function instr(el, text, sub) {
   el.append(h('div', { class: 'instr' }, text, sub ? h('small', {}, sub) : null));
 }
+// Título del reto. Cómo se juega se lee antes de empezar o en el botón «?» (howCard en main.js y ayuda.js), así que durante
+// la partida todo el sitio es para el juego y text, el resumen de las reglas, no se pinta. keep deja a la vista el título
+// (cuando dice qué hay que hacer esta vez) e info, un dato de la partida. Devuelve true mientras no se hayan ocultado las
+// instrucciones de este juego: el Tablero lo usa para enseñar además su leyenda.
+let learning = true;
+export const setLearning = (v) => { learning = v; };
+export function rules(el, title, text, { keep = false, info = null } = {}) {
+  if (keep) instr(el, title, info);
+  else if (info) el.append(h('div', { class: 'instr info' }, info));
+  return learning;
+}
 
 // Lista de opciones. onPick(index) devuelve true si es correcta.
-// Si settings.confirm está activo, el primer toque selecciona y aparece «Comprobar».
+// Si settings.confirm está activo, el primer toque selecciona y aparece «Enviar».
 export function options(el, labels, onPick, { cols = 1, render } = {}) {
   const s = settings();
   const wrap = h('div', { class: 'opts' + (cols > 1 ? ' c' + cols : '') });
@@ -85,7 +114,7 @@ export function options(el, labels, onPick, { cols = 1, render } = {}) {
     if (s.confirm) {
       sel = i; btns.forEach((b, j) => b.classList.toggle('sel', j === i));
       if (!confirmBtn) {
-        confirmBtn = h('button', { class: 'btn mt', type: 'button' }, 'Comprobar');
+        confirmBtn = h('button', { class: 'btn mt', type: 'button' }, 'Enviar');
         tap(confirmBtn, () => { if (sel >= 0) commit(sel); });
         el.append(confirmBtn);
       }
@@ -107,6 +136,8 @@ export function markAnswer(btns, chosen, correct) {
     else if (j === chosen) b.classList.add('bad');
     else b.classList.add('dim');
   });
+  if (chosen === correct) { pop(btns[correct], { to: 1.04 }); burst(btns[correct]); }
+  else { wiggle(btns[chosen]); if (btns[correct]) pop(btns[correct], { to: 1.04, delay: 260 }); }
 }
 
 // Fase de memorización: sin cuenta atrás. Por defecto la persona decide cuándo seguir;

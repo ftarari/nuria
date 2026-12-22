@@ -85,7 +85,10 @@ VOCABULARIO = {
     ('violín', 'Instrumento de cuerda que se toca con arco'), ('flauta', 'Instrumento de viento con agujeros'), ('tambor', 'Instrumento de percusión con parche'),
     ('arpa', 'Instrumento de muchas cuerdas que se pulsan'), ('órgano', 'Instrumento de tubos de las iglesias'), ('trompeta', 'Instrumento de metal con pistones'),
     ('copla', 'Canción popular española'), ('zarzuela', 'Teatro con partes habladas y cantadas'), ('ópera', 'Obra de teatro cantada'),
-    ('marcha', 'Música que acompaña al paso'), ('banda', 'Grupo de músicos de viento y percusión'), ('orquesta', 'Conjunto grande de músicos'),
+    ('aria', 'Canción de un solista en una ópera'), ('dúo', 'Canción para dos voces'), ('obertura', 'Música que abre una ópera'),
+    ('libreto', 'Texto de una ópera'), ('barítono', 'Voz de hombre entre el tenor y el bajo'), ('acto', 'Cada parte grande de una ópera'),
+    ('telón', 'Cortina grande del escenario'), ('palco', 'Balcón con asientos en el teatro'), ('diva', 'Cantante de ópera muy famosa'),
+    ('banda', 'Grupo de músicos de viento y percusión'), ('orquesta', 'Conjunto grande de músicos'),
     ('director', 'Quien dirige el coro o la orquesta'), ('batuta', 'Varilla del director de orquesta'), ('partitura', 'Papel con la música escrita'),
     ('solfeo', 'Leer y entonar las notas'), ('escala', 'Notas seguidas de grave a agudo'), ('tecla', 'Pieza que se pulsa en el piano'),
     ('cuerda', 'Hilo tenso que vibra y suena'), ('arco', 'Vara con crines para tocar el violín'), ('atril', 'Soporte para la partitura'),
@@ -137,9 +140,10 @@ FRASES = {
   ],
   'musica': [
     'El coro ensaya la nueva canción antes del concierto', 'La directora levanta la batuta y empieza la música',
-    'El público aplaude al final del concierto', 'La banda toca una marcha por la calle',
+    'El público aplaude al final del concierto', 'La soprano canta un aria muy famosa',
     'Las sopranos cantan la melodía principal', 'El pianista pasa la página de la partitura',
     'Suena una guitarra en el patio de la casa', 'Todos cantan juntos el estribillo',
     'La orquesta afina antes de empezar', 'Las palmas marcan el compás de la copla',
+    'Se levanta el telón y empieza la ópera', 'El tenor saluda al público desde el escenario',
   ],
 }

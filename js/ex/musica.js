@@ -1,14 +1,15 @@
 // Familia: juegos de música (con sonido). Se escucha y se compara o se repite:
 // nunca hace falta saber música ni adivinar canciones.
-import { h, tap, instr } from '../ui.js';
+import { h, tap, rules } from '../ui.js';
 import { tier, shuffle, sample, pick, rnd, clamp, sleep } from '../util.js';
 import { orderScore, SHAPES } from './common.js';
+import { noteUp, ripple, pop, wave, wiggle, burst, deal, flip as slide, touch as tick } from '../anim.js';
 import * as S from '../sonido.js';
 import { INSTR, PERC } from '../sintes.js';
 import { MELODIAS, parse, notesOnly, phrases, credit } from '../melodias.js';
 
 // ---------- Piezas comunes ----------
-const IC = {
+export const IC = {
   vol: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" fill-opacity=".14"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z"/></svg>',
   again: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4.5v4h4"/></svg>',
@@ -16,9 +17,9 @@ const IC = {
   wave: '<svg viewBox="0 0 48 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 12v0M10 8v8M16 4v16M22 9v6M28 2v20M34 7v10M40 10v4M46 12v0"/></svg>',
   hands: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 52c-6-4-10-11-10-19V20a3 3 0 0 1 6 0v9M18 24V13a3 3 0 0 1 6 0v14M24 15v-3a3 3 0 0 1 6 0v15M30 16a3 3 0 0 1 6 0v17c0 9-4 16-10 19"/><path d="M44 14l3-5M50 20l5-3M47 27h6" stroke-width="2.2"/></svg>',
 };
-const BELL = '<svg viewBox="0 0 64 72" aria-hidden="true"><path class="yoke" d="M24 7h16" stroke-width="5" stroke-linecap="round"/><path class="body" d="M32 9c-9.5 0-16 7.6-16 18.5V40c0 6-3.2 9.8-7.4 12.6-1.3.9-.7 2.9.9 2.9h45c1.6 0 2.2-2 .9-2.9C51.2 49.8 48 46 48 40V27.5C48 16.6 41.5 9 32 9z"/><path class="band" d="M14 46.5h36" stroke-width="2.4"/><path class="shine" d="M23 18c-2.5 3-3.6 7-3.6 11v9" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle class="clap" cx="32" cy="61" r="5.2"/></svg>';
+export const BELL = '<svg viewBox="0 0 64 72" aria-hidden="true"><path class="yoke" d="M24 7h16" stroke-width="5" stroke-linecap="round"/><path class="body" d="M32 9c-9.5 0-16 7.6-16 18.5V40c0 6-3.2 9.8-7.4 12.6-1.3.9-.7 2.9.9 2.9h45c1.6 0 2.2-2 .9-2.9C51.2 49.8 48 46 48 40V27.5C48 16.6 41.5 9 32 9z"/><path class="band" d="M14 46.5h36" stroke-width="2.4"/><path class="shine" d="M23 18c-2.5 3-3.6 7-3.6 11v9" stroke-width="2.6" stroke-linecap="round" fill="none"/><circle class="clap" cx="32" cy="61" r="5.2"/></svg>';
 const HANDBELL = '<svg viewBox="0 0 48 64" aria-hidden="true"><rect class="handle" x="20" y="3" width="8" height="17" rx="3.5"/><path class="body" d="M24 19c-8 0-13 6-13 14.5v9.5c0 4-2.2 6.6-5 8.4-1 .7-.5 2.1.7 2.1h34.6c1.2 0 1.7-1.4.7-2.1-2.8-1.8-5-4.4-5-8.4v-9.5C37 25 32 19 24 19z"/><circle class="clap" cx="24" cy="58" r="3.6"/></svg>';
-const ECO_COL = ['#0B5D3B', '#1F4E9C', '#B7832A', '#A8443A', '#6B3A63', '#2E7D86'];
+export const ECO_COL = ['#0B5D3B', '#1F4E9C', '#B7832A', '#A8443A', '#6B3A63', '#2E7D86'];
 const MARKS = ['circle', 'tri', 'square', 'diamond', 'star', 'hex', 'heart'];
 const markSvg = (k) => `<svg viewBox="0 0 100 100" class="mk">${SHAPES[MARKS[k % MARKS.length]]}</svg>`;
 
@@ -40,7 +41,7 @@ function startPanel(el, { text, label = 'Empezar', prep = [] }, onStart, game) {
     await S.prepare(prep);
     if (!alive(el)) return;
     wrap.remove();
-    if (game) game.classList.remove('mu-wait');
+    if (game) { game.classList.remove('mu-wait'); deal(game.querySelectorAll('.mu-bell,.mu-hb,.mu-sc,.mu-ver'), { step: 40 }); }
     onStart();
   }, 500);
   if (game) { game.classList.add('mu-wait'); el.insertBefore(wrap, game); } else el.append(wrap);
@@ -61,7 +62,7 @@ const eco = {
   },
   mount(el, s, done) {
     const T = s.seq.length;
-    instr(el, 'Escucha las campanas y repite el toque', `Cada vez sonará una campanada más, hasta ${T}.`);
+    rules(el, 'Escucha las campanas y repite el toque', `Cada vez sonará una campanada más, hasta ${T}.`);
     const tower = h('div', { class: 'mu-tower n' + s.n });
     const bells = s.notes.map((m, i) => {
       const b = h('button', { class: 'mu-bell', type: 'button', style: { '--c': ECO_COL[i] }, 'aria-label': `Campana ${i + 1}`, html: BELL });
@@ -73,7 +74,7 @@ const eco = {
     const dots = h('div', { class: 'mu-count' });
     const again = roundBtn('Escuchar otra vez'); again.hidden = true;
     let len = s.L0, pos = 0, listening = false, best = 0, retried = false, replays = 0;
-    const ring = (i, vel = 0.8) => { S.play('campana', s.notes[i], { vel, ring: true }); flash(bells[i], 'on', 420); };
+    const ring = (i, vel = 0.8) => { S.play('campana', s.notes[i], { vel, ring: true }); flash(bells[i], 'on', 420); noteUp(bells[i], ECO_COL[i]); };
     const drawDots = () => { dots.innerHTML = ''; for (let k = 0; k < len; k++) dots.append(h('i', { class: k < pos ? 'on' : '' })); };
     async function playRound() {
       listening = false; again.hidden = true; pos = 0; drawDots();
@@ -81,7 +82,7 @@ const eco = {
       await sleep(450);
       if (!alive(el)) return;
       const ev = s.seq.slice(0, len).map((b, k) => ({ inst: 'campana', m: s.notes[b], t: k * s.step, d: s.step, ring: true, vel: 0.8 }));
-      const ok = await S.seq(ev, { onNote: (k) => flash(bells[s.seq[k]], 'on', s.step * 750) });
+      const ok = await S.seq(ev, { onNote: (k) => { flash(bells[s.seq[k]], 'on', s.step * 750); noteUp(bells[s.seq[k]], ECO_COL[s.seq[k]]); } });
       if (!ok || !alive(el)) return;
       listening = true; status.textContent = 'Ahora tú';
       again.hidden = replays >= 1;
@@ -90,10 +91,10 @@ const eco = {
       if (!listening) return;
       ring(i);
       if (i === s.seq[pos]) {
-        pos++; drawDots();
+        pos++; drawDots(); pop(dots.children[pos - 1], { to: 1.5 });
         if (pos === len) {
-          listening = false; best = len;
-          if (len === T) { status.textContent = '¡Completo!'; await sleep(900); finish(); return; }
+          listening = false; best = len; wave(dots.children, { up: 5, delay: 160 });
+          if (len === T) { status.textContent = '¡Completo!'; wave(bells, { up: 12, delay: 250 }); burst(tower, { n: 18, spread: 120, delay: 250 }); await sleep(900); finish(); return; }
           status.textContent = '¡Bien!'; len++; replays = 0;
           await sleep(900); if (alive(el)) playRound();
         }
@@ -134,7 +135,7 @@ const escalera = {
   },
   mount(el, s, done) {
     const k = s.notes.length;
-    instr(el, 'Ordena las campanas de la más grave a la más aguda', 'Toca una campana para oírla y después toca su sitio en la escalera.');
+    rules(el, 'Ordena las campanas de la más grave a la más aguda', 'Toca una campana para oírla y después toca su sitio en la escalera.');
     const tray = h('div', { class: 'mu-tray' });
     const ladder = h('div', { class: 'mu-ladder', style: { '--k': k } });
     const slots = [], where = new Array(k).fill(-1); // where[bell] = hueco (-1 = en la bandeja)
@@ -152,8 +153,8 @@ const escalera = {
     }
     const ends = h('div', { class: 'mu-ends' }, h('span', {}, 'Más grave'), h('span', {}, 'Más aguda'));
     const listen = roundBtn('Escuchar', IC.play);
-    const check = h('button', { class: 'btn small main', type: 'button', disabled: true }, 'Comprobar');
-    const ring = (i) => { S.play('campanilla', s.notes[i], { vel: 0.85, ring: true }); flash(bells[i], 'on', 420); };
+    const check = h('button', { class: 'btn small main', type: 'button', disabled: true }, 'Enviar');
+    const ring = (i) => { S.play('campanilla', s.notes[i], { vel: 0.85, ring: true }); flash(bells[i], 'on', 420); noteUp(bells[i], 'var(--gold)'); };
     function pickBell(i) {
       if (locked) return;
       S.stopAll(); ring(i);
@@ -165,12 +166,15 @@ const escalera = {
       const occupant = where.indexOf(j);
       if (sel < 0) { if (occupant >= 0) pickBell(occupant); return; }
       if (occupant === sel) { sel = -1; bells.forEach((b) => b.classList.remove('sel')); return; }
-      const from = where[sel];
-      if (occupant >= 0) { // intercambio
-        if (from >= 0) { where[occupant] = from; slots[from].append(bells[occupant]); }
-        else { where[occupant] = -1; tray.children[s.tray.indexOf(occupant)].append(bells[occupant]); }
-      }
-      where[sel] = j; slots[j].append(bells[sel]);
+      const from = where[sel], b = sel;
+      tick();
+      slide([bells[b], ...(occupant >= 0 ? [bells[occupant]] : [])], () => {
+        if (occupant >= 0) { // intercambio
+          if (from >= 0) { where[occupant] = from; slots[from].append(bells[occupant]); }
+          else { where[occupant] = -1; tray.children[s.tray.indexOf(occupant)].append(bells[occupant]); }
+        }
+        where[b] = j; slots[j].append(bells[b]);
+      }, { ms: 280 });
       bells[sel].classList.remove('sel'); sel = -1;
       slots.forEach((sl, x) => sl.classList.toggle('full', where.includes(x)));
       check.disabled = where.some((w) => w < 0);
@@ -180,7 +184,7 @@ const escalera = {
       S.stopAll();
       const order = slots.map((_, j) => where.indexOf(j)).filter((b) => b >= 0);
       if (!order.length) { ring(s.tray[0]); return; }
-      await S.seq(order.map((b, x) => ({ inst: 'campanilla', m: s.notes[b], t: x * 0.6, d: 0.6, ring: true })), { onNote: (x) => flash(bells[order[x]], 'on', 450) });
+      await S.seq(order.map((b, x) => ({ inst: 'campanilla', m: s.notes[b], t: x * 0.6, d: 0.6, ring: true })), { onNote: (x) => { flash(bells[order[x]], 'on', 450); noteUp(bells[order[x]], 'var(--gold)'); } });
     });
     tap(check, async () => {
       if (locked || where.some((w) => w < 0)) return;
@@ -188,10 +192,12 @@ const escalera = {
       const seq = slots.map((_, j) => where.indexOf(j));
       let right = 0;
       seq.forEach((b, j) => { const ok = b === j; if (ok) right++; slots[j].classList.add(ok ? 'ok' : 'bad'); });
+      if (right === k) burst(ladder, { n: 18, spread: 120 }); else slots.forEach((sl) => { if (sl.classList.contains('bad')) wiggle(sl, 4); });
       const score = orderScore(seq, s.notes.map((_, i) => i));
       check.disabled = true; listen.disabled = true;
-      // Se escucha la escalera bien ordenada
-      const ok = await S.seq(s.notes.map((m, x) => ({ inst: 'campanilla', m, t: x * 0.5, d: 0.5, ring: true })), { onNote: (x) => flash(bells[x], 'on', 400) });
+      // Cada campana va a su peldaño y se escucha la escalera bien ordenada
+      if (right < k) { await sleep(500); if (!alive(el)) return; slide(bells, () => bells.forEach((b, i) => slots[i].append(b)), { ms: 420, step: 40 }); await sleep(450); if (!alive(el)) return; }
+      const ok = await S.seq(s.notes.map((m, x) => ({ inst: 'campanilla', m, t: x * 0.5, d: 0.5, ring: true })), { onNote: (x) => { flash(bells[x], 'on', 400); noteUp(bells[x], 'var(--gold)'); } });
       if (!ok || !alive(el)) return;
       await sleep(400);
       done({ score, text: right === k ? `Las ${k} campanas están en su sitio.` : `${right} de ${k} campanas en su sitio. Así sonaba la escalera bien ordenada.` });
@@ -218,7 +224,7 @@ function motifs(n, len, similar) {
   }
   return out;
 }
-function tokenEvents(tok) {
+export function tokenEvents(tok) {
   if (PERC[tok.inst]) return [0, 0.22, 0.44].map((t, i) => ({ inst: tok.inst, m: null, t, d: 0.3, vel: i === 2 ? 0.9 : 0.75, ring: true }));
   const mel = tok.notes || [60, 64, 67];
   const st = tok.notes ? 0.3 : 0.22;
@@ -245,7 +251,7 @@ const parejasSon = {
     return { toks, cards, pairs: p, items: [] };
   },
   mount(el, s, done) {
-    instr(el, 'Encuentra las parejas de sonidos', 'Toca dos cartas para escucharlas. Si suenan igual, son pareja.');
+    rules(el, 'Encuentra las parejas de sonidos', 'Toca dos cartas para escucharlas. Si suenan igual, son pareja.');
     const n = s.cards.length;
     const c = n <= 6 ? 3 : n <= 12 ? 4 : 4;
     const g = h('div', { class: 'cards mu-cards', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))` } });
@@ -261,6 +267,7 @@ const parejasSon = {
       const card = els[i];
       card.classList.add('playing');
       const ev = tokenEvents(s.toks[s.cards[i]]);
+      noteUp(card, 'var(--gold)');
       const end = ev.reduce((a, e) => Math.max(a, e.t + e.d), 0);
       return S.seq(ev, { lead: 0.04 }).then((ok) => { card.classList.remove('playing'); return ok && end; });
     };
@@ -278,15 +285,17 @@ const parejasSon = {
         open = []; found++;
         const t = s.toks[s.cards[a]];
         const lab = t.notes ? (melLabel[s.cards[a]] ||= `Melodía ${++melN}`) : NAMES[t.inst];
-        for (const x of [a, b]) { els[x].classList.add('found'); els[x].querySelector('.lab').textContent = lab; }
+        for (const x of [a, b]) { els[x].classList.add('found'); els[x].querySelector('.lab').textContent = lab; pop(els[x], { to: 1.09 }); burst(els[x], { n: 8 }); }
         busy = false;
         if (found === s.pairs) {
+          wave(els, { step: 35, delay: 200 });
           const extra = tries - s.pairs;
           const score = Math.max(0.3, Math.min(1, 1 - extra / (s.pairs * 2.5)));
           setTimeout(() => done({ score, text: `Lo has conseguido en ${tries} intentos (el mínimo era ${s.pairs}).` }), 600);
         }
       } else {
         await sleep(ok === false ? 0 : 650);
+        wiggle(els[a], 4); wiggle(els[b], 4);
         els[a].classList.remove('up'); els[b].classList.remove('up'); open = []; busy = false;
       }
     }
@@ -356,7 +365,7 @@ const melodia = {
     const inst = mel.inst || 'piano';
     const spb = 60 / mel.bpm;
     const lo = Math.min(...notes.map((n) => n.m)), hi = Math.max(...notes.map((n) => n.m));
-    instr(el, s.mode === 'guia' ? 'Toca la tecla que se ilumina' : 'Escucha cada trozo y tócalo de memoria',
+    rules(el, s.mode === 'guia' ? 'Toca la tecla que se ilumina' : 'Escucha cada trozo y tócalo de memoria',
       s.mode === 'guia' ? 'A tu ritmo, sin prisa. Al final oirás cómo ha quedado.' : 'Si te equivocas, se iluminará la tecla buena.');
     const status = h('div', { class: 'mu-status' }, '');
     const prog = h('div', { class: 'mu-mprog' }, h('i'));
@@ -380,7 +389,7 @@ const melodia = {
       const ch = chunks[ci];
       await sleep(350);
       if (!alive(el)) return;
-      const ok = await S.seq(evs(ch, ch[0].t), { onNote: (x) => flash(keys[ch[x].m], 'down', 260) });
+      const ok = await S.seq(evs(ch, ch[0].t), { onNote: (x) => { flash(keys[ch[x].m], 'down', 260); noteUp(keys[ch[x].m]); } });
       if (!ok || !alive(el)) return;
       listening = true; status.textContent = 'Ahora tú'; again.hidden = false;
     }
@@ -395,15 +404,15 @@ const melodia = {
         if (s.mode === 'memoria') { keys[target.m].classList.add('next'); }
         return;
       }
-      errHere = false;
+      errHere = false; noteUp(keys[m]);
       keys[target.m].classList.remove('next');
       pos++; setProg(); setNext();
       if (s.mode === 'memoria' && pos - cStart === chunks[ci].length && pos < notes.length) {
         ci++; cStart = pos; listening = false;
-        status.textContent = '¡Bien!';
+        status.textContent = '¡Bien!'; pop(status, { to: 1.2 });
         setTimeout(() => { if (alive(el)) listenChunk(); }, 700);
       }
-      if (pos === notes.length) finish();
+      if (pos === notes.length) { burst(prog, { n: 16, spread: 90 }); finish(); }
     }
     let started = false;
     tap(again, () => { if (listening && s.mode === 'memoria') { S.stopAll(); listenChunk(); } });
@@ -413,7 +422,7 @@ const melodia = {
       status.textContent = 'Escucha cómo ha quedado…';
       await sleep(600);
       if (!alive(el)) return;
-      const ok = await S.seq(evs(flat.filter((n) => n.m != null), flat[0].t), { onNote: (x, ev) => flash(keys[ev.m], 'down', 220) });
+      const ok = await S.seq(evs(flat.filter((n) => n.m != null), flat[0].t), { onNote: (x, ev) => { flash(keys[ev.m], 'down', 220); noteUp(keys[ev.m]); } });
       if (!ok || !alive(el)) return;
       const score = clamp(1 - errors / notes.length * 1.5, 0, 1);
       done({ score, text: `Has tocado ${notes.length} notas${errors ? ` con ${errors} ${errors === 1 ? 'fallo' : 'fallos'}` : ' sin ningún fallo'}.<br><br>Era ${credit(mel)}. ${mel.info}` });
@@ -428,7 +437,7 @@ const melodia = {
         // Primero se escucha entera, con las teclas iluminándose
         status.textContent = 'Primero, escúchala…';
         await sleep(300);
-        const ok = await S.seq(evs(flat.filter((n) => n.m != null), flat[0].t), { onNote: (x, ev) => flash(keys[ev.m], 'down', 220) });
+        const ok = await S.seq(evs(flat.filter((n) => n.m != null), flat[0].t), { onNote: (x, ev) => { flash(keys[ev.m], 'down', 220); noteUp(keys[ev.m]); } });
         if (!ok || !alive(el)) return;
         status.textContent = 'Ahora tú: toca la tecla que brilla';
         listening = true; setNext();
@@ -460,7 +469,7 @@ const palmas = {
     return { rounds, bpm, show: lv <= 4 ? 'siempre' : lv <= 7 ? 'escuchar' : 'nunca', tol: tier(lv, [0.42, 0.4, 0.37, 0.34, 0.31, 0.29, 0.27, 0.25, 0.23, 0.21]), items: [] };
   },
   mount(el, s, done) {
-    instr(el, 'Escucha el ritmo y repítelo con palmas', 'Toca el recuadro grande. Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo.');
+    rules(el, 'Escucha el ritmo y repítelo con palmas', 'Toca el recuadro grande. Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo.');
     const head = h('div', { class: 'mu-rhead' });
     const rowT = h('div', { class: 'mu-row mu-tgt' }), rowU = h('div', { class: 'mu-row mu-usr' });
     const lab = (t) => h('span', { class: 'mu-rlab' }, t);
@@ -490,7 +499,7 @@ const palmas = {
       const spb = 60 / s.bpm;
       await sleep(300);
       if (!alive(el)) return;
-      const ok = await S.seq(pat().map((t, k) => ({ inst: sound(), m: null, t: t * spb, d: 0.25, ring: true, vel: k === 0 ? 0.95 : 0.8 })), { onNote: (k) => { const d = rowT.children[k]; if (d) flash(d, 'on', 250); flash(pad, 'pulse', 160); } });
+      const ok = await S.seq(pat().map((t, k) => ({ inst: sound(), m: null, t: t * spb, d: 0.25, ring: true, vel: k === 0 ? 0.95 : 0.8 })), { onNote: (k) => { const d = rowT.children[k]; if (d) flash(d, 'on', 250); flash(pad, 'pulse', 160); ripple(pad); } });
       if (!ok || !alive(el)) return;
       heard = true;
       if (s.show === 'escuchar') viz.classList.add('hideT');
@@ -502,7 +511,7 @@ const palmas = {
       S.play(sound(), null, { ring: true, vel: 0.85 });
       flash(pad, 'hit', 120);
       taps.push(performance.now() / 1000);
-      drawCount();
+      drawCount(); ripple(pad); pop(count.children[taps.length - 1], { to: 1.5 });
       const p = pat(), t0 = taps[0], span = p[p.length - 1] / (s.bpm / 60);
       drawUser(taps.map((x) => Math.min(1, (x - t0) / Math.max(0.3, span))));
       if (taps.length === p.length) { listening = false; setTimeout(evaluate, 350); }
@@ -523,6 +532,7 @@ const palmas = {
       scores.push(sc);
       drawTarget(true);
       drawUser(taps.map((x) => (x - taps[0]) / Math.max(1e-3, U)), cls);
+      wave(rowU.children, { up: 6 }); if (sc >= 0.99) burst(viz, { n: 14, spread: 90 });
       status.textContent = sc >= 0.99 ? '¡Exacto!' : sc >= 0.6 ? 'Muy parecido' : 'Se parece un poco; el ritmo era el de arriba';
       again.hidden = true; redo.hidden = true;
       nextB.textContent = r + 1 < s.rounds.length ? 'Siguiente ritmo' : 'Terminar';
@@ -595,12 +605,12 @@ const distinto = {
     return { rounds, V, bpm: tier(lv, [96, 100, 104, 108, 112, 116, 120, 124, 126, 128]), items: [] };
   },
   mount(el, s, done) {
-    instr(el, '¿Cuál de las versiones suena distinta?', `Todas son iguales menos una, que cambia ${s.rounds.some((r) => r.ritmo) ? 'una nota o el ritmo' : 'una nota'}. Toca un número para volver a escucharlo.`);
+    rules(el, '¿Cuál de las versiones suena distinta?', `Todas son iguales menos una, que cambia ${s.rounds.some((r) => r.ritmo) ? 'una nota o el ritmo' : 'una nota'}. Toca un número para volver a escucharlo.`);
     const head = h('div', { class: 'mu-rhead' });
     const row = h('div', { class: 'mu-vers mu-n' + s.V });
     const status = h('div', { class: 'mu-status' }, '');
     const all = roundBtn('Escuchar todas', IC.play);
-    const choose = h('button', { class: 'btn main', type: 'button', disabled: true }, 'Es esta');
+    const choose = h('button', { class: 'btn main', type: 'button', disabled: true }, 'Enviar');
     let r = 0, sel = -1, right = 0, locked = true;
     const cards = [];
     for (let v = 0; v < s.V; v++) {
@@ -614,7 +624,7 @@ const distinto = {
     async function playV(v) {
       S.stopAll(); cards.forEach((c) => c.classList.remove('playing'));
       const R = s.rounds[r];
-      cards[v].classList.add('playing');
+      cards[v].classList.add('playing'); noteUp(cards[v]);
       const ok = await S.seq(evs(v === R.odd ? R.alt : R.base, R.inst), { lead: 0.05 });
       if (ok) cards[v].classList.remove('playing');
       return ok;
@@ -627,7 +637,7 @@ const distinto = {
         await sleep(450);
       }
       if (!alive(el)) return;
-      locked = false; all.disabled = false; status.textContent = 'Elige una y pulsa «Es esta»';
+      locked = false; all.disabled = false; status.textContent = 'Elige una y pulsa «Enviar»';
     }
     function startRound() {
       sel = -1; choose.disabled = true;
@@ -643,6 +653,8 @@ const distinto = {
       const ok = sel === R.odd;
       if (ok) right++;
       cards.forEach((c, j) => c.classList.add(j === R.odd ? 'ok' : j === sel ? 'bad' : 'dim'));
+      if (ok) burst(cards[sel]); else wiggle(cards[sel]);
+      pop(cards[R.odd], { to: 1.08, delay: ok ? 0 : 260 });
       status.textContent = ok ? '¡Eso es!' : `Era la ${R.odd + 1}`;
       // Se escuchan juntas la normal y la distinta para comparar
       const nrm = R.odd === 0 ? 1 : 0;

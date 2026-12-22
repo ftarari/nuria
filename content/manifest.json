@@ -1,5 +1,5 @@
 {
- "version": "2026.12.19",
+ "version": "2026.12.22",
  "packs": [
   {
    "id": "lenguaje",
@@ -9,7 +9,7 @@
   },
   {
    "id": "diccionario",
-   "version": 2,
+   "version": 4,
    "file": "diccionario.json",
    "title": "Diccionario de los juegos de palabras"
   },
@@ -45,9 +45,43 @@
   },
   {
    "id": "musica",
-   "version": 1,
+   "version": 2,
    "file": "musica.json",
    "title": "Música"
+  },
+  {
+   "id": "articulos",
+   "version": 4,
+   "file": "articulos.json",
+   "title": "Artículo del día"
+  },
+  {
+   "id": "articulos-01",
+   "version": 2,
+   "file": "articulos-01.json",
+   "title": "Artículos de enero",
+   "lazy": true
+  },
+  {
+   "id": "articulos-02",
+   "version": 1,
+   "file": "articulos-02.json",
+   "title": "Artículos de febrero",
+   "lazy": true
+  },
+  {
+   "id": "articulos-03",
+   "version": 1,
+   "file": "articulos-03.json",
+   "title": "Artículos de marzo",
+   "lazy": true
+  },
+  {
+   "id": "articulos-12",
+   "version": 1,
+   "file": "articulos-12.json",
+   "title": "Artículos de diciembre",
+   "lazy": true
   }
  ]
 }

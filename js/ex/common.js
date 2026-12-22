@@ -1,6 +1,7 @@
 // Piezas compartidas por los ejercicios
 import { h, tap, img } from '../ui.js';
 import { shuffle, norm } from '../util.js';
+import { flip, flyIn, pop, wave, wiggle, burst } from '../anim.js';
 
 // Palabras que pueden ir en minúscula al principio de una frase
 const COMMON = new Set(('el la los las lo un una unos unas al a ante bajo con contra de del desde en entre hacia hasta para por según sin sobre tras y o ni que quien quienes cual cuando como donde no más menos cada todo toda todos todas mucho poco ojos dime dios agua perro gato mal bien en' +
@@ -26,14 +27,19 @@ export function builder(el, tokens, { placeholder = 'Toca las piezas en orden', 
   });
   function place(i, b) {
     if (b.classList.contains('used') || placed.length >= tokens.length) return;
+    const from = b.getBoundingClientRect();
     b.classList.add('used');
     const pb = h('button', { class: 'chipbtn placed', type: 'button' }, tokens[i]);
     const rec = { i, b, pb };
     tap(pb, () => {
       if (placed.indexOf(rec) < fixed) return;
-      placed.splice(placed.indexOf(rec), 1); pb.remove(); b.classList.remove('used');
+      const at = pb.getBoundingClientRect();
+      flip(() => answer.children, () => { placed.splice(placed.indexOf(rec), 1); pb.remove(); b.classList.remove('used'); }, { ms: 220 });
+      flyIn(b, at);
     }, 120);
-    placed.push(rec); answer.append(pb);
+    // La pieza va de su hueco a la respuesta, y las que ya estaban le hacen sitio
+    flip(() => answer.children, () => { placed.push(rec); answer.append(pb); }, { ms: 220, enter: false });
+    flyIn(pb, from);
     if (placed.length === tokens.length && onFull) onFull(placed.map((p) => tokens[p.i]), placed);
   }
   for (let k = 0; k < fixed; k++) {
@@ -42,8 +48,12 @@ export function builder(el, tokens, { placeholder = 'Toca las piezas en orden', 
   }
   el.append(answer, pool);
   return {
-    clear() { while (placed.length > fixed) { const r = placed.pop(); r.pb.remove(); r.b.classList.remove('used'); } },
-    mark(correctTokens) { placed.forEach((p, k) => p.pb.classList.add(tokens[p.i] === correctTokens[k] ? 'ok' : 'bad')); },
+    clear() { while (placed.length > fixed) { const r = placed.pop(), at = r.pb.getBoundingClientRect(); r.pb.remove(); r.b.classList.remove('used'); flyIn(r.b, at); } },
+    mark(correctTokens) {
+      const bad = placed.filter((p, k) => tokens[p.i] !== correctTokens[k]).map((p) => p.pb);
+      placed.forEach((p) => p.pb.classList.add(bad.includes(p.pb) ? 'bad' : 'ok'));
+      if (bad.length) bad.forEach((x) => wiggle(x)); else { wave(placed.map((p) => p.pb)); burst(answer, { n: 16, spread: 90 }); }
+    },
     lock() { pool.querySelectorAll('button').forEach((b) => (b.disabled = true)); answer.querySelectorAll('button').forEach((b) => (b.disabled = true)); },
   };
 }
@@ -58,7 +68,7 @@ export function orderPicker(el, entries, { render, onDone, numbered = true }) {
     tap(b, () => {
       const k = seq.indexOf(i);
       if (k >= 0) { if (k === seq.length - 1) { seq.pop(); b.classList.remove('sel'); n.textContent = ''; } return; }
-      seq.push(i); b.classList.add('sel'); n.textContent = numbered ? seq.length : '✓';
+      seq.push(i); b.classList.add('sel'); n.textContent = numbered ? seq.length : '✓'; pop(n, { from: .3 });
       if (seq.length === entries.length) onDone(seq.slice(), btns);
     }, 150);
     list.append(b); return b;

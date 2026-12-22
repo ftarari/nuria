@@ -1,0 +1,11 @@
+# Óperas: compositor, fecha y teatro del estreno, a partir de su nombre en inglés
+SELECT ?t ?o ?oLabel (GROUP_CONCAT(DISTINCT ?f1;separator="|") AS ?estreno) (GROUP_CONCAT(DISTINCT ?f2;separator="|") AS ?publ) (GROUP_CONCAT(DISTINCT ?cl;separator="|") AS ?comp) (GROUP_CONCAT(DISTINCT ?ll;separator="|") AS ?lugar) WHERE {
+  VALUES ?en { "The Magic Flute"@en "Orfeo ed Euridice"@en "Norma"@en "L'elisir d'amore"@en "Lucia di Lammermoor"@en "Nabucco"@en "Rigoletto"@en "Il trovatore"@en "La traviata"@en "La forza del destino"@en "Don Carlos"@en "Aida"@en "Otello"@en "Falstaff"@en "Un ballo in maschera"@en "The Tales of Hoffmann"@en "Lohengrin"@en "Tannhäuser"@en "Cavalleria rusticana"@en "Pagliacci"@en "La bohème"@en "Tosca"@en "Madama Butterfly"@en "Turandot"@en "Gianni Schicchi"@en "Manon"@en "Faust"@en "Werther"@en "Carmen"@en "Don Giovanni"@en "The Marriage of Figaro"@en "Così fan tutte"@en "The Barber of Seville"@en "La Cenerentola"@en "Fidelio"@en "Rinaldo"@en "Serse"@en "Giulio Cesare"@en "Dido and Aeneas"@en "L'Orfeo"@en "La vida breve"@en "El gato montés"@en "Lakmé"@en "Les pêcheurs de perles"@en "Samson and Delilah"@en }
+  ?o rdfs:label ?en ; wdt:P86 ?c .
+  BIND(STR(?en) AS ?t)
+  ?c rdfs:label ?cl . FILTER(LANG(?cl)="es")
+  OPTIONAL { ?o wdt:P1191 ?f1 } OPTIONAL { ?o wdt:P577 ?f2 }
+  OPTIONAL { ?o wdt:P4647 ?l . ?l rdfs:label ?ll . FILTER(LANG(?ll)="es") }
+  ?o wikibase:sitelinks ?n . FILTER(?n > 8)
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+} GROUP BY ?t ?o ?oLabel ORDER BY ?t

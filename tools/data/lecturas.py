@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Lecturas breves y configuración de fichas para NURiA.
+"""Lecturas breves y configuración de fichas para NurIA.
 
 Los temas son solo ambientación: todas las respuestas están en el propio texto
 o en la ficha que se muestra en pantalla. Los datos de los textos están
@@ -244,7 +244,7 @@ TEXTOS = {
          [('¿Dónde se estrenó la ópera?', 'En París', ['En Sevilla', 'En Madrid', 'En Roma']),
           ('¿Dónde trabaja Carmen?', 'En la Fábrica de Tabacos', ['En una taberna', 'En un teatro', 'En el mercado']),
           ('¿Qué hay hoy en aquel edificio?', 'La Universidad de Sevilla', ['Un museo', 'El ayuntamiento', 'Un hotel']),
-          ('¿En qué canción se inspira la habanera?', 'En «El arreglito»', ['En «La paloma»', 'En «Ojos verdes»', 'En «Amarguras»'])]),
+          ('¿En qué canción se inspira la habanera?', 'En «El arreglito»', ['En «La paloma»', 'En «Ojos verdes»', 'En «La violetera»'])]),
         ('Un barbero con prisa',
          'Gioachino Rossini compuso «El barbero de Sevilla» en menos de tres semanas. El estreno fue en Roma, en 1816, y salió fatal: '
          'el público silbó y hubo varios accidentes en el escenario. Pero en la segunda función la ópera triunfó, y hoy todo el mundo '
@@ -253,12 +253,46 @@ TEXTOS = {
           ('¿En qué ciudad fue el estreno?', 'En Roma', ['En Sevilla', 'En Milán', 'En Viena']),
           ('¿Cómo fue el estreno?', 'Salió fatal', ['Fue un gran éxito', 'Se suspendió', 'No fue nadie']),
           ('¿Qué oficio tiene Fígaro?', 'Barbero', ['Sastre', 'Boticario', 'Cochero'])]),
-        ('Amarguras',
-         'Manuel Font de Anta nació en Sevilla en 1889. En 1919 compuso «Amarguras», una marcha procesional que con el tiempo '
-         'se ha convertido en el gran emblema musical de la Semana Santa de Sevilla. Font de Anta también escribió coplas y obras de concierto.',
-         [('¿En qué año se compuso «Amarguras»?', '1919', ['1889', '1929', '1909']),
-          ('¿Dónde nació su autor?', 'En Sevilla', ['En Cádiz', 'En Madrid', 'En Málaga']),
-          ('¿Qué más escribió Font de Anta?', 'Coplas y obras de concierto', ['Novelas', 'Óperas italianas', 'Himnos de fútbol'])]),
+        ('Sevilla, ciudad de ópera',
+         'Muchas óperas famosas pasan en Sevilla o muy cerca. Allí viven Carmen, la cigarrera, y Fígaro, el barbero. '
+         'El palacio de «Las bodas de Fígaro», de Mozart, está muy cerca de la ciudad. Beethoven solo escribió una ópera, «Fidelio», '
+         'y la situó en una prisión a pocos kilómetros de Sevilla. Y «La forza del destino», de Verdi, empieza en una casa sevillana.',
+         [('¿Cuántas óperas escribió Beethoven?', 'Una', ['Ninguna', 'Tres', 'Diez']),
+          ('¿Dónde transcurre «Fidelio»?', 'En una prisión', ['En un palacio', 'En una barbería', 'En una plaza de toros']),
+          ('¿De quién es «Las bodas de Fígaro»?', 'De Mozart', ['De Verdi', 'De Beethoven', 'De Rossini']),
+          ('¿Qué ópera empieza en una casa sevillana?', '«La forza del destino»', ['«Fidelio»', '«Las bodas de Fígaro»', '«La traviata»'])]),
+        ('El primer Almaviva',
+         'El tenor Manuel García nació en Sevilla en 1775. En 1816 estrenó en Roma «El barbero de Sevilla», de Rossini, '
+         'en el papel del conde de Almaviva. Nueve años después llevó la ópera italiana a Nueva York, donde su compañía dio unas ochenta funciones. '
+         'Dos de sus hijas también fueron cantantes famosas: María Malibrán y Pauline Viardot.',
+         [('¿Dónde nació Manuel García?', 'En Sevilla', ['En Roma', 'En Nueva York', 'En París']),
+          ('¿Qué papel hizo en «El barbero de Sevilla»?', 'El conde de Almaviva', ['Fígaro', 'Don Bartolo', 'Don Basilio']),
+          ('¿A qué ciudad llevó la ópera italiana?', 'A Nueva York', ['A Buenos Aires', 'A La Habana', 'A Londres']),
+          ('¿Cuántas funciones dieron allí?', 'Unas ochenta', ['Unas ocho', 'Unas veinte', 'Unas doscientas'])]),
+        ('La melodía secreta',
+         'En marzo de 1851, Verdi iba a estrenar «Rigoletto» en el teatro La Fenice de Venecia. Temía que le copiaran '
+         '«La donna è mobile», así que el tenor tuvo que jurar que no la cantaría ni la silbaría fuera de los ensayos, '
+         'y la orquesta no la aprendió hasta unas horas antes. A la mañana siguiente del estreno, ya se cantaba por las calles.',
+         [('¿Qué ópera iba a estrenar Verdi?', '«Rigoletto»', ['«Aida»', '«Nabucco»', '«La traviata»']),
+          ('¿En qué ciudad fue el estreno?', 'En Venecia', ['En Milán', 'En Roma', 'En Nápoles']),
+          ('¿Qué temía Verdi?', 'Que le copiaran la melodía', ['Que el tenor enfermara', 'Que no fuera nadie', 'Que se quemara el teatro']),
+          ('¿Cuándo aprendió la orquesta la melodía?', 'Unas horas antes', ['Un mes antes', 'Un año antes', 'Al día siguiente'])]),
+        ('La noche de «Turandot»',
+         'Puccini no llegó a terminar su última ópera, «Turandot»: el final lo escribió Franco Alfano. Se estrenó en La Scala de Milán en 1926, '
+         'con el tenor aragonés Miguel Fleta. Aquella noche, en mitad del tercer acto, el director Arturo Toscanini paró la orquesta, '
+         'y dijo al público que la ópera acababa allí, donde la había dejado el maestro. Y bajó el telón.',
+         [('¿Quién escribió el final de «Turandot»?', 'Franco Alfano', ['Giacomo Puccini', 'Miguel Fleta', 'Arturo Toscanini']),
+          ('¿En qué teatro se estrenó?', 'En La Scala de Milán', ['En La Fenice de Venecia', 'En el Teatro Real', 'En el Liceo']),
+          ('¿De dónde era el tenor Miguel Fleta?', 'De Aragón', ['De Sevilla', 'De Milán', 'De Valencia']),
+          ('¿En qué acto paró Toscanini la orquesta?', 'En el tercero', ['En el primero', 'En el segundo', 'En el cuarto'])]),
+        ('La maestra de la Callas',
+         'Elvira de Hidalgo nació en Valderrobres, un pueblo de Teruel. Debutó en Nápoles en 1908, cuando tenía 16 años, '
+         'con el papel de Rosina en «El barbero de Sevilla». Muchos años después dio clases de canto en Atenas. '
+         'Allí tuvo una alumna que llegaría a ser una de las sopranos más famosas del siglo: María Callas.',
+         [('¿Dónde está Valderrobres?', 'En Teruel', ['En Huesca', 'En Nápoles', 'En Atenas']),
+          ('¿Cuántos años tenía Elvira al debutar?', '16', ['8', '26', '36']),
+          ('¿Qué papel cantó en su debut?', 'Rosina', ['Carmen', 'Violeta', 'Norma']),
+          ('¿En qué ciudad dio clase a María Callas?', 'En Atenas', ['En Nápoles', 'En Roma', 'En Madrid'])]),
         ('Del ut al do',
          'Los nombres de las notas vienen de un himno a San Juan. En el siglo XI, el monje Guido de Arezzo tomó la primera sílaba '
          'de cada verso: ut, re, mi, fa, sol, la. Más tarde, el ut se cambió por do, que se canta mejor, y se añadió el si, '

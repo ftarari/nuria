@@ -1,6 +1,8 @@
 // Juegos con imágenes: las diferencias, cuadro deslizante y colorear por números.
-import { h, tap, img, instr, toast, bgImage, fit } from '../ui.js';
+import { h, tap, img, toast, bgImage, fit, rules } from '../ui.js';
+import { zoomable } from '../zoom.js';
 import { pick, sample, shuffle, tier, rnd, clamp } from '../util.js';
+import { still, anim, pop, wave, wiggle, burst } from '../anim.js';
 
 const gbar = (...btns) => h('div', { class: 'gbar' }, ...btns.filter(Boolean));
 const gbtn = (label, fn, cls = 'ghost') => { const b = h('button', { class: 'btn small ' + cls, type: 'button' }, label); tap(b, fn); return b; };
@@ -70,16 +72,17 @@ const diferencias = {
     return { ids: its.map((x) => x.id), diffs: shuffle(diffs).map((d, i) => ({ ...d, kind: shuffle(KINDS)[i % KINDS.length] })), r, AR, seed: rnd(100000), items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    instr(el, `Encuentra las ${s.diffs.length} diferencias`, 'Toca en cualquiera de las dos imágenes donde veas algo distinto.');
+    rules(el, `Encuentra las ${s.diffs.length} diferencias`, 'Toca en cualquiera de las dos imágenes donde veas algo distinto.');
     const wrap = h('div', { class: 'diffs' });
-    const mk = () => { const box = h('div', { class: 'dbox' }); const cv = h('canvas'); box.append(cv); wrap.append(box); return { box, cv }; };
+    const mk = () => { const box = h('div', { class: 'dbox' }); const cv = h('canvas'), lay = h('div', { class: 'dlay' }, cv); box.append(lay); wrap.append(box); return { box, lay, cv }; };
     const A = mk(), B = mk();
     const status = h('div', { class: 'count' }, 'Cargando la imagen…');
     // Las dos imágenes, una encima de otra, ocupan el hueco libre de la pantalla
     const actions = h('div', { class: 'gbar' });
-    el.append(fit(wrap, 1 / (2 * s.AR + 0.03), 260, 520), status, actions);
+    const zoom = zoomable(wrap, { panes: [A.box, B.box] });
+    el.append(fit(zoom, 1 / (2 * s.AR + 0.03), 260, 520), status, actions);
     const W = Math.round(wrap.clientWidth || 340), H = Math.round(W * s.AR);
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = clamp(window.devicePixelRatio || 1, 2, 3); // con detalle de sobra, para poder ampliar
     for (const x of [A, B]) { x.cv.width = W * dpr; x.cv.height = H * dpr; x.cv.style.height = H + 'px'; x.box.style.height = H + 'px'; }
     const found = new Set();
     let wrong = 0, ended = false, ready = false;
@@ -107,29 +110,31 @@ const diferencias = {
         b.drawImage(t, 0, 0, t.width, t.height, cx - r, cy - r, 2 * r, 2 * r);
       }
       ready = true;
+      [A, B].forEach((x, i) => anim(x.box, [{ opacity: 0, translate: '0px 14px' }, { opacity: 1, translate: '0px 0px' }], { duration: 380, delay: i * 90 }));
       status.textContent = `Encontradas: 0 de ${s.diffs.length}`;
     };
     (async () => {
       for (const id of s.ids) { try { const im = await loadImage(C.byId(id)); paint(im); return; } catch (e) { /* siguiente */ } }
       paint(null);
     })();
-    const ring = (d, cls = '') => { for (const x of [A, B]) x.box.append(h('i', { class: 'dring ' + cls, style: { left: d.x * 100 + '%', top: d.y * 100 + '%', width: 2.3 * R + 'px', height: 2.3 * R + 'px' } })); };
+    const ring = (d, cls = '') => { for (const x of [A, B]) { const g = h('i', { class: 'dring ' + cls, style: { left: d.x * 100 + '%', top: d.y * 100 + '%', width: 2.3 * R + 'px', height: 2.3 * R + 'px' } }); x.lay.append(g); anim(g, [{ scale: 2.2, opacity: 0 }, { scale: .9, opacity: 1, offset: .7 }, { scale: 1, opacity: 1 }], { duration: 380 }); if (!cls) burst(g, { n: 9, delay: 240 }); } };
     const end = (gave) => {
       if (ended) return; ended = true;
+      zoom.reset();
       if (gave) s.diffs.forEach((d, i) => { if (!found.has(i)) ring(d, 'miss'); });
       const sc = Math.max(0, found.size / s.diffs.length - (gave ? 0 : Math.min(0.3, wrong * 0.03)));
       setTimeout(() => done({ score: sc, text: found.size === s.diffs.length ? `¡Todas encontradas!${wrong ? ` Con ${wrong} ${wrong === 1 ? 'toque de más' : 'toques de más'}.` : ''}` : `Has encontrado ${found.size} de ${s.diffs.length}.` }), gave ? 1500 : 700);
     };
-    const onTap = (e, box) => {
+    const onTap = (e, lay) => {
       if (!ready || ended) return;
-      const rc = box.getBoundingClientRect();
+      const rc = lay.getBoundingClientRect();
       const x = (e.clientX - rc.left) / rc.width, y = (e.clientY - rc.top) / rc.height;
       const i = s.diffs.findIndex((d, k) => !found.has(k) && Math.hypot((d.x - x) * W, (d.y - y) * H) <= R * 1.3);
-      if (i >= 0) { found.add(i); ring(s.diffs[i]); status.textContent = `Encontradas: ${found.size} de ${s.diffs.length}`; if (found.size === s.diffs.length) end(false); return; }
+      if (i >= 0) { found.add(i); ring(s.diffs[i]); status.textContent = `Encontradas: ${found.size} de ${s.diffs.length}`; pop(status, { to: 1.12 }); if (found.size === s.diffs.length) end(false); return; }
       wrong++;
-      const m = h('i', { class: 'dmiss', style: { left: x * 100 + '%', top: y * 100 + '%' } }); box.append(m); setTimeout(() => m.remove(), 700);
+      const m = h('i', { class: 'dmiss', style: { left: x * 100 + '%', top: y * 100 + '%' } }); lay.append(m); setTimeout(() => m.remove(), 700);
     };
-    A.box.addEventListener('click', (e) => onTap(e, A.box)); B.box.addEventListener('click', (e) => onTap(e, B.box));
+    A.box.addEventListener('click', (e) => onTap(e, A.lay)); B.box.addEventListener('click', (e) => onTap(e, B.lay));
     actions.append(gbtn('Ver las que faltan', () => end(true)));
   },
 };
@@ -153,7 +158,7 @@ const deslizante = {
   mount(el, s, done, { C }) {
     const it = C.byId(s.id);
     const { n } = s;
-    instr(el, 'Ordena el cuadro', 'Toca una pieza junto al hueco para moverla.');
+    rules(el, 'Ordena el cuadro', 'Toca una pieza junto al hueco para moverla.');
     const board = h('div', { class: 'slide', style: { '--n': n } });
     const peek = h('div', { class: 'peek' }); bgImage(peek, it);
     board.append(peek);
@@ -168,13 +173,19 @@ const deslizante = {
       tiles[v] = t; board.append(t);
     }
     const place = () => st.forEach((v, p) => { if (v < N - 1) { tiles[v].style.left = (p % n) * (100 / n) + '%'; tiles[v].style.top = Math.floor(p / n) * (100 / n) + '%'; } });
+    // Al empezar, el cuadro se ve ordenado un momento y las piezas se deslizan a su sitio
+    const scatter = () => {
+      if (still()) { place(); return; }
+      tiles.forEach((t, v) => { t.style.transition = 'none'; t.style.left = (v % n) * (100 / n) + '%'; t.style.top = Math.floor(v / n) * (100 / n) + '%'; });
+      setTimeout(() => { tiles.forEach((t) => { t.style.transition = 'left .6s cubic-bezier(.4,0,.2,1),top .6s cubic-bezier(.4,0,.2,1)'; }); place(); setTimeout(() => tiles.forEach((t) => { t.style.transition = ''; }), 620); }, 350);
+    };
     function move(v) {
       if (ended) return;
       const p = st.indexOf(v), e = st.indexOf(N - 1);
       const adj = (Math.abs(p - e) === 1 && Math.floor(p / n) === Math.floor(e / n)) || Math.abs(p - e) === n;
-      if (!adj) return;
+      if (!adj) { wiggle(tiles[v], 4); return; }
       [st[p], st[e]] = [st[e], st[p]]; moves++; place();
-      if (st.every((x, k) => x === k)) { ended = true; board.classList.add('solved'); setTimeout(() => done({ score: moves <= s.m * 2 ? 1 : Math.max(0.6, (s.m * 2) / moves), text: `¡Cuadro ordenado en ${moves} movimientos!`, item: it }), 900); }
+      if (st.every((x, k) => x === k)) { ended = true; board.classList.add('solved'); wave(st.filter((x) => x < N - 1).map((x) => tiles[x]), { step: 45, up: 7, delay: 180 }); burst(board, { n: 24, spread: 140, delay: 180 }); setTimeout(() => done({ score: moves <= s.m * 2 ? 1 : Math.max(0.6, (s.m * 2) / moves), text: `¡Cuadro ordenado en ${moves} movimientos!`, item: it }), 900); }
     }
     // Proporción del tablero según la imagen
     const probe = new Image(); probe.referrerPolicy = 'no-referrer';
@@ -183,7 +194,7 @@ const deslizante = {
     probe.src = it.img;
     const peekBtn = gbtn('Ver el cuadro', () => { peek.classList.toggle('on'); peekBtn.textContent = peek.classList.contains('on') ? 'Ocultar el cuadro' : 'Ver el cuadro'; });
     el.append(fbox, gbar(peekBtn, gbtn('Terminar', () => { if (ended) return; ended = true; const ok = st.filter((x, k) => x === k).length; done({ score: 0.5 * ok / N, text: 'Así era el cuadro.', item: it }); })));
-    place();
+    scatter();
   },
 };
 
@@ -287,14 +298,15 @@ const colorear = {
     return { ids: its.map((x) => x.id), k, minSize, seed: rnd(100000), items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    instr(el, 'Colorea por números', 'Elige un color abajo y toca las zonas con su número.');
+    rules(el, 'Colorea por números', 'Elige un color abajo y toca las zonas con su número.');
     const box = h('div', { class: 'cbn' });
     const cv = h('canvas');
     box.append(cv);
     const pal = h('div', { class: 'cpal' });
     const status = h('div', { class: 'count' }, 'Preparando el dibujo…');
     // El dibujo ocupa el hueco libre de la pantalla; su tamaño se fija cuando se sabe su forma
-    const fbox = fit(box, 0.85, 200, 560);
+    const zoom = zoomable(box, { onZoom: (k) => sharp(k) });
+    const fbox = fit(zoom, 0.85, 200, 560);
     el.append(fbox, status, pal);
     let model = null, sel = 0, wrong = 0, ended = false, item = null;
     const build = async () => {
@@ -343,11 +355,18 @@ const colorear = {
       const Wpx = Math.round(box.clientWidth || 340);
       const cell = Wpx / gw;
       const H = Math.round(cell * gh);
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
-      cv.width = Wpx * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
-      model.cell = cell; model.dpr = dpr; model.H = H;
-      render();
+      cv.style.height = H + 'px';
+      model.cell = cell; model.H = H;
+      sharp();
     })();
+    // Con el dibujo ampliado se vuelve a pintar con más puntos, para que líneas y números sigan nítidos
+    function sharp(k = 1) {
+      if (!model || !model.cell) return;
+      const { cell, gw, H } = model, W = Math.round(cell * gw);
+      model.dpr = Math.min(2600 / W, Math.min(2, window.devicePixelRatio || 1) * k);
+      cv.width = Math.round(W * model.dpr); cv.height = Math.round(H * model.dpr);
+      render();
+    }
     const left = (c) => { let n = 0; for (let i = 0; i < model.count; i++) if (model.color[i] === c && !model.filled[i]) n++; return n; };
     function drawPal() {
       pal.innerHTML = '';
@@ -389,9 +408,21 @@ const colorear = {
         c.fillText(String(model.numOf[color[r]] + 1), (x + 0.5) * cell, (y + 0.5) * cell);
       }
     }
+    // El color se extiende desde donde se ha tocado: encima del dibujo ya pintado se pone una copia de cómo
+    // estaba, y sobre ella otra del nuevo que se va descubriendo en círculo
+    const copy = () => { const c = h('canvas', { class: 'cbloom' }); c.width = cv.width; c.height = cv.height; c.getContext('2d').drawImage(cv, 0, 0); return c; };
+    const bloom = (old, r, x, y) => {
+      const { gw, gh, reg, cell } = model, neu = copy();
+      let far = 0;
+      for (let p = 0; p < gw * gh; p++) if (reg[p] === r) far = Math.max(far, Math.hypot((p % gw) - x, Math.floor(p / gw) - y));
+      const at = `at ${(x + .5) * cell}px ${(y + .5) * cell}px`;
+      cv.after(old); old.after(neu);
+      anim(neu, [{ clipPath: `circle(0px ${at})` }, { clipPath: `circle(${(far + 1.5) * cell}px ${at})` }], { duration: Math.min(620, 200 + far * 22), easing: 'ease-out' }).then(() => { old.remove(); neu.remove(); });
+    };
     const finish = (gave) => {
       if (ended) return; ended = true;
       const f = model.filled.reduce((a, b) => a + b, 0);
+      zoom.reset();
       model.filled.fill(1); render(); drawPal();
       // Al terminar, el dibujo se funde poco a poco con el cuadro original
       if (model.im) { const ov = h('img', { class: 'creveal', src: model.im.src, alt: '' }); box.append(ov); setTimeout(() => ov.classList.add('on'), gave ? 700 : 900); }
@@ -405,7 +436,9 @@ const colorear = {
       const r = model.reg[y * model.gw + x];
       if (model.filled[r]) return;
       if (model.color[r] !== sel) { wrong++; toast(`Esta zona lleva el número ${model.numOf[model.color[r]] + 1}.`); render(r); setTimeout(() => render(), 500); return; }
+      const old = still() ? null : copy();
       model.filled[r] = 1; render(); drawPal();
+      if (old) bloom(old, r, x, y);
       if (!left(sel)) { const nx = model.used.find((c) => left(c)); if (nx != null) { sel = nx; drawPal(); render(); } }
       if (model.filled.every(Boolean)) finish(false);
     });

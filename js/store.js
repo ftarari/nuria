@@ -9,7 +9,7 @@ export function get(k, def) {
 }
 export function set(k, v) {
   mem[k] = v;
-  try { localStorage.setItem(P + k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento: seguimos en memoria */ }
+  try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; /* sin almacenamiento: seguimos en memoria */ }
 }
 export function del(k) { delete mem[k]; try { localStorage.removeItem(P + k); } catch (e) {} }
 
@@ -35,13 +35,25 @@ const DEFAULTS = {
   showTimer: false,
   confirm: false,
   textSize: 1,
-  reduceMotion: false,
+  reduceMotion: false, // ajuste antiguo (hasta la v2.7); ahora manda «motion»
+  // Personalización (ver tema.js)
+  palette: 'olivar', // paleta de colores
+  mode: 'claro',     // 'claro' | 'oscuro' | 'auto' (como el móvil)
+  font: 'clasica',   // tipografía
+  pattern: 'laceria', // dibujo del azulejo
+  motion: null,      // 'vivo' | 'normal' | 'poco'; sin elegir, normal (o ninguno si el móvil pide reducirlo)
+  haptic: false,     // vibración corta al colocar piezas
+  clicks: false,     // sonido corto al colocar piezas
+  off: {},           // juegos que no se quieren ver: { id: 1 }
+  clock: {},         // juegos que se juegan con reloj: { id: 1 }. Sin nada elegido, ninguno
+  fav: [],           // juegos favoritos, en el orden en que se han marcado
+  noHelp: {},        // juegos cuyas instrucciones ya no salen al empezar («Ocultar en adelante»): { id: 1 }
   missionLen: 10,
   sound: true,       // con «Sin sonido» los juegos de música no salen en la misión ni en el modo libre
 };
 export function settings() {
   const s = get('settings', {});
-  return { ...DEFAULTS, ...s, themes: { ...DEFAULTS.themes, ...(s.themes || {}) }, fams: { ...DEFAULTS.fams, ...(s.fams || {}) } };
+  return { ...DEFAULTS, ...s, themes: { ...DEFAULTS.themes, ...(s.themes || {}) }, fams: { ...DEFAULTS.fams, ...(s.fams || {}) }, off: { ...(s.off || {}) }, clock: { ...(s.clock || {}) }, noHelp: { ...(s.noHelp || {}) }, fav: Array.isArray(s.fav) ? [...s.fav] : [] };
 }
 export function saveSettings(s) { set('settings', s); }
 
@@ -60,16 +72,32 @@ export function day() {
 }
 export function saveDay(d) { set('day', d); }
 
-// Registro agregado por día (compacto)
+// Registro agregado por día (compacto). Las entradas de fam, th y ex guardan n (retos), s (suma de aciertos),
+// ms (tiempo, con un tope de 3 min por reto) y l (suma de niveles). Desde la v2.8 (días con v: 2) llevan además
+// t (tiempo real) y mx (nivel más alto que ha salido bien), y el día guarda md (misión, libre o juego suelto),
+// xt (cada juego por temática) y ab (partidas dejadas a medias). Los días antiguos no los tienen y siguen valiendo.
+const newDay = () => ({ n: 0, s: 0, ok: 0, ms: 0, dur: 0, maxL: 0, fam: {}, th: {}, ex: {}, mis: 0, coordMs: 0, coordN: 0 });
+const r3 = (x) => Math.round(x * 1000) / 1000;
+const MAXT = 2 * 3600000;
 export function record(r) {
   const days = get('days', {});
   const k = dayKey();
-  const D = days[k] || (days[k] = { n: 0, s: 0, ok: 0, ms: 0, dur: 0, maxL: 0, fam: {}, th: {}, ex: {}, mis: 0, coordMs: 0, coordN: 0 });
-  D.n++; D.s += r.score; D.ok += r.score >= 0.6 ? 1 : 0; D.ms += Math.min(r.ms, 180000);
+  const D = days[k] || (days[k] = newDay());
+  const ms = Math.min(r.ms, 180000), t = Math.round(Math.min(r.ms, MAXT));
+  D.v = 2;
+  D.n++; D.s = r3(D.s + r.score); D.ok += r.score >= 0.6 ? 1 : 0; D.ms += ms;
   D.maxL = Math.max(D.maxL, r.level);
-  const add = (o, key) => { if (!key) return; const x = o[key] || (o[key] = { n: 0, s: 0, ms: 0, l: 0 }); x.n++; x.s += r.score; x.ms += Math.min(r.ms, 180000); x.l += r.level; };
-  add(D.fam, r.fam); add(D.th, r.theme); add(D.ex, r.ex);
-  if (r.fam === 'coord') { D.coordMs += Math.min(r.ms, 180000); D.coordN++; }
+  const add = (o, key) => {
+    if (!key) return;
+    const x = o[key] || (o[key] = { n: 0, s: 0, ms: 0, l: 0 });
+    x.t = (x.t ?? x.ms) + t;
+    x.n++; x.s = r3(x.s + r.score); x.ms += ms; x.l += r.level;
+    if (r.score >= 0.6) x.mx = Math.max(x.mx || 0, r.level);
+  };
+  add(D.fam, r.fam); add(D.th, r.theme || '-'); add(D.ex, r.ex);
+  if (r.theme) { const X = D.xt || (D.xt = {}); const e = X[r.ex] || (X[r.ex] = {}); const c = e[r.theme] || (e[r.theme] = [0, 0, 0]); c[0]++; c[1] = r3(c[1] + r.score); c[2] += r.level; }
+  if (r.mode) { const M = D.md || (D.md = {}); const m = M[r.mode] || (M[r.mode] = [0, 0, 0]); m[0]++; m[1] = r3(m[1] + r.score); m[2] += t; }
+  if (r.fam === 'coord') { D.coordMs += ms; D.coordN++; }
   set('days', days);
   // Elementos recientes para no repetir
   if (r.items && r.items.length) {
@@ -83,11 +111,36 @@ export function record(r) {
   best.mostInDay = Math.max(best.mostInDay || 0, D.n);
   set('best', best);
 }
+// Partida que se deja sin terminar: no cuenta como reto ni para el acierto, solo como uso del juego
+export function recordLeft(ex, ms) {
+  const days = get('days', {});
+  const k = dayKey();
+  const D = days[k] || (days[k] = newDay());
+  D.v = 2;
+  const A = D.ab || (D.ab = {}); const a = A[ex] || (A[ex] = [0, 0]);
+  a[0]++; a[1] += Math.round(Math.min(ms, MAXT));
+  set('days', days);
+}
+// Tiempos de los juegos con reloj, por juego y nivel: b (mejor), n (partidas), s (suma) y d (día del mejor).
+// Solo se guardan los de las partidas que salen bien, para que terminar antes de tiempo no sea un récord.
+export function recordTime(ex, level, ms, score) {
+  const all = get('times', {});
+  const cur = all[ex] && all[ex][level];
+  const prev = cur ? cur.b : null;
+  if (score < 0.6) return { prev, saved: false, best: false };
+  const x = cur || { b: Infinity, n: 0, s: 0 };
+  const best = ms < x.b;
+  if (best) { x.b = Math.round(ms); x.d = dayKey(); }
+  x.n++; x.s += Math.round(ms);
+  (all[ex] || (all[ex] = {}))[level] = x;
+  set('times', all);
+  return { prev, saved: true, best };
+}
 export function addDuration(ms, mode) {
   if (ms < 3000) return;
   const days = get('days', {});
   const k = dayKey();
-  const D = days[k] || (days[k] = { n: 0, s: 0, ok: 0, ms: 0, dur: 0, maxL: 0, fam: {}, th: {}, ex: {}, mis: 0, coordMs: 0, coordN: 0 });
+  const D = days[k] || (days[k] = newDay());
   D.dur += Math.min(ms, 3 * 3600000);
   set('days', days);
   const best = get('best', {});
@@ -99,41 +152,54 @@ export function markMission() {
   const k = dayKey();
   if (days[k]) { days[k].mis = 1; set('days', days); }
 }
+// Un artículo leído, con sus preguntas, también cuenta como actividad del día (art: { n artículos, q preguntas, ok aciertos })
+export function markArticle(ok, q) {
+  const days = get('days', {});
+  const k = dayKey();
+  const D = days[k] || (days[k] = newDay());
+  const x = D.art || (D.art = { n: 0, q: 0, ok: 0 });
+  x.n++; x.q += q; x.ok += ok;
+  set('days', days);
+}
 export function recentSet(hours = 72) {
   const lim = Date.now() - hours * 3600000;
   return new Set(get('recent', []).filter(([, t]) => t > lim).map(([id]) => id));
 }
 export function streak() {
   const days = get('days', {});
+  const active = (D) => !!D && (D.n > 0 || !!D.art);
   let k = dayKey();
-  if (!(days[k] && days[k].n > 0)) k = addDays(k, -1);
+  if (!active(days[k])) k = addDays(k, -1);
   let n = 0;
-  while (days[k] && days[k].n > 0) { n++; k = addDays(k, -1); }
+  while (active(days[k])) { n++; k = addDays(k, -1); }
   const best = get('best', {});
   if (n > (best.bestStreak || 0)) { best.bestStreak = n; set('best', best); }
   return n;
 }
 export function resetAll() {
-  for (const k of ['days', 'recent', 'best', 'day']) del(k);
+  for (const k of ['days', 'recent', 'best', 'day', 'times']) del(k);
 }
 
 // Copia de seguridad: todo el progreso en un archivo para pasarlo a otro móvil
-// Versión 2: el pueblo pasa a 10 × 10 (las copias de versión 1 se siguen pudiendo recuperar)
-const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'pueblo'];
+// Versión 2: el pueblo pasa a 10 × 10. Versión 3: retícula fina, con lista de edificios y calles.
+// Las copias de versión 1 y 2 se siguen pudiendo recuperar: el pueblo se convierte al abrirlo.
+// «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
+const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos'];
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 export function exportProgress() {
   const data = {};
   for (const k of BACKUP_KEYS) { const v = get(k, undefined); if (v !== undefined) data[k] = v; }
-  return { app: 'nuria', tipo: 'copia', version: 2, fecha: new Date().toISOString(), data };
+  return { app: 'nuria', tipo: 'copia', version: 3, fecha: new Date().toISOString(), data };
 }
 // Comprueba el archivo antes de tocar nada; devuelve la fecha de la copia
 export function checkBackup(obj) {
-  if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NURiA.');
-  if (obj.version > 2) throw new Error('Esta copia es de una versión más nueva de NURiA. Actualiza la app y vuelve a intentarlo.');
+  if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NurIA.');
+  if (obj.version > 3) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
-  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'pueblo']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('recent' in d && !Array.isArray(d.recent)) throw new Error('La copia está dañada y no se puede recuperar.');
-  if (d.pueblo && !(Array.isArray(d.pueblo.grid) && typeof d.pueblo.plata === 'number')) throw new Error('La copia está dañada y no se puede recuperar.');
+  if ('pueblos' in d && !Array.isArray(d.pueblos)) throw new Error('La copia está dañada y no se puede recuperar.');
+  for (const t of [...(d.pueblo ? [d.pueblo] : []), ...(d.pueblos || [])]) if (!(isObj(t) && (Array.isArray(t.objs) || Array.isArray(t.grid)) && typeof t.plata === 'number')) throw new Error('La copia está dañada y no se puede recuperar.');
   const f = new Date(obj.fecha);
   return isNaN(f) ? null : f;
 }
@@ -141,4 +207,5 @@ export function checkBackup(obj) {
 export function importProgress(obj) {
   checkBackup(obj);
   for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else del(k); }
+  for (const k of ['puebloFoto', 'pueblosFotos']) del(k); // eran las de los pueblos que había antes; se hacen otras al entrar
 }

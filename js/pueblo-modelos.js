@@ -25,13 +25,24 @@ export function rng(seed) {
 }
 const hash3 = (x, y, z) => { let h = Math.imul(Math.round(x * 997) | 0, 73856093) ^ Math.imul(Math.round(y * 997) | 0, 19349663) ^ Math.imul(Math.round(z * 997) | 0, 83492791); h = Math.imul(h ^ (h >>> 13), 0x5bd1e995); return ((h ^ (h >>> 15)) >>> 0) / 4294967296; };
 
-const _c = new THREE.Color();
+const _c = new THREE.Color(), _c2 = new THREE.Color();
 const _a = new V3(), _b = new V3(), _d = new V3(), _e = new V3(), _n = new V3(), _t = new V3();
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _eu = new THREE.Euler(), _p = new V3(), _s = new V3();
 
-// Constructor de geometría: junta todas las piezas en una sola malla con colores por vértice
+const _mm = new THREE.Matrix4();
+// Vértices sueltos (sin índice) de una geometría de three.js, que se descarta
+function flat(g) { const n = g.index ? g.toNonIndexed() : g, p = n.attributes.position.array; if (n !== g) g.dispose(); n.dispose(); return p; }
+// Las formas que se repiten se calculan una sola vez
+const SHAPES = new Map(), shape = (k, make) => { let p = SHAPES.get(k); if (!p) { p = flat(make()); SHAPES.set(k, p); } return p; };
+const boxP = (w, h, d) => { const u = shape('b', () => new THREE.BoxGeometry(1, 1, 1)), p = new Float32Array(u.length); for (let i = 0; i < u.length; i += 3) { p[i] = u[i] * w; p[i + 1] = u[i + 1] * h; p[i + 2] = u[i + 2] * d; } return p; };
+
+const mixc = (a, b) => _c.set(a).lerp(_c2.set(b), 0.5).getHex();
+
+// Constructor de geometría: junta todas las piezas en una sola malla con colores por vértice.
+// Con lite = true hace la versión sencilla (para verla de lejos): se salta rejas, macetas y demás
+// detalles menudos y usa menos caras. Lo que brilla de noche (cristales, faroles) va marcado en el color.
 export class Builder {
-  constructor(seed = 1) { this.P = []; this.C = []; this.G = []; this.m = new THREE.Matrix4(); this.st = []; this.props = []; this.rand = rng(seed); this.ao = 0.22; }
+  constructor(seed = 1, lite = false) { this.P = []; this.C = []; this.m = new THREE.Matrix4(); this.st = []; this.props = []; this.rand = rng(seed); this.jr = rng(seed * 31 + 7); this.ao = 0.22; this.lite = lite; }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1) {
     this.st.push(this.m.clone());
     this.m.multiply(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new V3(s, s, s)));
@@ -43,42 +54,48 @@ export class Builder {
     _c.set(color);
     const ao = o.noao ? 1 : (y < this.ao ? 0.8 + 0.2 * Math.max(0, y) / this.ao : 1);
     const k = f * ao;
-    this.C.push(_c.r * k, _c.g * k, _c.b * k);
+    this.C.push(_c.r * k, _c.g * k, _c.b * k, 1);
   }
-  // Pieza de three.js: se transforma, se aplana y se pinta
+  // Pieza (geometría de three.js o lista de vértices): se transforma, se aplana y se pinta
   geo(g, color, M, o = {}) {
-    if (g.index) { const ng = g.toNonIndexed(); g.dispose(); g = ng; }
-    const mm = this.m.clone().multiply(M);
-    const p = g.attributes.position.array;
+    const p = g.isBufferGeometry ? flat(g) : g.slice(), e = _mm.multiplyMatrices(this.m, M).elements;
     if (o.wob) { // deforma un poco los vértices (misma posición, mismo desplazamiento) para formas orgánicas
       for (let i = 0; i < p.length; i += 3) {
         const x = p[i], y = p[i + 1], z = p[i + 2];
         p[i] += (hash3(x, y, z) - 0.5) * o.wob; p[i + 1] += (hash3(y, z, x) - 0.5) * o.wob; p[i + 2] += (hash3(z, x, y) - 0.5) * o.wob;
       }
     }
-    g.applyMatrix4(mm);
-    if (o.glow) { for (let i = 0; i < p.length; i++) this.G.push(p[i]); g.dispose(); return this; }
+    for (let i = 0; i < p.length; i += 3) {
+      const x = p[i], y = p[i + 1], z = p[i + 2];
+      p[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+    }
+    if (this.lite && !o.keep) { // de lejos no se ven las piezas finas ni las muy pequeñas
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
+      const s = [x1 - x0, y1 - y0, z1 - z0].sort((a, b) => a - b);
+      if (!o.glow && (s[2] < 0.062 || s[1] < 0.027)) return this;
+    }
+    if (o.glow) { for (let i = 0; i < p.length; i += 3) { this.P.push(p[i], p[i + 1], p[i + 2]); this.C.push(0.5, 0.5, 0.5, 0); } return this; }
     const j = o.jit || 0;
     for (let i = 0; i < p.length; i += 9) {
-      const f = j ? 1 + (this.rand() - 0.5) * 2 * j : 1;
+      const f = j ? 1 + (this.jr() - 0.5) * 2 * j : 1;
       for (let k = 0; k < 9; k += 3) { this.P.push(p[i + k], p[i + k + 1], p[i + k + 2]); this._col(color, p[i + k + 1], o, f); }
     }
-    g.dispose();
     return this;
   }
   _tr(x, y, z, o) {
     _eu.set(o.rx || 0, o.ry || 0, o.rz || 0);
     _q.setFromEuler(_eu);
-    return _m.compose(_p.set(x, y, z), _q, _s.set(o.sx || 1, o.sy || 1, o.sz || 1)).clone();
+    return _m.compose(_p.set(x, y, z), _q, _s.set(o.sx || 1, o.sy || 1, o.sz || 1));
   }
   // Caja apoyada: (x, y, z) es el centro de la base
-  box(w, h, d, x, y, z, col, o = {}) { return this.geo(new THREE.BoxGeometry(w, h, d), col, this._tr(x, y + h / 2, z, o), o); }
+  box(w, h, d, x, y, z, col, o = {}) { return this.geo(boxP(w, h, d), col, this._tr(x, y + h / 2, z, o), o); }
   // Caja centrada
-  cbox(w, h, d, x, y, z, col, o = {}) { return this.geo(new THREE.BoxGeometry(w, h, d), col, this._tr(x, y, z, o), o); }
-  cyl(rt, rb, h, seg, x, y, z, col, o = {}) { return this.geo(new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!o.open, o.t0 || 0, o.tl || PI * 2), col, this._tr(x, y + (o.center ? 0 : h / 2), z, o), o); }
-  cone(r, h, seg, x, y, z, col, o = {}) { return this.geo(new THREE.ConeGeometry(r, h, seg), col, this._tr(x, y + h / 2, z, o), o); }
-  ico(r, x, y, z, col, o = {}) { return this.geo(new THREE.IcosahedronGeometry(r, o.det || 0), col, this._tr(x, y, z, o), o); }
-  sph(r, ws, hs, x, y, z, col, o = {}) { return this.geo(new THREE.SphereGeometry(r, ws, hs, 0, PI * 2, 0, o.half ? PI / 2 : PI), col, this._tr(x, y, z, o), o); }
+  cbox(w, h, d, x, y, z, col, o = {}) { return this.geo(boxP(w, h, d), col, this._tr(x, y, z, o), o); }
+  cyl(rt, rb, h, seg, x, y, z, col, o = {}) { if (this.lite) seg = Math.min(seg, 6); return this.geo(shape(`c${rt},${rb},${h},${seg},${o.open ? 1 : 0},${o.t0 || 0},${o.tl || 0}`, () => new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!o.open, o.t0 || 0, o.tl || PI * 2)), col, this._tr(x, y + (o.center ? 0 : h / 2), z, o), o); }
+  cone(r, h, seg, x, y, z, col, o = {}) { if (this.lite) seg = Math.min(seg, 5); return this.geo(shape(`k${r},${h},${seg}`, () => new THREE.ConeGeometry(r, h, seg)), col, this._tr(x, y + h / 2, z, o), o); }
+  ico(r, x, y, z, col, o = {}) { const det = this.lite ? 0 : o.det || 0; return this.geo(det ? new THREE.IcosahedronGeometry(r, det) : shape('i', () => new THREE.IcosahedronGeometry(1, 0)).map((v) => v * r), col, this._tr(x, y, z, o), o); }
+  sph(r, ws, hs, x, y, z, col, o = {}) { if (this.lite) { ws = 6; hs = 3; } return this.geo(new THREE.SphereGeometry(r, ws, hs, 0, PI * 2, 0, o.half ? PI / 2 : PI), col, this._tr(x, y, z, o), o); }
   // Triángulo en coordenadas locales; si se da un centro, se orienta hacia fuera
   tri(a, b, c, col, ctr, o = {}) {
     _a.set(a[0], a[1], a[2]).applyMatrix4(this.m); _b.set(b[0], b[1], b[2]).applyMatrix4(this.m); _d.set(c[0], c[1], c[2]).applyMatrix4(this.m);
@@ -88,8 +105,8 @@ export class Builder {
       _e.subVectors(_a, _t).add(_b).sub(_t).add(_d).sub(_t);
       if (_n.dot(_e) < 0) { const tmp = _b.clone(); _b.copy(_d); _d.copy(tmp); }
     }
-    if (o.glow) { this.G.push(_a.x, _a.y, _a.z, _b.x, _b.y, _b.z, _d.x, _d.y, _d.z); return this; }
-    const f = o.jit ? 1 + (this.rand() - 0.5) * 2 * o.jit : 1;
+    if (o.glow) { for (const v of [_a, _b, _d]) { this.P.push(v.x, v.y, v.z); this.C.push(0.5, 0.5, 0.5, 0); } return this; }
+    const f = o.jit ? 1 + (this.jr() - 0.5) * 2 * o.jit : 1;
     for (const v of [_a, _b, _d]) { this.P.push(v.x, v.y, v.z); this._col(col, v.y, o, f); }
     return this;
   }
@@ -98,7 +115,8 @@ export class Builder {
   slab(p, t, col, o = {}) {
     const q = p.map((v) => [v[0], v[1] - t, v[2]]);
     const ctr = [0, 1, 2].map((k) => (p.reduce((s, v) => s + v[k], 0) + q.reduce((s, v) => s + v[k], 0)) / 8);
-    const n = o.stripes || 1;
+    let n = o.stripes || 1;
+    if (this.lite && o.col2 && !o.wide) { n = 1; col = mixc(col, o.col2); o = { ...o, col2: null }; }
     for (let i = 0; i < n; i++) {
       const u0 = i / n, u1 = (i + 1) / n;
       const L = (A, B, u) => [A[0] + (B[0] - A[0]) * u, A[1] + (B[1] - A[1]) * u, A[2] + (B[2] - A[2]) * u];
@@ -149,7 +167,9 @@ export class Builder {
   }
   // Suelo del solar (losa con baldosas de tonos variados)
   plate(w, d, col, o = {}) {
-    const n = o.n || 1, m = o.m || n, y = o.y ?? 0.02, x0 = (o.x || 0) - w / 2, z0 = (o.z || 0) - d / 2, jit = o.jit ?? 0;
+    let n = o.n || 1, m = o.m || n;
+    if (this.lite) { n = m = 1; if (o.col2) { col = mixc(col, o.col2); o = { ...o, col2: null }; } }
+    const y = o.y ?? 0.02, x0 = (o.x || 0) - w / 2, z0 = (o.z || 0) - d / 2, jit = o.jit ?? 0;
     const ctr = [o.x || 0, -1, o.z || 0];
     for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) {
       const a = x0 + (w * i) / n, b = x0 + (w * (i + 1)) / n, c = z0 + (d * k) / m, e = z0 + (d * (k + 1)) / m;
@@ -168,6 +188,12 @@ export class Builder {
   // Ventana en un muro que mira a +Z (tras push/ry). (x, y) = centro; z = plano del muro
   win(x, y, z, w, h, o = {}) {
     this.push(x, y, z, o.ry || 0);
+    if (this.lite) { // de lejos, solo el cristal y las contraventanas
+      const q = (cx, ww, col, z0, op) => this.quad([cx - ww / 2, -h / 2, z0], [cx + ww / 2, -h / 2, z0], [cx + ww / 2, h / 2, z0], [cx - ww / 2, h / 2, z0], col, [cx, 0, -1], op);
+      q(0, w, 0, 0.014, { glow: true });
+      if (o.shut) for (const sx of [-1, 1]) q(sx * w * 0.77, w * 0.5, o.shut, 0.012, { noao: true });
+      this.pop(); return this;
+    }
     if (o.frame) this.cbox(w + 0.045, h + 0.045, 0.01, 0, 0, 0.004, o.frame, { noao: true });
     this.cbox(w, h, 0.012, 0, 0, 0.008, 0, { glow: true });
     if (o.reja !== false) {
@@ -184,6 +210,7 @@ export class Builder {
   }
   // Macetas con flores sobre una línea horizontal
   pots(x, y, z, w, col) {
+    if (this.lite) return this;
     const n = Math.max(1, Math.round(w / 0.045));
     for (let i = 0; i < n; i++) {
       const px = x - w / 2 + (w * (i + 0.5)) / n;
@@ -207,6 +234,7 @@ export class Builder {
   }
   // Balcón de forja en un muro que mira a +Z
   balcony(x, y, z, w) {
+    if (this.lite) return this.box(w, 0.13, 0.085, x, y, z + 0.045, 0x55565A, { noao: true });
     this.push(x, y, z);
     this.box(w, 0.02, 0.09, 0, 0, 0.045, PAL.piedra2, { noao: true });
     this.cbox(w, 0.01, 0.01, 0, 0.13, 0.085, PAL.forja, { noao: true });
@@ -241,24 +269,62 @@ export class Builder {
     this.pop();
     return this;
   }
+  // Letrero con letras de 3 × 5 puntos en un muro que mira a +Z; (x, y) = centro
+  text(str, x, y, z, hh, col) {
+    if (this.lite) return this;
+    const u = hh / 5, W = (str.length * 4 - 1) * u;
+    for (let n = 0; n < str.length; n++) {
+      const g = FONT[str[n]]; if (!g) continue;
+      const x0 = x - W / 2 + n * 4 * u;
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
+        if (g[r * 3 + c] !== '1') continue;
+        let e = c; while (e < 2 && g[r * 3 + e + 1] === '1') e++;
+        const a = x0 + c * u, b = x0 + (e + 1) * u, t = y + hh / 2 - r * u, k = t - u;
+        this.quad([a, k, z], [b, k, z], [b, t, z], [a, t, z], col, [a, k, z - 1], { noao: true });
+        c = e;
+      }
+    }
+    return this;
+  }
+  // Malla final: posición, normal (plana) y color. Se quitan las caras que nunca se ven (las que miran
+  // al suelo a ras de tierra; en la versión sencilla, todas las que miran hacia abajo).
   build() {
-    const res = { solid: null, glow: null, props: this.props };
-    if (this.P.length) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3));
-      g.computeVertexNormals(); g.computeBoundingSphere(); g.computeBoundingBox();
-      res.solid = g;
+    const P = this.P, C = this.C, nt = P.length / 9, keep = [];
+    const N = new Float32Array(nt * 3);
+    for (let t = 0; t < nt; t++) {
+      const i = t * 9;
+      const ax = P[i + 3] - P[i], ay = P[i + 4] - P[i + 1], az = P[i + 5] - P[i + 2], bx = P[i + 6] - P[i], by = P[i + 7] - P[i + 1], bz = P[i + 8] - P[i + 2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      const l = Math.hypot(nx, ny, nz); if (l < 1e-9) continue;
+      nx /= l; ny /= l; nz /= l;
+      if (ny < -0.9 && (this.lite || Math.max(P[i + 1], P[i + 4], P[i + 7]) < 0.05)) continue;
+      N[t * 3] = nx; N[t * 3 + 1] = ny; N[t * 3 + 2] = nz; keep.push(t);
     }
-    if (this.G.length) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(this.G, 3));
-      g.computeVertexNormals(); g.computeBoundingSphere();
-      res.glow = g;
-    }
-    return res;
+    const n = keep.length * 3, pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4);
+    let hgt = 0, r2 = 0;
+    keep.forEach((t, k) => {
+      for (let v = 0; v < 3; v++) {
+        const o = k * 3 + v, i = t * 9 + v * 3, c = (t * 3 + v) * 4;
+        pos[o * 3] = P[i]; pos[o * 3 + 1] = P[i + 1]; pos[o * 3 + 2] = P[i + 2];
+        hgt = Math.max(hgt, P[i + 1]); r2 = Math.max(r2, P[i] * P[i] + P[i + 2] * P[i + 2]);
+        for (let q = 0; q < 3; q++) { nor[o * 4 + q] = Math.round(N[t * 3 + q] * 127); col[o * 4 + q] = Math.round(Math.sqrt(Math.max(0, Math.min(1, C[c + q]))) * 255); }
+        col[o * 4 + 3] = C[c + 3] ? 255 : 0;
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); // raíz cuadrada del color lineal; alfa 0 = brilla
+    g.computeBoundingSphere(); g.computeBoundingBox();
+    return { geo: g, tris: keep.length, props: this.props, h: hgt, r: Math.sqrt(r2) };
   }
 }
+const FONT = {
+  A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011',
+  H: '101101111101101', I: '111010010010111', J: '001001001101010', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100',
+  Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
+  '+': '000010111010000', 1: '010110010010111', 2: '110001010100111',
+};
 
 // ---------------- Árboles ----------------
 export function olive(b, x, z, s = 1, r = b.rand) {
@@ -284,6 +350,7 @@ export function orange(b, x, z, s = 1, r = b.rand) {
   b.ico(cr, x, cy, z, 0x4F7A3C, { det: 1, wob: 0.02 * s, jit: 0.05, noao: true });
   for (let i = 0; i < 9; i++) {
     const th = r() * PI * 2, ph = 0.25 + r() * 1.1;
+    if (b.lite) { if (i < 4) b.ico(0.026 * s, x + Math.cos(th) * Math.sin(ph) * cr * 0.95, cy + Math.cos(ph) * cr * 0.95, z + Math.sin(th) * Math.sin(ph) * cr * 0.95, PAL.naranja, { noao: true, keep: true }); continue; }
     b.ico(0.017 * s, x + Math.cos(th) * Math.sin(ph) * cr * 0.95, cy + Math.cos(ph) * cr * 0.95, z + Math.sin(th) * Math.sin(ph) * cr * 0.95, PAL.naranja, { noao: true });
   }
 }
@@ -299,12 +366,12 @@ export function cypress(b, x, z, s = 1) {
 export function bush(b, x, z, s = 1, col = 0x5E7A45) { b.ico(0.05 * s, x, 0.03 * s, z, col, { sy: 0.7, wob: 0.015 * s, jit: 0.08, noao: true }); }
 
 // ---------------- Piezas de casas ----------------
-const ZOC = [PAL.ocre, PAL.gris, PAL.albero, PAL.anil, PAL.ocre, PAL.albero];
-const DOOR = [PAL.verde, PAL.madera, PAL.granate, PAL.verde, PAL.madera2];
-const SHUT = [null, PAL.verde, null, 0x3E5F7C, null, PAL.verde];
+export const ZOC = [PAL.ocre, PAL.gris, PAL.albero, PAL.anil, PAL.ocre, PAL.albero];
+export const DOOR = [PAL.verde, PAL.madera, PAL.granate, PAL.verde, PAL.madera2];
+export const SHUT = [null, PAL.verde, null, 0x3E5F7C, null, PAL.verde];
 
 // Casa básica: cuerpo encalado, zócalo, tejado, puerta y ventanas en la fachada (+Z)
-function house(b, o) {
+export function house(b, o) {
   const { w, d, h } = o, x = o.x || 0, z = o.z || 0, fz = z + d / 2;
   b.box(w, h, d, x, 0, z, PAL.cal);
   if (o.zc) b.box(w + 0.008, 0.07, d + 0.008, x, 0, z, o.zc, { noao: true });
@@ -421,6 +488,7 @@ MODELS.huerto = (b, c) => {
   const rows = 5;
   for (let i = 0; i < rows; i++) {
     const z = -0.32 + i * 0.16;
+    if (b.lite) { b.box(0.72, 0.07, 0.07, -0.05, 0.015, z, [0x76994A, 0x5E853C, 0x5A8E46][i % 3], { noao: true }); continue; }
     b.box(0.72, 0.025, 0.07, -0.05, 0.015, z, 0x6E4F35, { noao: true });
     for (let k = 0; k < 7; k++) {
       const x = -0.37 + k * 0.105;
@@ -454,6 +522,7 @@ MODELS.vinedo = (b, c) => {
   b.plate(0.92, 0.92, PAL.tierra, { y: 0.012, n: 3, jit: 0.04 });
   for (let i = 0; i < 4; i++) {
     const z = -0.33 + i * 0.22;
+    if (b.lite) { b.box(0.8, 0.07, 0.07, 0, 0.06, z, 0x66883F, { noao: true }); continue; }
     for (const x of [-0.4, 0, 0.4]) b.box(0.012, 0.15, 0.012, x, 0, z, PAL.madera, { noao: true });
     b.cbox(0.8, 0.004, 0.004, 0, 0.13, z, 0x555555, { noao: true });
     for (let k = 0; k < 8; k++) {
@@ -741,20 +810,6 @@ MODELS.torre = (b, c) => {
   oak(b, 0.3, 0.32, 0.7);
 };
 
-// Calle: losas de piedra; acera en los lados que no dan a otra calle
-MODELS.calle = (b, c) => {
-  const n = c.n || {};
-  b.plate(1, 1, 0xC9BB9C, { y: 0.012, n: 7, jit: 0.06, col2: 0xC1B191 });
-  const curb = (x, z, w, d) => { b.box(w, 0.03, d, x, 0, z, PAL.cal2, { noao: true }); };
-  if (!n.N) curb(0, -0.45, 1, 0.1);
-  if (!n.S) curb(0, 0.45, 1, 0.1);
-  if (!n.E) curb(0.45, 0, 0.1, 1);
-  if (!n.W) curb(-0.45, 0, 0.1, 1);
-  // esquinas de acera cuando dos calles se cruzan
-  for (const [dx, dz, a, bb] of [[1, 1, 'E', 'S'], [-1, 1, 'W', 'S'], [1, -1, 'E', 'N'], [-1, -1, 'W', 'N']]) if (n[a] && n[bb]) curb(dx * 0.45, dz * 0.45, 0.1, 0.1);
-  if (!n.N && !n.S && !n.E && !n.W) { b.lamp(0.38, 0.38, 0.3); }
-};
-
 MODELS.naranjo = (b, c) => {
   const r = rng(c.v + 3);
   for (const [x, z] of [[-0.2, -0.18], [0.2, 0.2]]) {
@@ -775,6 +830,7 @@ MODELS.flores = (b, c) => {
   b.plate(0.9, 0.9, PAL.albero2, { y: 0.008, n: 1 });
   const bed = (x, z, w, d) => {
     b.box(w, 0.08, d, x, 0, z, PAL.cal);
+    if (b.lite) { b.box(w - 0.03, 0.04, d - 0.03, x, 0.08, z, 0x7F6B4C, { noao: true }); b.box(w * 0.6, 0.02, d * 0.6, x, 0.12, z, PAL.geranio, { noao: true }); return; }
     b.box(w - 0.03, 0.005, d - 0.03, x, 0.08, z, PAL.huerta, { noao: true });
     const nx = Math.max(1, Math.round(w / 0.07)), nz = Math.max(1, Math.round(d / 0.07));
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
@@ -796,15 +852,21 @@ MODELS.farola = (b, c) => {
   bush(b, -0.3, -0.25, 1.2); bush(b, 0.3, -0.3, 0.9);
 };
 
-// Construye (y guarda) el modelo de un edificio
+// Algunos edificios se hicieron para un solar pequeño (2 × 2 casillas) y ahora ocupan más:
+// se amplían para que guarden proporción con las casas. Los de pueblos antiguos siguen pequeños (mini).
+export const GROW = { cortijo: 1.5, escuela: 1.5, ayuntamiento: 1.5, mercado: 1.5, ermita: 1.5, plaza: 2, iglesia: 2 };
+const VARIANTS = { casa: 18, casa2: 4, casona: 2, olivar: 3, naranjo: 3, encina: 3, casita: 6, hilera: 3, chalet: 2, arbol: 3, macetas: 2 };
+
+// Construye (y guarda) el modelo de un edificio, en versión detallada o sencilla
 const CACHE = new Map();
-export function model(id, v = 0, n = null) {
-  const variants = { casa: 3 * 6, casa2: 4, casona: 2, olivar: 3, naranjo: 3, encina: 3 }[id] || 1;
-  const vv = ((v % variants) + variants) % variants;
-  const key = id + ':' + vv + (n ? ':' + (n.N ? 1 : 0) + (n.E ? 1 : 0) + (n.S ? 1 : 0) + (n.W ? 1 : 0) : '');
+export const modelKey = (id, v = 0, mini = false) => { const n = VARIANTS[id] || 1; return id + ':' + (((v % n) + n) % n) + (mini && GROW[id] ? ':m' : ''); };
+export function model(id, v = 0, mini = false, lite = false) {
+  const base = modelKey(id, v, mini), key = base + (lite ? ':l' : '');
   if (CACHE.has(key)) return CACHE.get(key);
-  const b = new Builder(vv * 7919 + id.length);
-  (MODELS[id] || MODELS.casa)(b, { v: vv, n });
+  const vv = +base.split(':')[1];
+  const b = new Builder(vv * 7919 + id.length, lite);
+  if (GROW[id] && !mini) b.push(0, 0, id === 'iglesia' ? 0.12 : 0, 0, GROW[id]);
+  (MODELS[id] || MODELS.casa)(b, { v: vv });
   const res = b.build();
   CACHE.set(key, res);
   return res;

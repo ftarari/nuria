@@ -1,0 +1,8 @@
+# Teatros de ópera: ciudad, inauguración e imagen
+SELECT ?en ?pLabel (GROUP_CONCAT(DISTINCT ?bl;separator="|") AS ?ciudad) (GROUP_CONCAT(DISTINCT STR(YEAR(?i));separator="|") AS ?inaug) (GROUP_CONCAT(DISTINCT STR(YEAR(?i2));separator="|") AS ?apert) (GROUP_CONCAT(DISTINCT STR(?img);separator="|") AS ?imgs) WHERE {
+  VALUES ?en { "La Scala"@en "Gran Teatre del Liceu"@en "La Fenice"@en "Teatro di San Carlo"@en "Verona Arena"@en "Vienna State Opera"@en "Semperoper"@en "Royal Opera House"@en "Sydney Opera House"@en "Bayreuth Festspielhaus"@en "Teatro Regio"@en "Hungarian State Opera House"@en "Bolshoi Theatre"@en "Teatro Costanzi"@en "Teatro dell'Opera di Roma"@en "Teatro Argentina"@en "Estates Theatre"@en "Metropolitan Opera House"@en "Palau de les Arts Reina Sofía"@en "Teatro Massimo"@en "Opéra-Comique"@en "Theater an der Wien"@en "Teatro Arriaga"@en "Teatro de San Carlos"@en "São Carlos National Theatre"@en "Teatro Principal"@en "Euskalduna Conference Centre and Concert Hall"@en "Amazon Theatre"@en}
+  ?p rdfs:label ?en ; wikibase:sitelinks ?n . FILTER(?n>12)
+  OPTIONAL { ?p wdt:P1619 ?i } OPTIONAL { ?p wdt:P571 ?i2 } ?p wdt:P18 ?img .
+  OPTIONAL { ?p wdt:P131 ?bp . ?bp rdfs:label ?bl . FILTER(LANG(?bl)="es") }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+} GROUP BY ?en ?pLabel ORDER BY ?en

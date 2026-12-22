@@ -1,121 +1,33 @@
 // Mi pueblo: un pueblo de la sierra, inspirado en Guadalcanal, que crece con las partidas.
 // Se gana plata con cada reto; nunca se pierde nada y no hay que «cuidarlo» a diario.
-// La vista 3D (js/pueblo3d.js y three.js) solo se carga al entrar en el pueblo.
+// Aquí está la pantalla (bandejas y botones). Las reglas y los datos están en pueblo-datos.js y la vista 3D,
+// que solo se carga al entrar, en pueblo3d.js.
 import { h, tap, toast, ICON } from './ui.js';
-import { get, set, settings } from './store.js';
+import { get, set } from './store.js';
 import { dayKey, esc } from './util.js';
+import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, statusOf, addObj, removeObj, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX } from './pueblo-datos.js';
+import { COIN, num, coinsTxt, share, LENGTHS, RESULTS, PER_LEVEL, NEW_LEVEL, NEW_TIME, NEW_RECORD, MORE_WORD, MORE_MAX, HIDDEN, STREAK, MISSION_EACH, MISSION_ALL, DAY_COINS, DAY_MAX, ARTICLE } from './monedas.js';
 
-export const N = 10; // el pueblo tiene N × N solares (antes 6 × 8)
-
-// Catálogo: coste en plata, vecinos que aporta, vecinos necesarios para desbloquear, cosecha diaria, máximo
-export const CATS = [
-  { id: 'casas', name: 'Casas' },
-  { id: 'campo', name: 'Campo' },
-  { id: 'pueblo', name: 'Pueblo' },
-  { id: 'adorno', name: 'Calles y jardines' },
-];
-export const BUILD = [
-  { id: 'casa', cat: 'casas', name: 'Casa encalada', cost: 5, pop: 4, need: 0, desc: 'Paredes blancas, zócalo de color y tejas de barro.' },
-  { id: 'casa2', cat: 'casas', name: 'Casa de dos plantas', cost: 9, pop: 6, need: 8, desc: 'Con balcón de forja y macetas en la fachada.' },
-  { id: 'casona', cat: 'casas', name: 'Casa señorial', cost: 12, pop: 8, need: 16, desc: 'Portada de piedra, balcones y rejas.' },
-  { id: 'cortijo', cat: 'casas', name: 'Cortijo', cost: 18, pop: 6, need: 28, crop: 2, desc: 'Casa de campo con patio, pozo y torre palomar.' },
-  { id: 'huerto', cat: 'campo', name: 'Huerto', cost: 4, pop: 0, need: 0, crop: 1, desc: 'Lechugas, tomates y un pozo.' },
-  { id: 'olivar', cat: 'campo', name: 'Olivar', cost: 6, pop: 0, need: 4, crop: 2, desc: 'Olivos sobre tierra roja, como los de la campiña.' },
-  { id: 'vinedo', cat: 'campo', name: 'Viñedo', cost: 6, pop: 0, need: 8, crop: 2, desc: 'Cepas en hileras para la vendimia.' },
-  { id: 'horno', cat: 'campo', name: 'Horno de pan', cost: 10, pop: 2, need: 12, crop: 2, desc: 'Horno de leña. Pan recién hecho cada mañana.' },
-  { id: 'almazara', cat: 'campo', name: 'Almazara', cost: 14, pop: 3, need: 20, crop: 3, desc: 'Molino de aceite con sus piedras y su chimenea.' },
-  { id: 'bodega', cat: 'campo', name: 'Bodega', cost: 14, pop: 2, need: 24, crop: 3, desc: 'Barricas a la sombra para el vino del pueblo.' },
-  { id: 'fuente', cat: 'pueblo', name: 'Fuente', cost: 8, pop: 1, need: 8, desc: 'Agua fresca de la sierra, con su pilón de piedra.' },
-  { id: 'plaza', cat: 'pueblo', name: 'Plaza', cost: 12, pop: 2, need: 12, max: 1, desc: 'El corazón del pueblo: árbol, bancos y farolas.' },
-  { id: 'ermita', cat: 'pueblo', name: 'Ermita', cost: 18, pop: 2, need: 16, max: 1, desc: 'Pequeña y blanca, con su espadaña y su campana.' },
-  { id: 'kiosco', cat: 'pueblo', name: 'Templete de música', cost: 12, pop: 0, need: 20, max: 1, desc: 'Para la banda en las fiestas.' },
-  { id: 'iglesia', cat: 'pueblo', name: 'Iglesia', cost: 30, pop: 4, need: 24, max: 1, desc: 'Con su torre de campanas y un nido de cigüeñas.' },
-  { id: 'escuela', cat: 'pueblo', name: 'Escuela', cost: 16, pop: 3, need: 28, max: 1, desc: 'Con su reloj y su patio para el recreo.' },
-  { id: 'caseta', cat: 'pueblo', name: 'Caseta de feria', cost: 15, pop: 0, need: 32, desc: 'Toldo de rayas y farolillos para la feria.' },
-  { id: 'mercado', cat: 'pueblo', name: 'Mercado', cost: 20, pop: 4, need: 36, max: 1, crop: 3, desc: 'Puestos de fruta y verdura bajo los toldos.' },
-  { id: 'ayuntamiento', cat: 'pueblo', name: 'Ayuntamiento', cost: 35, pop: 5, need: 40, max: 1, desc: 'Soportales, balcón y reloj en lo alto.' },
-  { id: 'torre', cat: 'pueblo', name: 'Torre con cigüeñas', cost: 22, pop: 0, need: 44, max: 1, desc: 'Una torre antigua de piedra. Las cigüeñas vuelven cada año.' },
-  { id: 'calle', cat: 'adorno', name: 'Calle empedrada', cost: 1, pop: 0, need: 0, desc: 'Une las casas. Las calles vecinas se juntan solas y los vecinos pasean por ellas.' },
-  { id: 'naranjo', cat: 'adorno', name: 'Naranjos', cost: 2, pop: 0, need: 0, desc: 'Dos naranjos con su alcorque y un banco.' },
-  { id: 'encina', cat: 'adorno', name: 'Encina', cost: 2, pop: 0, need: 0, desc: 'Sombra y bellotas, como en la dehesa.' },
-  { id: 'flores', cat: 'adorno', name: 'Jardín de flores', cost: 3, pop: 0, need: 0, desc: 'Arriates encalados llenos de geranios.' },
-  { id: 'farola', cat: 'adorno', name: 'Farola y banco', cost: 3, pop: 0, need: 4, desc: 'Un rincón para sentarse. De noche se enciende.' },
-];
-const byId = Object.fromEntries(BUILD.map((b) => [b.id, b]));
-const FIXED = new Set(['calle']); // no se giran
-export const COIN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#C9CDD2"/><circle cx="12" cy="12" r="7" fill="none" stroke="#9AA1A8" stroke-width="1.6"/><path d="M9 12h6M12 9v6" stroke="#8A9096" stroke-width="1.6" stroke-linecap="round"/></svg>';
+export { population, townTitle };
 const rv = () => Math.floor(Math.random() * 1000);
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
-
-// ---------------- Datos ----------------
-// Pasa un pueblo antiguo (6 × 8) al nuevo (10 × 10) sin perder nada: queda en el centro
-function migrate(t) {
-  const g = Array(N * N).fill(null);
-  t.grid.forEach((c, i) => {
-    if (!c || !byId[c.b]) return;
-    const x = i % 6, y = Math.floor(i / 6);
-    g[(y + 1) * N + (x + 2)] = { ...c, v: c.v != null ? c.v : (i * 37) % 1000, r: c.r || 0 };
-  });
-  return { ...t, grid: g, v: 2 };
-}
-export function town() {
-  let t = get('pueblo', null);
-  if (t && Array.isArray(t.grid)) {
-    if (t.grid.length === 48) { t = migrate(t); set('pueblo', t); }
-    if (t.grid.length === N * N) {
-      t.grid = t.grid.map((c) => (c && byId[c.b] ? c : null));
-      if (typeof t.plata !== 'number' || !isFinite(t.plata)) t.plata = 0;
-      if (typeof t.total !== 'number') t.total = t.plata;
-      return t;
-    }
-  }
-  const g = Array(N * N).fill(null);
-  g[4 * N + 4] = { b: 'casa', v: rv(), r: 0 }; g[5 * N + 6] = { b: 'encina', v: rv(), r: 0 };
-  const nt = { v: 2, plata: 6, total: 0, grid: g, harvest: '' };
-  set('pueblo', nt);
-  return nt;
-}
-const saveTown = (t) => set('pueblo', t);
-export const population = (t) => (t && Array.isArray(t.grid) ? t.grid.reduce((a, c) => a + (c && byId[c.b] ? byId[c.b].pop : 0), 0) : 0);
-export const townTitle = (p) => (p < 8 ? 'Cortijo' : p < 20 ? 'Aldea' : p < 40 ? 'Villa' : p < 80 ? 'Pueblo' : 'Pueblo con encanto');
-const cropOf = (t) => t.grid.reduce((a, c) => a + (c && byId[c.b] ? byId[c.b].crop || 0 : 0), 0);
-
-// Plata ganada con un reto (siempre se gana algo)
-export function reward(score, bonus = 0) {
-  const t = town();
-  const n = (score >= 0.85 ? 3 : score >= 0.6 ? 2 : 1) + bonus;
-  t.plata += n; t.total += n;
-  saveTown(t);
-  return n;
-}
-export function addPlata(n) { const t = town(); t.plata += n; t.total += n; saveTown(t); }
+const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
+const streetCost = (b) => `${coinsTxt(b.cost)} por casilla.`;
 
 // ---------------- Tarjeta de la pantalla de inicio ----------------
 const SIERRA = '<svg class="sierra" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V38l30-14 22 10 30-24 26 16 24-12 30 20 26-14 34 18 28-12 30 14 20-6v46z" fill="#C9D3C0"/><path d="M0 60V46l40-10 30 8 36-16 30 12 28-8 36 14 30-10 40 12 30-6v18z" fill="#A9B99B"/></svg>';
 const MINI = '<svg viewBox="0 0 300 120" aria-hidden="true" preserveAspectRatio="xMidYMax meet"><g fill="#F4F0E7"><path d="M60 70h46v34H60z"/><path d="M118 62h52v42h-52z"/><path d="M182 74h44v30h-44z"/></g><g fill="#B9643F"><path d="M54 72l29-18 29 18z"/><path d="M112 64l32-20 32 20z"/><path d="M176 76l28-16 28 16z"/></g><path d="M196 30h20v74h-20z" fill="#D2C29F"/><path d="M194 30l12-12 12 12z" fill="#5E8E9A"/><g fill="#2F5E46"><rect x="78" y="86" width="10" height="18"/><rect x="138" y="84" width="12" height="20"/></g><g fill="#919E70"><circle cx="34" cy="96" r="12"/><circle cx="258" cy="94" r="13"/></g></svg>';
-export function townCard(go) {
-  const t = town(); const p = population(t);
-  const foto = get('puebloFoto', null);
-  const art = foto && typeof foto === 'string' && foto.startsWith('data:image/')
-    ? h('img', { class: 'tc-photo', src: foto, alt: '' })
-    : h('div', { class: 'tc-art', html: SIERRA + MINI });
-  const b = h('button', { class: 'card towncard' + (foto ? ' has-photo' : ''), type: 'button', 'aria-label': `Tu pueblo: ${townTitle(p)}, ${p} vecinos, ${t.plata} monedas de plata` },
-    art,
-    h('div', { class: 'tc-txt' }, h('h2', {}, 'Tu pueblo'), h('div', { class: 'sub' }, `${townTitle(p)} · ${p} vecinos`), h('div', { class: 'coins', html: `${COIN}<b>${t.plata}</b> monedas de plata` })));
-  tap(b, () => go('pueblo'));
-  return b;
-}
-
-// Versión compacta para la pantalla de inicio (desde v2.7, que tiene aspecto de app)
+// Foto del pueblo abierto (o la pequeña de la lista, mientras no se haga otra)
+const isPhoto = (u) => typeof u === 'string' && u.startsWith('data:image/');
+const smallPhoto = (id) => { const u = (get('pueblosFotos', {}) || {})[id]; return isPhoto(u) ? u : null; };
 export function townTile(go) {
-  const t = town(); const p = population(t);
-  const foto = get('puebloFoto', null);
-  const art = foto && typeof foto === 'string' && foto.startsWith('data:image/')
-    ? h('img', { class: 'tt-photo', src: foto, alt: '' })
-    : h('div', { class: 'tt-art', html: SIERRA + MINI });
-  const b = h('button', { class: 'tile tt', type: 'button', 'aria-label': `Tu pueblo: ${townTitle(p)}, ${p} vecinos, ${t.plata} monedas de plata` },
+  const t = town(), p = population(t), big = get('puebloFoto', null), foto = isPhoto(big) ? big : smallPhoto(t.id);
+  // Con varios pueblos se ve cuál está abierto
+  const name = towns().length > 1 ? t.name : 'Tu pueblo';
+  const art = foto ? h('img', { class: 'tt-photo', src: foto, alt: '' }) : h('div', { class: 'tt-art', html: SIERRA + MINI });
+  const b = h('button', { class: 'tile tt', type: 'button', 'aria-label': `${name}: ${townTitle(p)}, ${p} vecinos, ${coinsTxt(t.plata)} de plata` },
     art,
-    h('span', { class: 'tt-txt' }, h('b', {}, 'Tu pueblo'), h('small', {}, `${townTitle(p)} · ${p} vecinos`), h('span', { class: 'coins', html: `${COIN}<b>${t.plata}</b>` })));
+    h('span', { class: 'tt-txt' }, h('b', {}, name), h('small', {}, `${townTitle(p)} · ${p} vecinos`), h('span', { class: 'coins', html: `${COIN}<b>${num(t.plata)}</b>` })));
   tap(b, () => go('pueblo'));
   return b;
 }
@@ -135,10 +47,18 @@ const I = {
   remove: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></svg>',
   lock: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   people: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4 0 4.2 1.5 4.6 4.3"/></svg>',
+  build: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M12 12v5M9.5 14.5h5"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></svg>',
+  erase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14.5 13.5 6l5 5L10 19.5H7z"/><path d="M10 19.5h9M9 10.5l5 5"/></svg>',
+  draw: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-7 5-3 6-8s5-6 8-6"/><circle cx="5" cy="19" r="1.4"/><circle cx="19" cy="5" r="1.4"/></svg>',
+  grow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>',
+  down: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z"/><path d="M13.5 7l3.5 3.5"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V4M6 5h11l-2.5 3.5L17 12H6"/></svg>',
   basket: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 9H5z"/><path d="M8 10l3-6M16 10l-3-6"/></svg>',
 };
-const LIGHT_ORDER = ['auto', 'manana', 'tarde', 'atardecer', 'noche'];
-const LIGHT_LABEL = { auto: 'Luz según la hora del día', manana: 'Luz de la mañana', tarde: 'Luz de mediodía', atardecer: 'Luz del atardecer', noche: 'De noche' };
+const LIGHTS = [['auto', 'Según la hora'], ['manana', 'Mañana'], ['tarde', 'Mediodía'], ['atardecer', 'Atardecer'], ['noche', 'Noche']];
 
 // ---------------- Pantalla del pueblo ----------------
 // Devuelve una función de limpieza (se llama al salir de la pantalla)
@@ -149,72 +69,97 @@ export function townScreen(app, back) {
   const loading = h('div', { class: 'pv-loading' }, h('div', { class: 'pv-spin' }), h('span', {}, 'Preparando tu pueblo…'));
   stage.append(loading);
   // cabecera
-  const titleSub = h('div', { class: 'pv-sub' });
-  const coins = h('div', { class: 'pv-coins', html: '' });
-  const top = h('div', { class: 'pv-top' }, back, h('div', { class: 'pv-title' }, h('h1', {}, 'Tu pueblo'), titleSub), coins);
+  const title = h('b', { class: 'pv-tname' }), titleSub = h('span', { class: 'pv-sub' }), coins = h('div', { class: 'pv-coins' });
+  const top = h('div', { class: 'pv-top' }, back, h('button', { class: 'pv-title', type: 'button' }, title, titleSub, h('span', { class: 'pv-more', html: I.down })), coins);
+  tap(top.querySelector('.pv-title'), () => (mode === 'towns' ? closeTray() : openTowns()), 160);
+  const goal = h('button', { class: 'pv-goal', type: 'button', hidden: true });
   // herramientas
-  const tool = (icon, label, fn) => { const b = h('button', { class: 'pv-tool', type: 'button', 'aria-label': label, title: label, html: icon }); tap(b, fn, 200); return b; };
-  const lightBtn = tool(I.sun, 'Cambiar la luz', () => cycleLight());
+  const tool = (icon, label, fn) => { const b = h('button', { class: 'pv-tool', type: 'button', 'aria-label': label, title: label, html: icon }); tap(b, fn, 160); return b; };
   const tools = h('div', { class: 'pv-tools' },
-    tool(I.plus, 'Acercar', () => view && view.zoom(0.72)),
-    tool(I.minus, 'Alejar', () => view && view.zoom(1.38)),
+    tool(I.plus, 'Acercar', () => view && view.zoom(0.66)),
+    tool(I.minus, 'Alejar', () => view && view.zoom(1.5)),
     h('i', { class: 'pv-sep' }),
     tool(I.rotL, 'Girar a la izquierda', () => view && view.rotate(-1)),
     tool(I.rotR, 'Girar a la derecha', () => view && view.rotate(1)),
     tool(I.home, 'Ver todo el pueblo', () => view && view.home()),
     h('i', { class: 'pv-sep' }),
-    lightBtn,
-    tool(I.help, 'Cómo funciona', () => openHelp()));
+    tool(I.gear, 'Dificultad, luz y ayuda', () => openOptions()));
   // parte de abajo
   const bottom = h('div', { class: 'pv-bottom' });
   const hint = h('div', { class: 'pv-hint', hidden: true });
+  const buildBtn = h('button', { class: 'pv-build', type: 'button', html: `${I.build}<span>Construir</span>` });
   const harvestBtn = h('button', { class: 'pv-harvest', type: 'button', hidden: true });
+  const bar = h('div', { class: 'pv-bar' }, buildBtn, harvestBtn);
   const tray = h('div', { class: 'pv-tray', hidden: true, role: 'dialog' });
-  bottom.append(hint, harvestBtn, tray);
-  root.append(stage, top, tools, bottom);
+  bottom.append(hint, bar, tray);
+  root.append(stage, top, goal, tools, bottom);
   app.append(root);
   document.documentElement.classList.add('pv-open');
   const noGesture = (e) => e.preventDefault();
   root.addEventListener('gesturestart', noGesture);
 
-  let view = null, closed = false, mode = null, selI = -1, moveFrom = -1, lastCat = get('puebloCat', 'casas'), pick = null, pickV = rv(), confirmRm = false;
-  let lightMode = get('puebloLuz', 'auto'), flatDraw = null;
-  if (!LIGHT_ORDER.includes(lightMode)) lightMode = 'auto';
+  let view = null, closed = false, mode = null, lastCat = get('puebloCat', 'casas'), confirmRm = false;
+  let place = null;   // edificio que se está colocando: { id, x, y, r, v, m?, move?, turned }
+  let pen = null;     // trazado de calles: { kind, erase, undo }
+  let spot = null;    // casilla elegida para construir
+  let lightMode = get('puebloLuz', 'auto');
+  if (!LIGHTS.some((l) => l[0] === lightMode)) lightMode = 'auto';
 
+  // ---------- cabecera ----------
   function refreshHead(pulse) {
-    const t = town(), p = population(t);
-    titleSub.innerHTML = `${esc(townTitle(p))} · ${I.people}<b>${p}</b> vecinos`;
-    coins.innerHTML = `${COIN}<b>${t.plata}</b>`;
-    coins.setAttribute('aria-label', `${t.plata} monedas de plata`);
+    const t = town(), p = population(t), c = capacity(t);
+    title.textContent = t.name;
+    titleSub.innerHTML = `${I.people}<span><b>${p}</b>${c > p ? ` de ${c}` : ''} · ${townTitle(p)}</span>`;
+    top.querySelector('.pv-title').setAttribute('aria-label', `${t.name}, ${townTitle(p)}, ${p} vecinos. Ver todos tus pueblos`);
+    coins.innerHTML = `${COIN}<b>${num(t.plata)}</b>`;
+    coins.setAttribute('aria-label', `${coinsTxt(t.plata)} de plata`);
     if (pulse) { coins.classList.remove('pv-pulse'); void coins.offsetWidth; coins.classList.add('pv-pulse'); }
-    const crop = cropOf(t);
-    if (crop && t.harvest !== today) { harvestBtn.hidden = false; harvestBtn.innerHTML = `${I.basket}<span>Recoger la cosecha de hoy</span><b>+${crop}</b>${COIN}`; }
-    else harvestBtn.hidden = true;
+    const crop = harvestOf(t);
+    harvestBtn.hidden = !crop.get || crop.done;
+    harvestBtn.classList.toggle('wait', crop.left > 0);
+    harvestBtn.innerHTML = `${I.basket}<span>Cosecha</span><b>+${num(crop.get)}</b>`;
+    harvestBtn.setAttribute('aria-label', crop.left ? `La cosecha de hoy, ${coinsTxt(crop.get)}, se recoge después de jugar` : `Recoger la cosecha de hoy: ${coinsTxt(crop.get)}`);
+    const g = growth(t);
+    goal.hidden = !g.miss || !!mode;
+    if (g.miss) {
+      const full = c >= g.cap;
+      goal.classList.toggle('full', full);
+      goal.innerHTML = `${I.flag}<span>${full ? 'Para que vengan más vecinos hace falta' : `Para pasar de ${g.cap} vecinos hará falta`} <b>${esc((g.miss.more ? 'otro servicio: ' : '') + g.miss.txt)}</b></span>`;
+    }
   }
+  tap(goal, () => {
+    const t = town(), g = growth(t); if (!g.miss) return;
+    const id = g.miss.any.find((k) => !statusOf(byId[k], t).lock) || g.miss.any[0], st = statusOf(byId[id], t);
+    if (st.ok) startPlace(id); else { lastCat = byId[id].cat; openCatalog(null, id); }
+  });
   tap(harvestBtn, () => {
-    const x = town(), crop = cropOf(x);
-    if (!crop || x.harvest === today) return;
-    x.plata += crop; x.total += crop; x.harvest = today; saveTown(x);
+    const x = town(), crop = harvestOf(x);
+    if (!crop.get || crop.done) return;
+    if (crop.left) { toast(`Gana ${coinsTxt(crop.left)}${crop.left < level(x).work ? ' más' : ''} jugando y podrás recoger la cosecha de hoy.`); return; }
+    x.plata += crop.get; x.total += crop.get; x.harvest = today; saveTown(x);
     if (view) view.harvestFx();
     refreshHead(true);
-    toast(`+${crop} ${crop === 1 ? 'moneda' : 'monedas'} de plata de la cosecha. Mañana habrá más.`);
+    toast(`+${coinsTxt(crop.get)} de plata de la cosecha.${crop.all > crop.get ? ' Con más vecinos se podría recoger más.' : ' Mañana habrá más.'}`);
   });
+  tap(buildBtn, () => openCatalog(null));
 
   // ---------- bandeja inferior ----------
-  const trayRO = new ResizeObserver(() => { if (view) view.setInset(tray.hidden ? 0 : tray.offsetHeight + 12); });
+  const insetNow = () => (tray.hidden ? 0 : tray.offsetHeight + 12);
+  const trayRO = new ResizeObserver(() => { if (view) view.setInset(insetNow()); });
   trayRO.observe(tray);
+  function clearMarks() { if (!view) return; view.select(null); view.preview(null); view.mark([]); }
   function closeTray() {
-    mode = null; selI = -1; moveFrom = -1; pick = null; confirmRm = false;
-    tray.hidden = true; tray.innerHTML = '';
-    if (view) { view.select(-1); view.select(-1, 'src'); view.preview(-1); view.setInset(0); }
-    if (flatDraw) flatDraw();
-    harvestVisible();
+    mode = null; place = null; pen = null; spot = null; confirmRm = false;
+    tray.hidden = true; tray.innerHTML = ''; bar.hidden = false;
+    if (view) { clearMarks(); view.showGrid(false); view.setInset(0); }
+    refreshHead();
   }
-  function harvestVisible() { refreshHead(); if (mode) harvestBtn.hidden = true; }
-  function openTray(content) {
-    tray.innerHTML = ''; tray.append(...content); tray.hidden = false;
-    harvestBtn.hidden = true; hint.hidden = true;
-    if (view) view.setInset(tray.offsetHeight + 12);
+  function openTray(m, content) {
+    mode = m; confirmRm = false;
+    tray.className = 'pv-tray m-' + m;
+    tray.innerHTML = ''; tray.append(...content.filter(Boolean)); tray.hidden = false;
+    bar.hidden = true; hint.hidden = true; goal.hidden = true;
+    if (view) { view.showGrid(['catalog', 'place', 'paint'].includes(m)); view.setInset(insetNow()); }
   }
   // las miniaturas se dibujan poco a poco para que la bandeja se abra al momento
   const thumbQ = []; let thumbRaf = 0;
@@ -227,191 +172,390 @@ export function townScreen(app, back) {
       if (thumbQ.length) thumbRaf = requestAnimationFrame(run);
     });
   }
+  const thumbNow = (id, mini) => { try { return view ? view.thumb(id, 0, mini) : BLANK; } catch (e) { return BLANK; } };
   const closeX = () => { const b = h('button', { class: 'pv-x', type: 'button', 'aria-label': 'Cerrar', html: ICON.close }); tap(b, closeTray); return b; };
-  const autoRot = (i, t) => {
-    const x = i % N, y = Math.floor(i / N), st = (j) => t.grid[j] && (t.grid[j].b === 'calle' || t.grid[j].b === 'plaza');
-    if (y < N - 1 && st(i + N)) return 0; if (x < N - 1 && st(i + 1)) return 1; if (x > 0 && st(i - 1)) return 3; if (y > 0 && st(i - N)) return 2; return 0;
+  const head = (tit, sub, img, onBack) => {
+    const kids = [];
+    if (onBack) { const b = h('button', { class: 'pv-x pv-back', type: 'button', 'aria-label': 'Volver', html: ICON.back }); tap(b, onBack); kids.push(b); }
+    if (img) kids.push(h('img', { class: 'pv-thumb', alt: '', src: img }));
+    return h('div', { class: 'pv-head' }, ...kids, h('div', { class: 'pv-head-txt' }, h('h3', {}, tit), sub ? h('p', { html: sub }) : null), closeX());
   };
-  const status = (b, t) => {
-    const pop = population(t), have = t.grid.filter((c) => c && c.b === b.id).length;
-    if (pop < b.need) return { ok: false, why: `Con ${b.need} vecinos`, long: `Se desbloquea cuando el pueblo tenga ${b.need} vecinos (ahora tiene ${pop}).`, lock: true };
-    if (b.max && have >= b.max) return { ok: false, why: 'Ya tienes una', long: 'Solo puede haber una en el pueblo.' };
-    if (t.plata < b.cost) return { ok: false, why: `${b.cost}`, long: `Te faltan ${b.cost - t.plata} monedas. Juega un poco más y vuelve.`, poor: true };
-    return { ok: true };
-  };
-  const facts = (b) => [b.pop ? `${b.pop} vecinos` : '', b.crop ? `cosecha de ${b.crop} al día` : ''].filter(Boolean).join(' · ');
+  const act = (icon, label, fn, cls = '') => { const b = h('button', { class: 'btn sec small pv-act ' + cls, type: 'button', html: `${icon}<span>${label}</span>` }); tap(b, fn, 160); return b; };
+  const sizeTxt = (b, mini) => { const [w, d] = dims(b, 0, mini); return `${w} × ${d} casillas`; };
+  function facts(b, t) {
+    const L = level(t), n = growthNeed(b.id), f = [];
+    if (b.pop) f.push(`caben ${b.pop} vecinos`);
+    if (b.crop) f.push(`cosecha de ${b.crop} al día`);
+    if (n && L.need) f.push(L.serves ? `atiende a ${Math.round((n * L.serves) / 10) * 10} vecinos` : 'servicio necesario para crecer');
+    return f.join(' · ');
+  }
 
-  function openBuild(i) {
-    mode = 'build'; selI = i; pick = null; confirmRm = false;
-    if (view) { view.select(i); view.preview(-1); view.focus(i); }
-    const t = town();
-    const tabs = h('div', { class: 'pv-tabs', role: 'tablist' });
-    const cards = h('div', { class: 'pv-cards' });
-    const foot = h('div', { class: 'pv-foot' });
+  // ---------- catálogo ----------
+  function openCatalog(cell, showId) {
+    clearMarks(); place = null; pen = null; spot = cell;
+    const t = town(), miss = growth(t).miss;
+    let pick = showId || null;
+    const tabs = h('div', { class: 'pv-tabs', role: 'tablist' }), cards = h('div', { class: 'pv-cards' }), foot = h('div', { class: 'pv-foot', hidden: true });
     const renderFoot = () => {
-      foot.innerHTML = '';
-      if (!pick) { foot.append(h('p', { class: 'pv-foot-hint' }, 'Elige un edificio para verlo en su sitio.')); return; }
-      const b = byId[pick], x = town(), st = status(b, x);
-      const txt = h('div', { class: 'pv-foot-txt' }, h('b', {}, b.name), h('small', {}, st.ok ? [b.desc, facts(b)].filter(Boolean).join(' ') : st.long));
-      const btn = h('button', { class: 'btn pv-buildbtn', type: 'button', disabled: !st.ok, html: `Construir <span class="pv-cost">${COIN}${b.cost}</span>` });
-      tap(btn, () => build(i, b.id));
-      foot.append(txt, btn);
+      foot.innerHTML = ''; foot.hidden = !pick; if (!pick) return;
+      const b = byId[pick], st = statusOf(b, town());
+      foot.append(h('div', { class: 'pv-foot-txt' }, h('b', {}, b.name), h('small', {}, `${b.desc} ${st.long || ''}`)));
     };
     const renderCards = (cat) => {
       lastCat = cat; set('puebloCat', cat);
-      [...tabs.children].forEach((tb) => { const on = tb.dataset.cat === cat; tb.classList.toggle('on', on); tb.setAttribute('aria-selected', on ? 'true' : 'false'); });
-      cards.innerHTML = '';
+      [...tabs.children].forEach((tb) => { const on = tb.dataset.cat === cat; tb.classList.toggle('on', on); tb.setAttribute('aria-selected', on ? 'true' : 'false'); if (on) tabs.scrollTo({ left: tb.offsetLeft - 60, behavior: 'auto' }); });
+      cards.innerHTML = ''; cards.scrollTop = 0;
       const x = town();
       for (const b of BUILD.filter((bb) => bb.cat === cat)) {
-        const st = status(b, x);
-        const im = h('img', { alt: '', width: 72, height: 72, src: BLANK });
+        const st = statusOf(b, x), im = h('img', { alt: '', width: 72, height: 72, src: BLANK }), want = miss && miss.any.includes(b.id);
         lazyThumb(im, b.id);
-        const card = h('button', { class: 'pv-card' + (st.ok ? '' : ' off') + (pick === b.id ? ' sel' : ''), type: 'button', 'data-id': b.id, 'aria-label': `${b.name}, ${b.cost} monedas${st.ok ? '' : '. ' + st.long}` },
-          im, h('b', {}, b.name),
-          st.lock ? h('span', { class: 'pv-lock', html: `${I.lock}${esc(st.why)}` }) : h('span', { class: 'pv-cost' + (st.poor ? ' poor' : ''), html: `${COIN}${b.cost}` }));
+        const card = h('button', { class: 'pv-card' + (st.ok ? '' : ' off') + (pick === b.id ? ' sel' : ''), type: 'button', 'data-id': b.id, 'aria-label': `${b.name}, ${sizeTxt(b)}, ${coinsTxt(price(b, x))}${st.ok ? '' : '. ' + st.long}` },
+          want ? h('i', { class: 'pv-want' }, 'Hace falta') : null, im, h('b', {}, b.name),
+          st.lock ? h('span', { class: 'pv-lock', html: `${I.lock}${esc(st.why)}` }) : st.full ? h('span', { class: 'pv-lock' }, st.why) : h('span', { class: 'pv-cost' + (st.poor ? ' poor' : ''), html: `${COIN}${num(price(b, x))}` }),
+          h('span', { class: 'pv-size' }, `${b.w} × ${b.d}`));
         tap(card, () => {
-          pick = b.id; pickV = rv();
-          [...cards.children].forEach((c) => c.classList.toggle('sel', c.dataset.id === b.id));
-          if (view) view.preview(i, { b: b.id, v: pickV, r: FIXED.has(b.id) ? 0 : autoRot(i, town()) });
-          renderFoot();
+          if (st.ok) { startPlace(b.id); return; }
+          pick = b.id; [...cards.children].forEach((c) => c.classList.toggle('sel', c.dataset.id === b.id)); renderFoot();
         }, 120);
         cards.append(card);
       }
     };
-    for (const c of CATS) { const tb = h('button', { class: 'pv-tab', type: 'button', role: 'tab', 'data-cat': c.id }, c.name); tap(tb, () => renderCards(c.id), 120); tabs.append(tb); }
-    openTray([h('div', { class: 'pv-head' }, h('div', { class: 'pv-head-txt' }, h('h3', {}, 'Solar libre'), h('p', { html: `¿Qué construimos aquí? Tienes ${COIN}<b>${t.plata}</b>` })), closeX()), tabs, cards, foot]);
-    renderCards(CATS.some((c) => c.id === lastCat) ? lastCat : 'casas');
-    renderFoot();
+    for (const c of CATS) { const tb = h('button', { class: 'pv-tab', type: 'button', role: 'tab', 'data-cat': c.id }, c.name); tap(tb, () => { if (c.id === 'calles') { startPaint(); return; } pick = null; renderCards(c.id); renderFoot(); }, 120); tabs.append(tb); }
+    openTray('catalog', [head('¿Qué construimos?', `Tienes ${COIN}<b>${num(t.plata)}</b>`), tabs, cards, foot]);
+    renderCards(CATS.some((c) => c.id === lastCat && c.id !== 'calles') ? lastCat : 'casas'); renderFoot();
+    if (cell && view) { view.select({ x: cell[0], y: cell[1], w: 1, d: 1 }); view.focus({ x: cell[0], y: cell[1] }, 20); }
   }
-  function build(i, id) {
-    const x = town(), b = byId[id], st = status(b, x);
-    if (!st.ok) { toast(st.long); return; }
-    if (x.grid[i]) { toast('Este solar ya está ocupado.'); return; }
-    const before = population(x);
-    x.plata -= b.cost;
-    x.grid[i] = { b: id, d: dayKey(), v: pickV, r: FIXED.has(id) ? 0 : autoRot(i, x) };
-    saveTown(x);
-    if (view) { view.preview(-1); view.setTown(x.grid, { build: [i] }); }
-    closeTray(); refreshHead(true); snapSoon();
-    toast(`${b.name}: ¡construida!`);
-    const after = population(x);
-    const unlocked = BUILD.filter((bb) => bb.need > before && bb.need <= after).map((bb) => bb.name);
-    if (unlocked.length) setTimeout(() => { if (!closed) toast(`¡${after} vecinos! Ya puedes construir: ${unlocked.join(', ')}.`, 4200); }, 2700);
+
+  // ---------- colocar un edificio (nuevo o que se mueve) ----------
+  let pUI = null;
+  function startPlace(id, moving = -1, grow = false) {
+    const t = town(), b = byId[id], o = moving >= 0 ? t.objs[moving] : null, mini = !!(o && o.m && !grow);
+    const c = o ? [o.x, o.y] : spot || (view ? view.center() : [N / 2, N / 2]), m = cells(t);
+    place = { id, v: o ? o.v || 0 : rv(), m: mini ? 1 : 0, move: moving, turned: false, x: c[0], y: c[1], r: o ? o.r : 0 };
+    if (!o || grow) {
+      const s = findSpot(t, m, b, c[0], c[1], { mini, skip: moving, max: 14 }) || findSpot(t, m, b, c[0], c[1], { mini, skip: moving, street: false, max: 14 });
+      if (s) Object.assign(place, { x: s.x, y: s.y, r: s.r });
+    }
+    const status = h('p', { class: 'pv-status' });
+    const go = h('button', { class: 'btn pv-buildbtn', type: 'button' }); tap(go, commitPlace);
+    pUI = { status, go };
+    clearMarks();
+    openTray('place', [
+      head(o ? (grow ? `Ampliar: ${b.name}` : `Mover: ${b.name}`) : b.name, [sizeTxt(b, mini), esc(facts(b, t))].filter(Boolean).join(' · '), thumbNow(id, mini), o ? null : () => openCatalog(spot)),
+      status,
+      h('div', { class: 'pv-place' }, act(I.turn, 'Girar', turnPlace), go),
+    ]);
+    updatePlace();
+    const [w, d] = dims(b, place.r, mini);
+    if (view) view.focus({ x: place.x, y: place.y, w, d }, Math.max(12, Math.max(w, d) * 2.6));
   }
-  function openInfo(i) {
-    const t = town(), c = t.grid[i]; if (!c) return;
-    const b = byId[c.b];
-    mode = 'info'; selI = i; confirmRm = false;
-    if (view) { view.select(i); view.preview(-1); view.focus(i, false); }
-    const act = (icon, label, fn, cls = '') => { const bt = h('button', { class: 'btn sec small pv-act ' + cls, type: 'button', html: `${icon}<span>${label}</span>` }); tap(bt, fn); return bt; };
-    const rm = act(I.remove, 'Quitar', () => {
-      if (!confirmRm) { confirmRm = true; rm.classList.add('pv-confirm'); rm.querySelector('span').textContent = `Sí, quitar (+${b.cost})`; return; }
-      const y = town(); if (!y.grid[i]) return;
-      y.grid[i] = null; y.plata += b.cost; saveTown(y);
-      if (view) view.setTown(y.grid, { remove: [i] });
-      closeTray(); refreshHead(true); snapSoon();
-      toast(`Quitado. Te devuelvo ${b.cost} ${b.cost === 1 ? 'moneda' : 'monedas'}.`);
-    }, 'pv-rm');
+  function updatePlace() {
+    if (!place) return;
+    const t = town(), b = byId[place.id], res = canPlace(t, cells(t), b, place.x, place.y, place.r, { mini: !!place.m, skip: place.move });
+    const cost = place.move >= 0 ? 0 : price(b, t), poor = cost > t.plata;
+    if (view) view.preview({ b: place.id, x: place.x, y: place.y, r: place.r, v: place.v, m: place.m, ok: res.ok, hide: place.move });
+    pUI.status.className = 'pv-status ' + (res.ok && !poor ? 'ok' : 'no');
+    pUI.status.textContent = poor ? `Te faltan ${coinsTxt(cost - t.plata)}.` : res.ok ? 'Arrástralo, o toca otro sitio para cambiarlo.' : res.code === 'street' ? 'Tiene que dar a una calle: acércalo a una.' : res.why;
+    pUI.go.disabled = !res.ok || poor;
+    pUI.go.innerHTML = place.move >= 0 ? 'Dejar aquí' : `Construir <span class="pv-cost">${COIN}${cost}</span>`;
+  }
+  // La fachada se vuelve sola hacia la calle mientras no se gire a mano
+  function faceStreet() {
+    if (place.turned) return;
+    const t = town(), b = byId[place.id], [w, d] = dims(b, place.r, !!place.m), f = frontage(t, cells(t), place.x, place.y, w, d);
+    if (f[place.r]) return;
+    let best = place.r; for (let r = 0; r < 4; r++) if ((w === d || r % 2 === place.r % 2) && f[r] > (f[best] || 0)) best = r;
+    place.r = best;
+  }
+  function movePlace(x, y, magnet) {
+    const t = town(), b = byId[place.id], [w, d] = dims(b, place.r, !!place.m), lim = (v, s) => Math.max(0, Math.min(N - s, v));
+    x = lim(x, w); y = lim(y, d);
+    if (magnet) {
+      const m = cells(t), o = { mini: !!place.m, skip: place.move };
+      if (!canPlace(t, m, b, x, y, place.r, o).ok) { const s = findSpot(t, m, b, x + ((w - 1) >> 1), y + ((d - 1) >> 1), { ...o, max: 2, ...(place.turned ? { r: place.r } : {}) }); if (s) { x = s.x; y = s.y; place.r = s.r; } }
+    }
+    if (x === place.x && y === place.y && !magnet) return;
+    place.x = x; place.y = y; faceStreet(); updatePlace();
+  }
+  function turnPlace() {
+    const b = byId[place.id], [w0, d0] = dims(b, place.r, !!place.m);
+    place.r = (place.r + 1) % 4; place.turned = true;
+    const [w, d] = dims(b, place.r, !!place.m), lim = (v, s) => Math.max(0, Math.min(N - s, v));
+    place.x = lim(place.x + Math.round((w0 - w) / 2), w); place.y = lim(place.y + Math.round((d0 - d) / 2), d);
+    updatePlace();
+  }
+  function commitPlace() {
+    const t = town(), b = byId[place.id], res = canPlace(t, cells(t), b, place.x, place.y, place.r, { mini: !!place.m, skip: place.move });
+    if (!res.ok) { toast(res.why); return; }
+    if (place.move >= 0) {
+      const o = t.objs[place.move], grew = o.m && !place.m; o.x = place.x; o.y = place.y; o.r = place.r; if (!place.m) delete o.m;
+      saveTown(t); if (view) { view.preview(null); view.setTown(t, { anim: true }); }
+      closeTray(); snapSoon(); toast(grew ? `${b.name}: ¡ampliada!` : 'Ya está en su nuevo sitio.'); return;
+    }
+    const st = statusOf(b, t); if (!st.ok) { toast(st.long); return; }
+    const pop0 = population(t), open0 = new Set(t.open);
+    addObj(t, b, place.x, place.y, place.r, place.v);
+    if (view) { view.preview(null); view.setTown(t, { anim: true }); }
+    const last = place; let again = (b.cat === 'casas' || b.cat === 'jardin') && b.w <= 2 && statusOf(b, t).ok;
+    if (again) { // para poner varias seguidas: se propone el hueco de al lado
+      const m = cells(t), [w, d] = dims(b, last.r), s = findSpot(t, m, b, last.x + (last.r % 2 ? (w - 1) >> 1 : w), last.y + (last.r % 2 ? d : (d - 1) >> 1), { max: 6, ...(last.turned ? { r: last.r } : {}) });
+      if (s) { place = { ...last, x: s.x, y: s.y, r: s.r, v: rv() }; updatePlace(); if (view) view.focus({ x: s.x, y: s.y, w, d }); refreshHead(true); goal.hidden = true; } else again = false;
+    }
+    if (!again) { closeTray(); refreshHead(true); }
+    snapSoon();
+    toast(`${b.name}: ¡construido!${again ? ' Puedes poner otro.' : ''}`.replace(/construido!/, FEM.has(b.id) ? 'construida!' : 'construido!').replace(/otro\./, FEM.has(b.id) ? 'otra.' : 'otro.'));
+    const pop1 = population(t), news = t.open.filter((id) => !open0.has(id)).map((id) => byId[id].name);
+    if (news.length) setTimeout(() => { if (!closed) toast(`¡${pop1} vecinos! Ya puedes construir: ${news.join(', ')}.`, 4200); }, 2500);
+    else if (growthNeed(b.id) && pop1 > pop0) setTimeout(() => { if (!closed) toast(`Llegan vecinos nuevos: ya son ${pop1}.`, 3000); }, 2500);
+  }
+
+  // ---------- calles ----------
+  let sUI = null, lastStreet = 'calle';
+  function startPaint(kind = lastStreet) {
+    clearMarks(); place = null; lastStreet = kind; pen = { kind, erase: false, undo: pen ? pen.undo : [] };
+    const kinds = h('div', { class: 'pv-kinds' });
+    const status = h('p', { class: 'pv-status' });
+    const eraseB = act(I.erase, 'Borrar', () => { pen.erase = !pen.erase; draw(); });
+    const undoB = act(I.undo, 'Deshacer', () => { const u = pen.undo.pop(); if (!u) return; const t = town(); setStreets(t, u); if (view) view.setTown(t); refreshHead(true); goal.hidden = true; draw(); snapSoon(); });
+    const ok = h('button', { class: 'btn pv-buildbtn', type: 'button' }, 'Listo'); tap(ok, closeTray);
+    const draw = () => {
+      const t = town();
+      kinds.innerHTML = '';
+      for (const id of STREETS) {
+        const b = byId[id], st = statusOf(b, t);
+        const k = h('button', { class: 'pv-kind' + (pen.kind === id && !pen.erase ? ' on' : '') + (st.ok ? '' : ' off'), type: 'button', 'aria-pressed': pen.kind === id ? 'true' : 'false' }, h('img', { alt: '', src: thumbNow(id) }), h('span', {}, b.name.split(' ')[0]));
+        tap(k, () => { if (!st.ok) { toast(st.long); return; } pen.kind = lastStreet = id; pen.erase = false; draw(); }, 120); kinds.append(k);
+      }
+      eraseB.classList.toggle('on', pen.erase); undoB.disabled = !pen.undo.length;
+      status.className = 'pv-status ok'; status.textContent = pen.erase ? 'Pasa el dedo por lo que quieras quitar.' : `Traza la calle con el dedo. ${streetCost(byId[pen.kind])}`;
+    };
+    sUI = { status, draw };
+    openTray('paint', [head('Trazar calles', 'Con dos dedos te mueves', null, () => openCatalog(spot)), kinds, status, h('div', { class: 'pv-place three' }, eraseB, undoB, ok)]);
+    draw();
+    if (view) { const c = spot || view.center(); view.focus({ x: c[0], y: c[1] }, 16); }
+  }
+  const plan = (a, b) => { const t = town(); return [t, planStreet(t, cells(t), line(a, b), pen.kind, pen.erase)]; };
+  const paint = {
+    on: () => mode === 'paint',
+    move(a, b) {
+      const [, p] = plan(a, b); if (!view) return;
+      view.mark([...p.good.map((i) => [i, pen.erase ? 'erase' : 'ok']), ...p.bad.map((i) => [i, 'bad'])]);
+      sUI.status.className = 'pv-status ' + (p.good.length ? 'ok' : 'no');
+      sUI.status.textContent = pen.erase ? `Quitar ${many(p.good.length, 'casilla', 'casillas')}` : `${many(p.good.length, 'casilla', 'casillas')} · ${p.cost < 0 ? `te devuelvo ${num(-p.cost)}` : coinsTxt(p.cost)}${p.bad.length ? ' · lo rojo no se puede' : ''}`;
+    },
+    end(a, b) {
+      const [t, p] = plan(a, b); if (view) view.mark([]);
+      if (!p.good.length) { if (p.bad.length) toast(!pen.erase && t.plata < byId[pen.kind].cost ? 'No te quedan monedas para esta calle.' : 'Ahí hay algo construido.'); sUI.draw(); return; }
+      pen.undo.push(t.st); if (pen.undo.length > 30) pen.undo.shift();
+      setStreets(t, p.st); if (view) view.setTown(t); refreshHead(true); goal.hidden = true; sUI.draw(); snapSoon();
+    },
+    cancel() { if (view) view.mark([]); if (mode === 'paint') sUI.draw(); },
+  };
+  function openStreet(x, y) {
+    const t = town(), i = y * N + x, kind = STREETS.find((k) => (t.st[k] || []).includes(i)); if (!kind) return;
+    clearMarks(); if (view) view.select({ x, y, w: 1, d: 1 });
+    spot = [x, y];
+    openTray('info', [head(byId[kind].name, kind === 'carretera' ? 'Por aquí circulan los coches' : 'Por aquí pasean los vecinos', thumbNow(kind)),
+      h('div', { class: 'pv-acts' }, act(I.draw, 'Trazar más', () => startPaint(kind)), act(I.erase, 'Borrar calles', () => { startPaint(kind); pen.erase = true; sUI.draw(); }), act(I.build, 'Construir al lado', () => openCatalog([x, y])))]);
+  }
+
+  // ---------- edificio ya construido ----------
+  function openInfo(k) {
+    const t = town(), o = t.objs[k]; if (!o) return;
+    const b = byId[o.b], [w, d] = objDims(o), back = paid(o);
+    clearMarks(); if (view) { view.select({ x: o.x, y: o.y, w, d }); view.focus({ x: o.x, y: o.y, w, d }); }
     const acts = [];
-    if (!FIXED.has(c.b)) acts.push(act(I.turn, 'Girar', () => {
-      const y = town(); if (!y.grid[i]) return;
-      y.grid[i].r = ((y.grid[i].r || 0) + 1) % 4; saveTown(y);
-      if (view) view.setTown(y.grid, { rotate: [i] });
-      snapSoon();
-    }));
-    acts.push(act(I.move, 'Mover', () => openMove(i)), rm);
-    const since = c.d ? fechaCorta(c.d) : '';
-    openTray([
-      h('div', { class: 'pv-head' }, h('img', { class: 'pv-thumb', alt: '', src: view ? view.thumb(c.b) : 'data:,' }), h('div', { class: 'pv-head-txt' }, h('h3', {}, b.name), h('p', {}, facts(b) || 'Adorna el pueblo')), closeX()),
-      h('p', { class: 'pv-desc' }, b.desc + (since ? ` Construida el ${since}.` : '')),
+    if (canGrow(o)) acts.push(act(I.grow, 'Ampliar', () => startPlace(o.b, k, true), 'pv-grow'));
+    acts.push(act(I.turn, 'Girar', () => {
+      const y = town(), q = y.objs[k]; if (!q) return;
+      const m = cells(y);
+      for (const s of [1, 2, 3]) { // si de lado no cabe, da media vuelta
+        const r = (q.r + s) % 4, [w0, d0] = objDims(q), [w1, d1] = dims(b, r, !!q.m), nx = Math.max(0, Math.min(N - w1, q.x + Math.round((w0 - w1) / 2))), ny = Math.max(0, Math.min(N - d1, q.y + Math.round((d0 - d1) / 2)));
+        if (!canPlace(y, m, b, nx, ny, r, { mini: !!q.m, skip: k, street: false }).ok) continue;
+        q.r = r; q.x = nx; q.y = ny; saveTown(y);
+        if (view) { view.setTown(y, { anim: true, turned: s === 1 ? k : -1 }); view.select({ x: nx, y: ny, w: w1, d: d1 }); }
+        snapSoon(); return;
+      }
+      toast('Aquí no cabe girado. Muévelo a un sitio más ancho.');
+    }), act(I.move, 'Mover', () => startPlace(o.b, k)));
+    const rm = act(I.remove, 'Quitar', () => {
+      if (!confirmRm) { confirmRm = true; rm.classList.add('pv-confirm'); rm.querySelector('span').textContent = `Sí, quitar (+${back})`; return; }
+      const y = town(); if (!y.objs[k] || y.objs[k].b !== o.b) return;
+      const c = removeObj(y, k); if (view) view.setTown(y, { anim: true });
+      closeTray(); refreshHead(true); snapSoon(); toast(`Quitado. Te devuelvo ${coinsTxt(c)}.`);
+    }, 'pv-rm');
+    acts.push(rm);
+    const since = o.d ? fechaCorta(o.d) : '';
+    openTray('info', [
+      head(b.name, esc([facts(b, t) || 'Adorna el pueblo', sizeTxt(b, !!o.m)].join(' · ')), thumbNow(o.b, !!o.m)),
+      h('p', { class: 'pv-desc' }, b.desc + (since ? ` Está aquí desde el ${since}.` : '')),
+      canGrow(o) ? h('p', { class: 'pv-small' }, `Ahora puede ser más grande (${b.w} × ${b.d} casillas). Ampliar es gratis.`) : null,
       h('div', { class: 'pv-acts' }, ...acts),
-      h('p', { class: 'pv-small' }, `Si la quitas te devuelvo las ${b.cost} monedas. Aquí nada se pierde.`),
     ]);
   }
-  function openMove(i) {
-    const t = town(), c = t.grid[i]; if (!c) return;
-    mode = 'move'; moveFrom = i; selI = -1;
-    if (view) { view.select(-1); view.select(i, 'src'); view.preview(-1); }
-    const cancel = h('button', { class: 'btn ghost small', type: 'button' }, 'Cancelar'); tap(cancel, closeTray);
-    openTray([h('div', { class: 'pv-head' }, h('div', { class: 'pv-head-txt' }, h('h3', {}, `Mover: ${byId[c.b].name}`), h('p', {}, 'Toca un solar libre para llevarla allí, o toca otro edificio para cambiarlos de sitio.')), closeX()), cancel]);
-  }
-  function doMove(j) {
-    const x = town(), i = moveFrom, c = x.grid[i];
-    if (!c || j === i) { closeTray(); return; }
-    const other = x.grid[j];
-    x.grid[j] = c; x.grid[i] = other || null;
-    saveTown(x);
-    if (view) view.setTown(x.grid, { build: other ? [j, i] : [j], remove: other ? [] : [i] });
-    closeTray(); snapSoon();
-    toast(other ? 'Cambiados de sitio.' : 'Ya está en su nuevo sitio.');
-  }
-  function onTap(i) {
-    if (mode === 'move') { if (i >= 0) doMove(i); else closeTray(); return; }
-    if (i < 0) { closeTray(); return; }
-    if (i === selI && mode) { closeTray(); return; }
-    const t = town();
-    if (t.grid[i]) openInfo(i); else openBuild(i);
+
+  // ---------- dificultad, luz y ayuda ----------
+  const levelBtn = (L, on) => h('button', { class: 'pv-level' + (on ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false' }, h('i', { html: on ? ICON.check : '' }), h('span', {}, h('b', {}, L.name), h('small', {}, L.desc)));
+  function openOptions() {
+    clearMarks();
+    const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' });
+    const draw = () => {
+      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = '';
+      for (const L of LEVELS) {
+        const b = levelBtn(L, L.id === cur);
+        tap(b, () => { if (!setDif(L.id)) return; draw(); refreshHead(); goal.hidden = true; toast(`Dificultad: ${L.name}. Lo que ya tienes no cambia.`); }, 120); list.append(b);
+      }
+      for (const [id, name] of LIGHTS) { const b = h('button', { class: 'pv-tab' + (id === lightMode ? ' on' : ''), type: 'button' }, name); tap(b, () => { lightMode = id; set('puebloLuz', id); if (view) view.setLight(id); draw(); }, 120); lights.append(b); }
+    };
+    draw();
+    const help = h('button', { class: 'btn sec small', type: 'button' }, 'Cómo funciona'), money = h('button', { class: 'btn sec small', type: 'button' }, 'Las monedas'); tap(help, openHelp); tap(money, openCoins);
+    openTray('opts', [head('Ajustes del pueblo'), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Dificultad'), h('p', { class: 'pv-small pv-intro' }, `Solo cambia ${towns().length > 1 ? `«${t.name}»` : 'este pueblo'}: los precios, lo que pide para crecer y las monedas que da cada resultado.`), list, h('h4', {}, 'Luz'), lights), h('div', { class: 'pv-place' }, help, money)]);
   }
   function openHelp() {
-    if (view) { view.select(-1); view.preview(-1); }
-    mode = 'help';
+    clearMarks();
     const ok = h('button', { class: 'btn small', type: 'button' }, 'Entendido'); tap(ok, closeTray);
-    openTray([
-      h('div', { class: 'pv-head' }, h('div', { class: 'pv-head-txt' }, h('h3', {}, 'Cómo funciona tu pueblo')), closeX()),
+    openTray('help', [
+      head('Cómo funciona tu pueblo'),
       h('div', { class: 'pv-help' },
-        h('p', {}, h('b', {}, 'Mirar: '), 'arrastra con un dedo para girar el pueblo. Con dos dedos, pellizca para acercar o alejar y desliza para moverte. También puedes usar los botones de la derecha.'),
-        h('p', {}, h('b', {}, 'Construir: '), 'toca un solar libre y elige qué poner. Toca un edificio para girarlo, moverlo o quitarlo.'),
-        h('p', { html: `<b>Monedas: </b>cada reto da ${COIN} plata: 3 si sale muy bien, 2 si sale bien y 1 siempre. La misión completa da 5 más. Huertos, olivares y otros edificios dan una cosecha cada día.` }),
-        h('p', {}, h('b', {}, 'Tranquila: '), 'si quitas algo te devuelvo todas las monedas. Aquí nada se estropea ni se pierde, y no hay que cuidarlo a diario.'),
-        h('p', {}, h('b', {}, 'Luz: '), 'cambia con la hora del día. Con el botón del sol puedes ver el pueblo de mañana, a mediodía, al atardecer o de noche.')),
+        h('p', {}, h('b', {}, 'Mirar: '), 'arrastra con un dedo para mover el terreno. Con dos dedos, sepáralos para acercar, gíralos para girar el pueblo y súbelos o bájalos juntos para inclinarlo.'),
+        h('p', {}, h('b', {}, 'Construir: '), 'toca «Construir» o un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo.'),
+        h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y traza la calle con el dedo. Los vecinos pasean por ellas.'),
+        h('p', {}, h('b', {}, 'Monedas: '), 'se ganan jugando y leyendo el artículo del día. En «Las monedas» está de dónde sale cada una.'),
+        h('p', {}, h('b', {}, 'Cosecha: '), `el campo da monedas una vez al día, después de ganar ${coinsTxt(level(town()).work)} jugando.`),
+        h('p', {}, h('b', {}, 'Varios pueblos: '), 'toca el nombre de arriba para empezar otro o cambiar de uno a otro. Cada uno guarda sus monedas y su dificultad.'),
+        h('p', {}, h('b', {}, 'Crecer: '), 'salvo en Fácil, el pueblo va pidiendo servicios (agua, tienda, farmacia, centro de salud…) para que vengan más vecinos.'),
+        h('p', {}, h('b', {}, 'Tranquila: '), 'si quitas algo te devuelvo lo que costó. Los vecinos que ya están no se van, y no hay que cuidar el pueblo a diario.')),
       ok,
     ]);
   }
-  function cycleLight() {
-    lightMode = LIGHT_ORDER[(LIGHT_ORDER.indexOf(lightMode) + 1) % LIGHT_ORDER.length];
-    set('puebloLuz', lightMode);
-    if (view) view.setLight(lightMode);
-    lightBtn.innerHTML = lightMode === 'noche' || lightMode === 'atardecer' ? I.moon : I.sun;
-    toast(LIGHT_LABEL[lightMode], 1800);
+
+  // De dónde salen las monedas, con los números de la dificultad de este pueblo
+  function openCoins() {
+    clearMarks();
+    const ok = h('button', { class: 'btn small', type: 'button' }, 'Entendido'); tap(ok, closeTray);
+    const t = town(), steps = (cls, list) => h('div', { class: 'pv-steps ' + cls }, ...list.map(([a, b, off]) => h('span', { class: off ? 'off' : null }, h('small', {}, a), h('b', {}, b))));
+    const li = (a, b) => h('li', {}, h('span', {}, a), h('b', {}, b));
+    openTray('coins', [
+      head('De dónde salen las monedas'),
+      h('div', { class: 'pv-help pv-money' },
+        h('h4', {}, '1. Lo largo que es el reto'),
+        steps('n5', LENGTHS.map((x) => [x.name, x.coins])),
+        h('h4', {}, '2. El nivel'),
+        h('p', {}, `Cada nivel suma un ${PER_LEVEL * 100} %. Un reto largo da hasta ${LENGTHS[3].coins} en el nivel 1, ${Math.round(LENGTHS[3].coins * (1 + 5 * PER_LEVEL))} en el 6 y ${Math.round(LENGTHS[3].coins * (1 + 9 * PER_LEVEL))} en el 10.`),
+        h('h4', {}, `3. Cómo sale (dificultad ${level(t).name.toLowerCase()})`),
+        steps('n3', RESULTS.map((x) => [x.name, share(x, t) ? `${share(x, t)} %` : 'Nada', !share(x, t)])),
+        h('h4', {}, '4. Los logros, aparte'),
+        h('ul', {},
+          li('Un nivel superado por primera vez en ese juego', `+${NEW_LEVEL} %`),
+          li('Tu mejor tiempo, si juegas con reloj', `+${NEW_TIME} %`),
+          li('Un récord nuevo', `+${NEW_RECORD} %`),
+          li(`En Atril y Letras vecinas, cada palabra por encima de la meta (hasta +${MORE_MAX} %)`, `+${MORE_WORD} %`),
+          li('En Letras vecinas, la palabra escondida', `+${HIDDEN} %`),
+          ...Object.entries(STREAK).map(([k, n]) => li(`${k} retos seguidos muy bien`, `+${n}`))),
+        h('h4', {}, 'Además'),
+        h('ul', {},
+          li(`Completar la misión, por cada reto y según cómo haya ido`, `hasta ${MISSION_EACH}`),
+          li('Si todos los retos de la misión salen bien', `+${MISSION_ALL} %`),
+          li(`Con la misión, por cada día seguido (hasta ${DAY_MAX})`, `+${DAY_COINS}`),
+          li('El artículo del día, según las respuestas', `hasta ${ARTICLE}`))),
+      ok,
+    ]);
   }
-  lightBtn.innerHTML = lightMode === 'noche' || lightMode === 'atardecer' ? I.moon : I.sun;
+
+  // ---------- tus pueblos ----------
+  function openTowns() {
+    clearMarks();
+    const list = h('div', { class: 'pv-towns' }), all = towns(), big = get('puebloFoto', null);
+    for (const x of all) {
+      const foto = smallPhoto(x.id) || (x.active && isPhoto(big) ? big : null);
+      const go = h('button', { class: 'pv-town' + (x.active ? ' on' : ''), type: 'button', 'aria-label': `${x.name}, ${x.pop} vecinos${x.active ? ', abierto ahora' : '. Abrir'}` },
+        foto ? h('img', { alt: '', src: foto }) : h('span', { class: 'pv-noimg', html: MINI }),
+        h('span', {}, h('b', {}, x.name), h('small', {}, `${townTitle(x.pop)} · ${x.pop} vecinos`), h('small', { class: 'pv-pay', html: `${COIN}<span><b>${num(x.plata)}</b> · ${level(x).name}</span>` })),
+        x.active ? h('i', { html: ICON.check }) : null);
+      tap(go, () => { if (x.active) closeTray(); else change(() => openTown(x.id)); }, 200);
+      const edit = h('button', { class: 'pv-x', type: 'button', 'aria-label': `Cambiar el nombre${x.active ? '' : ' o borrar'}: ${x.name}`, html: I.pen }); tap(edit, () => editTown(x), 160);
+      list.append(h('div', { class: 'pv-townrow' }, go, edit));
+    }
+    const add = h('button', { class: 'btn small', type: 'button' }, 'Empezar otro pueblo'); tap(add, startTown);
+    openTray('towns', [head('Tus pueblos', 'Lo que ganas jugando va al que está abierto'), h('div', { class: 'pv-scroll' }, list), add]);
+  }
+  // Cambia de pueblo sin salir de la pantalla
+  function change(fn) {
+    if (snapT) snapNow();
+    if (!fn()) { toast('No queda sitio en el móvil para otro pueblo.'); return; }
+    const t = town(); closeTray();
+    if (view) { view.setTown(t); view.home(); snapSoon(); }
+    toast(`Ahora estás en ${t.name}.`);
+  }
+  const nameBox = (v) => h('input', { class: 'pv-name', type: 'text', value: v, maxlength: NAME_MAX, 'aria-label': 'Nombre del pueblo', autocomplete: 'off', enterkeyhint: 'done', onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } });
+  function startTown() {
+    let dif = level(town()).id;
+    const name = nameBox(freeName()), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' });
+    const draw = () => {
+      list.innerHTML = '';
+      for (const L of LEVELS) { const b = levelBtn(L, L.id === dif); tap(b, () => { dif = L.id; draw(); }, 120); list.append(b); }
+    };
+    draw();
+    const ok = h('button', { class: 'btn small', type: 'button' }, 'Empezar'); tap(ok, () => change(() => newTown(name.value, dif)), 400);
+    openTray('towns', [head('Un pueblo nuevo', `${esc(town().name)} se queda guardado tal como está`, null, openTowns), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Nombre'), name, h('h4', {}, 'Dificultad'), list), ok]);
+  }
+  function editTown(x) {
+    const name = nameBox(x.name), ok = h('button', { class: 'btn small', type: 'button' }, 'Guardar el nombre');
+    tap(ok, () => { renameTown(x.id, name.value); refreshHead(); openTowns(); });
+    let sure = false;
+    const del = x.active ? null : h('button', { class: 'btn ghost small', type: 'button' }, 'Borrar este pueblo');
+    if (del) tap(del, () => { if (!sure) { sure = true; del.textContent = 'Sí, borrarlo para siempre'; del.classList.add('pv-danger'); return; } removeTown(x.id); const f = get('pueblosFotos', {}); delete f[x.id]; set('pueblosFotos', f); toast(`${x.name} se ha borrado.`); openTowns(); }, 400);
+    openTray('towns', [head(x.name, `${townTitle(x.pop)} · ${x.pop} vecinos`, null, openTowns), name, ok, del || h('p', { class: 'pv-small' }, 'Para borrarlo, abre antes otro pueblo.')]);
+  }
+
+  // ---------- toques en el mapa ----------
+  function onTap({ k, x, y }) {
+    if (mode === 'place') { if (x < 0) return; const [w, d] = dims(byId[place.id], place.r, !!place.m); movePlace(x - ((w - 1) >> 1), y - ((d - 1) >> 1), true); return; }
+    if (mode === 'catalog') { if (x < 0) { closeTray(); return; } if (k < 0) { spot = [x, y]; if (view) view.select({ x, y, w: 1, d: 1 }); return; } }
+    if (['opts', 'help', 'coins', 'towns'].includes(mode)) { closeTray(); return; }
+    if (k >= 0) { openInfo(k); return; }
+    if (x < 0) { closeTray(); return; }
+    if (cells(town())[y * N + x] < 0) { openStreet(x, y); return; }
+    if (mode === 'info') { closeTray(); return; }
+    openCatalog([x, y]);
+  }
 
   // ---------- foto del pueblo para la pantalla de inicio ----------
   let snapT = 0;
-  function snapNow() { clearTimeout(snapT); snapT = 0; if (!view) return; try { const u = view.snapshot(); if (u && u.length < 400000) set('puebloFoto', u); } catch (e) { /* sin foto, se usa el dibujo */ } }
-  function snapSoon() { clearTimeout(snapT); snapT = setTimeout(snapNow, 1800); }
+  function snapNow() { clearTimeout(snapT); snapT = 0; if (!view) return; try { const u = view.snapshot(); if (u && u.length < 400000) { set('puebloFoto', u); keepSmall(town().id, u); } } catch (e) { /* sin foto, se usa el dibujo */ } }
+  function snapSoon() { clearTimeout(snapT); snapT = setTimeout(() => { if (mode === 'place' || mode === 'paint') snapSoon(); else snapNow(); }, 2500); }
   const onHide = () => { if (document.hidden && snapT) snapNow(); };
   document.addEventListener('visibilitychange', onHide);
 
   // ---------- primera vez ----------
   function showHint() {
-    if (get('puebloVisto', false)) return;
-    hint.innerHTML = 'Arrastra para girar · Pellizca para acercar<br><b>Toca un solar libre para construir</b>';
+    if (get('puebloVisto', 0) === 2) return;
+    hint.innerHTML = 'Un dedo mueve el terreno · Dos dedos acercan y giran<br><b>Toca «Construir» para empezar</b>';
     hint.hidden = false;
   }
 
   refreshHead();
-  const reduce = !!settings().reduceMotion || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const reduce = document.documentElement.classList.contains('rm');
+  const opts = {
+    reduceMotion: reduce, light: lightMode, quality: get('puebloCalidad', 0), onQuality: (q) => { if (q !== get('puebloCalidad', 0)) set('puebloCalidad', q); },
+    population: () => population(town()), onTap, onGhost: (x, y) => { if (place) movePlace(x, y, false); }, paint,
+    onInteract: () => { if (!hint.hidden) { hint.hidden = true; set('puebloVisto', 2); } },
+  };
   import('./pueblo3d.js').then((m) => {
     if (closed) return;
     if (!m.webglOK()) throw new Error('sin WebGL');
-    view = m.createView(stage, {
-      reduceMotion: reduce, light: lightMode,
-      population: () => population(town()),
-      onTap,
-      onInteract: () => { if (!hint.hidden) { hint.hidden = true; set('puebloVisto', true); } },
-    });
-    view.setTown(town().grid);
+    view = m.createView(stage, opts);
     window.__pv = view;
-    loading.remove();
-    showHint();
-    if (!get('puebloFoto', null)) snapSoon();
   }).catch((e) => {
     if (closed) return;
-    loading.remove();
     root.classList.add('pv-flatmode');
-    flatDraw = fallback2D(stage, onTap);
+    view = flatView(stage, opts);
     console.warn('Pueblo sin 3D:', e && e.message);
+  }).then(() => {
+    if (closed) return;
+    view.setTown(town()); view.setInset(insetNow());
+    loading.remove(); showHint();
+    if (!get('puebloFoto', null) || get('puebloFotoV', 0) !== 3) { set('puebloFotoV', 3); snapSoon(); }
   });
 
   return () => {
@@ -426,6 +570,8 @@ export function townScreen(app, back) {
     document.documentElement.classList.remove('pv-open');
   };
 }
+const FEM = new Set(['casita', 'casa', 'casa2', 'casona', 'patio', 'escuela', 'farmacia', 'bus', 'biblioteca', 'gasolinera', 'residencia', 'estacion', 'peluqueria', 'libreria', 'caja', 'fuente', 'plaza', 'ermita', 'iglesia', 'caseta', 'torre', 'hermandad', 'noria', 'piscina', 'almazara', 'bodega', 'dehesa', 'encina', 'farolita', 'estatua']);
+const growthNeed = (id) => Math.max(0, ...NEEDS.filter((n) => n.any.includes(id)).map((n) => n.per));
 
 function fechaCorta(k) {
   const M = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -433,20 +579,38 @@ function fechaCorta(k) {
   return d && m ? `${d} de ${M[m - 1]}` + (y !== new Date().getFullYear() ? ` de ${y}` : '') : '';
 }
 
-// Si el móvil no puede mostrar 3D: plano sencillo con los mismos solares
-function fallback2D(stage, onTap) {
-  const wrap = h('div', { class: 'pv-flat' });
-  const draw = () => {
-    wrap.innerHTML = '';
-    const t = town();
-    t.grid.forEach((c, i) => {
-      const b = c && byId[c.b];
-      const cell = h('button', { class: 'pv-fcell' + (b ? ' on c-' + b.cat : ''), type: 'button', 'aria-label': b ? b.name : 'Solar libre' }, b ? b.name.split(' ')[0] : '');
-      tap(cell, () => onTap(i), 150);
-      wrap.append(cell);
-    });
+// Foto pequeña de cada pueblo para la lista
+function keepSmall(id, u) {
+  const im = new Image();
+  im.onload = () => {
+    const c = h('canvas', { width: 240, height: 143 }); c.getContext('2d').drawImage(im, 0, 0, 240, 143);
+    const f = get('pueblosFotos', {}) || {}; f[id] = c.toDataURL('image/jpeg', 0.8); set('pueblosFotos', f);
   };
-  draw();
+  im.src = u;
+}
+
+// Si el móvil no puede mostrar 3D: plano sencillo con las mismas casillas y las mismas funciones que la vista 3D
+function flatView(stage, opts) {
+  const S = 16, cv = h('canvas', { width: N * S, height: N * S, class: 'pv-plan' }), wrap = h('div', { class: 'pv-flat' }, cv), g = cv.getContext('2d');
+  const COL = { casas: '#F4F0E7', servicios: '#C9DCE6', comercio: '#EBCFA8', ocio: '#F1E3C2', campo: '#D8C59C', jardin: '#A9C48E' }, SC = { camino: '#D9C79F', calle: '#C1B191', paseo: '#E3D8C2', carretera: '#77787B' };
+  let t = null, sel = null, ghost = null, marks = [];
+  const rectOf = (o, m) => { const [w, d] = dims(byId[o.b], o.r, !!m); return [o.x * S, o.y * S, w * S, d * S]; };
+  function draw() {
+    g.fillStyle = '#B4BE82'; g.fillRect(0, 0, N * S, N * S); if (!t) return;
+    for (const k of STREETS) { g.fillStyle = SC[k]; for (const i of t.st[k] || []) g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 9px sans-serif';
+    t.objs.forEach((o, k) => { if (ghost && ghost.hide === k) return; const [x, y, w, d] = rectOf(o, o.m); g.fillStyle = COL[byId[o.b].cat]; g.fillRect(x + 1, y + 1, w - 2, d - 2); g.fillStyle = '#333'; g.fillText(byId[o.b].name.split(' ')[0], x + w / 2, y + d / 2, w - 4); });
+    for (const [i, c] of marks) { g.fillStyle = c === 'ok' ? 'rgba(63,166,107,.6)' : 'rgba(210,73,58,.6)'; g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S); }
+    if (ghost) { const [x, y, w, d] = rectOf(ghost, ghost.m); g.fillStyle = ghost.ok ? 'rgba(63,166,107,.7)' : 'rgba(210,73,58,.7)'; g.fillRect(x, y, w, d); }
+    if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(sel.x * S, sel.y * S, sel.w * S, sel.d * S); }
+  }
+  tap(cv, (e) => { const r = cv.getBoundingClientRect(), x = Math.floor(((e.clientX - r.left) / r.width) * N), y = Math.floor(((e.clientY - r.top) / r.height) * N); if (opts.paint.on()) { opts.paint.end([x, y], [x, y]); return; } opts.onTap({ x, y, k: cells(t)[y * N + x] - 1 }); }, 120);
   stage.append(h('p', { class: 'pv-flat-note' }, 'Este móvil no puede mostrar el pueblo en 3D. Aquí lo tienes en plano.'), wrap);
-  return draw;
+  const none = () => {};
+  const focus = (q) => { wrap.scrollLeft = q.x * S - wrap.clientWidth / 2; wrap.scrollTop = q.y * S - wrap.clientHeight / 3; };
+  return {
+    setTown(x) { const first = !t; t = x; draw(); if (first) focus({ x: N / 2, y: N / 2 }); }, select(q) { sel = q; draw(); }, preview(q) { ghost = q; draw(); }, mark(l) { marks = l || []; draw(); }, focus,
+    center: () => [Math.floor((wrap.scrollLeft + wrap.clientWidth / 2) / S), Math.floor((wrap.scrollTop + wrap.clientHeight / 3) / S)],
+    harvestFx: none, thumb: () => BLANK, snapshot: () => null, showGrid: none, setInset(px) { wrap.style.bottom = px + 'px'; }, zoom: none, rotate: none, home: none, setLight: none, destroy: none,
+  };
 }

@@ -1,4 +1,4 @@
-# Genera los paquetes de contenido de NURiA (content/packs/*.json y content/manifest.json)
+# Genera los paquetes de contenido de NurIA (content/packs/*.json y content/manifest.json)
 # a partir de los datos revisados en tools/data y de las consultas a Wikidata guardadas en tools/data/wikidata/.
 # Uso: python3 tools/build_content.py
 import hashlib, json, os, re, sys, unicodedata, urllib.parse
@@ -11,10 +11,13 @@ import temas as T  # noqa: E402
 import vocabulario as V  # noqa: E402
 import lecturas as LT  # noqa: E402
 import musica as MU  # noqa: E402
+import lexico as X  # noqa: E402
+import relacionadas as Y  # noqa: E402
 
-WD = os.path.join(ROOT, 'tools', 'data', 'wikidata')
+DATA = os.path.join(ROOT, 'tools', 'data')
+WD = os.path.join(DATA, 'wikidata')
 OUT = os.path.join(ROOT, 'content')
-VERSION = '2026.12.19'
+VERSION = '2026.12.22'
 
 
 def norm(s):
@@ -425,7 +428,7 @@ def pack_musica():
         items.append(item('mus-o-' + slug(title), 'obra', title, None, {'autor': autor, 'año': y, 'genero': genero},
                           f'{genero} · {autor}, {y}', genero.lower()))
     return {
-        'id': 'musica', 'version': 1, 'theme': 'musica', 'title': 'Música', 'items': items,
+        'id': 'musica', 'version': 2, 'theme': 'musica', 'title': 'Música', 'items': items,
         **extras('musica'),
     }
 
@@ -455,6 +458,35 @@ def normw(w):
     return w.replace('\0', 'ñ')
 
 
+def data_line(name):
+    with open(os.path.join(DATA, name), encoding='utf-8') as fh:
+        return next(ln.strip() for ln in fh if not ln.startswith('#'))
+
+
+def front(words):
+    """Lista ordenada comprimida por prefijos (ver tools/expandir_rla.py)."""
+    out, prev = [], ''
+    for w in words:
+        k = 0
+        while k < min(len(prev), len(w)) and prev[k] == w[k]:
+            k += 1
+        out.append(str(k) + w[k:])
+        prev = w
+    return ''.join(out)
+
+
+def unfront(txt):
+    out, prev = [], ''
+    for k, rest in re.findall(r'(\d)([a-zñ]*)', txt):
+        prev = prev[:int(k)] + rest
+        out.append(prev)
+    return out
+
+
+def plural(w):
+    return w if w[-1] in 'sx' else w[:-1] + 'ces' if w[-1] == 'z' else w + ('s' if w[-1] in 'aeiou' else 'es')
+
+
 def pack_diccionario():
     z = {}
     with open(os.path.join(ROOT, 'tools', 'data', 'palabras_es.txt'), encoding='utf-8') as fh:
@@ -471,12 +503,58 @@ def pack_diccionario():
             n = normw(w)
             if re.fullmatch('[a-zñ]{3,10}', n):
                 z.setdefault(n, 4.0)
+    # Términos propios de los temas (lexico.py): valen en todos los juegos de palabras
+    lexico, nombres = {}, {}
+    for th in X.LEXICO:
+        propias = {normw(w) for w, _ in V.VOCABULARIO[th]}
+        for src, dst in ((X.LEXICO, lexico), (X.NOMBRES, nombres)):
+            dst[th] = []
+            for w, d in X.filas(src[th]):
+                assert normw(w) not in re.findall('[a-zñ]+', normw(d)), ('la definición contiene la palabra', th, w)
+                if normw(w) not in propias:
+                    propias.add(normw(w))
+                    dst[th].append({'w': w, 'd': d})
+        for o in lexico[th]:
+            n = normw(o['w'])
+            if re.fullmatch('[a-zñ]{3,10}', n):
+                z.setdefault(n, 3.0)
     allw = sorted(z)
+    # Palabras que solo se admiten si se escriben (el juego no las propone):
+    # «mas», el resto del diccionario RLA-ES; «nombres», nombres propios y jerga de los temas
+    vale = set(allw) | TACOS
+    mas = [w for w in unfront(data_line('rla_es.txt')) if w not in vale]
+    vale.update(mas)
+    # Cada palabra lleva la cuenta de sus temas, para cuando en un juego se elige una temática:
+    # «temas», todas las formas de las del diccionario y de la jerga; «base», las del diccionario sin plurales ni formas
+    # verbales, para que el juego las proponga; «nombres», los nombres propios
+    corta = re.compile('[a-zñ]{3,10}').fullmatch
+    temas, bases, propios = {}, {}, {}
+    for th in X.LEXICO:
+        jerga = {normw(w) for w, _ in X.filas(X.LEXICO[th])} | {normw(w) for w, _ in V.VOCABULARIO[th]}
+        jerga |= {plural(w) for w in jerga}
+        formas, base = set(), {}
+        for tk in Y.RELACIONADAS[th].split():
+            f = {w for w in Y.formas(tk) if corta(w)}
+            formas |= (f & vale) or (f if tk[-1] != '~' else set())  # jerga que no trae el diccionario: «golazo», «tablao»
+            w = tk.rstrip('~!').removesuffix('/a')
+            if 4 <= len(w) <= 9 and tk[-1] != '!' and normw(w) not in SENSIBLES:
+                base.setdefault(normw(w), w)
+        formas = {w for w in formas | {w for w in jerga if corta(w)} if w not in TACOS}
+        temas[th] = front(sorted(formas))
+        bases[th] = ' '.join(w for n, w in sorted(base.items()) if n in formas and n not in jerga)
+        propios[th] = {normw(w) for w in [w for w, _ in X.filas(X.NOMBRES[th])] + X.ACEPTA[th].split()}
+    with open(os.path.join(DATA, 'nombres_temas.txt'), encoding='utf-8') as fh:
+        for line in fh:
+            if not line.startswith('#'):
+                th, ws = line.rstrip('\n').split('\t')
+                propios[th].update(w for w in ws.split() if len(w) >= 4)
+    propios = {th: front(sorted(w for w in ws if corta(w) and w not in unfront(temas[th]))) for th, ws in propios.items()}
     common = sorted(w for w, f in z.items() if f >= 3.9 and 4 <= len(w) <= 8 and w not in TACOS and w not in SENSIBLES)
     return {
-        'id': 'diccionario', 'version': 2, 'title': 'Diccionario de los juegos de palabras',
-        'source': 'wordfreq 3.1.1 (CC BY-SA 4.0) filtrado con el diccionario ortográfico RLA-ES de LibreOffice',
+        'id': 'diccionario', 'version': 4, 'title': 'Diccionario de los juegos de palabras',
+        'source': 'wordfreq 3.1.1 (CC BY-SA 4.0) filtrado con el diccionario ortográfico RLA-ES de LibreOffice; «mas»: formas de RLA-ES (GPL-3.0 / LGPL-3.0 / MPL-1.1); «nombres»: Wikidata (CC0)',
         'all': ' '.join(w for w in allw if w not in TACOS), 'common': ' '.join(common),
+        'mas': front(mas), 'temas': temas, 'base': bases, 'nombres': propios, 'lexico': lexico, 'propios': nombres,
     }
 
 
@@ -500,3 +578,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+    import build_articulos  # los artículos del día van aparte y añaden sus líneas a manifest.json
+    build_articulos.main()

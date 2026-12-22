@@ -1,16 +1,21 @@
-# NURiA
+# NurIA
 
-Retos mentales diarios para el móvil: lenguaje, memoria y percepción visual, atención y razonamiento, y coordinación.
+Juegos y retos para la mente (lenguaje, memoria y percepción visual, atención y razonamiento, y coordinación), un artículo
+para leer cada día y un pueblo de la sierra que crece con lo que se juega. Para el móvil.
 Seis ambientaciones (Guadalcanal, Semana Santa de Sevilla, Real Betis, pintura española e italiana, cine clásico y música)
-ponen las imágenes y las palabras. Los temas son solo ambientación: todo se resuelve con lo que hay en pantalla,
+ponen las imágenes y las palabras. En los juegos los temas son solo ambientación: todo se resuelve con lo que hay en pantalla,
 nunca hace falta saber nada de antemano.
 
-- Misión diaria de unos 10 minutos, modo libre sin límite y una sección de juegos para elegir.
+- Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
+- Una misión distinta cada día, modo libre sin límite y una sección de juegos para elegir.
 - Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página.
+- Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de azulejo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En el modo libre se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
-- Sin cronómetros ni cuentas atrás. El tiempo jugado solo se ve si se activa en Ajustes.
-- Cada reto da monedas de plata para construir un pueblo de la sierra en 3D, ambientado en Guadalcanal. Nada se pierde ni se estropea.
-- Funciona sin conexión una vez abierta por primera vez (se instala como una app desde el navegador).
+- Las instrucciones de cada juego salen antes de empezarlo, hasta que se pulsa «Ocultar en adelante». Después quedan en el botón «?», y en Ajustes → Cómo se juega se puede pedir que vuelvan a salir.
+- Sin cuentas atrás. El tiempo solo se ve si se activa: en Ajustes para la misión y el modo libre, y al entrar en cada juego suelto para ese juego (con su mejor tiempo por nivel). Nunca cambia el acierto ni el nivel.
+- Cada reto da monedas de plata según lo largo que es, el nivel, cómo ha salido y los logros, y al acabar se ve de dónde sale cada una. Terminar sin hacer nada no da ninguna. Con ellas se construye un pueblo de la sierra en 3D, ambientado en Guadalcanal, y se pueden empezar tantos pueblos como se quiera: cada uno guarda sus monedas y su dificultad. Nada se pierde ni se estropea.
+- Los juegos favoritos se marcan con la estrella de su pantalla (o todos a la vez en Juegos → Favoritos): salen en Inicio, para entrar con un toque, y en la primera pestaña de Juegos.
+- Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
 - En Ajustes → Copia de seguridad se puede guardar todo el progreso en un archivo y recuperarlo en otro móvil.
 - Juegos con sonido (grupo «Música»). En Ajustes → Sonido se puede elegir «Sin sonido»: entonces no salen en la misión ni en el modo libre y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
@@ -25,20 +30,48 @@ nunca hace falta saber nada de antemano.
 | Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas |
 | Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
 
-Son juegos propios, con mecánicas de juegos casuales conocidos pero con diseño, nombres y reglas de NURiA.
+### A dos o contra el móvil
+
+Diez de los juegos se pueden jugar también entre dos personas en el mismo móvil, por turnos, o contra el móvil, con cinco
+rivales de dificultad creciente: Tablero de palabras, Palabra escondida, Atril de letras, Letras vecinas, Sopa de letras,
+Cuatro grupos, Azulejos en hilera, Parejas, Parejas de sonidos y Eco de campanas. Se elige en la pantalla previa de cada
+juego y están juntos en Juegos → Para dos. Estas partidas no cuentan para el nivel ni para Progreso; llevan su propio
+marcador, y si se dejan a medias se pueden seguir más tarde. Todo ocurre en el móvil: no hay servidor ni cuentas.
+
+Son juegos propios, con mecánicas de juegos casuales conocidos pero con diseño, nombres y reglas de NurIA.
 
 Los sonidos de los juegos de música no son grabaciones: se fabrican en el propio móvil con Web Audio
 (`js/sintes.js` y `js/sonido.js`), así que no ocupan espacio, funcionan sin conexión y no tienen derechos de autor.
 Las melodías de «Toca la melodía» y «¿Cuál suena distinto?» (`js/melodias.js`) son todas de dominio público:
-populares o de autores fallecidos hace más de 80 años.
+populares o de autores fallecidos hace más de 80 años. Las de ópera salen de partituras libres: el
+[Mutopia Project](https://www.mutopiaproject.org) (CC0 y dominio público; el preludio y la canción del torero de
+«Carmen», CC BY-SA), la colección PDMX (CC BY 4.0) y el corpus de [music21](https://github.com/cuthbertLab/music21).
 
 ## El pueblo
 
-Una maqueta en 3D con la sierra, olivares, dehesa y una charca, y en el centro un pueblo de 10 × 10 solares que crece
-con las monedas de plata. Hay 25 construcciones en cuatro grupos (casas, campo, pueblo, calles y jardines) que se
-desbloquean según los vecinos. Se gira con un dedo, se acerca pellizcando y cada edificio se puede girar, mover o quitar
-(quitar devuelve todas las monedas). La luz sigue la hora del día y se puede cambiar. Los vecinos pasean por las calles,
-sale humo de las chimeneas y hay cigüeñas en la torre. Todo funciona sin conexión.
+Una maqueta en 3D con la sierra, olivares, dehesa y una charca, y en el centro un terreno de 48 × 48 casillas donde crece
+el pueblo con las monedas de plata. Hay 75 construcciones, de una casilla a 8 × 5, y cuatro tipos de calle que se trazan con
+el dedo. Se agrupan en casas, calles, servicios, tiendas y bares, plazas y ocio, campo y jardines, y se desbloquean según los
+vecinos. La dificultad se elige (Fácil, Media, Difícil y Muy difícil), también en Ajustes: cambia los precios, las monedas que da cada resultado, si los edificios tienen que dar a
+una calle y qué servicios hacen falta para que vengan más vecinos. Nada se estropea ni se pierde: los vecinos no se van por
+falta de servicios y quitar algo devuelve lo que costó.
+
+Un dedo mueve el terreno; dos dedos acercan, giran e inclinan. La luz sigue la hora del día y se puede cambiar. Los vecinos
+pasean solo por las calles y plazas, sale humo de las chimeneas y hay cigüeñas en la torre. Todo funciona sin conexión.
+Los pueblos de versiones anteriores (10 × 10 solares) se convierten solos, con cada cosa en su sitio. El pueblo abierto se guarda en `nuria.pueblo` y los demás en `nuria.pueblos`; todos van en la copia de seguridad.
+
+## Los artículos del día
+
+Cada artículo es un archivo de `tools/data/articulos/` llamado `MM-DD-nombre.md`, con su día, su tema, su imagen, sus fuentes,
+el texto por apartados y cinco preguntas (el formato está explicado al principio de `tools/build_articulos.py`). No se puede
+leer antes de su fecha, y desde entonces vuelve cada año el mismo día. Si un día no tiene artículo propio, sale uno anterior:
+primero los que no se han terminado y después el que hace más tiempo que se leyó.
+
+`python3 tools/build_articulos.py` comprueba los textos y genera un índice ligero (`articulos.json`), que se carga al abrir la
+app, y los textos por meses (`articulos-MM.json`), que se descargan al leerlos. La app mira una vez al día si hay artículos
+nuevos y los baja sola, sin tocar el resto del contenido: para añadir más basta con publicarlos.
+
+Los textos son propios. Cada uno enlaza al final las fuentes con las que se ha escrito.
 
 ## Cómo está hecha
 
@@ -47,11 +80,18 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | Carpeta | Contenido |
 | --- | --- |
 | `index.html`, `css/`, `js/` | La aplicación |
+| `js/tema.js`, `css/temas.css` | Personalización: paletas, tipografías, azulejos y movimiento. `css/temas.css` se genera con `python3 tools/make_temas.py`, que comprueba el contraste de todos los colores |
+| `js/anim.js` | Animaciones de fichas, palabras y tableros |
+| `js/articulos.js`, `css/articulos.css` | El artículo del día: tarjeta del inicio, lectura, preguntas y artículos anteriores |
+| `js/favoritos.js` | Juegos favoritos: la estrella, la fila de Inicio, la primera pestaña de Juegos y la pantalla para elegirlos. Se guardan en los ajustes (`settings.fav`) |
+| `js/instalar.js` | «Instalar NurIA»: el aviso al abrir el enlace en el navegador del móvil, los pasos para el iPhone y el botón de Ajustes |
+| `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
 | `js/sintes.js`, `js/sonido.js`, `js/melodias.js` | Síntesis de los instrumentos, motor de sonido y melodías de dominio público |
-| `js/pueblo.js`, `js/pueblo3d.js`, `js/pueblo-modelos.js` | El pueblo: datos y pantalla, escena 3D y modelos de los edificios |
+| `js/monedas.js` | Cuántas monedas da cada reto, la misión y el artículo: duración de cada juego, nivel, resultado y logros |
+| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo3d.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, escena 3D y modelos de los edificios |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usa el pueblo |
-| `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces) (títulos) y [Figtree](https://github.com/erikdkennedy/figtree) (texto), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
+| `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
 | `content/` | Paquetes de contenido (`manifest.json` y `packs/*.json`) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Instalación y uso sin conexión |
 | `tools/` | Scripts que generan el contenido y los iconos |
@@ -63,15 +103,23 @@ de `tools/data/` (y de consultas a Wikidata guardadas en `tools/data/wikidata/`)
 basta con cambiar los datos, subir el número de versión del paquete y volver a generar: el botón
 «Actualizar contenido» de la app descarga solo los paquetes que hayan cambiado.
 
-En el tema «Música» las canciones, coplas y marchas aparecen solo por su título, su autor y su año:
+En el tema «Música» las canciones, coplas y arias aparecen solo por su título, su autor y su año:
 la app no reproduce letras ni melodías que tengan derechos.
 
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
-y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Contenido y créditos → Créditos.
+y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Acerca de NurIA → Créditos.
 
-El diccionario de los juegos de palabras (`content/packs/diccionario.json`) se ha hecho con la lista de frecuencias
-de [wordfreq](https://github.com/rspeer/wordfreq) (CC BY-SA 4.0), filtrada con el diccionario ortográfico RLA-ES
-de LibreOffice. Por eso ese paquete se distribuye con la misma licencia CC BY-SA 4.0.
+El diccionario de los juegos de palabras (`content/packs/diccionario.json`) tiene dos partes. Las palabras que **propone** el
+juego salen de la lista de frecuencias de [wordfreq](https://github.com/rspeer/wordfreq) (CC BY-SA 4.0), filtrada con el
+diccionario ortográfico [RLA-ES](https://github.com/sbosio/rla-es), y del vocabulario de los temas (`tools/data/vocabulario.py` y
+`tools/data/lexico.py`). Las que **admite** cuando alguien las escribe son muchas más: todas las formas de RLA-ES
+(GPL-3.0 / LGPL-3.0 / MPL-1.1; `tools/expandir_rla.py`), los nombres propios de los temas (Wikidata, CC0;
+`tools/nombres_wikidata.py`) y su jerga. Por eso el paquete se distribuye con licencia GPL-3.0, compatible con CC BY-SA 4.0. Para añadir una palabra con pista: `LEXICO` o `NOMBRES` en `lexico.py`; para que solo
+se admita: `ACEPTA`. Después, `python3 tools/build_content.py`.
+
+Cada palabra puede pertenecer a una o varias temáticas, también las corrientes: «cirio» es de la Semana Santa. Eso se apunta en
+`tools/data/relacionadas.py`. En automático los juegos de palabras proponen de todas; si se elige una
+temática, solo las suyas. Al escribir vale cualquiera, y en el Tablero de palabras las de la temática elegida puntúan el doble.
 
 ## Publicar
 

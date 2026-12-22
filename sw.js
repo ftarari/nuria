@@ -1,14 +1,17 @@
-// Service worker de NURiA: la app funciona sin conexión.
-const VERSION = 'v2.7-2026-12-21';
+// Service worker de NurIA: la app funciona sin conexión.
+const VERSION = 'v2.9-2026-12-22';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/content.js', 'js/engine.js', 'js/pueblo.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/lib/three.min.js',
+  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css',
+  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/tema.js', 'js/anim.js', 'js/progreso.js', 'js/reloj.js', 'js/content.js', 'js/engine.js', 'js/ayuda.js', 'js/zoom.js', 'js/pueblo.js', 'js/monedas.js', 'js/favoritos.js', 'js/instalar.js', 'js/pueblo-datos.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/pueblo-modelos2.js', 'js/lib/three.min.js', 'js/articulos.js',
   'js/ex/common.js', 'js/ex/lang.js', 'js/ex/mem.js', 'js/ex/razon.js', 'js/ex/coord.js',
-  'js/ex/palabras.js', 'js/ex/tablero.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js',
+  'js/ex/palabras.js', 'js/ex/vocab.js', 'js/ex/tablero.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js',
+  'js/duelo/nucleo.js', 'js/duelo/juegos.js', 'js/duelo/comun.js', 'js/duelo/mesa-motor.js', 'js/duelo/tablero.js', 'js/duelo/escondida.js', 'js/duelo/letras.js',
+  'js/duelo/sopa.js', 'js/duelo/grupos.js', 'js/duelo/hilera.js', 'js/duelo/parejas.js', 'js/duelo/eco.js',
   'js/sonido.js', 'js/sintes.js', 'js/melodias.js',
   'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/fraunces-latin.woff2',
+  'fonts/outfit-latin.woff2', 'fonts/nunito-latin.woff2', 'fonts/playfair-latin.woff2', 'fonts/literata-latin.woff2', 'fonts/lexend-latin.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.svg',
 ];
 self.addEventListener('install', (e) => {

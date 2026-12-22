@@ -1,4 +1,4 @@
-# Datos temáticos de NURiA, revisados a mano.
+# Datos temáticos de NurIA, revisados a mano.
 # Fuentes de verificación: Wikidata (cuadros, películas), en.wikipedia.org (Guadalcanal, Real Betis),
 # realbetisbalompie.es/club/la-historia, andalucia.com (Guadalcanal), rae.es (López de Ayala),
 # programa de la Semana Santa de Sevilla 2026 (idealista.com, 14-dic-2026).

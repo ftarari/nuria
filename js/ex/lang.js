@@ -1,5 +1,5 @@
 // Familia: Lenguaje
-import { h, tap, img, instr, options, markAnswer } from '../ui.js';
+import { h, tap, img, instr, options, markAnswer, rules } from '../ui.js';
 import { pick, sample, shuffle, tier, norm, distractors, esc, listaY, uniqBy, rnd } from '../util.js';
 import { builder, chipWords } from './common.js';
 
@@ -129,11 +129,11 @@ const ordenar = {
     const s = scored[0].x;
     const tokens = chipWords(s.text);
     if (new Set(tokens).size === 1) return null;
-    return { tokens, full: s.text, what: s.what, item: s.item ? s.item.id : null, items: ['or:' + s.text, ...(s.item ? [s.item.id] : [])] };
+    return { plain: s.what === 'Refrán', tokens, full: s.text, what: s.what, item: s.item ? s.item.id : null, items: ['or:' + s.text, ...(s.item ? [s.item.id] : [])] };
   },
   mount(el, s, done, { C }) {
     const what = s.what === 'Refrán' ? 'el refrán' : s.what === 'Título de película' ? 'el título de la película' : s.what === 'Título de cuadro' ? 'el título del cuadro' : 'la frase';
-    instr(el, `Ordena ${what}`, 'Toca las palabras en orden. Toca una ya colocada para quitarla.');
+    rules(el, `Ordena ${what}`, 'Toca las palabras en orden. Toca una ya colocada para quitarla.', { keep: true });
     const b = builder(el, s.tokens, {
       placeholder: 'Aquí irá la frase',
       onFull(got) {
@@ -154,8 +154,9 @@ const anagrama = {
   gen({ lv, theme, C, recent }) {
     const [mn, mx] = tier(lv, [[5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [7, 9], [8, 10], [8, 11], [9, 12], [10, 13]]);
     let pool = [];
-    if (theme) pool = C.words(theme).map((o) => ({ w: o.w, hint: o.d || null }));
-    if (!pool.length || Math.random() < 0.3) pool = cats(C).flatMap((c) => c.words.map((w) => ({ w, hint: c.hint || c.name })));
+    if (theme) pool = C.words(theme).concat(C.terms(theme)).map((o) => ({ w: o.w, hint: o.d || null }));
+    const plain = !pool.length || Math.random() < 0.3; // palabra corriente, sin tema
+    if (plain) pool = cats(C).flatMap((c) => c.words.map((w) => ({ w, hint: c.hint || c.name })));
     const ok = (o) => !/\s|-/.test(o.w) && o.w.length >= mn && o.w.length <= mx && !recent.has('an:' + o.w);
     let cand = pool.filter(ok);
     if (!cand.length) cand = pool.filter((o) => !/\s|-/.test(o.w) && o.w.length >= 4 && o.w.length <= 13);
@@ -163,10 +164,10 @@ const anagrama = {
     const o = pick(cand);
     const word = deaccent(o.w).toUpperCase();
     let letters = word.split('');
-    return { word, shown: o.w, letters, hint: o.hint, fixed: lv <= 1 ? 1 : 0, items: ['an:' + o.w] };
+    return { plain, word, shown: o.w, letters, hint: o.hint, fixed: lv <= 1 ? 1 : 0, items: ['an:' + o.w] };
   },
   mount(el, s, done) {
-    instr(el, 'Forma la palabra con estas letras', s.hint ? `Pista: ${s.hint}` : null);
+    rules(el, 'Forma la palabra con estas letras', 'Toca las letras en orden. Toca una ya colocada para quitarla.', { info: s.hint ? `Pista: ${s.hint}` : null });
     let tries = 0;
     let b;
     const ensureShuffled = () => s.letters;
@@ -259,7 +260,7 @@ const fluidez = {
       wrap.append(b); return b;
     });
     let locked = false;
-    const check = h('button', { class: 'btn mt', type: 'button', disabled: true }, 'Comprobar');
+    const check = h('button', { class: 'btn mt', type: 'button', disabled: true }, 'Enviar');
     tap(check, () => {
       locked = true; check.remove();
       let hits = 0, fa = 0;
@@ -311,7 +312,7 @@ const lectura = {
       }, { cols: q.opts.some((o) => o.length > 16) ? 1 : 2 });
     };
     if (!s.hide) { ask(true); return; }
-    instr(st, 'Lee con calma este texto', 'Después lo ocultaremos y te haremos unas preguntas.');
+    rules(st, 'Lee con calma este texto', 'Después lo ocultaremos y te haremos unas preguntas.');
     st.append(reading());
     const b = h('button', { class: 'btn mt', type: 'button' }, 'Ya lo he leído');
     tap(b, () => ask(false));

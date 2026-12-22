@@ -1,7 +1,7 @@
 {
-  "name": "NURiA",
-  "short_name": "NURiA",
-  "description": "Retos para la mente: lenguaje, memoria, razonamiento y coordinación.",
+  "name": "NurIA",
+  "short_name": "NurIA",
+  "description": "Juegos, retos, lecturas y un pueblo que crece contigo.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",

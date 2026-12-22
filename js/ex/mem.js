@@ -1,7 +1,10 @@
 // Familia: Memoria y percepción visual
-import { h, tap, img, instr, options, markAnswer, memorize, bgImage, fit } from '../ui.js';
+import { h, tap, img, instr, options, markAnswer, memorize, bgImage, fit, rules } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY } from '../util.js';
 import { orderPicker, itemRow } from './common.js';
+import { anim, pop, wave, wiggle, burst } from '../anim.js';
+// Aciertos y fallos de un tablero, marcados a la vez
+const react = (els) => els.forEach((b, i) => { if (b.classList.contains('ok')) { pop(b, { to: 1.06, delay: i * 25 }); burst(b, { n: 7, spread: 30, delay: i * 25 }); } else if (b.classList.contains('bad')) wiggle(b); });
 
 // Elige imágenes de un tema; en niveles altos, parecidas entre sí (mismo tipo o autor)
 function pickImages(C, theme, n, lv, recent, similar = false) {
@@ -37,7 +40,7 @@ const recordar = {
   mount(el, s, done, { C }) {
     const st = h('div', { class: 'phase' }); el.append(st);
     const phase1 = () => {
-      instr(st, `Fíjate en estas ${s.shown.length} imágenes`, 'Después tendrás que reconocerlas entre otras.');
+      rules(st, `Fíjate en estas ${s.shown.length} imágenes`, 'Después tendrás que reconocerlas entre otras.', { keep: true });
       const g = h('div', { class: 'memgrid', style: { gridTemplateColumns: `repeat(${cols(s.shown.length)},minmax(0,1fr))` } });
       s.shown.forEach((id) => g.append(h('div', { class: 'cell' }, img(C.byId(id)))));
       st.append(g);
@@ -70,6 +73,7 @@ const recordar = {
           else if (was) btns[i].classList.add('ok');
           else btns[i].classList.add('dim');
         });
+        react(btns);
         setTimeout(() => done({ score: hits / s.shown.length, text: `Has reconocido ${hits} de ${s.shown.length}.` }), 500);
       }
       st.append(g);
@@ -89,7 +93,7 @@ const parejas = {
     return { cards, pairs: p, items: its.map((x) => x.id) };
   },
   mount(el, s, done, { C }) {
-    instr(el, 'Encuentra las parejas', 'Toca dos cartas para darles la vuelta.');
+    rules(el, 'Encuentra las parejas', 'Toca dos cartas para darles la vuelta.');
     const c = s.cards.length <= 6 ? 3 : 4;
     const g = h('div', { class: 'cards', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))` } });
     let open = [], found = 0, tries = 0, busy = false;
@@ -107,10 +111,12 @@ const parejas = {
         const [a, b] = open;
         if (s.cards[a] === s.cards[b]) {
           open = []; found++;
+          for (const x of [a, b]) { pop(els[x], { to: 1.1, delay: 330, ms: 320 }); burst(els[x], { n: 9, delay: 380 }); }
           if (found === s.pairs) {
+            wave(els, { step: 25, delay: 500 });
             const extra = tries - s.pairs;
             const score = Math.max(0.3, Math.min(1, 1 - extra / (s.pairs * 2)));
-            setTimeout(() => done({ score, text: `Lo has conseguido en ${tries} intentos (el mínimo era ${s.pairs}).` }), 500);
+            setTimeout(() => done({ score, text: `Lo has conseguido en ${tries} intentos (el mínimo era ${s.pairs}).` }), 900);
           }
         } else {
           busy = true;
@@ -136,13 +142,13 @@ const emparejar = {
   },
   mount(el, s, done, { C }) {
     const st = h('div', { class: 'phase' }); el.append(st);
-    instr(st, 'Fíjate en el nombre de cada imagen', 'Luego tendrás que unir cada imagen con su nombre.');
+    rules(st, 'Fíjate en el nombre de cada imagen', 'Luego tendrás que unir cada imagen con su nombre.', { keep: true });
     const g = h('div', { class: 'memgrid named', style: { gridTemplateColumns: `repeat(${s.ids.length <= 4 ? 2 : 3},minmax(0,1fr))` } });
     s.ids.forEach((id) => { const it = C.byId(id); g.append(h('figure', { class: 'cell' }, img(it), h('figcaption', {}, it.label))); });
     st.append(g);
     memorize(st, s.ms, () => {
       st.innerHTML = '';
-      instr(st, 'Une cada imagen con su nombre', 'Toca una imagen y después su nombre.');
+      rules(st, 'Une cada imagen con su nombre', 'Toca una imagen y después su nombre.', { keep: true });
       matchBoard(st, s.ids.map((id) => C.byId(id)), s.right.map((id) => C.byId(id)), (errors) => {
         const score = Math.max(0, 1 - errors / (s.ids.length + 1));
         done({ score, text: errors ? `${errors === 1 ? 'Un fallo' : errors + ' fallos'}, pero todas unidas.` : 'Todas unidas a la primera.' });
@@ -170,11 +176,11 @@ function matchBoard(el, left, right, onEnd) {
     const a = lb[selL], b = rb[selR];
     if (left[selL].id === right[selR].id) {
       const col = colors[made % colors.length]; made++;
-      for (const x of [a, b]) { x.dataset.done = 1; x.classList.remove('sel'); x.classList.add('done'); x.style.borderColor = col; x.append(h('span', { class: 'pair', style: { background: col } }, made)); }
+      for (const x of [a, b]) { x.dataset.done = 1; x.classList.remove('sel'); x.classList.add('done'); x.style.borderColor = col; const n = h('span', { class: 'pair', style: { background: col } }, made); x.append(n); pop(x, { to: 1.05 }); pop(n, { from: .2 }); burst(n, { n: 7, spread: 26 }); }
       if (made === left.length) setTimeout(() => onEnd(errors), 450);
     } else {
       errors++;
-      a.classList.add('bad'); b.classList.add('bad');
+      a.classList.add('bad'); b.classList.add('bad'); wiggle(a); wiggle(b);
       setTimeout(() => { a.classList.remove('bad', 'sel'); b.classList.remove('bad', 'sel'); }, 450);
     }
     selL = selR = -1;
@@ -246,6 +252,7 @@ const donde = {
             if (good) ok++;
             b.classList.add(good ? 'ok' : 'bad');
             if (!good) grid.children[s.asks[r]].classList.add('miss');
+            if (good) { pop(b); burst(b); } else { wiggle(b); pop(grid.children[s.asks[r]], { delay: 200 }); }
             setTimeout(() => { r++; if (r < s.asks.length) ask(); else done({ score: ok / s.asks.length, text: `Has acertado ${ok} de ${s.asks.length}.` }); }, 700);
           }, 200);
           grid.append(b);
@@ -304,7 +311,7 @@ const reconocer = {
   mount(el, s, done, { C }) {
     const st = h('div', { class: 'phase' }); el.append(st);
     const its = s.cards.map((id) => C.byId(id));
-    instr(st, its.length === 1 ? 'Lee con atención esta ficha' : `Lee con atención estas ${its.length} fichas`, 'Después te preguntaremos por sus datos.');
+    rules(st, its.length === 1 ? 'Lee con atención esta ficha' : `Lee con atención estas ${its.length} fichas`, 'Después te preguntaremos por sus datos.', { keep: true });
     const wrap = h('div', { class: 'fichas' + (its.length > 1 ? ' multi' : '') });
     for (const it of its) {
       const dl = h('dl');
@@ -359,10 +366,12 @@ const patron = {
         tap(b, () => {
           if (locked) return;
           if (sel.has(i)) { sel.delete(i); b.classList.remove('on'); } else { sel.add(i); b.classList.add('on'); }
+          pop(b, { from: .75, ms: 160 });
           if (sel.size === s.cells.length) {
             locked = true;
             let hits = 0;
             bs.forEach((x, j) => { x.classList.remove('on'); const t = s.cells.includes(j); if (t && sel.has(j)) { hits++; x.classList.add('ok'); } else if (sel.has(j)) x.classList.add('bad'); else if (t) x.classList.add('miss'); });
+            react(bs);
             setTimeout(() => done({ score: hits / s.cells.length, text: `Has acertado ${hits} de ${s.cells.length} casillas.` }), 600);
           }
         }, 120);
@@ -388,9 +397,16 @@ const secuenciaImg = {
     const fig = h('div', { class: 'figure', style: { maxWidth: '320px', margin: '0 auto 14px' } });
     const counter = h('div', { class: 'center muted' });
     st.append(fig, counter);
+    // Las imágenes se piden todas al principio y cada una espera a estar cargada, para que nunca salga un hueco
+    const pics = s.seq.map((id) => img(C.byId(id)));
+    const ready = (el) => (el.tagName !== 'IMG' || el.complete ? Promise.resolve() : new Promise((ok) => { ['load', 'error'].forEach((t) => el.addEventListener(t, ok, { once: true })); setTimeout(ok, 5000); }));
     let k = 0;
-    const show = () => {
-      fig.innerHTML = ''; fig.append(img(C.byId(s.seq[k]))); counter.textContent = `${k + 1} de ${s.seq.length}`;
+    const show = async () => {
+      await ready(pics[k]);
+      if (!st.isConnected) return;
+      fig.innerHTML = ''; fig.append(pics[k]);
+      anim(fig, [{ translate: '46px 0px', rotate: '2deg', opacity: 0 }, { translate: '0px 0px', rotate: '0deg', opacity: 1 }], { duration: 320 });
+      counter.textContent = `${k + 1} de ${s.seq.length}`;
       k++;
       setTimeout(k < s.seq.length ? show : test, s.step);
     };
@@ -404,6 +420,7 @@ const secuenciaImg = {
           const chosen = seq.map((j) => order[j]);
           let good = 0;
           chosen.forEach((idx, pos) => { const ok = idx === pos; if (ok) good++; btns[seq[pos]].classList.add(ok ? 'ok' : 'bad'); });
+          react(btns);
           const names = s.seq.map((id) => esc(C.byId(id).label));
           setTimeout(() => done({ score: good / s.seq.length, text: `El orden era: ${listaY(names)}.` }), 500);
         },

@@ -1,0 +1,164 @@
+/* Pueblo 3D desde la v2.8. Se carga después de app.css y sustituye a las reglas pv-* de allí que se repiten aquí.
+   Solo usa las variables de color de la app, así que sigue la paleta que se elija. */
+.pv{--panel:color-mix(in srgb,var(--paper) 95%,transparent)}
+html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
+.pv-stage{background:var(--bg)}
+.pv-top .iconbtn,.pv-title,.pv-coins,.pv-tool{background:var(--panel);color:var(--ink)}
+.pv-top .iconbtn{height:52px;min-height:52px}
+.pv-title{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:stretch;text-align:left;min-height:52px;padding:5px 27px 6px 12px}
+.pv-title:active{transform:scale(.98)}
+.pv-tname{font:600 1.02rem/1.25 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-more{position:absolute;right:7px;top:50%;translate:0 -50%;display:grid;color:var(--muted)}
+.pv-sub{font-size:.88rem;line-height:1.25;gap:4px}
+.pv-sub svg{width:16px;height:16px;margin:0}
+.pv-sub span{overflow:hidden;text-overflow:ellipsis}
+.pv-coins{min-height:52px;padding:0 12px 0 10px}
+.pv-coins b{font-size:1.2rem}
+.pv-coins svg{width:23px;height:23px}
+.pv-tool{color:var(--ink)}
+.pv-tools{gap:7px}
+
+/* lo que el pueblo necesita para crecer */
+.pv-goal{position:absolute;left:12px;top:calc(76px + var(--safe-t));max-width:min(calc(100% - 88px),420px);display:flex;align-items:center;gap:9px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--muted);padding:8px 12px;font-size:.88rem;line-height:1.3;font-weight:500;box-shadow:var(--shadow)}
+.pv-goal svg{flex:none;color:var(--muted)}
+.pv-goal b{color:var(--ink)}
+.pv-goal.full{border-color:var(--gold)}
+.pv-goal.full svg{color:var(--gold)}
+.pv-goal:active{transform:scale(.98)}
+
+/* barra de abajo */
+.pv-bar{display:flex;gap:10px;justify-content:center;max-width:100%}
+.pv-build,.pv-harvest{display:flex;align-items:center;justify-content:center;gap:9px;min-height:56px;border-radius:999px;font-weight:700;font-size:1.05rem;padding:0 22px 0 18px;box-shadow:var(--shadow);animation:up .3s ease-out}
+.pv-build{border:0;background:var(--fill,var(--green));color:#fff}
+.pv-harvest{border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:0 18px 0 15px}
+.pv-harvest svg:last-child{width:22px;height:22px;margin:0}
+.pv-harvest>svg{color:var(--gold)}
+.pv-harvest.wait{color:var(--muted);box-shadow:none}
+.pv-harvest.wait>svg{opacity:.55}
+.pv-build:active{transform:scale(.97)}
+.pv-hint{background:var(--deep,var(--night));color:#fff}
+
+/* bandeja */
+.pv-tray{padding:12px 14px 14px;max-height:min(52dvh,520px)}
+.pv-tray.m-opts,.pv-tray.m-help,.pv-tray.m-coins,.pv-tray.m-towns{max-height:min(74dvh,640px)}
+.pv-head{gap:10px;flex:none}
+.pv-head h3{font-size:1.2rem}
+.pv-head p{font-size:.9rem;line-height:1.3;margin-top:3px}
+.pv-x{color:var(--ink)}
+.pv-back{margin-left:-2px}
+.pv-thumb{width:64px;height:64px}
+.pv-tabs{margin:10px -14px 8px}
+.pv-tab{color:var(--ink)}
+.pv-tab.on,.pv-tab.on:active{background:var(--fill,var(--green));border-color:var(--fill,var(--green));color:#fff}
+.pv-cards{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-auto-rows:max-content}
+.pv-card{position:relative;background:var(--paper);color:var(--ink);min-height:136px;gap:1px}
+.pv-size{font-size:.74rem;line-height:1.2;color:var(--muted);font-weight:600}
+.pv-want{position:absolute;z-index:1;top:5px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:.7rem;font-weight:800;line-height:1;padding:4px 8px;border-radius:999px;background:var(--gold-fill,var(--gold));color:#fff}
+.pv-foot{min-height:0}
+.pv-tray.m-catalog{height:min(52dvh,520px)}
+.pv-tray.m-catalog .pv-cards{flex:1}
+
+/* colocar y trazar */
+.pv-status{margin:10px 2px 0;font-size:.95rem;line-height:1.35;min-height:1.35em;color:var(--muted)}
+.pv-status.no{color:var(--bad);font-weight:700}
+.pv-place{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:10px}
+.pv-place.three{grid-template-columns:1fr 1fr 1.3fr}
+.pv-place .btn{width:100%;min-height:56px;margin:0}
+.pv-place .btn.pv-act{flex-direction:row;gap:8px;padding:0 16px;min-height:56px}
+.pv-place.three .btn.pv-act{flex-direction:column;gap:2px;padding:4px 2px}
+.m-paint .pv-status{min-height:2.7em;margin-top:8px}
+.m-paint .pv-place{margin-top:4px}
+.btn.pv-act.on{background:var(--gold-fill,var(--gold));border-color:var(--gold-fill,var(--gold));color:#fff}
+.btn.pv-act:disabled{opacity:.45}
+.pv-buildbtn .pv-cost{background:rgb(255 255 255 / .2)}
+.btn.pv-act.pv-confirm{background:var(--bad-fill,var(--bad));border-color:var(--bad-fill,var(--bad));color:#fff}
+.btn.pv-act.pv-grow{border-color:var(--gold);color:var(--gold-ink,var(--gold))}
+.pv-acts{grid-template-columns:repeat(auto-fit,minmax(66px,1fr))}
+.pv-act span{line-height:1.15}
+.pv-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.pv-kind{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);padding:4px 2px 7px;font-size:.84rem;font-weight:700;line-height:1.15}
+.pv-kind img{width:52px;height:46px;object-fit:cover}
+.pv-kind.on{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
+.pv-kind.off{opacity:.45}
+
+/* ajustes del pueblo */
+.pv-scroll{overflow-y:auto;min-height:0;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}
+.pv-scroll h4{margin:12px 0 7px;font:700 .95rem/1.2 var(--sans);color:var(--muted)}
+.pv-intro{margin:0 0 9px;text-align:left}
+.pv-levels{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.pv-level{display:flex;align-items:flex-start;gap:10px;text-align:left;border:0;border-top:1px solid var(--line);background:var(--paper);color:var(--ink);padding:10px 12px}
+.pv-level:first-child{border-top:0}
+.pv-level i{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center}
+.pv-level i svg{width:16px;height:16px}
+.pv-level.on{background:var(--green-soft)}
+.pv-level.on i{border-color:var(--fill,var(--green));background:var(--fill,var(--green));color:#fff}
+.pv-level b{display:block;font-size:1.02rem;line-height:1.25}
+.pv-level small{display:block;font-size:.87rem;line-height:1.35;color:var(--muted)}
+.pv-pay{display:flex;align-items:center;gap:6px;margin-top:3px;color:var(--ink)}
+.pv-pay svg{width:16px;height:16px;flex:none}
+.pv-pay b{display:inline;font-size:inherit}
+.pv-lights{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:4px}
+.pv-help{overscroll-behavior:contain}
+
+/* plano, si el móvil no puede con el 3D */
+.pv-flat{display:block;max-width:none;left:0;right:0;top:calc(130px + var(--safe-t));bottom:0;overflow:auto}
+.pv-plan{display:block}
+.pv-night .pv-loading{color:#fff}
+
+@media (max-height:700px){
+  .pv-tool{width:44px;height:44px}
+  .pv-tools{gap:5px}
+  .pv-thumb{width:54px;height:54px}
+}
+
+/* de dónde salen las monedas */
+.pv-money h4{margin:14px 0 7px;font:700 .98rem/1.25 var(--sans);color:var(--ink)}
+.pv-money h4:first-child{margin-top:4px}
+.pv-money p{margin:0}
+.pv-steps{display:grid;gap:6px}
+.pv-steps.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.pv-steps.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pv-steps span{display:flex;flex-direction:column;justify-content:space-between;gap:2px;text-align:center;border-radius:12px;background:var(--green-soft);padding:7px 3px}
+.pv-steps small{font-size:.82rem;line-height:1.15;color:var(--muted)}
+.pv-steps b{font-size:1.08rem;color:var(--ink)}
+.pv-steps .off{background:var(--bg2,var(--bg))}
+.pv-steps .off b{color:var(--muted);font-weight:500}
+.pv-money ul{list-style:none;margin:0;padding:0}
+.pv-money li{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0;border-top:1px solid var(--line);font-size:.95rem;line-height:1.3}
+.pv-money li:first-child{border-top:0}
+.pv-money li b{flex:none;font-variant-numeric:tabular-nums}
+
+/* tus pueblos */
+.pv-towns{display:flex;flex-direction:column;gap:8px}
+.pv-townrow{display:flex;align-items:center;gap:8px}
+.m-towns .pv-head{margin-bottom:10px}
+.pv-town{position:relative;flex:1;min-width:0;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);padding:7px 12px 7px 7px}
+.pv-town.on{background:var(--green-soft);border-color:var(--fill,var(--green))}
+.pv-town img,.pv-noimg{flex:none;width:88px;height:62px;border-radius:11px;object-fit:cover;background:var(--green-soft);overflow:hidden}
+.pv-noimg svg{width:100%;height:100%}
+.pv-town>span:not(.pv-noimg){flex:1;min-width:0}
+.pv-town b{font-size:1.04rem;line-height:1.25}
+.pv-town>span>b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pv-town small{font-size:.87rem;line-height:1.3;color:var(--muted)}
+.pv-town small:not(.pv-pay){display:block}
+.pv-town i{position:absolute;left:11px;top:11px;width:24px;height:24px;border-radius:50%;background:var(--fill,var(--green));color:#fff;display:grid;place-items:center}
+.pv-town i svg{width:16px;height:16px}
+.pv-name{width:100%;min-height:52px;border:1.5px solid var(--line2);border-radius:14px;background:var(--paper);color:var(--ink);font:600 1.1rem/1.2 var(--sans);padding:0 14px;user-select:text;-webkit-user-select:text}
+.pv-name:focus{outline:0;border-color:var(--fill,var(--green))}
+.m-towns>.btn{margin-top:12px}
+.m-towns .pv-danger{color:var(--bad);border-color:var(--bad)}
+
+/* premio al terminar un reto, la misión o el artículo: total y de dónde sale */
+.reward.rw{display:block;font-weight:500;color:var(--ink)}
+.rw-top{display:flex;align-items:center;gap:8px;color:var(--gold-ink);font-size:1.12rem}
+.rw-top svg{flex:none}
+.rw-rows{display:grid;grid-template-columns:1fr auto;gap:3px 14px;margin-top:5px;font-size:.92rem;line-height:1.35;text-align:left}
+.rw-rows b{text-align:right;font-variant-numeric:tabular-nums}
+.rw-rows .dim{color:var(--muted);font-weight:500}
+.rw-rows .plus{color:var(--gold-ink)}
+.reward.none .rw-rows{margin:0;color:var(--muted)}
+.reward.none .rw-rows b{font-weight:500}
+.reward.none p{margin:4px 0 0;font-size:.95rem;line-height:1.4;color:var(--ink)}
+.summary .reward,.art-end .reward{max-width:360px;margin:12px auto 0;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--paper);text-align:left}
+.gs-worth{display:block;font-size:.82em;font-weight:500;opacity:.92}
+@media (max-height:740px){.summary .seal{width:76px;height:76px;margin-top:2px}.summary .reward{margin-top:8px;padding:8px 14px}}

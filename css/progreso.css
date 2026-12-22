@@ -1,0 +1,82 @@
+/* Pantalla «Tu progreso», inicio de los juegos sueltos y reloj (v2.8). Solo colores de css/temas.css */
+/* ---------- Progreso ---------- */
+.pg-period{display:flex;flex:none;margin:0 0 10px}
+.pg-period button{flex:1;padding:0 6px}
+.progress .wrap>.pg-period{margin:2px 0 10px}
+.kpis.small{margin:0 0 4px}
+.kpis.small .kpi{padding:11px 6px 9px;border-radius:18px}
+.kpis.small .kpi b{font-size:clamp(1.1rem,5.2vw,1.42rem);line-height:1.15;white-space:nowrap}
+.kpis.small .kpi span{font-size:.8rem;line-height:1.2}
+.kpis.six{gap:8px}
+.progress .kpi span{display:block;line-height:1.2}
+html[data-oscuro] .cal i.l3,html[data-oscuro] .callegend i.l3{background:var(--green)}
+.pg-row{display:flex;align-items:center;gap:11px;width:100%;min-height:62px;padding:8px 10px 8px 12px;border:0;background:transparent;text-align:left;font:inherit;color:inherit}
+.list>.pg-row+.pg-row{border-top:1px solid var(--line)}
+.pg-row:active{background:rgb(var(--ink-rgb) / .05)}
+.pg-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.pg-h{display:flex;align-items:baseline;gap:8px}
+.pg-h>b{flex:1;font-weight:650;font-size:1rem;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-mid small{color:var(--muted);font-size:.82rem;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-m{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.pg-m i{display:block;height:100%;border-radius:3px;background:var(--fill)}
+.pg-v{flex:none;font-weight:700;font-size:.98rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.pg-row .chev{margin-left:-3px}
+.lic.grey{background:var(--track);color:var(--muted)}
+.pg-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.pg-pill{display:flex;flex-direction:column;align-items:flex-start;min-height:50px;padding:6px 14px;border-radius:15px;border:1px solid rgb(var(--hair) / .65);background:var(--paper);text-align:left}
+.pg-pill small{font-size:.75rem;line-height:1.25;color:var(--muted);font-weight:600}
+.pg-pill b{max-width:100%;font-size:.96rem;line-height:1.25;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pg-pill:active{transform:scale(.98)}
+.pg-more{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:50px;padding:8px 12px;margin:4px 0;border:0;background:transparent;text-align:left;color:var(--muted);font-weight:650;font-size:.95rem}
+.pg-more .chev{transition:transform .2s}
+.pg-more[aria-expanded=true] .chev{transform:rotate(90deg)}
+.pg-note{margin:10px 4px 0}
+.page.solo{flex:1 1 auto;min-height:0;margin:0 -16px}
+.bars.wide .bar{grid-template-columns:7.6em minmax(0,1fr) 3em}
+.bars .bar .v{color:var(--ink)}
+/* Ocho semanas: columnas con el acierto y su tabla debajo */
+.pg-wk{display:grid;grid-template-columns:3.4em repeat(8,minmax(0,1fr));gap:4px 3px;align-items:center;text-align:center;font-size:.8rem;font-weight:600;font-variant-numeric:tabular-nums;color:var(--ink)}
+.pg-wk .hd{text-align:left;font-size:.75rem;line-height:1.2;color:var(--muted)}
+.pg-wk .hd.ax{align-self:end;padding-bottom:1px}
+.pg-wk .cl{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:clamp(84px,14dvh,120px);border-bottom:1px solid var(--line2)}
+.pg-wk .cl i{width:66%;max-width:22px;border-radius:4px 4px 0 0;background:var(--fill)}
+.pg-wk .cl i.zero{background:var(--line)}
+.pg-wk .cl b{font-size:.74rem;line-height:1;color:var(--muted);font-weight:650}
+.pg-wk .dt{font-size:.72rem;line-height:1.15;color:var(--muted)}
+.pg-wk .dt.now{color:var(--green)}
+.pg-wk .now{font-weight:800;color:var(--green)}
+.pg-wk .cl.now b{color:var(--ink);font-weight:800}
+/* Tablas pequeñas */
+.pg-tab{display:grid;grid-template-columns:auto minmax(40px,1fr) auto auto auto;gap:11px 12px;align-items:center;font-size:.95rem;line-height:1.2;font-variant-numeric:tabular-nums}
+.pg-tab.clock{grid-template-columns:1fr auto auto auto;gap:11px 22px}
+.pg-tab .hd{font-size:.78rem;color:var(--muted);font-weight:650}
+.pg-tab .r{text-align:right}
+.callegend{white-space:nowrap}
+@media (max-width:379px){.callegend{font-size:.75rem;gap:3px}.callegend i{width:11px;height:11px}.callegend .grow{min-width:8px}}
+@media (max-height:740px){.pg-row{min-height:54px;padding:5px 10px 5px 12px}.pg-mid{gap:2px}.pg-mid small{font-size:.79rem}.list.tight .pg-row{min-height:52px}.pg-period{margin-bottom:8px}.pg-period button{min-height:40px}.pg-tools{margin-bottom:8px}.kpis.small .kpi{padding:8px 4px 7px}.progress .card{padding:14px}.pg-wk .cl{height:78px}}
+
+/* ---------- Antes de empezar un juego suelto ---------- */
+.view.gamestart .wrap{gap:0}
+.gamestart .section{margin:12px 0 8px;font-size:1.15rem}
+.gamestart .section:first-child{margin-top:4px}
+.gamestart .btn{flex:none;margin-top:14px}
+.gamestart .lvpick{margin:0 0 5px;gap:8px}
+.gamestart .lvb{min-height:48px}
+.gamestart .lvends{margin:0}
+.gamestart .list{margin:12px 0 0}
+.gs-th{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.gs-th button{min-height:50px;padding:6px 4px;border-radius:15px;border:2px solid var(--line2);background:var(--paper);font-size:clamp(.84rem,4.1vw,1rem);line-height:1.2}
+.gs-th button:first-child{grid-column:1/-1;display:flex;align-items:baseline;justify-content:center;gap:9px;align-content:center;flex-wrap:wrap}
+.gs-th small{font-size:.86rem;color:var(--muted);font-weight:550}
+.gs-th button[aria-pressed=true]{background:var(--green-soft);border-color:var(--green)}
+.gs-th button:active{transform:scale(.97)}
+@media (max-height:740px){.gamestart .lvb{min-height:44px}.gs-th button{min-height:46px}.gamestart .section{margin:9px 0 6px}}
+
+/* ---------- Reloj ---------- */
+.playclock{display:inline-flex;align-items:center;gap:4px;vertical-align:bottom;color:var(--ink);font-weight:750;font-size:.95rem;font-variant-numeric:tabular-nums}
+.playclock i{display:inline-flex;color:var(--night)}
+.playclock svg{width:16px;height:16px}
+.timeline{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:10px;font-size:.95rem;color:var(--muted)}
+.timeline svg{width:19px;height:19px;color:var(--night)}
+.timeline b{color:var(--ink);font-size:1.08rem;font-variant-numeric:tabular-nums}
+.timeline.best span{color:var(--gold-ink);font-weight:700}

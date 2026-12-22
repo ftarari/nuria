@@ -1,4 +1,4 @@
-# Banco de lenguaje de NURiA (escrito a mano y revisado)
+# Banco de lenguaje de NurIA (escrito a mano y revisado)
 # t = nivel de dificultad (1 fácil, 2 medio, 3 difícil)
 
 CATEGORIES = [

@@ -1,5 +1,5 @@
 // Familia: Atención y razonamiento
-import { h, tap, img, instr, options, markAnswer, memorize } from '../ui.js';
+import { h, tap, img, instr, options, markAnswer, memorize, rules } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY } from '../util.js';
 import { orderPicker, itemRow, orderScore, COLORS, shapeSvg } from './common.js';
 
@@ -80,7 +80,7 @@ const cronologia = {
     const st = h('div', { class: 'phase' }); el.append(st);
     const ordering = (showYears) => {
       st.innerHTML = '';
-      instr(st, s.q || 'Ordena del más antiguo al más reciente', 'Toca en orden. Para corregir, toca otra vez el último.');
+      rules(st, s.q || 'Ordena del más antiguo al más reciente', 'Toca en orden. Para corregir, toca otra vez el último.', { keep: true });
       orderPicker(st, its, {
         render: (it) => itemRow(it, showYears ? [year(it), subOf(it)].filter(Boolean).join(' · ') : subOf(it)),
         onDone(seq, btns) {
@@ -92,7 +92,7 @@ const cronologia = {
       });
     };
     if (!s.hide) { ordering(true); return; }
-    instr(st, 'Fíjate en la fecha de cada uno', 'Después tendrás que ordenarlos sin ver las fechas.');
+    rules(st, 'Fíjate en la fecha de cada uno', 'Después tendrás que ordenarlos sin ver las fechas.', { keep: true });
     const list = h('div', { class: 'olist' });
     its.forEach((it) => list.append(h('div', { class: 'oitem static' }, h('span', { class: 'n yr' }, year(it)), ...itemRow(it, subOf(it)))));
     st.append(list);
@@ -142,7 +142,7 @@ const clasificar = {
     const per = Math.max(2, Math.floor(total / gs.length));
     const inOther = (w, c) => gs.some((o) => o !== c && o.words.map(norm).includes(norm(w)));
     const entries = shuffle(gs.flatMap((c) => sample(c.words.filter((w) => !inOther(w, c)), per).map((w) => ({ label: w, g: c.name }))));
-    return { q: 'Clasifica cada palabra', groups: gs.map((c) => c.name), entries, items: [] };
+    return { plain: true, q: 'Clasifica cada palabra', groups: gs.map((c) => c.name), entries, items: [] };
   },
   mount(el, s, done, { C }) {
     instr(el, s.q);

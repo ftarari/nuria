@@ -10,14 +10,16 @@ export const num = (n) => n.toLocaleString('es-ES');
 export const coinsTxt = (n) => `${num(n)} ${n === 1 ? 'moneda' : 'monedas'}`;
 
 // ---------------- Lo largo que es ----------------
-// coins: lo que vale en el nivel 1 si sale perfecto; cada escalón, el doble que el anterior · to: hasta cuántos segundos
+// Las mismas monedas pagan el pueblo y la casa. Desde la 4.0 se gana una cuarta parte más que antes: es lo que cuesta, respecto a un
+// pueblo entero, mudarse hasta la casa mayor y amueblarla.
+// coins: lo que vale en el nivel 1 si sale perfecto; cada escalón, más o menos el doble que el anterior · to: hasta cuántos segundos
 export const LENGTHS = [
-  { name: 'Brevísimo', coins: 5, to: 20 },
-  { name: 'Muy corto', coins: 10, to: 36 },
-  { name: 'Corto', coins: 20, to: 96 },
-  { name: 'Medio', coins: 40, to: 210 },
-  { name: 'Largo', coins: 80, to: 420 },
-  { name: 'Muy largo', coins: 160, to: Infinity },
+  { name: 'Brevísimo', coins: 6, to: 20 },
+  { name: 'Muy corto', coins: 12, to: 36 },
+  { name: 'Corto', coins: 25, to: 96 },
+  { name: 'Medio', coins: 50, to: 210 },
+  { name: 'Largo', coins: 100, to: 420 },
+  { name: 'Muy largo', coins: 200, to: Infinity },
 ];
 // Segundos aproximados en los niveles 1, 4, 7 y 10. Están estimados por lo que hay que hacer en cada uno
 // (fichas, casillas, preguntas, jugadas), no medidos: se pueden afinar con los tiempos que guarda Progreso.
@@ -114,8 +116,8 @@ export function earn({ id, lv, score, mission = false, time = null, more = 0, hi
   set('logros', L);
   return { ...r, what: `Reto ${lengthOf(id, lv, mission).name.toLowerCase()}, nivel ${lv}` };
 }
-// La misión completa: 10 monedas por reto, según el resultado medio, y algo más si todos han salido bien y por los días seguidos
-export const MISSION_EACH = 10, MISSION_ALL = 50, DAY_COINS = 10, DAY_MAX = 7;
+// La misión completa: 15 monedas por reto, según el resultado medio, y algo más si todos han salido bien y por los días seguidos
+export const MISSION_EACH = 15, MISSION_ALL = 50, DAY_COINS = 15, DAY_MAX = 7;
 export function earnMission(results, days) {
   const n = results.length || 1, value = MISSION_EACH * n;
   return { ...settle(value, results.reduce((a, x) => a + x, 0) / n, () => [
@@ -137,7 +139,7 @@ export function earnDuel({ secs, rival, name, mine, other }) {
   return { ...settle(duelValue(secs, rival), score, () => []), duel: !rival ? 'Partida jugada' : mine > other ? 'Victoria' : mine === other ? 'Empate' : 'Derrota',
     what: rival ? `Partida contra ${name}` : 'Partida a dos' };
 }
-export const ARTICLE = 150;
+export const ARTICLE = 200;
 export const earnArticle = (ok, q) => ({ ...settle(ARTICLE, ok / q, () => []), what: 'Artículo del día' });
 
 // ---------------- Cómo se cuenta ----------------

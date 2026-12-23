@@ -69,6 +69,17 @@ Un dedo mueve el terreno; dos dedos acercan, giran e inclinan. La luz sigue la h
 pasean solo por las calles y plazas, sale humo de las chimeneas y hay cigüeñas en la torre. Todo funciona sin conexión.
 Los pueblos de versiones anteriores (6 × 8 y 10 × 10 solares, y 48 × 48 casillas) se convierten solos, con cada cosa en su sitio. El pueblo abierto se guarda en `nuria.pueblo` y los demás en `nuria.pueblos`; todos van en la copia de seguridad.
 
+### Pasear y tener casa
+
+Con «Pasear» se baja a la calle y el pueblo se ve a la altura de los ojos: se anda con la palanca o tocando el suelo, por las calles,
+las plazas y el campo, y los vecinos saludan. De cerca, el suelo, la cal, las tejas y la piedra tienen su propio relieve.
+
+En uno de los edificios se vive. «Mi casa» entra en él: hay cinco casas, desde una encalada de tres estancias hasta un cortijo, que se
+amueblan con 133 muebles y objetos, casi todos antiguos y de pueblo. Se arrastran con el dedo y se arriman solos a la pared o a
+la mesa; se pueden girar, cambiar de color, guardar en el trastero y vender por lo que costaron. También se cambian suelos, paredes, zócalos
+y cortinas, y se cuelgan pinturas o fotos de «Lo mío». Al mudarse se descuenta lo pagado por la casa anterior y los muebles van detrás. Se
+paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) y va en la copia de seguridad.
+
 ## Los artículos del día
 
 Cada artículo es un archivo de `tools/data/articulos/` llamado `MM-DD-nombre.md`, con su día, su tema, su imagen, sus fuentes,
@@ -103,7 +114,9 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/sintes.js`, `js/sonido.js`, `js/melodias.js` | Síntesis de los instrumentos, motor de sonido y melodías de dominio público |
 | `js/monedas.js` | Cuántas monedas da cada reto, la misión y el artículo: duración de cada juego, nivel, resultado y logros |
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
-| `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usa el pueblo |
+| `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
+| `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
+| `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usan el pueblo y la casa |
 | `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
 | `content/` | Paquetes de contenido (`manifest.json` y `packs/*.json`) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Instalación y uso sin conexión |

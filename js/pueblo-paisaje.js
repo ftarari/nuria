@@ -3,6 +3,7 @@
 // El mundo se dibuja por trozos de 24 × 24 casillas: al construir solo se rehace el trozo que cambia.
 import * as THREE from './lib/three.min.js';
 import { Builder, olive, oak, pine, bush, model } from './pueblo-modelos.js';
+import { cerca, cieloDeCerca, CERCA_SUELO, CAPA } from './pueblo-cerca.js';
 import { N, CELL, HALF, PS, NP, K, WATER_Y, BED_Y, heightAt, cornerH, cellX, parcelOf, parcelXY, hash2, vnoise, fbm, smooth, terrain } from './pueblo-terreno.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -19,9 +20,9 @@ export function makeLandMat() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: 0 });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uGrid, uGridCol, uDim });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vOwn; varying vec2 vLand;')
-      .replace('#include <color_vertex>', '#include <color_vertex>\n\tvOwn = color.a; vColor.a = 1.0;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLand = (modelMatrix * vec4(position, 1.0)).xz;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOwn; varying vec2 vLand; uniform float uGrid; uniform vec3 uGridCol; uniform float uDim;')
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vOwn, vCapa; varying vec2 vLand;')
+      .replace('#include <color_vertex>', '#include <color_vertex>\n\tvOwn = mod(color.a, 2.0); vCapa = floor(color.a * 0.5 + 0.01); vColor.a = 1.0;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLand = (modelMatrix * vec4(position, 1.0)).xz;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vOwn, vCapa; varying vec2 vLand; uniform float uGrid; uniform vec3 uGridCol; uniform float uDim;')
       .replace('#include <color_fragment>', `#include <color_fragment>
 	float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
 	diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(lum) * vec3(0.80, 0.86, 0.92), 0.55) * 0.66, diffuseColor.rgb, clamp(vOwn + 1.0 - uDim, 0.0, 1.0));
@@ -30,6 +31,7 @@ export function makeLandMat() {
 		vec2 la = (1.0 - smoothstep(vec2(0.006), vec2(0.006) + w * 1.1, a)) * clamp(0.11 / w, 0.0, 1.0), lb = (1.0 - smoothstep(vec2(0.012), vec2(0.012) + w * 1.2, b)) * clamp(0.6 / w, 0.0, 1.0);
 		diffuseColor.rgb = mix(diffuseColor.rgb, uGridCol, uGrid * max(max(la.x, la.y) * 0.75, max(lb.x, lb.y)));
 	}`);
+    cerca(sh, CERCA_SUELO);
   };
   mat.customProgramCacheKey = () => 'pueblo-suelo';
   return mat;
@@ -56,8 +58,8 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 // ---------------- Mallas de color plano ----------------
 const _c = new THREE.Color();
 class Soup { // triángulos sueltos con color
-  constructor() { this.P = []; this.C = []; }
-  v(p, c, f, own) { this.P.push(p[0], p[1], p[2]); this.C.push(c.r * f, c.g * f, c.b * f, own); }
+  constructor() { this.P = []; this.C = []; this.capa = 0; } // capa: detalle con el que se ve de cerca (pueblo-cerca.js)
+  v(p, c, f, own) { this.P.push(p[0], p[1], p[2]); this.C.push(c.r * f, c.g * f, c.b * f, own + 2 * this.capa); }
   tri(a, b, c, col, f = 1, own = 1) { this.v(a, col, f, own); this.v(b, col, f, own); this.v(c, col, f, own); }
   quad(a, b, c, d, col, f = 1, own = 1) { this.tri(a, b, c, col, f, own); this.tri(a, c, d, col, f, own); }
   mesh(mat) {
@@ -69,7 +71,7 @@ class Soup { // triángulos sueltos con color
 
 // ---------------- Calles ----------------
 // list: [[x, y, tipo]]; at(x, y) dice qué hay en una casilla (o null); h(x, z), la altura del suelo. lite: de lejos, un cuadro por casilla
-const ST = { camino: { y: 0.011, n: 2, c: [0xD9C79F, 0xD0BC90], j: 0.05 }, calle: { y: 0.015, n: 3, c: [0xC9BB9C, 0xBDAC8A], j: 0.08, curb: 0xE4DDCF }, paseo: { y: 0.017, n: 2, c: [0xEADFC8, 0xDCCBA8], j: 0.03, curb: 0xBDA983 }, carretera: { y: 0.015, n: 1, c: [0x66676A, 0x66676A], j: 0.05, curb: 0xBDB8AC } };
+const ST = { camino: { de: 'tierra', y: 0.011, n: 2, c: [0xD9C79F, 0xD0BC90], j: 0.05 }, calle: { de: 'empedrado', y: 0.015, n: 3, c: [0xC9BB9C, 0xBDAC8A], j: 0.08, curb: 0xE4DDCF }, paseo: { de: 'paseo', y: 0.017, n: 2, c: [0xEADFC8, 0xDCCBA8], j: 0.03, curb: 0xBDA983 }, carretera: { de: 'asfalto', y: 0.015, n: 1, c: [0x66676A, 0x66676A], j: 0.05, curb: 0xBDB8AC } };
 const zero = () => 0;
 export function streetMesh(list, at, mat, h = zero, lite = false) {
   const S = new Soup(), col = new THREE.Color();
@@ -81,10 +83,10 @@ export function streetMesh(list, at, mat, h = zero, lite = false) {
     if (lite) { q4(x0, z0, x1, z1, s.y + 0.012, s.c[(x + y) % 2], 1 + (hash2(x, y, 12) - 0.5) * s.j); continue; }
     const n = at(x, y - 1), b = at(x, y + 1), e = at(x + 1, y), w = at(x - 1, y);
     const i0 = !s.curb && !w ? 0.05 : 0, i1 = !s.curb && !e ? 0.05 : 0, j0 = !s.curb && !n ? 0.05 : 0, j1 = !s.curb && !b ? 0.05 : 0;
-    const xa = x0 + i0, xb = x1 - i1, za = z0 + j0, zb = z1 - j1, nn = Math.max(s.n, h === zero ? 1 : 1);
+    S.capa = CAPA[s.de]; const xa = x0 + i0, xb = x1 - i1, za = z0 + j0, zb = z1 - j1, nn = Math.max(s.n, h === zero ? 1 : 1);
     for (let a = 0; a < nn; a++) for (let c = 0; c < nn; c++) q4(lerp(xa, xb, a / nn), lerp(za, zb, c / nn), lerp(xa, xb, (a + 1) / nn), lerp(za, zb, (c + 1) / nn), s.y, s.c[(x * nn + a + y * nn + c) % 2], 1 + (hash2(x * 5 + a, y * 5 + c, 12) - 0.5) * 2 * s.j);
     if (k === 'carretera') { const ns = n === k || b === k, ew = e === k || w === k, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (ns && !ew) q4(mx - 0.012, mz - 0.13, mx + 0.012, mz + 0.13, s.y + 0.004, 0xEDE9DF); else if (ew && !ns) q4(mx - 0.13, mz - 0.012, mx + 0.13, mz + 0.012, s.y + 0.004, 0xEDE9DF); }
-    if (!s.curb) continue;
+    if (!s.curb) continue; S.capa = CAPA.losa;
     if (!n) box(x0, z0, x1, z0 + W, H, s.curb); if (!b) box(x0, z1 - W, x1, z1, H, s.curb);
     if (!w) box(x0, z0, x0 + W, z1, H, s.curb); if (!e) box(x1 - W, z0, x1, z1, H, s.curb);
     if (n && w && !at(x - 1, y - 1)) box(x0, z0, x0 + W, z0 + W, H, s.curb); if (n && e && !at(x + 1, y - 1)) box(x1 - W, z0, x1, z0 + W, H, s.curb);
@@ -132,6 +134,7 @@ const KIND = Object.keys(TREES);
 
 // =====================================================================
 // scene: escena de three.js · cityMat, landMat: materiales de los edificios y del suelo
+const GORDO = { olive: 0.035, oak: 0.03, pine: 0.025, alamo: 0.02, rock: 0.06, adelfa: 0.05 }; // radio con el que se tropieza a pie
 export function createLandscape(scene, { cityMat, landMat }) {
   const group = new THREE.Group(); scene.add(group);
   const waterMat = makeWaterMat(), stoneMat = landMat;
@@ -211,10 +214,10 @@ export function createLandscape(scene, { cityMat, landMat }) {
   function wallQuad(S, p, q, a0, a1, b0, b1, seedK) {
     if (Math.abs(a0 - b0) < 0.006 && Math.abs(a1 - b1) < 0.006) return;
     const up = a0 + a1 > b0 + b1, h0 = up ? a0 : b0, h1 = up ? a1 : b1, l0 = up ? b0 : a0, l1 = up ? b1 : a1; // mira hacia el lado más bajo
-    _c.set(WALL[Math.floor(hash2(seedK, 3, 3) * 3)]);
+    _c.set(WALL[Math.floor(hash2(seedK, 3, 3) * 3)]); S.capa = CAPA.mamposteria;
     const A = [p[0], h0, p[1]], B = [q[0], h1, q[1]], C = [q[0], Math.min(l1, h1), q[1]], D = [p[0], Math.min(l0, h0), p[1]];
     if (up) S.quad(A, B, C, D, _c, 0.92); else S.quad(D, C, B, A, _c, 0.92);
-    if (l0 > h0 || l1 > h1) S.quad([p[0], Math.max(l0, h0), p[1]], [q[0], Math.max(l1, h1), q[1]], [q[0], h1, q[1]], [p[0], h0, p[1]], _c, 0.92);
+    if (l0 > h0 || l1 > h1) S.quad([p[0], Math.max(l0, h0), p[1]], [q[0], Math.max(l1, h1), q[1]], [q[0], h1, q[1]], [p[0], h0, p[1]], _c, 0.92); S.capa = 0;
   }
   // Altura del suelo de una casilla en una esquina (la de un edificio es llana)
   const surf = (x, y, cx, cy) => { const c = cellOf(x, y); return c > 0 ? base[c - 1] : vert(cx, cy)[1]; };
@@ -223,10 +226,10 @@ export function createLandscape(scene, { cityMat, landMat }) {
     const t = 0.035, h = 0.1, L = (a, b, c) => _c.set(hash2(Math.round(a * 9), Math.round(b * 9), c) > 0.5 ? 0xE2DACA : 0xD6CCB8);
     const P = [[p[0] - nx * t, p[1] - nz * t, yp], [p[0] + nx * t, p[1] + nz * t, yp], [q[0] + nx * t, q[1] + nz * t, yq], [q[0] - nx * t, q[1] - nz * t, yq]];
     const v = (k, u) => [P[k][0], P[k][2] + u, P[k][1]];
-    L(p[0], p[1], 2);
+    L(p[0], p[1], 2); S.capa = CAPA.mamposteria;
     const f = (a, b, c, d, k) => { S.quad(a, b, c, d, _c, k); }, turn = nx > 0 || nz < 0; // el orden de los vértices depende de hacia dónde mira
     const face = (a, b, c, d, k) => (turn ? f(a, b, c, d, k) : f(d, c, b, a, k));
-    face(v(0, h), v(3, h), v(2, h), v(1, h), 1.04); face(v(1, h), v(2, h), v(2, -0.05), v(1, -0.05), 0.9); face(v(3, h), v(0, h), v(0, -0.05), v(3, -0.05), 0.9);
+    face(v(0, h), v(3, h), v(2, h), v(1, h), 1.04); face(v(1, h), v(2, h), v(2, -0.05), v(1, -0.05), 0.9); face(v(3, h), v(0, h), v(0, -0.05), v(3, -0.05), 0.9); S.capa = 0;
   }
   function buildGround(ch) {
     const S = new Soup(), x0 = ch.cx * CH, y0 = ch.cy * CH;
@@ -273,7 +276,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     for (const [a, b, p, q, nx, nz] of sides) {
       if (road(a, b) || cellOf(a, b) > 0) continue; const turn = nx < 0 || nz > 0, F = (A, B, C, D, k) => (turn ? S.quad(A, D, C, B, _c, k) : S.quad(A, B, C, D, _c, k));
       const pt = (u, h, o = 0) => [lerp(p[0], q[0], u) + nx * o, h, lerp(p[1], q[1], u) + nz * o], n = 6, o = 0.03;
-      _c.set(stone);
+      _c.set(stone); S.capa = CAPA.sillar;
       F(pt(0, 0.1, o), pt(1, 0.1, o), pt(1, -0.03, o), pt(0, -0.03, o), 0.95); F(pt(1, 0.1, -o), pt(0, 0.1, -o), pt(0, 0, -o), pt(1, 0, -o), 0.9); F(pt(0, 0.1, -o), pt(1, 0.1, -o), pt(1, 0.1, o), pt(0, 0.1, o), 1.05); // pretil
       if (!isWet(a, b)) continue;
       const arch = (u) => -0.33 + 0.26 * Math.sqrt(Math.max(0, 1 - ((2 * u - 1) / 0.86) ** 2));
@@ -455,7 +458,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
   }
 
   // ---------- cielo ----------
-  const skyG = new THREE.SphereGeometry(1, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), skyM = new THREE.Mesh(skyG, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false, side: THREE.DoubleSide })); skyM.renderOrder = -10; skyM.frustumCulled = false; group.add(skyM);
+  const skyG = new THREE.SphereGeometry(1, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.62), skyM = new THREE.Mesh(skyG, cieloDeCerca(new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, depthWrite: false, side: THREE.DoubleSide }))); skyM.renderOrder = -10; skyM.frustumCulled = false; group.add(skyM);
   skyG.setAttribute('color', new THREE.BufferAttribute(new Float32Array(skyG.attributes.position.count * 3), 3));
   function paintSky(low, mid, top) {
     const a = new THREE.Color(low), b = new THREE.Color(mid), c = new THREE.Color(top), P = skyG.attributes.position, C = skyG.attributes.color;
@@ -465,6 +468,10 @@ export function createLandscape(scene, { cityMat, landMat }) {
   return {
     height, plant, plots, paintSky, streetsLod, sky: skyM, group,
     get stats() { return treeStats; },
+    // Color de la hierba que hay en (x, z), o null si ahí no crece (para pueblo-cerca.js)
+    verde(x, z) { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL), i = b * N + a; if (a < 0 || b < 0 || a >= N || b >= N || g.wet[i] || via.has(i) || map[i] < 0) return null; if (g.mine(a, b)) ownColor(_c, x, z, 0, false); else outColor(_c, x, height(x, z), z, Math.hypot(height(x + 0.4, z) - height(x - 0.4, z), height(x, z + 0.4) - height(x, z - 0.4)) / 0.8, false); return _c.g > _c.r * 0.97 ? [_c.r, _c.g, _c.b] : null; },
+    // ¿Hay un tronco o una piedra a menos de r de (x, z)? Para no atravesarlos paseando
+    tronco(x, z, r) { const a = Math.floor((x + FAR_TREES) / TILE), b = Math.floor((z + FAR_TREES) / TILE), tl = a >= 0 && b >= 0 && a < NT ? tiles[b * NT + a] : null; if (!tl || !tl.L) return false; for (const k in GORDO) { const L = tl.L[k]; if (L) for (let i = 0; i < L.length; i += 16) if (Math.abs(L[i + 12] - x) < 0.12 && Math.abs(L[i + 14] - z) < 0.12 && Math.hypot(L[i + 12] - x, L[i + 14] - z) < r + GORDO[k]) return true; } return false; },
     // t: pueblo · m: mapa de casillas · b: altura de cada edificio. Rehace solo lo que cambia; true si ha cambiado algo
     update(t, m, b) { T = t; map = m; base = b; g = terrain(t); H = g.H; seed = (t.campo && t.campo.s) | 0; via = new Set(t.via || []); updateFar(); updateVia(); const n = updateChunks(); extra = null; return updateTiles() + n > 0; },
     // Alturas y agua de prueba mientras se da forma al terreno (sin guardar)

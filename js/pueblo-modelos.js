@@ -1,6 +1,7 @@
 // Modelos 3D del pueblo: casas encaladas, olivares, iglesia... hechos con piezas sencillas.
 // Cada modelo se construye en el espacio de su solar (1 × 1, centro en el origen, fachada hacia +Z).
 import * as THREE from './lib/three.min.js';
+import { capaDe } from './pueblo-cerca.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
@@ -303,18 +304,19 @@ export class Builder {
     const n = keep.length * 3, pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4);
     let hgt = 0, r2 = 0;
     keep.forEach((t, k) => {
+      const q0 = t * 9, c0 = t * 12, capa = this.liso ? 0 : capaDe(C[c0], C[c0 + 1], C[c0 + 2], N[t * 3 + 1], Math.max(P[q0 + 1], P[q0 + 4], P[q0 + 7])); // de qué está hecha la cara, para verla de cerca
       for (let v = 0; v < 3; v++) {
         const o = k * 3 + v, i = t * 9 + v * 3, c = (t * 3 + v) * 4;
         pos[o * 3] = P[i]; pos[o * 3 + 1] = P[i + 1]; pos[o * 3 + 2] = P[i + 2];
         hgt = Math.max(hgt, P[i + 1]); r2 = Math.max(r2, P[i] * P[i] + P[i + 2] * P[i + 2]);
         for (let q = 0; q < 3; q++) { nor[o * 4 + q] = Math.round(N[t * 3 + q] * 127); col[o * 4 + q] = Math.round(Math.sqrt(Math.max(0, Math.min(1, C[c + q]))) * 255); }
-        col[o * 4 + 3] = C[c + 3] ? 255 : 0;
+        col[o * 4 + 3] = C[c + 3] ? 255 - 8 * capa : 0;
       }
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
-    g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); // raíz cuadrada del color lineal; alfa 0 = brilla
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); // raíz cuadrada del color lineal; alfa: 0 = brilla y, si no, 255 menos 8 por la capa de detalle
     g.computeBoundingSphere(); g.computeBoundingBox();
     return { geo: g, tris: keep.length, props: this.props, h: hgt, r: Math.sqrt(r2) };
   }

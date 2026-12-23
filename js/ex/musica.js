@@ -104,7 +104,7 @@ export function ecoAll(id, from, sh, spb, secs = 15) {
   return ns.map((n) => ({ inst: 'campana', m: n.m + sh, t: (n.t - t0) * spb, d: n.d * spb + 0.6, vel: 0.8 }));
 }
 const eco = {
-  id: 'eco', fam: 'mem', name: 'Eco de campanas', themed: false, game: true, sound: true,
+  id: 'eco', fam: 'mem', name: 'Eco de campanas', themed: false, sound: true,
   gen({ lv, recent }) {
     const [N, min] = tier(lv, [[3, 3], [4, 3], [4, 4], [5, 4], [5, 4], [6, 5], [6, 5], [7, 6], [8, 6], [8, 7]]);
     const K = tier(lv, [3, 4, 5, 6, 7, 8, 9, 10, 11, 13]);
@@ -200,7 +200,7 @@ export function towerOf(notes, onPress) {
 
 // ---------- 2. Campanas en orden (percepción: de grave a aguda) ----------
 const escalera = {
-  id: 'escalera', fam: 'mem', name: 'Campanas en orden', themed: false, game: true, sound: true,
+  id: 'escalera', fam: 'mem', name: 'Campanas en orden', themed: false, sound: true,
   gen({ lv }) {
     const k = tier(lv, [3, 3, 4, 4, 5, 5, 6, 6, 7, 7]);
     const gap = tier(lv, [5, 4, 4, 3, 3, 2, 2, 2, 1, 1]);
@@ -365,7 +365,7 @@ export const sonar = (tok) => (tok.clip ? S.clip(tok.clip) : S.seq(tokenEvents(t
 export const tokenLabel = (tok) => (suya(tok) ? nombre(tok.clip) : tok.clip ? grabacion[tok.clip].obra.replace('Lammermoor', 'Lammer\u00admoor') : (INSTR[tok.inst] || PERC[tok.inst]).name);
 export const tokenTitle = (tok) => { if (suya(tok)) return `<b>${esc(nombre(tok.clip))}</b>`; if (!tok.clip) return tokenLabel(tok); const g = grabacion[tok.clip]; return g.titulo ? `<b>${g.titulo}</b>, de ${g.obra}` : `<b>${g.obra}</b>, de ${g.autor}`; };
 const parejasSon = {
-  id: 'parejas_son', fam: 'mem', name: 'Parejas de sonidos', themed: 'elegida', game: true, sound: true, mioSon: 3,
+  id: 'parejas_son', fam: 'mem', name: 'Parejas de sonidos', themed: 'elegida', sound: true, mioSon: 3,
   sirve: (C, t) => t === 'mio', // la única temática que se puede elegir son sus canciones
   gen({ lv, theme }) {
     const toks = reparte(PAREJAS[lv - 1], theme, elegirMusica);
@@ -490,7 +490,7 @@ function keyboard(lo, hi, onKey) {
   return { kb, keys };
 }
 const melodia = {
-  id: 'melodia', fam: 'coord', name: 'Toca la melodía', themed: false, game: true, long: true, sound: true,
+  id: 'melodia', fam: 'coord', name: 'Toca la melodía', themed: false, long: true, sound: true,
   gen({ lv, recent }) {
     const maxD = lv <= 2 ? 1 : lv <= 5 ? 2 : 3;
     const minD = lv >= 8 ? 2 : 1;
@@ -608,7 +608,7 @@ const RITMOS = [
   [8, [0, 0.5, 1, 1.75, 2, 3, 3.5, 4.25, 4.5]], [8, [0, 1, 1.5, 2, 3, 3.75, 4, 5, 5.5, 6]],
 ];
 const palmas = {
-  id: 'palmas', fam: 'coord', name: 'Palmas a compás', themed: false, game: true, sound: true,
+  id: 'palmas', fam: 'coord', name: 'Palmas a compás', themed: false, sound: true,
   gen({ lv }) {
     const R = tier(lv, [2, 2, 3, 3, 3, 3, 3, 4, 4, 4]);
     const lvR = Math.max(1, Math.min(8, Math.round(lv * 0.85)));
@@ -792,7 +792,7 @@ export function cambio(seg, set, D) {
   return { alt, at: o.j, ritmo: false };
 }
 const distinto = {
-  id: 'distinto', fam: 'razon', name: '¿Cuál suena distinto?', themed: false, game: true, sound: true,
+  id: 'distinto', fam: 'razon', name: '¿Cuál suena distinto?', themed: false, sound: true,
   gen({ lv }) {
     const D = DISTINTO[clamp(Math.round(lv), 1, 10) - 1];
     const rounds = [], used = new Set();

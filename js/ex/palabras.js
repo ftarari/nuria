@@ -44,7 +44,7 @@ function evaluate(guess, target) {
   return res;
 }
 const escondida = {
-  id: 'escondida', fam: 'lang', name: 'Palabra escondida', themed: 'elegida', game: true, long: true,
+  id: 'escondida', fam: 'lang', name: 'Palabra escondida', themed: 'elegida', long: true,
   gen({ lv, theme, mix, C, recent }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
     const [mn, mx] = tier(lv, [[5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [6, 6], [6, 7], [6, 7], [7, 7], [7, 7]]);
@@ -147,7 +147,7 @@ function goalDone(endBtn) {
 }
 const mixed = (w) => { const l = shuffle(w.split('')); return l.join('') === w ? l.reverse() : l; };
 const atril = {
-  id: 'atril', fam: 'lang', name: 'Atril de letras', themed: 'elegida', game: true,
+  id: 'atril', fam: 'lang', name: 'Atril de letras', themed: 'elegida',
   gen({ lv, theme, mix, C, recent }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
     const dict = C.dict();
@@ -303,7 +303,7 @@ function overlapPath(n, w, grid) {
   return best;
 }
 const vecinas = {
-  id: 'vecinas', fam: 'lang', name: 'Letras vecinas', themed: 'elegida', game: true,
+  id: 'vecinas', fam: 'lang', name: 'Letras vecinas', themed: 'elegida',
   gen({ lv, theme, mix, C, recent }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
     const n = lv <= 4 ? 4 : 5;
@@ -479,7 +479,7 @@ function buildCrossword(words, want, size = 13) {
   return best;
 }
 const crucigrama = {
-  id: 'crucigrama', fam: 'lang', name: 'Crucigrama breve', themed: 'elegida', game: true, long: true,
+  id: 'crucigrama', fam: 'lang', name: 'Crucigrama breve', themed: 'elegida', long: true,
   gen({ lv, theme, mix, C }) {
     const want = tier(lv, [5, 5, 6, 6, 7, 7, 8, 8, 9, 9]);
     const ws = drawWords(C, { theme, mix }, want + 8, (o) => o.w.length >= 3 && o.w.length <= 8 && o.d, { share: [4, lv >= 3 ? 4 : 0, 0, 0] });
@@ -599,7 +599,7 @@ const crucigrama = {
 // Sopa de letras
 // ======================================================================
 const sopa = {
-  id: 'sopa', fam: 'lang', name: 'Sopa de letras', themed: 'elegida', game: true,
+  id: 'sopa', fam: 'lang', name: 'Sopa de letras', themed: 'elegida',
   gen({ lv, theme, mix, C, recent }) {
     const n = tier(lv, [8, 8, 9, 9, 10, 10, 10, 11, 11, 11]);
     const nw = tier(lv, [5, 6, 6, 7, 8, 8, 9, 10, 11, 12]);

@@ -72,7 +72,7 @@ const COMO = {
   melodia: ['Toca en el teclado la melodía que suena, a tu ritmo.', 'En los niveles bajos se ilumina la tecla que toca. En los altos hay que recordar cada trozo; si te equivocas, se ilumina la tecla buena.'],
   palmas: ['Escucha el ritmo y repítelo tocando el recuadro grande.', 'Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo.'],
   distinto: ['Vas a oír varias versiones de una melodía. Todas dicen lo mismo menos una, que cambia en un solo punto.', 'El instrumento y el tono pueden variar de una a otra: eso no cuenta. Fíjate en si la melodía sube, baja y dura lo mismo.', 'Toca un número para volver a escuchar esa versión y, cuando lo tengas claro, pulsa «Enviar».', 'Desde el nivel 4, si aciertas hay que decir también en qué nota está el cambio.'],
-  // Retos cortos
+  // Más cortos
   intrusa: ['Todas las palabras son del mismo grupo menos una. Toca la que no encaja.'],
   sinonimos: ['Fíjate en si se pide una palabra que signifique lo mismo o lo contrario, y tócala.'],
   titulos: ['Toca la palabra que falta.'],
@@ -103,6 +103,7 @@ const o = (a, b) => (a === b ? String(a) : `${a} o ${b}`);
 const pl = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 const cuadro = (n, m = n) => `${n} × ${m}`;
 const LET = 'ABCDEFGHI';
+const PALABRA = (l) => (l <= 1 ? 'palabras sencillas' : l <= 4 ? 'palabras corrientes' : 'también palabras poco corrientes');
 const NIVEL = {
   escondida: (l) => [`${o(...tier(l, [[5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [6, 6], [6, 7], [6, 7], [7, 7], [7, 7]]))} letras`, l <= 1 ? '7 intentos' : '6 intentos', l <= 2 ? 'pista a la vista' : 'pista si la pides', l <= 2 ? 'palabras más corrientes' : l <= 5 ? 'más términos propios' : 'más términos propios y nombres'],
   tablero: (l) => { const x = levelOf(l); return [`tablero de ${cuadro(x.n)}`, `${x.turns} turnos`, `meta: ${x.goal} puntos`, x.blanks ? pl(x.blanks, 'comodín', 'comodines') : 'sin comodines', x.hints === Infinity ? 'pistas sin límite' : pl(x.hints, 'pista', 'pistas')]; },
@@ -129,6 +130,30 @@ const NIVEL = {
   parejas_son: (l, th) => [`${PAREJAS[l - 1][0]} parejas`, th === 'mio' ? (l >= 9 ? 'dos trozos de una misma canción' : 'trozos de tus canciones') : l <= 2 ? 'músicas muy distintas' : l <= 5 ? 'músicas distintas' : l <= 8 ? 'músicas más parecidas' : 'todas del mismo tipo de voz o de orquesta'],
   melodia: (l) => [`hasta ${tier(l, [10, 14, 18, 24, 30, 36, 24, 32, 40, 48])} notas`, l >= 7 ? 'de memoria' : 'con la tecla iluminada'],
   palmas: (l) => [`${tier(l, [2, 2, 3, 3, 3, 3, 3, 4, 4, 4])} ritmos`, l <= 4 ? 'con el dibujo del ritmo a la vista' : l <= 7 ? 'el dibujo se ve solo al escuchar' : 'solo de oído'],
+  intrusa: (l) => [`${tier(l, [4, 5, 5, 5, 6, 6, 6, 6, 6, 6])} palabras`, l <= 2 ? 'la intrusa es de algo muy distinto' : 'la intrusa es de algo parecido', PALABRA(l)],
+  sinonimos: (l) => [`${l <= 4 ? 4 : 5} respuestas`, PALABRA(l), l >= 4 ? 'con alguna trampa' : null],
+  titulos: (l) => [`${tier(l, [4, 4, 4, 5, 5, 5, 5, 6, 6, 6])} respuestas`, l <= 3 ? 'muy distintas entre sí' : 'parecidas entre sí'],
+  ordenar: (l) => [`frases de unas ${tier(l, [5, 5, 6, 6, 7, 8, 8, 9, 10, 11])} palabras`],
+  anagrama: (l) => [`palabras de ${o(...tier(l, [[5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [7, 9], [8, 10], [8, 11], [9, 12], [10, 13]])).replace(/(\d+) o (\d+)/, (t, a, b) => (b - a > 1 ? `${a} a ${b}` : t))} letras`, l <= 1 ? 'la primera ya está puesta' : null],
+  analogias: (l) => [`${l <= 4 ? 4 : 5} respuestas`, l <= 1 ? 'relaciones sencillas' : l <= 4 ? 'relaciones normales' : 'relaciones más rebuscadas'],
+  fluidez: (l) => [`buscar ${tier(l, [3, 4, 4, 4, 5, 5, 5, 6, 6, 7])} entre ${tier(l, [8, 9, 9, 10, 12, 12, 12, 14, 14, 14])} palabras`, l <= 3 ? 'las demás son muy distintas' : 'las demás se parecen'],
+  lectura: (l) => [l <= 3 ? 'el texto se queda a la vista' : 'el texto se oculta antes de preguntar', `${l <= 1 ? 2 : 3} preguntas`],
+  recordar: (l) => { const k = tier(l, [3, 4, 4, 5, 5, 6, 6, 7, 8, 9]); return [`${k} imágenes`, `después, entre ${k + tier(l, [2, 3, 3, 4, 4, 5, 5, 6, 6, 7])}`, l >= 4 ? 'parecidas entre sí' : null]; },
+  emparejar: (l) => [`${tier(l, [3, 4, 4, 4, 5, 5, 5, 6, 6, 6])} imágenes con su nombre`],
+  detalle: (l) => [`${tier(l, [3, 4, 4, 4, 4, 6, 6, 6, 6, 6])} imágenes`, l <= 3 ? 'el trozo es grande' : l <= 6 ? 'el trozo es pequeño' : 'el trozo es muy pequeño', l >= 4 ? 'imágenes parecidas entre sí' : null],
+  donde: (l) => [`${tier(l, [4, 6, 6, 9, 9, 9, 12, 12, 16, 16])} imágenes`, `${l <= 2 ? 2 : l <= 7 ? 3 : 4} preguntas`],
+  secuencia_img: (l) => [`${tier(l, [4, 4, 5, 5, 6, 6, 7, 7, 8, 9])} imágenes`, l <= 1 ? 'pasan despacio' : l <= 4 ? 'pasan a ritmo normal' : 'pasan algo más deprisa'],
+  reconocer: (l) => [pl(l <= 1 ? 1 : l <= 4 ? 2 : 3, 'ficha', 'fichas'), `${l <= 1 ? 2 : l <= 6 ? 3 : 4} preguntas`],
+  patron: (l) => [`cuadro de ${cuadro(tier(l, [3, 4, 4, 4, 4, 5, 5, 5, 6, 6]))}`, `${tier(l, [4, 5, 5, 6, 7, 8, 8, 9, 11, 13])} casillas iluminadas`],
+  simon: (l) => [`${tier(l, [4, 4, 5, 5, 6, 6, 7, 8, 9, 10])} pasos`, `${l >= 5 ? 6 : 4} botones`, l <= 1 ? 'despacio' : l <= 4 ? 'a ritmo normal' : l <= 8 ? 'algo más deprisa' : 'deprisa'],
+  series: (l) => [l <= 1 ? 'sumar, restar o doblar' : l <= 3 ? 'reglas que alternan o van creciendo' : l <= 5 ? 'también dos series mezcladas' : 'series mezcladas y reglas dobles', 'alguna vez, con letras'],
+  logica: (l) => { const n = tier(l, [3, 4, 4, 4, 5, 5, 5, 6, 6, 6]); return [`${n} personas`, `${n - 1} pistas`, l <= 1 ? 'todas dichas igual' : 'algunas dichas al revés']; },
+  comparar: (l) => ['4 parejas de cuentas', l <= 2 ? 'sumas y restas' : l <= 4 ? 'restas y multiplicaciones' : l <= 6 ? 'multiplicar y restar' : 'multiplicar y sumar'],
+  clasificar: (l) => [`unas ${tier(l, [5, 6, 6, 7, 8, 8, 9, 9, 10, 10])} fichas`, `${l >= 4 ? 3 : 2} grupos`],
+  cronologia: (l) => [`${tier(l, [4, 4, 4, 5, 5, 5, 6, 6, 6, 6])} fichas`, l <= 2 ? 'con la fecha a la vista' : 'la fecha se oculta antes de ordenar', l <= 2 ? 'fechas separadas' : l <= 6 ? 'fechas más cercanas' : 'fechas muy cercanas'],
+  diferente: (l) => [`${l >= 7 ? 4 : 3} cuadros de ${cuadro(tier(l, [4, 4, 5, 5, 5, 6, 6, 6, 7, 7]))}`, l <= 2 ? 'dibujos parecidos' : l <= 5 ? 'letras parecidas' : 'letras muy parecidas'],
+  stroop: (l) => [`${tier(l, [7, 8, 8, 9, 9, 10, 10, 11, 12, 12])} palabras`, `${l <= 1 ? 3 : l <= 6 ? 4 : 5} colores`, l <= 3 ? 'siempre se pregunta por el color' : 'a veces se pregunta por la palabra'],
+  tocar: (l) => [`${tier(l, [7, 8, 9, 10, 10, 12, 12, 14, 15, 16])} fichas`, l <= 4 ? 'solo números' : 'a veces, números y letras alternados'],
   distinto: (l) => { const d = DISTINTO[l - 1]; return [`${d.V} versiones de ${d.k} notas`, d.tono ? 'instrumentos y tonos distintos' : d.inst ? 'instrumentos distintos' : 'el mismo instrumento', l <= 2 ? 'el cambio se nota bastante' : l <= 6 ? 'el cambio se nota menos' : 'cambios muy pequeños', d.donde && 'hay que decir qué nota cambia'].filter(Boolean); },
 };
 

@@ -30,7 +30,7 @@ function prepara(d, w, h2, o) {
 }
 
 export default {
-  id: 'colorear', fam: 'mem', name: 'Colorear por números', themed: true, game: true, long: true, guarda: true, mio: 1,
+  id: 'colorear', fam: 'mem', name: 'Colorear por números', themed: true, long: true, guarda: true, mio: 1,
   gen({ lv, theme, recent, mode, pinned }) {
     const f = mode === 'mission' ? CORTO : tier(lv, FINO);
     // Un dibujo a medias se sigue donde se dejó

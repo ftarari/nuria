@@ -34,7 +34,7 @@ function hamiltonPath(n) {
   return path;
 }
 const caminos = {
-  id: 'caminos', fam: 'coord', name: 'Caminos de colores', themed: false, game: true,
+  id: 'caminos', fam: 'coord', name: 'Caminos de colores', themed: false,
   gen({ lv }) {
     const n = tier(lv, [5, 6, 6, 6, 7, 7, 7, 8, 8, 8]);
     const k = tier(lv, [4, 5, 5, 6, 6, 6, 7, 7, 8, 8]);
@@ -137,7 +137,7 @@ const caminos = {
 // ======================================================================
 const LET = 'ABCDEFGHIJK';
 const combinar = {
-  id: 'combinar', fam: 'razon', name: 'Escalera de letras', themed: false, game: true, long: true,
+  id: 'combinar', fam: 'razon', name: 'Escalera de letras', themed: false, long: true,
   gen({ lv, mode }) {
     let goal = tier(lv, [5, 6, 6, 6, 7, 7, 7, 8, 8, 9]);
     if (mode === 'mission') goal = Math.min(goal, 6);

@@ -15,7 +15,7 @@ const pickImg = (C, theme, recent, n = 3) => { if (theme === 'mio' && elegida())
 // Cuadro deslizante
 // ======================================================================
 const deslizante = {
-  id: 'deslizante', fam: 'coord', name: 'Cuadro deslizante', themed: true, needsImages: true, game: true, mio: 1,
+  id: 'deslizante', fam: 'coord', name: 'Cuadro deslizante', themed: true, needsImages: true, mio: 1,
   gen({ lv, theme, C, recent, mode }) {
     const its = pickImg(C, theme, recent, 1);
     if (!its.length) return null;

@@ -20,7 +20,7 @@ export const exercise = (id) => byId[id];
 // Nivel entero para un reto: redondeo aleatorio del nivel continuo del día
 export function levelFor(level) { const f = Math.floor(level); return clamp(f + (Math.random() < level - f ? 1 : 0), 1, 10); }
 
-// Ajuste de dificultad tras cada reto (sirve para el nivel del día, el del modo libre y el de cada juego)
+// Ajuste de dificultad tras cada reto (sirve para el nivel del día, el de los juegos al azar y el de cada juego)
 // Sube deprisa cuando sale muy bien y baja con suavidad cuando cuesta
 export function updateLevel(o, score, key = 'level') {
   let L = o[key];
@@ -75,18 +75,17 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
   const s = settings();
   const recent = recentSet();
   const tw = themeWeights(day);
+  // Los juegos que pueden salir: sin los quitados en Ajustes y, si no se puede oír, sin los de música
+  const quiet = noSound || s.sound === false;
+  const heard = EXERCISES.filter((e) => !(quiet && e.sound)), kept = heard.filter((e) => !s.off[e.id]);
+  const from = kept.length ? kept : heard, has = (f) => from.some((e) => e.fam === f);
   for (let attempt = 0; attempt < 30; attempt++) {
     let fam = famWanted;
-    if (!fam || attempt > 15) {
-      const fams = Object.keys(s.fams).filter((f) => s.fams[f] > 0);
-      fam = weighted(fams, (f) => s.fams[f] * (day.lastFam[day.lastFam.length - 1] === f ? 0.2 : 1));
+    if (!fam || !has(fam) || attempt > 15) {
+      const all = Object.keys(s.fams).filter(has), on = all.filter((f) => s.fams[f] > 0), fams = on.length ? on : all;
+      fam = weighted(fams, (f) => (s.fams[f] || 1) * (day.lastFam[day.lastFam.length - 1] === f ? 0.2 : 1));
     }
-    const quiet = noSound || s.sound === false;
-    let pool = EXERCISES.filter((e) => e.fam === fam && !(quiet && e.sound));
-    // Juegos quitados en Ajustes (si se han quitado todos los de un tipo, no se hace caso)
-    const kept = pool.filter((e) => !s.off[e.id]);
-    if (kept.length) pool = kept;
-    const ex = weighted(pool, (e) => {
+    const ex = weighted(from.filter((e) => e.fam === fam), (e) => {
       const idx = day.lastEx.lastIndexOf(e.id);
       const since = idx < 0 ? 99 : day.lastEx.length - idx;
       const base = since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;

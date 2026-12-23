@@ -53,7 +53,7 @@ function liso(foto, c, r) {
 }
 
 export default {
-  id: 'puzle', fam: 'coord', name: 'Puzle', themed: true, game: true, long: true, guarda: true, mio: 1,
+  id: 'puzle', fam: 'coord', name: 'Puzle', themed: true, long: true, guarda: true, mio: 1,
   gen({ lv, theme, recent, mode, pinned }) {
     const n = tier(lv, mode === 'mission' ? CORTO : PIEZAS), guia = tier(lv, GUIA);
     // Un puzle a medias se sigue donde se dejó

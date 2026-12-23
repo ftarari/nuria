@@ -87,7 +87,7 @@ function naipe(c) {
 }
 
 export const solitario = {
-  id: 'solitario', fam: 'razon', name: 'Solitario', themed: false, game: true, long: true,
+  id: 'solitario', fam: 'razon', name: 'Solitario', themed: false, long: true,
   gen({ lv, mode }) {
     const N = nivelSol(mode === 'mission' ? Math.min(lv, 5) : lv), from = mode === 'mission' ? 4 : 0; // en la misión, con las cuatro primeras de cada palo ya subidas
     const cards = Array.from({ length: 52 }, (_, i) => i).filter((c) => rank(c) >= from), t0 = Date.now();

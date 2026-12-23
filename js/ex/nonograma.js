@@ -49,7 +49,7 @@ const SI = 1, NO = 2, QSI = 3, QNO = 4;
 const MARCAS = [[SI, 'Sí', 'Pintar: seguro que sí'], [QSI, 'Quizá sí', 'Quizá se pinte'], [QNO, 'Quizá no', 'Quizá no se pinte'], [NO, 'No', 'Descartar: seguro que no']];
 
 export const nonograma = {
-  id: 'nonograma', fam: 'razon', name: 'Mosaico escondido', themed: false, game: true,
+  id: 'nonograma', fam: 'razon', name: 'Mosaico escondido', themed: false,
   gen({ lv }) {
     const n = ladoMos(lv), hard = lv >= 6, t0 = Date.now(); let best = null;
     for (let t = 0, got = 0; t < 900 && got < (hard ? 8 : 3) && !(best && Date.now() - t0 > 250); t++) {

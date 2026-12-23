@@ -12,6 +12,7 @@ export const coinsTxt = (n) => `${num(n)} ${n === 1 ? 'moneda' : 'monedas'}`;
 // ---------------- Lo largo que es ----------------
 // coins: lo que vale en el nivel 1 si sale perfecto; cada escalón, el doble que el anterior · to: hasta cuántos segundos
 export const LENGTHS = [
+  { name: 'Brevísimo', coins: 5, to: 20 },
   { name: 'Muy corto', coins: 10, to: 36 },
   { name: 'Corto', coins: 20, to: 96 },
   { name: 'Medio', coins: 40, to: 210 },
@@ -74,11 +75,12 @@ const lowest = (t = town()) => RESULTS.filter((r) => share(r, t)).pop();
 const NEED = { Flojo: 'algo más de un tercio', 'A medias': 'la mitad', Bien: 'algo más de la mitad' };
 
 // ---------------- Logros ----------------
-// Se guardan en «logros»: nv, nivel más alto que ha salido bien en cada juego · rec, récords ya premiados · seg, retos seguidos muy bien
+// Se guardan en «logros»: nv, nivel más alto que ha salido bien en cada juego · rec, récords ya premiados · seg, retos seguidos
+// muy bien · sum, lo que valen los de esa racha
 export const NEW_LEVEL = 50, NEW_TIME = 25, NEW_RECORD = 25; // en % de lo que vale el reto
 // Atril y Letras vecinas: por cada palabra por encima de la meta, hasta un tope, y por la palabra escondida (Letras vecinas)
 export const MORE_WORD = 5, MORE_MAX = 50, HIDDEN = 15;
-export const STREAK = { 3: 20, 5: 40, 10: 100 };             // monedas por retos seguidos «Muy bien» o mejor
+export const STREAK = { 3: 15, 5: 20, 10: 25 }; // retos seguidos «Muy bien» o mejor: en % de lo que suman los de la racha, sean cortos o largos
 const pct = (value, p) => Math.max(1, Math.round((value * p) / 100));
 
 function settle(value, score, extras) {
@@ -93,9 +95,11 @@ function settle(value, score, extras) {
 export function earn({ id, lv, score, mission = false, time = null, more = 0, hidden = false }) {
   const L = get('logros', {}), nv = L.nv || (L.nv = {}), rec = L.rec || (L.rec = {}), value = worth(id, lv, mission);
   const good = score >= 0.6, best = (get('best', {}) || {})[id];
+  const before = L.sum ?? value * (L.seg || 0);
   L.seg = score >= 0.75 ? (L.seg || 0) + 1 : 0;
-  const run = L.seg;
-  if (run >= 10) L.seg = 0;
+  L.sum = L.seg ? before + value : 0;
+  const run = L.seg, total = L.sum;
+  if (run >= 10) L.seg = L.sum = 0;
   const first = good && !nv[id], up = good && lv > (nv[id] || 0), record = typeof best === 'number' && best > (rec[id] || 0) && rec[id] > 0;
   if (typeof best === 'number') rec[id] = Math.max(best, rec[id] || 0);
   const r = settle(value, score, () => [
@@ -104,7 +108,7 @@ export function earn({ id, lv, score, mission = false, time = null, more = 0, hi
     more > 0 && [`${more} ${more === 1 ? 'palabra' : 'palabras'} por encima de la meta`, Math.min(more * pct(value, MORE_WORD), pct(value, MORE_MAX))],
     hidden && ['La palabra escondida', pct(value, HIDDEN)],
     time && time.best && time.prev && ['Tu mejor tiempo en este nivel', pct(value, NEW_TIME)],
-    STREAK[run] && [`${run} retos seguidos muy bien`, STREAK[run]],
+    STREAK[run] && [`${run} retos seguidos muy bien`, pct(total, STREAK[run])],
   ]);
   if (up && r.base) nv[id] = lv;
   set('logros', L);

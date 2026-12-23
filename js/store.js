@@ -50,7 +50,7 @@ const DEFAULTS = {
   fav: [],           // juegos favoritos, en el orden en que se han marcado
   noHelp: {},        // juegos cuyas instrucciones ya no salen al empezar («Ocultar en adelante»): { id: 1 }
   missionLen: 10,
-  sound: true,       // con «Sin sonido» los juegos de música no salen en la misión ni en el modo libre
+  sound: true,       // con «Sin sonido» los juegos de música no salen en la misión ni en los juegos al azar
 };
 export function settings() {
   const s = get('settings', {});
@@ -183,19 +183,19 @@ export function resetAll() {
 
 // Copia de seguridad: todo el progreso en un archivo para pasarlo a otro móvil
 // Versión 2: el pueblo pasa a 10 × 10. Versión 3: retícula fina, con lista de edificios y calles.
-// Las copias de versión 1 y 2 se siguen pudiendo recuperar: el pueblo se convierte al abrirlo.
+// Versión 4: terreno ampliable, con alturas y ríos. Las copias de versión 1 a 3 se siguen pudiendo recuperar: el pueblo se convierte al abrirlo.
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
 const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos'];
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 export function exportProgress() {
   const data = {};
   for (const k of BACKUP_KEYS) { const v = get(k, undefined); if (v !== undefined) data[k] = v; }
-  return { app: 'nuria', tipo: 'copia', version: 3, fecha: new Date().toISOString(), data };
+  return { app: 'nuria', tipo: 'copia', version: 4, fecha: new Date().toISOString(), data };
 }
 // Comprueba el archivo antes de tocar nada; devuelve la fecha de la copia
 export function checkBackup(obj) {
   if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NurIA.');
-  if (obj.version > 3) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
+  if (obj.version > 4) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
   for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('recent' in d && !Array.isArray(d.recent)) throw new Error('La copia está dañada y no se puede recuperar.');

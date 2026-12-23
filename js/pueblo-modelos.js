@@ -39,10 +39,10 @@ const boxP = (w, h, d) => { const u = shape('b', () => new THREE.BoxGeometry(1, 
 const mixc = (a, b) => _c.set(a).lerp(_c2.set(b), 0.5).getHex();
 
 // Constructor de geometría: junta todas las piezas en una sola malla con colores por vértice.
-// Con lite = true hace la versión sencilla (para verla de lejos): se salta rejas, macetas y demás
-// detalles menudos y usa menos caras. Lo que brilla de noche (cristales, faroles) va marcado en el color.
+// Con lite = 1 hace la versión sencilla (para verla de lejos): se salta rejas, macetas y demás
+// detalles menudos y usa menos caras. Con lite = 2, la mínima (para verla muy lejos): el bulto y las luces. Lo que brilla de noche (cristales, faroles) va marcado en el color.
 export class Builder {
-  constructor(seed = 1, lite = false) { this.P = []; this.C = []; this.m = new THREE.Matrix4(); this.st = []; this.props = []; this.rand = rng(seed); this.jr = rng(seed * 31 + 7); this.ao = 0.22; this.lite = lite; }
+  constructor(seed = 1, lite = 0) { this.P = []; this.C = []; this.m = new THREE.Matrix4(); this.st = []; this.props = []; this.rand = rng(seed); this.jr = rng(seed * 31 + 7); this.ao = 0.22; this.lite = lite; }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1) {
     this.st.push(this.m.clone());
     this.m.multiply(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new V3(s, s, s)));
@@ -69,11 +69,11 @@ export class Builder {
       const x = p[i], y = p[i + 1], z = p[i + 2];
       p[i] = e[0] * x + e[4] * y + e[8] * z + e[12]; p[i + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; p[i + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
     }
-    if (this.lite && !o.keep) { // de lejos no se ven las piezas finas ni las muy pequeñas
+    if (this.lite && (!o.keep || this.lite > 1)) { // de lejos no se ven las piezas finas ni las muy pequeñas
       let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
       for (let i = 0; i < p.length; i += 3) { x0 = Math.min(x0, p[i]); x1 = Math.max(x1, p[i]); y0 = Math.min(y0, p[i + 1]); y1 = Math.max(y1, p[i + 1]); z0 = Math.min(z0, p[i + 2]); z1 = Math.max(z1, p[i + 2]); }
       const s = [x1 - x0, y1 - y0, z1 - z0].sort((a, b) => a - b);
-      if (!o.glow && (s[2] < 0.062 || s[1] < 0.027)) return this;
+      if (this.lite > 1 ? s[2] < 0.17 || s[1] < 0.07 : !o.glow && (s[2] < 0.062 || s[1] < 0.027)) return this;
     }
     if (o.glow) { for (let i = 0; i < p.length; i += 3) { this.P.push(p[i], p[i + 1], p[i + 2]); this.C.push(0.5, 0.5, 0.5, 0); } return this; }
     const j = o.jit || 0;
@@ -191,7 +191,7 @@ export class Builder {
     if (this.lite) { // de lejos, solo el cristal y las contraventanas
       const q = (cx, ww, col, z0, op) => this.quad([cx - ww / 2, -h / 2, z0], [cx + ww / 2, -h / 2, z0], [cx + ww / 2, h / 2, z0], [cx - ww / 2, h / 2, z0], col, [cx, 0, -1], op);
       q(0, w, 0, 0.014, { glow: true });
-      if (o.shut) for (const sx of [-1, 1]) q(sx * w * 0.77, w * 0.5, o.shut, 0.012, { noao: true });
+      if (o.shut && this.lite < 2) for (const sx of [-1, 1]) q(sx * w * 0.77, w * 0.5, o.shut, 0.012, { noao: true });
       this.pop(); return this;
     }
     if (o.frame) this.cbox(w + 0.045, h + 0.045, 0.01, 0, 0, 0.004, o.frame, { noao: true });
@@ -857,17 +857,17 @@ MODELS.farola = (b, c) => {
 export const GROW = { cortijo: 1.5, escuela: 1.5, ayuntamiento: 1.5, mercado: 1.5, ermita: 1.5, plaza: 2, iglesia: 2 };
 const VARIANTS = { casa: 18, casa2: 4, casona: 2, olivar: 3, naranjo: 3, encina: 3, casita: 6, hilera: 3, chalet: 2, arbol: 3, macetas: 2 };
 
-// Construye (y guarda) el modelo de un edificio, en versión detallada o sencilla
+// Construye (y guarda) el modelo de un edificio: detallado (lite = 0), sencillo (1) o mínimo (2)
 const CACHE = new Map();
 export const modelKey = (id, v = 0, mini = false) => { const n = VARIANTS[id] || 1; return id + ':' + (((v % n) + n) % n) + (mini && GROW[id] ? ':m' : ''); };
-export function model(id, v = 0, mini = false, lite = false) {
-  const base = modelKey(id, v, mini), key = base + (lite ? ':l' : '');
+export function model(id, v = 0, mini = false, lite = 0) {
+  const base = modelKey(id, v, mini), key = base + (lite ? ':l' + +lite : '');
   if (CACHE.has(key)) return CACHE.get(key);
   const vv = +base.split(':')[1];
   const b = new Builder(vv * 7919 + id.length, lite);
   if (GROW[id] && !mini) b.push(0, 0, id === 'iglesia' ? 0.12 : 0, 0, GROW[id]);
   (MODELS[id] || MODELS.casa)(b, { v: vv });
-  const res = b.build();
+  let res = b.build(); if (lite > 1 && res.tris < 12) res = model(id, v, mini, 1); // de los más menudos no quedaría nada
   CACHE.set(key, res);
   return res;
 }

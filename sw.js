@@ -1,14 +1,17 @@
-// Service worker de NurIA: la app funciona sin conexión.
-const VERSION = 'v2.12-2026-12-23';
+// Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
+// La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
+// de que hay una versión nueva.
+const VERSION = 'v3.0-2d8fbb9ed2';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 const AUDIO = 'nuria-audio'; // no cambia con la versión. Si se rehace un fragmento, hay que darle otro nombre de archivo
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css', 'css/juegos.css', 'css/mio.css',
-  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/tema.js', 'js/anim.js', 'js/progreso.js', 'js/reloj.js', 'js/content.js', 'js/engine.js', 'js/ayuda.js', 'js/zoom.js', 'js/botones.js', 'js/pueblo.js', 'js/monedas.js', 'js/favoritos.js', 'js/instalar.js', 'js/pueblo-datos.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/pueblo-modelos2.js', 'js/lib/three.min.js', 'js/articulos.js',
+  'js/main.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/tema.js', 'js/anim.js', 'js/progreso.js', 'js/reloj.js', 'js/content.js', 'js/engine.js', 'js/ayuda.js', 'js/zoom.js', 'js/botones.js', 'js/pueblo.js', 'js/monedas.js', 'js/favoritos.js', 'js/instalar.js', 'js/actualizar.js', 'js/version.js', 'js/pueblo-datos.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/pueblo-modelos2.js', 'js/lib/three.min.js', 'js/articulos.js',
   'js/ex/common.js', 'js/ex/lang.js', 'js/ex/mem.js', 'js/ex/razon.js', 'js/ex/coord.js',
   'js/ex/palabras.js', 'js/ex/vocab.js', 'js/ex/tablero.js', 'js/ex/gemelas.js', 'js/ex/sudoku.js', 'js/ex/nonograma.js', 'js/ex/bloques.js', 'js/ex/grupos.js', 'js/ex/grupos-banco.js', 'js/ex/solitario.js', 'js/ex/hilera.js', 'js/ex/hilera-motor.js', 'js/motivos.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js',
   'js/mio.js', 'js/mio-entrada.js', 'js/mio-sonido.js', 'js/mio-musica.js', 'js/mio-pantalla.js', 'js/zip.js', 'js/laminas.js', 'js/zonas.js', 'js/zonas-taller.js', 'js/ex/diferencias.js', 'js/ex/colorear.js', 'js/ex/puzle.js',
+  'js/pueblo-terreno.js', 'js/pueblo-paisaje.js',
   'js/escenas/indice.js', 'js/escenas/base.js', 'js/escenas/guadalcanal.js', 'js/escenas/semanasanta.js', 'js/escenas/betis.js', 'js/escenas/pintura.js', 'js/escenas/cine.js', 'js/escenas/musica.js',
   'js/duelo/nucleo.js', 'js/duelo/juegos.js', 'js/duelo/comun.js', 'js/duelo/mesa-motor.js', 'js/duelo/tablero.js', 'js/duelo/escondida.js', 'js/duelo/letras.js',
   'js/duelo/sopa.js', 'js/duelo/grupos.js', 'js/duelo/hilera.js', 'js/duelo/parejas.js', 'js/duelo/eco.js',
@@ -17,9 +20,22 @@ const FILES = [
   'fonts/outfit-latin.woff2', 'fonts/nunito-latin.woff2', 'fonts/playfair-latin.woff2', 'fonts/literata-latin.woff2', 'fonts/lexend-latin.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.svg',
 ];
+// Se descarga entera antes de usarse. La versión en la dirección evita que llegue algún archivo de la anterior, guardado por el
+// camino en los primeros minutos tras publicar.
+const download = async () => {
+  const c = await caches.open(SHELL);
+  await Promise.all(FILES.map(async (f) => {
+    const r = await fetch(`${f}?v=${VERSION}`, { cache: 'reload' });
+    if (!r.ok) throw new Error(`${f}: ${r.status}`);
+    await c.put(f, new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } })); // sin la dirección con la versión
+  }));
+};
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  // Queda esperando a que se pida el cambio (js/actualizar.js) o a que se cierre la app. Las versiones 2.x no sabían avisar:
+  // si la que hay es una de ellas, se pone sola y se ve la próxima vez que se abra, como hasta entonces.
+  e.waitUntil(download().then(() => caches.keys()).then((ks) => (ks.some((k) => k.startsWith('nuria-shell-v2.')) ? self.skipWaiting() : null)));
 });
+self.addEventListener('message', (e) => { if (e.data === 'activar') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('nuria-shell-') && k !== SHELL).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
@@ -27,6 +43,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.hash === '#directo') return; // las que guarda la propia app: precacheImages(), en js/content.js
   // Imágenes de Wikimedia y cuadros retocados: primero la copia guardada
   if (url.hostname === 'upload.wikimedia.org' || (url.origin === location.origin && url.pathname.includes('/content/img/'))) {
     e.respondWith(caches.open(IMG).then(async (c) => {
@@ -54,7 +71,7 @@ self.addEventListener('fetch', (e) => {
     }));
     return;
   }
-  // El contenido lo gestiona la propia app (botón «Actualizar contenido»)
+  // El contenido lo gestiona la propia app (js/content.js)
   if (url.pathname.includes('/content/')) return;
   e.respondWith(caches.open(SHELL).then(async (c) => {
     const hit = await c.match(req, { ignoreSearch: true });

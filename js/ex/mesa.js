@@ -165,7 +165,7 @@ export function findMoves(G, board, rack, valid, hasPre, budgetMs = 450) {
 }
 
 const tablero = {
-  id: 'tablero', fam: 'lang', name: 'Tablero de palabras', themed: 'elegida', game: true, long: true,
+  id: 'tablero', fam: 'lang', name: 'Tablero de palabras', themed: 'elegida', long: true,
   gen({ lv, theme, mix, C, recent, mode }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
     const dict = C.dict().of(theme);

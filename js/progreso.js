@@ -170,9 +170,9 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       ['Mes', (p) => {
         const T = sum(days, keysOf(days, '30'));
         p.append(sec('Últimas cinco semanas'), calendar(days, today));
-        const M = [['mission', 'Misión'], ['free', 'Modo libre'], ['game', 'Juegos']].map(([k, l]) => [l, T.md[k] || zero()]);
+        const M = [['mission', 'Misión'], ['free', 'Al azar'], ['game', 'Elegidos']].map(([k, l]) => [l, T.md[k] || zero()]);
         const tot = M.reduce((a, [, x]) => a + x.n, 0);
-        if (tot) p.append(sec('Dónde has jugado'), h('div', { class: 'card' }, h('div', { class: 'bars' }, ...M.map(([l, x]) => bar(l, x.n / tot, fmtPct(x.n / tot))))), ...[sinceNote('Se cuenta', since(days, keysOf(days, '30')))].filter(Boolean));
+        if (tot) p.append(sec('Cómo has jugado'), h('div', { class: 'card' }, h('div', { class: 'bars' }, ...M.map(([l, x]) => bar(l, x.n / tot, fmtPct(x.n / tot))))), ...[sinceNote('Se cuenta', since(days, keysOf(days, '30')))].filter(Boolean));
       }],
     ], 'progreso');
     const list = w.querySelectorAll('.page')[1];
@@ -225,7 +225,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
     const canPlay = kind === 'juego' && games.includes(id) && !settings().off[id];
     const again = canPlay ? h('button', { class: 'pillbtn', type: 'button' }, 'Jugar') : null;
     if (again) tap(again, () => go('juego/' + id));
-    const w = layout({ bar: appbar({ title: name, sub, back: () => go('estadisticas'), right: again }), tab: 'estadisticas', cls: 'fill progress' });
+    const w = layout({ bar: appbar({ title: name, sub, back: () => go('estadisticas'), right: again, cls: name.length > 15 ? 'largo' : '' }), tab: 'estadisticas', cls: 'fill progress' });
     const pickX = (A) => (kind === 'juego' ? A.ex[id] : kind === 'tipo' ? A.fam[id] : A.th[id]);
     const T = sum(days, Object.keys(days));
     const pages = [];

@@ -190,7 +190,7 @@ function arith(lv) {
   return { a: A[0], b: B[0], va: A[1], vb: B[1] };
 }
 const comparar = {
-  id: 'comparar', fam: 'razon', name: 'Comparar', themed: false,
+  id: 'comparar', fam: 'razon', name: 'Mayor o menor', themed: false,
   gen({ lv }) {
     const rounds = 4;
     const out = [];
@@ -311,7 +311,7 @@ const diferente = {
 
 // ---------- Colores (efecto Stroop) ----------
 const stroop = {
-  id: 'stroop', fam: 'razon', name: 'Colores', themed: false,
+  id: 'stroop', fam: 'razon', name: 'Color o palabra', themed: false,
   gen({ lv }) {
     const nC = lv <= 1 ? 3 : lv <= 6 ? 4 : 5;
     const cols = COLORS.slice(0, nC);

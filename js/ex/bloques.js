@@ -70,7 +70,7 @@ function losa(cells, [cara, canto]) {
 
 export const nivelBlq = (lv) => tier(lv, [[4, 4], [5, 4], [5, 4], [5, 5], [6, 5], [6, 6], [7, 6], [7, 7], [8, 7], [8, 8]]);
 export const bloques = {
-  id: 'bloques', fam: 'coord', name: 'Bloques que encajan', themed: false, game: true,
+  id: 'bloques', fam: 'coord', name: 'Bloques que encajan', themed: false,
   gen({ lv, mode }) {
     const [w, hg] = nivelBlq(mode === 'mission' ? Math.min(lv, 7) : lv), parts = partition(w, hg, 3, lv <= 1 ? 4 : 5);
     if (!parts) return null;

@@ -2,9 +2,10 @@
 // No dibuja nada (la pantalla está en pueblo.js y la vista 3D en pueblo3d.js).
 import { get, set, del } from './store.js';
 import { dayKey } from './util.js';
+import { N, CELL, PS, NP, STEP, FLAT, terrain, footing, CUT, heightAt, parcelOf, parcelXY, square, landscape, roads, newSeed, readRel, writeRel, cellX, toCell, shape, frontier, linked, FIELDS, fieldOf } from './pueblo-terreno.js';
 
-export const N = 48;       // el terreno tiene N × N casillas (hasta la v2.7 eran 10 × 10 solares, cada uno como 2 × 2 casillas de ahora)
-export const CELL = 0.5;   // lado de una casilla en la maqueta
+export { N, CELL, PS, NP, STEP, cellX, toCell, parcelOf, parcelXY, terrain, shape, frontier, linked, FIELDS, fieldOf };
+const N3 = 48, OFF = (N - N3) / 2; // hasta la v2.12 el terreno era un cuadrado de 48 × 48 casillas: ahora es el centro del mundo
 
 // ---------------- Catálogo ----------------
 // w × d: casillas que ocupa (mirando de frente) · cost: plata en dificultad Fácil · pop: vecinos que caben ·
@@ -12,6 +13,7 @@ export const CELL = 0.5;   // lado de una casilla en la maqueta
 export const CATS = [
   { id: 'casas', name: 'Casas' },
   { id: 'calles', name: 'Calles' },
+  { id: 'terreno', name: 'Terreno' },
   { id: 'servicios', name: 'Servicios' },
   { id: 'comercio', name: 'Tiendas y bares' },
   { id: 'ocio', name: 'Plazas y ocio' },
@@ -156,9 +158,11 @@ export function growth(t) {
 }
 
 // ---------------- Guardado ----------------
-// Formato 3: { v:3, id, name, n (orden), plata, total, harvest (último día que se recogió), hoy: { d, n } (monedas ganadas jugando ese día), dif, peak, open:[ids desbloqueados], objs:[{ b, x, y, r, v, d, c, m? }], st:{ tipo:[casillas] } }
+// Formato 4: { v:4, id, name, n (orden), plata, total, harvest (último día que se recogió), hoy: { d, n } (monedas ganadas jugando ese día), dif, peak, open:[ids desbloqueados], objs:[{ b, x, y, r, v, d, c, m? }], st:{ tipo:[casillas] } }
 //   x, y: casilla de arriba a la izquierda · r: giros de 90° · c: lo que costó · m: 1 si conserva el tamaño antiguo
-const OX = (N - 20) / 2; // los pueblos de 10 × 10 solares quedan en el centro
+//   y el terreno (land, rel, agua, via, campo), que se explica en pueblo-terreno.js
+// El formato 3 (v2.8 a v2.12) era igual, sin terreno y con 48 × 48 casillas. Las claves que no se conocen se conservan.
+const OX = (N3 - 20) / 2; // los pueblos de 10 × 10 solares quedan en el centro
 const rv = () => Math.floor(Math.random() * 1000);
 export function dims(b, r = 0, mini = false) { const w = mini && b.w > 2 ? 2 : b.w, d = mini && b.w > 2 ? 2 : b.d; return r % 2 ? [d, w] : [w, d]; }
 const objDims = (o) => dims(byId[o.b], o.r, !!o.m);
@@ -181,7 +185,7 @@ function migrate(t) {
   g.forEach((c, i) => {
     if (!c || !byId[c.b]) return;
     const x = OX + (i % 10) * 2, y = OX + Math.floor(i / 10) * 2;
-    if (c.b === 'calle') { calle.push(y * N + x, y * N + x + 1, (y + 1) * N + x, (y + 1) * N + x + 1); return; }
+    if (c.b === 'calle') { calle.push(y * N3 + x, y * N3 + x + 1, (y + 1) * N3 + x, (y + 1) * N3 + x + 1); return; }
     const b = byId[c.b], o = { b: c.b, x, y, r: c.r || 0, v: c.v || 0, c: b.cost };
     if (c.d) o.d = c.d;
     if (b.w > 2) o.m = 1;
@@ -194,19 +198,19 @@ function migrate(t) {
   return nt;
 }
 const num = (x, d = 0) => (typeof x === 'number' && isFinite(x) ? x : d);
-// Caminos de entrada: unen el centro con las dos veredas que llegan desde el campo
+// Caminos de entrada de los pueblos antiguos: unen el centro con las dos veredas que llegan desde el campo
 const GATE_X = 24, GATE_Y = 21;
 function entrance(used, objs, from = OX + 20) {
   const busy = new Set(used), out = [];
-  for (const o of objs) { const [w, d] = objDims(o); for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) busy.add((o.y + b) * N + o.x + a); }
-  for (let y = from; y < N; y++) if (!busy.has(y * N + GATE_X)) out.push(y * N + GATE_X);
-  for (let x = from; x < N; x++) if (!busy.has(GATE_Y * N + x) && !out.includes(GATE_Y * N + x)) out.push(GATE_Y * N + x);
+  for (const o of objs) { const [w, d] = objDims(o); for (let a = 0; a < w; a++) for (let b = 0; b < d; b++) busy.add((o.y + b) * N3 + o.x + a); }
+  for (let y = from; y < N3; y++) if (!busy.has(y * N3 + GATE_X)) out.push(y * N3 + GATE_X);
+  for (let x = from; x < N3; x++) if (!busy.has(GATE_Y * N3 + x) && !out.includes(GATE_Y * N3 + x)) out.push(GATE_Y * N3 + x);
   return out;
 }
 // Alarga la vereda del sur, por el camino más corto, hasta la primera casa o calle del pueblo antiguo
 function approach(t) {
-  const m = cells(t), dist = new Int16Array(N * N).fill(-1), start = (OX + 20) * N + GATE_X, q = [start], D = [-N, 1, -1, N];
-  const step = (i, d) => ((d === 1 && i % N === N - 1) || (d === -1 && i % N === 0) || i + d < 0 || i + d >= N * N ? -1 : i + d);
+  const m = cells(t, N3), dist = new Int16Array(N3 * N3).fill(-1), start = (OX + 20) * N3 + GATE_X, q = [start], D = [-N3, 1, -1, N3];
+  const step = (i, d) => ((d === 1 && i % N3 === N3 - 1) || (d === -1 && i % N3 === 0) || i + d < 0 || i + d >= N3 * N3 ? -1 : i + d);
   const gates = new Set(t.st.camino); dist[start] = 0;
   for (let h = 0; h < q.length; h++) {
     const i = q[h], near = D.map((d) => step(i, d)).filter((j) => j >= 0);
@@ -219,25 +223,54 @@ function approach(t) {
   }
   return [];
 }
-function fresh() {
-  const objs = [{ b: 'casa', x: 22, y: 22, r: 1, v: rv(), c: 100 }, { b: 'encina', x: 26, y: 23, r: 0, v: rv(), c: 40 }];
-  return { v: 3, plata: 120, total: 0, harvest: '', dif: 'normal', peak: 4, open: [], objs, st: { camino: entrance([], objs, GATE_X).concat([GATE_Y * N + GATE_X, (GATE_Y + 1) * N + GATE_X, (GATE_Y + 2) * N + GATE_X].filter((i) => i >= 0)) } };
+// Del formato 3 al 4: todo se queda donde estaba, ahora en el centro de un mundo mayor, y el terreno de siempre es del pueblo.
+// Alrededor se hace un paisaje nuevo, con sus cerros y su río, para poder ampliar hacia donde se quiera.
+function widen(t) {
+  const st = {}, at = (i) => (Math.floor(i / N3) + OFF) * N + (i % N3) + OFF;
+  for (const k of STREETS) st[k] = (t.st && Array.isArray(t.st[k]) ? t.st[k] : []).filter((i) => Number.isInteger(i) && i >= 0 && i < N3 * N3).map(at);
+  const objs = t.objs.filter((o) => o && num(o.x, -1) >= 0 && num(o.y, -1) >= 0 && o.x < N3 && o.y < N3).map((o) => ({ ...o, x: (o.x | 0) + OFF, y: (o.y | 0) + OFF }));
+  // la semilla sale de sus propios datos: si la conversión se repite antes de guardarse, sale el mismo paisaje
+  const seed = 1 + ([...String(t.id || t.name || '')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % 9973), e = OFF + N3;
+  const nt = { ...t, v: 4, objs, st, land: square(N3 / PS), rel: FLAT, agua: [], via: roads(OFF + GATE_X, e, e, OFF + GATE_Y, seed) };
+  return Object.assign(nt, landscape(nt, FIELDS[0].id, seed));
 }
-// Repasa lo leído: fuera tipos desconocidos, fuera de sitio o encima de otra cosa
+// Un pueblo recién empezado: 24 × 24 casillas, una casa junto al camino y el campo alrededor
+export const START = 4; // parcelas por lado
+function fresh(kind = FIELDS[0].id) {
+  const c = N / 2, a = c - (START * PS) / 2, e = c + (START * PS) / 2, gx = c, gy = c - 3, seed = newSeed();
+  const objs = [{ b: 'casa', x: c - 2, y: c - 2, r: 1, v: rv(), c: 100 }, { b: 'encina', x: c + 2, y: c - 1, r: 0, v: rv(), c: 40 }], camino = [];
+  for (let y = gy; y < e; y++) camino.push(y * N + gx);
+  for (let x = gx + 1; x < e; x++) camino.push(gy * N + x);
+  const t = { v: 4, plata: 120, total: 0, harvest: '', dif: 'normal', peak: 4, open: [], objs, st: { camino }, land: square(START), rel: FLAT, agua: [], via: roads(gx, e, e, gy, seed) };
+  return Object.assign(t, landscape(t, kind, seed));
+}
+// Repasa lo leído: fuera tipos desconocidos, fuera de sitio o encima de otra cosa. El terreno que falte se da por propio
 function clean(t) {
-  const occ = new Uint8Array(N * N), objs = [];
+  const occ = new Uint8Array(N * N), objs = [], ints = (l) => (Array.isArray(l) ? l : []).filter((i) => Number.isInteger(i) && i >= 0 && i < N * N);
+  const land = {}, src = t.land && typeof t.land === 'object' && !Array.isArray(t.land) ? t.land : square(START); let more = false;
+  for (const p in src) if (/^\d+$/.test(p) && +p < NP * NP) land[p] = num(src[p]);
+  const claim = (i) => { const p = parcelOf(i); if (!(p in land)) { land[p] = 0; more = true; } };
+  if (typeof t.rel !== 'string' || t.rel.length !== FLAT.length || /[^0-9A-Za-z_-]/.test(t.rel)) t.rel = FLAT;
   for (const o of Array.isArray(t.objs) ? t.objs : []) {
     const b = o && byId[o.b]; if (!b || b.street) continue;
     o.r = ((num(o.r) % 4) + 4) % 4; o.x = num(o.x) | 0; o.y = num(o.y) | 0;
     const [w, d] = objDims(o); let ok = o.x >= 0 && o.y >= 0 && o.x + w <= N && o.y + d <= N;
     for (let a = 0; ok && a < w; a++) for (let e = 0; e < d; e++) if (occ[(o.y + e) * N + o.x + a]) { ok = false; break; }
     if (!ok) continue;
-    for (let a = 0; a < w; a++) for (let e = 0; e < d; e++) occ[(o.y + e) * N + o.x + a] = 1;
+    for (let a = 0; a < w; a++) for (let e = 0; e < d; e++) { const i = (o.y + e) * N + o.x + a; occ[i] = 1; claim(i); }
     objs.push(o);
   }
+  // el agua, siempre en la cota 0 y nunca debajo de un edificio
+  const agua = [...new Set(ints(t.agua))].filter((i) => !occ[i]);
+  if (agua.length) {
+    const H = readRel(t.rel), K = N / 2 + 1; let wrong = false;
+    for (const i of agua) { const p = (Math.floor(i / N) >> 1) * K + ((i % N) >> 1); for (const q of [p, p + 1, p + K, p + K + 1]) if (H[q]) { H[q] = 0; wrong = true; } }
+    if (wrong) t.rel = writeRel(H);
+  }
   const st = {};
-  for (const k of STREETS) { st[k] = []; for (const i of (t.st && Array.isArray(t.st[k]) ? t.st[k] : [])) if (Number.isInteger(i) && i >= 0 && i < N * N && !occ[i]) { occ[i] = 1; st[k].push(i); } }
-  t.objs = objs; t.st = st;
+  for (const k of STREETS) { st[k] = []; for (const i of ints(t.st && t.st[k])) if (!occ[i]) { occ[i] = 1; st[k].push(i); claim(i); } }
+  t.v = 4; t.objs = objs; t.st = st; t.land = land; t.agua = agua; t.via = [...new Set(ints(t.via))].filter((i) => !(parcelOf(i) in land));
+  if (!t.campo || typeof t.campo !== 'object') t.campo = { k: FIELDS[0].id, s: 1 };
   t.plata = num(t.plata); t.total = num(t.total, t.plata); t.peak = num(t.peak); t.harvest = t.harvest || '';
   if (!lvById[t.dif]) t.dif = 'normal';
   if (t.hoy && !(typeof t.hoy.d === 'string' && num(t.hoy.n) > 0)) delete t.hoy;
@@ -248,8 +281,8 @@ function clean(t) {
 // Acepta cualquier versión guardada (también la que viene en una copia de seguridad); null si no se entiende
 export function normalize(t) {
   if (!t || typeof t !== 'object') return null;
-  if (Array.isArray(t.objs)) return clean(t);
-  if (Array.isArray(t.grid) && (t.grid.length === 48 || t.grid.length === 100)) return clean(migrate(t));
+  if (Array.isArray(t.objs)) return clean(t.v >= 4 ? t : widen(t));
+  if (Array.isArray(t.grid) && (t.grid.length === 48 || t.grid.length === 100)) return clean(widen(migrate(t)));
   return null;
 }
 export function town() {
@@ -257,7 +290,8 @@ export function town() {
   const t = normalize(raw);
   if (t) {
     if (!raw.objs) set('puebloAntes', raw); // se guarda aparte el pueblo antiguo, por si acaso
-    const known = raw.objs && raw.id; named(t);
+    else if (!(raw.v >= 4) && !get('puebloAntes3', null)) set('puebloAntes3', raw);
+    const known = raw.objs && raw.id && raw.v >= 4; named(t);
     if (!known) saveTown(t);
     return t;
   }
@@ -281,8 +315,11 @@ const tidy = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MA
 function named(t) { if (!t.id) t.id = newId(); t.name = tidy(t.name) || FIRST_NAME; return t; }
 // Los que no están abiertos. Si se cortó a mitad de un cambio y el abierto también está en la lista, manda el abierto
 function others(cur) {
-  const l = get('pueblos', []), seen = new Set([cur.id]);
-  return (Array.isArray(l) ? l : []).map(normalize).filter(Boolean).map(named).filter((t) => !seen.has(t.id) && seen.add(t.id));
+  const l = get('pueblos', []), raw = Array.isArray(l) ? l : [], seen = new Set([cur.id]), old = raw.some((t) => t && !(t.v >= 4));
+  if (old && !get('pueblosAntes3', null)) set('pueblosAntes3', raw);
+  const list = raw.map((t) => normalize(t)).filter(Boolean).map(named);
+  if (old) set('pueblos', list); // convertidos una sola vez
+  return list.filter((t) => !seen.has(t.id) && seen.add(t.id));
 }
 // Todos, por orden de creación (n), con el abierto señalado
 export function towns() {
@@ -299,8 +336,8 @@ function open(t, rest, cur) {
   return true;
 }
 // Empieza otro pueblo y lo abre. Devuelve false si en el móvil no queda sitio
-export function newTown(name, dif) {
-  const cur = town(), rest = others(cur), t = clean(fresh());
+export function newTown(name, dif, kind) {
+  const cur = town(), rest = others(cur), t = clean(fresh(FIELDS.some((f) => f.id === kind) ? kind : undefined));
   t.id = newId(); t.name = tidy(name) || freeName(); t.dif = lvById[dif] ? dif : cur.dif;
   t.n = Math.max(0, cur.n || 0, ...rest.map((x) => x.n || 0)) + 1;
   return open(t, rest, cur);
@@ -347,10 +384,10 @@ export function addPlata(n) { if (!(n > 0)) return; const t = town(); t.hoy = { 
 
 // ---------------- Retícula ----------------
 // Mapa de casillas: 0 libre, k > 0 edificio objs[k-1], k < 0 calle STREETS[-k-1]
-export function cells(t) {
-  const m = new Int16Array(N * N);
+export function cells(t, n = N) {
+  const m = new Int16Array(n * n);
   STREETS.forEach((k, s) => { for (const i of t.st[k] || []) m[i] = -(s + 1); });
-  t.objs.forEach((o, k) => { const [w, d] = objDims(o); for (let a = 0; a < w; a++) for (let e = 0; e < d; e++) m[(o.y + e) * N + o.x + a] = k + 1; });
+  t.objs.forEach((o, k) => { const [w, d] = objDims(o); for (let a = 0; a < w; a++) for (let e = 0; e < d; e++) m[(o.y + e) * n + o.x + a] = k + 1; });
   return m;
 }
 const isStreet = (t, m, i) => m[i] < 0 || (m[i] > 0 && t.objs[m[i] - 1].b === 'plaza');
@@ -361,12 +398,25 @@ export function frontage(t, m, x, y, w, d) {
   for (let e = 0; e < d; e++) { if (x + w < N && isStreet(t, m, (y + e) * N + x + w)) f[1]++; if (x > 0 && isStreet(t, m, (y + e) * N + x - 1)) f[3]++; }
   return f;
 }
+// Altura a la que se apoya un edificio y desnivel que salva
+export const floorOf = (H, b, x, y, r = 0, mini = false) => { const [w, d] = dims(b, r, mini); return footing(H, x, y, w, d, r, !b.free && b.id !== 'plaza'); };
+const REFUSE = {
+  out: 'Se sale de tu terreno. Se puede ampliar en Construir, Terreno.', busy: 'No cabe: hay algo debajo.', wet: 'Ahí hay agua.',
+  steep: 'Hay demasiada cuesta. Busca un sitio más llano o allánalo en Construir, Terreno.', street: 'Tiene que dar a una calle.',
+};
 // ¿Cabe aquí? skip: índice de un edificio que se está moviendo (sus casillas cuentan como libres)
 export function canPlace(t, m, b, x, y, r, { mini = false, skip = -1, street = level(t).street } = {}) {
-  const [w, d] = dims(b, r, mini);
-  if (x < 0 || y < 0 || x + w > N || y + d > N) return { ok: false, code: 'out', why: 'Se sale del terreno.' };
-  for (let e = 0; e < d; e++) for (let a = 0; a < w; a++) { const c = m[(y + e) * N + x + a]; if (c && c !== skip + 1) return { ok: false, code: 'busy', why: 'No cabe: hay algo debajo.' }; }
-  if (street && !b.free && b.id !== 'plaza' && !frontage(t, m, x, y, w, d).some(Boolean)) return { ok: false, code: 'street', why: 'Tiene que dar a una calle.' };
+  const [w, d] = dims(b, r, mini), no = (code) => ({ ok: false, code, why: REFUSE[code] });
+  if (x < 0 || y < 0 || x + w > N || y + d > N) return no('out');
+  const g = terrain(t); let out = false, wet = false;
+  for (let e = 0; e < d; e++) for (let a = 0; a < w; a++) {
+    const i = (y + e) * N + x + a, c = m[i];
+    if (c && c !== skip + 1) return no('busy');
+    if (!g.mine(x + a, y + e)) out = true; else if (g.wet[i]) wet = true;
+  }
+  if (out || wet) return no(out ? 'out' : 'wet');
+  if (floorOf(g.H, b, x, y, r, mini).off > CUT) return no('steep');
+  if (street && !b.free && b.id !== 'plaza' && !frontage(t, m, x, y, w, d).some(Boolean)) return no('street');
   return { ok: true };
 }
 // Sitio válido más cercano a la casilla (cx, cy); prefiere que la fachada dé a la calle
@@ -375,7 +425,7 @@ export function findSpot(t, m, b, cx, cy, opts = {}) {
   const rs = opts.r != null ? [opts.r] : [0, 1, 2, 3], max = opts.max || N;
   for (const r of rs) {
     const [w, d] = dims(b, r, opts.mini);
-    for (let y = 0; y + d <= N; y++) for (let x = 0; x + w <= N; x++) {
+    for (let y = Math.max(0, cy - max - d); y + d <= N && y <= cy + max; y++) for (let x = Math.max(0, cx - max - w); x + w <= N && x <= cx + max; x++) {
       const dist = Math.max(0, x - cx, cx - (x + w - 1)) + Math.max(0, y - cy, cy - (y + d - 1)), mid = Math.hypot(x + (w - 1) / 2 - cx, y + (d - 1) / 2 - cy) * 0.05;
       if (dist > max) continue;
       let s = dist + mid;
@@ -387,6 +437,40 @@ export function findSpot(t, m, b, cx, cy, opts = {}) {
   }
   return best;
 }
+// Altura del suelo en cualquier punto, tal como se ve y se pisa: cuestas, explanadas de los edificios y puentes.
+// Devuelve { at(x, z), nat(x, z) (terreno sin construir), base: [altura de cada edificio], wet(i), H }
+export function groundOf(t, m = cells(t)) {
+  const g = terrain(t), base = t.objs.map((o) => floorOf(g.H, byId[o.b], o.x, o.y, o.r, !!o.m).y), nat = (x, z) => heightAt(g.H, x, z);
+  return {
+    H: g.H, base, nat, wet: (i) => !!g.wet[i],
+    at(x, z) {
+      const a = toCell(x), b = toCell(z); if (a < 0 || b < 0 || a >= N || b >= N) return nat(x, z);
+      const i = b * N + a, c = m[i]; return c > 0 ? base[c - 1] : g.wet[i] && !c ? BED : nat(x, z);
+    },
+  };
+}
+const BED = -0.3; // donde se hace pie dentro del río
+
+// ---------------- Ampliar el terreno ----------------
+// Cada parcela que se añade cuesta un poco más que la anterior, hasta un tope
+const PLOT = [60, 2, 240]; // la primera, lo que sube cada una y el tope (en Fácil)
+const bought = (t) => Object.values(t.land).filter((c) => c > 0).length;
+export const landPrice = (t, n = 1, k0 = bought(t)) => { let s = 0; for (let k = 0; k < n; k++) s += Math.round((Math.min(PLOT[2], PLOT[0] + PLOT[1] * (k0 + k)) * level(t).price) / 5) * 5; return s; };
+export const landLeft = (t) => NP * NP - Object.keys(t.land).length;
+// Añade las parcelas elegidas. Los caminos que pasaban por ellas vienen incluidos
+export function buyLand(t, list) {
+  const own = terrain(t).own, l = linked(own, list.filter((p) => !own[p])), k0 = bought(t), cost = landPrice(t, l.length, k0);
+  if (!l.length || cost > t.plata) return 0;
+  const land = { ...t.land }; l.forEach((p, k) => { land[p] = landPrice(t, 1, k0 + k); });
+  t.land = land; t.plata -= cost;
+  const m = cells(t), come = (t.via || []).filter((i) => parcelOf(i) in land);
+  t.via = t.via.filter((i) => !(parcelOf(i) in land)); t.st.camino = [...(t.st.camino || []), ...come.filter((i) => !m[i])];
+  saveTown(t); return cost;
+}
+// ¿Se quedaría algún edificio torcido con estas alturas? Devuelve los que no aguantan
+export const tilted = (t, H) => { const old = terrain(t).H; return t.objs.filter((o) => { const b = byId[o.b], f = floorOf(H, b, o.x, o.y, o.r, !!o.m).off; return f > CUT && f > floorOf(old, b, o.x, o.y, o.r, !!o.m).off + 0.01; }); };
+// Cambia el campo de alrededor. Lo que ya es del pueblo se queda como está
+export function setField(t, kind) { Object.assign(t, landscape(t, kind, newSeed())); saveTown(t); }
 
 // ---------------- Construir, mover y quitar ----------------
 export function statusOf(b, t) {
@@ -417,9 +501,9 @@ export function line(a, b) {
 export function planStreet(t, m, list, kind, erase = false) {
   const st = Object.fromEntries(STREETS.map((k) => [k, new Set(t.st[k] || [])])), good = [], bad = [];
   const cost = () => STREETS.reduce((a, k) => a + Math.ceil(st[k].size * byId[k].cost - 1e-9), 0);
-  const base = cost(); let now = base;
+  const base = cost(), mine = terrain(t).mine; let now = base;
   for (const i of new Set(list)) {
-    if (m[i] > 0) { if (!erase) bad.push(i); continue; }
+    if (m[i] > 0 || !mine(i % N, Math.floor(i / N))) { if (!erase) bad.push(i); continue; }
     if (erase) { if (m[i] < 0) { for (const k of STREETS) st[k].delete(i); good.push(i); } continue; }
     if (st[kind].has(i)) { continue; }
     const old = STREETS.find((k) => st[k].has(i));

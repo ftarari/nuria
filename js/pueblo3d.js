@@ -1,69 +1,24 @@
-// Vista 3D del pueblo: una maqueta con la sierra, olivares, dehesa y el pueblo que va creciendo.
+// Vista 3D del pueblo: la cámara, los edificios, los vecinos y los gestos. El suelo, el río y el campo están en pueblo-paisaje.js.
 // Gestos: un dedo arrastra el terreno, dos dedos acercan, giran e inclinan; tocar elige una casilla o un edificio.
 // Para que vaya fluido con el pueblo lleno: los edificios iguales se dibujan de una vez (InstancedMesh), lo que
 // queda fuera de la pantalla no se dibuja, y de lejos se usan modelos sencillos (ver «Edificios por lotes»).
 import * as THREE from './lib/three.min.js';
-import { model, modelKey, Builder, olive, oak, pine, bush, PAL } from './pueblo-modelos.js';
+import { model, modelKey, Builder, PAL } from './pueblo-modelos.js';
 import { wheel, cabin } from './pueblo-modelos2.js';
-import { N, CELL, STREETS, byId, dims, cells } from './pueblo-datos.js';
+import { N, CELL, STREETS, byId, dims, cells, groundOf, floorOf, terrain } from './pueblo-datos.js';
+import { HALF, PS, NP, K, cellX, toCell, hash2, smooth, heightAt } from './pueblo-terreno.js';
+import { createLandscape, makeLandMat, streetMesh, uGrid, uGridCol, uDim, uTime } from './pueblo-paisaje.js';
 
-const HALF = (N * CELL) / 2, RIM = 17.6, BASE = -2.1; // medio lado del terreno edificable y radio de la maqueta
 const DEG = Math.PI / 180, PI2 = Math.PI * 2;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t;
-const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-const cellX = (x) => (x + 0.5) * CELL - HALF;                      // centro de una casilla
-const toCell = (v) => Math.floor((v + HALF) / CELL);
-
-// ---------------- Ruido para el paisaje ----------------
-const hash2 = (x, z, s) => { let h = (Math.imul(x, 374761393) + Math.imul(z, 668265263) + Math.imul(s, 1442695041)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-function vnoise(x, z, s) {
-  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
-  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
-  return lerp(lerp(hash2(xi, zi, s), hash2(xi + 1, zi, s), u), lerp(hash2(xi, zi + 1, s), hash2(xi + 1, zi + 1, s), u), v);
-}
-const fbm = (x, z, s) => vnoise(x, z, s) * 0.55 + vnoise(x * 2.03, z * 2.03, s + 1) * 0.3 + vnoise(x * 4.1, z * 4.1, s + 2) * 0.15;
-// Veredas que llegan al pueblo; empiezan donde acaban los caminos de entrada (casilla 24 abajo y casilla 21 a la derecha)
-const PATH = [[0.25, 11.6], [0.35, 13], [1.4, 14.4], [1.1, 16.2], [2.4, 18.2]];
-const PATH2 = [[11.6, -1.25], [13, -1.4], [14.4, -0.7], [16.2, -1.4], [18.2, -0.9]];
-const POND = { x: -14.7, z: 5.6, r: 1.25 };
-function segDist(x, z, P) {
-  let best = 1e9;
-  for (let i = 0; i < P.length - 1; i++) {
-    const [ax, az] = P[i], [bx, bz] = P[i + 1], dx = bx - ax, dz = bz - az;
-    const t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
-    best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t));
-  }
-  return best;
-}
-const pathDist = (x, z) => Math.min(segDist(x, z, PATH), segDist(x, z, PATH2));
-const outside = (x, z) => Math.max(Math.abs(x), Math.abs(z)) - HALF; // distancia al borde del terreno edificable
-const rimAt = (a) => RIM / Math.pow(Math.pow(Math.abs(Math.cos(a)), 4) + Math.pow(Math.abs(Math.sin(a)), 4), 0.25); // cuadrado de esquinas redondas
-function sierraF(x, z) {
-  const ang = Math.atan2(x, -z);
-  const sec = Math.exp(-(ang * ang) / (2 * 0.62 * 0.62)) + 0.6 * Math.exp(-((ang + 1.3) ** 2) / (2 * 0.4 * 0.4));
-  return smooth(0.5, 3.9, outside(x, z)) * Math.min(1, sec);
-}
-function height(x, z) {
-  const f = smooth(0.35, 3.4, outside(x, z));
-  if (f <= 0) return 0;
-  let h = (fbm(x * 0.3, z * 0.3, 3) - 0.42) * 1.9 * f;
-  const sf = sierraF(x, z);
-  if (sf > 0) { const rn = 1 - Math.abs(vnoise(x * 0.42, z * 0.42, 9) * 2 - 1); h += sf * (1.8 + 3.6 * rn * rn + 1.0 * fbm(x * 0.9, z * 0.9, 11)); }
-  const pd = pathDist(x, z);
-  if (pd < 0.7) h = lerp(h * 0.45, h, smooth(0.15, 0.7, pd));
-  const dp = Math.hypot(x - POND.x, z - POND.z);
-  if (dp < POND.r + 0.7) h = lerp(-0.12, h, smooth(POND.r - 0.1, POND.r + 0.7, dp));
-  return h;
-}
-const oliveZone = (x, z) => outside(x, z) > 0.7 && fbm(x * 0.2 + 5, z * 0.2 - 3, 21) > 0.5 && sierraF(x, z) < 0.25 && pathDist(x, z) > 0.45 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 0.5;
 
 // ---------------- Luz según la hora ----------------
 const LIGHTS = {
-  manana: { sky: 0xFFF5E4, gnd: 0xB8A486, hemi: 1.55, sun: 0xFFE6C4, sunI: 2.35, az: 72, el: 30, bg: ['#F6EFDF', '#E3E9E4'], fog: 0xF1EDE0, glow: 0x3E4A53, lamp: 0 },
-  tarde: { sky: 0xFFF8EE, gnd: 0xBBA686, hemi: 1.6, sun: 0xFFF2DE, sunI: 2.55, az: 18, el: 50, bg: ['#F7F2E7', '#EAE6D6'], fog: 0xF2EEE3, glow: 0x3E4A53, lamp: 0 },
-  atardecer: { sky: 0xFFE9D4, gnd: 0xA99A86, hemi: 1.45, sun: 0xFFC690, sunI: 2.35, az: -62, el: 15, bg: ['#F6E3CF', '#EBCFC0'], fog: 0xF1DFD0, glow: 0xFFC56C, lamp: 0.65 },
-  noche: { sky: 0xB4C3E6, gnd: 0x5B6380, hemi: 1.45, sun: 0xCFDAF7, sunI: 1.25, az: -28, el: 46, bg: ['#22325A', '#3D5180'], fog: 0x34466E, glow: 0xFFC768, lamp: 1 },
+  manana: { sky: 0xFFF5E4, gnd: 0xB8A486, hemi: 1.55, sun: 0xFFE6C4, sunI: 2.35, az: 72, el: 30, bg: ['#F6EFDF', '#E3E9E4'], fog: 0xF1EDE0, glow: 0x3E4A53, lamp: 0, mid: 0xDCE6E4, top: 0x9FC3DB },
+  tarde: { sky: 0xFFF8EE, gnd: 0xBBA686, hemi: 1.6, sun: 0xFFF2DE, sunI: 2.55, az: 18, el: 50, bg: ['#F7F2E7', '#EAE6D6'], fog: 0xF2EEE3, glow: 0x3E4A53, lamp: 0, mid: 0xCFE0E6, top: 0x86B4D4 },
+  atardecer: { sky: 0xFFE9D4, gnd: 0xA99A86, hemi: 1.45, sun: 0xFFC690, sunI: 2.35, az: -62, el: 15, bg: ['#F6E3CF', '#EBCFC0'], fog: 0xF1DFD0, glow: 0xFFC56C, lamp: 0.65, mid: 0xEBC3B0, top: 0x9A9CC0 },
+  noche: { sky: 0xB4C3E6, gnd: 0x5B6380, hemi: 1.45, sun: 0xCFDAF7, sunI: 1.25, az: -28, el: 46, bg: ['#22325A', '#3D5180'], fog: 0x34466E, glow: 0xFFC768, lamp: 1, mid: 0x26365F, top: 0x131D3C },
 };
 export const LIGHT_NAMES = { auto: 'Luz según la hora', manana: 'Mañana', tarde: 'Mediodía', atardecer: 'Atardecer', noche: 'Noche' };
 function sunTimes(d = new Date()) {
@@ -85,7 +40,7 @@ function mixLight(A, B, t) {
   const o = {};
   for (const k of Object.keys(A)) {
     if (k === 'bg') o.bg = [mixCss(A.bg[0], B.bg[0], t), mixCss(A.bg[1], B.bg[1], t)];
-    else if (['sky', 'gnd', 'sun', 'fog', 'glow'].includes(k)) o[k] = mixHex(A[k], B[k], t);
+    else if (['sky', 'gnd', 'sun', 'fog', 'glow', 'mid', 'top'].includes(k)) o[k] = mixHex(A[k], B[k], t);
     else if (k === 'az') { let d = B.az - A.az; o.az = A.az + d * t; }
     else o[k] = lerp(A[k], B[k], t);
   }
@@ -99,165 +54,18 @@ function canvasTex(size, draw) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const haloTex = () => canvasTex(64, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(255,230,170,1)'); r.addColorStop(0.25, 'rgba(255,205,120,.55)'); r.addColorStop(1, 'rgba(255,190,100,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
-const shadowTex = () => canvasTex(128, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, s * 0.18, s / 2, s / 2, s / 2); r.addColorStop(0, 'rgba(70,52,30,.32)'); r.addColorStop(0.55, 'rgba(70,52,30,.14)'); r.addColorStop(1, 'rgba(70,52,30,0)'); g.fillStyle = r; g.fillRect(0, 0, s, s); });
 const coinTex = () => canvasTex(64, (g, s) => {
   g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fillStyle = '#C9CED4'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#8F979E'; g.stroke();
   g.beginPath(); g.arc(32, 32, 19, 0, Math.PI * 2); g.lineWidth = 2.5; g.strokeStyle = '#A2A9B0'; g.stroke();
   g.beginPath(); g.arc(25, 24, 6, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.7)'; g.fill();
 });
 
-// ---------------- Paisaje (maqueta) ----------------
-function buildLand() {
-  const group = new THREE.Group();
-  const G = 44, K = G * 4, J = 13, S = HALF + 0.35; // cuadro central y coronas hasta el borde
-  const P = [], C = [], col = new THREE.Color();
-  const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
-  const tri = (a, b, c) => {
-    e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); e2.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); nn.crossVectors(e1, e2);
-    if (nn.y < 0) { const t = b; b = c; c = t; nn.negate(); }
-    nn.normalize();
-    const cx = (a[0] + b[0] + c[0]) / 3, cy = (a[1] + b[1] + c[1]) / 3, cz = (a[2] + b[2] + c[2]) / 3;
-    groundColor(col, cx, cy, cz, nn.y);
-    const f = 1 + (hash2(Math.round(cx * 50), Math.round(cz * 50), 77) - 0.5) * 0.06;
-    for (const v of [a, b, c]) { P.push(v[0], v[1], v[2]); C.push(col.r * f, col.g * f, col.b * f); }
-  };
-  // terreno edificable: llano
-  const g = [];
-  for (let i = 0; i <= G; i++) { const row = []; for (let k = 0; k <= G; k++) { let x = -S + (2 * S * k) / G, z = -S + (2 * S * i) / G; if (i && k && i < G && k < G) { x += (hash2(i, k, 5) - 0.5) * 0.3; z += (hash2(i, k, 6) - 0.5) * 0.3; } row.push([x, 0, z]); } g.push(row); }
-  for (let i = 0; i < G; i++) for (let k = 0; k < G; k++) { const a = g[i][k], b = g[i][k + 1], c = g[i + 1][k], d = g[i + 1][k + 1]; if (hash2(i, k, 8) < 0.5) { tri(a, c, d); tri(a, d, b); } else { tri(a, c, b); tri(b, c, d); } }
-  // coronas: del borde del cuadro al borde de la maqueta
-  const ring = [[]];
-  for (let k = 0; k < K; k++) { const s = Math.floor(k / G), q = k % G; ring[0].push(s === 0 ? g[0][q] : s === 1 ? g[q][G] : s === 2 ? g[G][G - q] : g[G - q][0]); }
-  for (let j = 1; j <= J; j++) {
-    const row = [];
-    for (let k = 0; k < K; k++) {
-      const [bx, , bz] = ring[0][k], a = Math.atan2(bz, bx), r = rimAt(a), t = Math.pow(j / J, 0.92);
-      let x = lerp(bx, Math.cos(a) * r, t), z = lerp(bz, Math.sin(a) * r, t);
-      if (j < J) { x += (hash2(j, k, 5) - 0.5) * 0.2; z += (hash2(j, k, 6) - 0.5) * 0.2; }
-      row.push([x, height(x, z), z]);
-    }
-    ring.push(row);
-  }
-  for (let j = 0; j < J; j++) for (let k = 0; k < K; k++) { const k2 = (k + 1) % K, a = ring[j][k], b = ring[j][k2], c = ring[j + 1][k], d = ring[j + 1][k2]; if ((j + k) % 2) { tri(a, c, d); tri(a, d, b); } else { tri(a, c, b); tri(b, c, d); } }
-  const terrain = mesh(P, C, landMat); terrain.receiveShadow = true; group.add(terrain);
-  // canto de la maqueta (estratos de tierra) y base
-  const SP = [], SC = [], bands = [0x6F5844, 0xBFA27C, 0xA3866A];
-  for (let k = 0; k < K; k++) {
-    const q = ring[J][k], p = ring[J][(k + 1) % K], ys = (h) => [h, h - 0.2, Math.min(h - 0.25, -0.95), BASE], A = ys(p[1]), B = ys(q[1]);
-    for (let s = 0; s < 3; s++) {
-      col.set(bands[s]); const f = 1 + (hash2(k, s, 3) - 0.5) * 0.06;
-      const quad = [[p[0], A[s], p[2]], [q[0], B[s], q[2]], [q[0], B[s + 1], q[2]], [p[0], A[s + 1], p[2]]];
-      for (const i of [0, 1, 2, 0, 2, 3]) { const v = quad[i]; SP.push(v[0], v[1], v[2]); SC.push(col.r * f, col.g * f, col.b * f); }
-    }
-  }
-  const rim = mesh(SP, SC, landMat); rim.material = rimMat; group.add(rim);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(RIM * 3.4, RIM * 3.4), new THREE.MeshBasicMaterial({ map: shadowTex(), transparent: true, depthWrite: false }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = BASE - 0.4; sh.renderOrder = -1; group.add(sh);
-  const pond = new THREE.Mesh(new THREE.CircleGeometry(POND.r + 0.25, 20), new THREE.MeshLambertMaterial({ color: 0x79AFC0, transparent: true, opacity: 0.92 }));
-  pond.rotation.x = -Math.PI / 2; pond.position.set(POND.x, -0.06, POND.z); pond.receiveShadow = true; group.add(pond);
-  group.add(buildTrees());
-  return group;
-}
-function groundColor(col, x, y, z, ny) {
-  const out = outside(x, z);
-  if (out < 0.2) { const n = fbm(x * 0.45, z * 0.45, 61); return col.set(n > 0.62 ? 0xB6BD80 : n > 0.5 ? 0xADBA7C : n > 0.38 ? 0xA5B474 : 0x9DAF6D); }
-  const dp = Math.hypot(x - POND.x, z - POND.z);
-  if (dp < POND.r + 0.35) return col.set(dp < POND.r + 0.1 ? 0x8C9B6E : 0xA6AE7C);
-  const pd = pathDist(x, z);
-  if (pd < 0.3) return col.set(0xD9C79F);
-  const sf = sierraF(x, z), slope = 1 - ny;
-  if (y > 4.9 || (slope > 0.62 && y > 2.4)) return col.set(fbm(x, z, 31) > 0.5 ? 0xA9A08F : 0x9C9483);
-  if (sf > 0.3 && y > 0.7) { const n = fbm(x * 0.8, z * 0.8, 41); return col.set(n > 0.6 ? 0x7C9762 : n > 0.45 ? 0x6E8A57 : 0x617D4E); }
-  if (oliveZone(x, z)) return col.set(fbm(x * 1.5, z * 1.5, 51) > 0.5 ? 0xC6A57A : 0xBE9D71);
-  const n = fbm(x * 0.7, z * 0.7, 61);
-  return col.set(n > 0.62 ? 0xB3B97A : n > 0.45 ? 0xA3B472 : 0x96AA69);
-}
-function mesh(P, C, mat) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-  g.computeVertexNormals(); g.computeBoundingSphere();
-  return new THREE.Mesh(g, mat);
-}
-const treeGeo = (fn, s, seed = 11) => { const b = new Builder(seed, true); fn(b, 0, 0, s); return b.build().geo; };
 const _up = new THREE.Vector3(0, 1, 0);
-function scatter(geo, list, shadow = true) { // list: [x, y, z, escala, giro]
-  const im = new THREE.InstancedMesh(geo, cityMat, Math.max(1, list.length)), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-  list.forEach(([x, y, z, sc, ry], i) => { q.setFromAxisAngle(_up, ry); im.setMatrixAt(i, m4.compose(p.set(x, y, z), q, s.set(sc, sc, sc))); });
-  im.count = list.length; im.castShadow = shadow; im.receiveShadow = true; im.computeBoundingSphere();
-  return im;
-}
-function buildTrees() {
-  const g = new THREE.Group(), L = { olive: [], oak: [], pine: [], bush: [] };
-  const ok = (x, z) => Math.hypot(x, z) < rimAt(Math.atan2(z, x)) - 0.45 && outside(x, z) > 0.55 && pathDist(x, z) > 0.45 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 0.45;
-  const add = (k, x, z, s, r) => L[k].push([x, height(x, z) - 0.02, z, s, r]);
-  const ca = Math.cos(0.35), sa = Math.sin(0.35);
-  for (let i = -34; i <= 34; i++) for (let k = -34; k <= 34; k++) {
-    const u = i * 0.66, v = k * 0.66, x = u * ca - v * sa, z = u * sa + v * ca;
-    if (ok(x, z) && oliveZone(x, z)) add('olive', x, z, 0.85 + hash2(i, k, 1) * 0.25, hash2(i, k, 2) * 6.28);
-  }
-  let seed = 1; const rnd = () => hash2(seed++, 17, 99), far = (l, x, z, d) => !l.some((o) => Math.hypot(o[0] - x, o[2] - z) < d);
-  const any = () => [(rnd() * 2 - 1) * 20.5, (rnd() * 2 - 1) * 20.5];
-  for (let n = 0; n < 2500 && L.oak.length < 56; n++) { const [x, z] = any(); if (ok(x, z) && !oliveZone(x, z) && sierraF(x, z) < 0.3 && fbm(x * 0.25, z * 0.25, 71) > 0.42 && far(L.oak, x, z, 0.85)) add('oak', x, z, 1 + rnd() * 0.5, rnd() * 6.28); }
-  for (let n = 0; n < 3500 && L.pine.length < 95; n++) { const [x, z] = any(); if (!ok(x, z) || sierraF(x, z) < 0.35) continue; const y = height(x, z); if (y < 4.3 && y > 0.6 && far(L.pine, x, z, 0.6)) add('pine', x, z, 1 + rnd() * 0.5, rnd() * 6.28); }
-  for (let n = 0; n < 4000 && L.bush.length < 230; n++) { const [x, z] = any(); if (ok(x, z) && !oliveZone(x, z) && (sierraF(x, z) > 0.3 || rnd() < 0.3)) add('bush', x, z, 1.4 + rnd() * 1.6, rnd() * 6.28); }
-  const geos = { olive: treeGeo(olive, 1.1), oak: treeGeo(oak, 1.3), pine: treeGeo(pine, 1.4), bush: treeGeo((b, x, z, s) => bush(b, x, z, s * 1.3, 0x63804B), 1) };
-  for (const [k, list] of Object.entries(L)) if (list.length) g.add(scatter(geos[k], list, k !== 'bush'));
-  return g;
-}
-// Monte dentro del terreno edificable: solo adorna, y se quita solo donde se construye
-function wildSpots() {
-  const L = { oak: [], bush: [], rock: [], flor: [] };
-  for (let n = 0; n < 520; n++) {
-    const x = Math.floor(hash2(n, 1, 501) * N), y = Math.floor(hash2(n, 2, 502) * N), q = fbm(x * 0.13, y * 0.13, 505), k = hash2(n, 3, 503);
-    if (q < 0.4 && k < 0.75) continue;
-    const kind = k < 0.12 ? 'oak' : k < 0.5 ? 'bush' : k < 0.62 ? 'rock' : 'flor';
-    L[kind].push({ i: y * N + x, m: [cellX(x) + (hash2(n, 4, 5) - 0.5) * 0.2, 0, cellX(y) + (hash2(n, 5, 5) - 0.5) * 0.2, 0.85 + hash2(n, 6, 5) * 0.5, hash2(n, 7, 5) * 6.28] });
-  }
-  return L;
-}
-const wildGeo = {
-  oak: () => treeGeo(oak, 1.05, 5), bush: () => treeGeo((b, x, z, s) => bush(b, x, z, s, 0x6E8A4E), 1.7),
-  rock: () => { const b = new Builder(4, true); b.ico(0.07, 0, 0.03, 0, 0xA9A08F, { sy: 0.6, jit: 0.1, keep: true }); b.ico(0.045, 0.08, 0.02, 0.04, 0x9C9483, { sy: 0.7, keep: true }); return b.build().geo; },
-  flor: () => { const b = new Builder(4, true); [[0, 0, 0xE0B03C], [0.09, 0.04, 0xF4EFE6], [-0.05, 0.09, 0xC9333C], [0.03, -0.09, 0xE0B03C]].forEach(([x, z, c]) => { b.cone(0.035, 0.05, 4, x, 0, z, 0x7F9A52, { noao: true, keep: true }); b.ico(0.017, x, 0.06, z, c, { noao: true, keep: true }); }); return b.build().geo; },
-};
-
-// ---------------- Calles ----------------
-// Una sola malla con todas las casillas de calle. list: [[x, y, tipo]]; at(x, y) dice qué hay en una casilla (o null)
-const ST = { camino: { y: 0.009, n: 2, c: [0xD9C79F, 0xD0BC90], j: 0.05 }, calle: { y: 0.013, n: 3, c: [0xC9BB9C, 0xBDAC8A], j: 0.08, curb: 0xE4DDCF }, paseo: { y: 0.015, n: 2, c: [0xEADFC8, 0xDCCBA8], j: 0.03, curb: 0xBDA983 }, carretera: { y: 0.013, n: 1, c: [0x66676A, 0x66676A], j: 0.05, curb: 0xBDB8AC } };
-function streetMesh(list, at) {
-  const P = [], C = [], col = new THREE.Color();
-  const q4 = (x0, z0, x1, z1, y, c, f = 1) => { col.set(c); for (const v of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) { P.push(v[0], y, v[1]); C.push(col.r * f, col.g * f, col.b * f); } };
-  const wall = (ax, az, bx, bz, y, c) => { col.set(c); for (const v of [[ax, y, az], [ax, 0, az], [bx, 0, bz], [ax, y, az], [bx, 0, bz], [bx, y, bz]]) { P.push(...v); C.push(col.r * 0.86, col.g * 0.86, col.b * 0.86); } };
-  const box = (x0, z0, x1, z1, y, c) => { q4(x0, z0, x1, z1, y, c); wall(x0, z1, x1, z1, y, c); wall(x1, z0, x0, z0, y, c); wall(x1, z1, x1, z0, y, c); wall(x0, z0, x0, z1, y, c); };
-  for (const [x, y, k] of list) {
-    const s = ST[k], x0 = cellX(x) - CELL / 2, z0 = cellX(y) - CELL / 2, x1 = x0 + CELL, z1 = z0 + CELL, W = 0.05, H = 0.03;
-    const n = at(x, y - 1), S = at(x, y + 1), e = at(x + 1, y), w = at(x - 1, y);
-    const i0 = !s.curb && !w ? 0.05 : 0, i1 = !s.curb && !e ? 0.05 : 0, j0 = !s.curb && !n ? 0.05 : 0, j1 = !s.curb && !S ? 0.05 : 0;
-    const xa = x0 + i0, xb = x1 - i1, za = z0 + j0, zb = z1 - j1;
-    for (let a = 0; a < s.n; a++) for (let b = 0; b < s.n; b++) q4(lerp(xa, xb, a / s.n), lerp(za, zb, b / s.n), lerp(xa, xb, (a + 1) / s.n), lerp(za, zb, (b + 1) / s.n), s.y, s.c[(x * s.n + a + y * s.n + b) % 2], 1 + (hash2(x * 5 + a, y * 5 + b, 12) - 0.5) * 2 * s.j);
-    if (k === 'carretera') { const ns = n === k || S === k, ew = e === k || w === k, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (ns && !ew) q4(mx - 0.012, mz - 0.13, mx + 0.012, mz + 0.13, s.y + 0.003, 0xEDE9DF); else if (ew && !ns) q4(mx - 0.13, mz - 0.012, mx + 0.13, mz + 0.012, s.y + 0.003, 0xEDE9DF); }
-    if (!s.curb) continue;
-    if (!n) box(x0, z0, x1, z0 + W, H, s.curb); if (!S) box(x0, z1 - W, x1, z1, H, s.curb);
-    if (!w) box(x0, z0, x0 + W, z1, H, s.curb); if (!e) box(x1 - W, z0, x1, z1, H, s.curb);
-    if (n && w && !at(x - 1, y - 1)) box(x0, z0, x0 + W, z0 + W, H, s.curb); if (n && e && !at(x + 1, y - 1)) box(x1 - W, z0, x1, z0 + W, H, s.curb);
-    if (S && w && !at(x - 1, y + 1)) box(x0, z1 - W, x0 + W, z1, H, s.curb); if (S && e && !at(x + 1, y + 1)) box(x1 - W, z1 - W, x1, z1, H, s.curb);
-  }
-  const m = mesh(P, C, landMat); m.receiveShadow = true; return m;
-}
-// Líneas de la retícula (solo se ven al construir)
-function gridMesh() {
-  const P = []; const q = (x0, z0, x1, z1) => { for (const v of [[x0, z0], [x0, z1], [x1, z1], [x0, z0], [x1, z1], [x1, z0]]) P.push(v[0], 0, v[1]); };
-  for (let i = 0; i <= N; i++) { const p = i * CELL - HALF, t = i % 4 === 0 ? 0.013 : 0.007; q(p - t, -HALF, p + t, HALF); q(-HALF, p - t, HALF, p + t); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, depthWrite: false, fog: false }));
-  m.position.y = 0.022; m.visible = false; m.renderOrder = 1; return m;
-}
 
 // ---------------- Materiales compartidos ----------------
 // cityMat: el color de los modelos viene como raíz cuadrada (más precisión en 8 bits) y su alfa 0 marca
 // lo que brilla: cristales y faroles, que toman el color de la hora del día.
-let cityMat, landMat, rimMat, ghostMat, smokeMat;
+let cityMat, landMat, ghostMat, smokeMat;
 const uGlow = { value: new THREE.Color(0x3E4A53) }, uTint = { value: new THREE.Color(0xFFFFFF) };
 function cityShader(mat, tint) {
   mat.onBeforeCompile = (sh) => {
@@ -271,8 +79,7 @@ function cityShader(mat, tint) {
 function makeMaterials() {
   cityMat = cityShader(new THREE.MeshLambertMaterial({ vertexColors: true }), false);
   ghostMat = cityShader(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: true }), true);
-  landMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-  rimMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  landMat = makeLandMat();
   smokeMat = new THREE.MeshLambertMaterial({ color: 0xF4F2EE, transparent: true, opacity: 0.6, depthWrite: false });
 }
 
@@ -332,7 +139,8 @@ function cloudGeo(seed) {
 const thumbCache = new Map(); // miniaturas del catálogo (se guardan entre visitas)
 let R3 = null; // renderizador compartido entre visitas (se vuelve a crear si el móvil pierde el contexto)
 // Escalones de calidad: resolución máxima, triángulos con detalle por imagen y tamaño del mapa de sombras
-const QUALITY = [{ pr: 2, hi: 230000, sm: 2048 }, { pr: 1.6, hi: 130000, sm: 2048 }, { pr: 1.25, hi: 70000, sm: 1024 }, { pr: 1, hi: 25000, sm: 1024 }];
+// (tr: hasta dónde llegan los árboles detallados · ts: de cada cuántos árboles lejanos se dibuja uno)
+const QUALITY = [{ pr: 2, hi: 230000, lo: 120000, sm: 2048, tr: 1, ts: 1 }, { pr: 1.6, hi: 130000, lo: 90000, sm: 2048, tr: 0.8, ts: 1 }, { pr: 1.25, hi: 70000, lo: 60000, sm: 1024, tr: 0.55, ts: 2 }, { pr: 1, hi: 25000, lo: 30000, sm: 1024, tr: 0.3, ts: 2 }];
 
 export function webglOK() {
   try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch (e) { return false; }
@@ -362,25 +170,28 @@ export function createView(host, opts = {}) {
   sun.castShadow = true;
   sun.shadow.bias = -0.0004; sun.shadow.radius = 1.6;
   scene.add(hemi, sun, sun.target);
-  const land = buildLand(); scene.add(land);
-  const gridM = gridMesh(); scene.add(gridM);
+  const land = createLandscape(scene, { cityMat, landMat });
+  let G = null; // suelo del pueblo abierto: alturas, agua y explanadas (groundOf)
+  const height = (x, z) => (G ? land.height(x, z) : 0);
   const town = new THREE.Group(); scene.add(town);
   const fx = new THREE.Group(); scene.add(fx);
 
   // ---------- cámara ----------
-  const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 260);
+  const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
+  // x, z: punto al que se mira · y: altura del suelo ahí
   const HOME = { x: 0, z: 0, az: 0.62, el: 0.72, dist: 0 };
-  const cur = { x: 0, z: 0, az: 0.62, el: 0.72, dist: 24 }, goal = { ...cur };
+  const cur = { x: 0, y: 0, z: 0, az: 0.62, el: 0.72, dist: 24 }, goal = { ...cur };
+  const area = { x0: -6, x1: 6, z0: -6, z1: 6 }; // lo que ocupa el terreno del pueblo
   let size = { w: 1, h: 1 }, inset = 0, insetGoal = 0, baseFov = 40, framed = false, lift = 0;
   const hfov = () => 2 * Math.atan(Math.tan((baseFov * DEG) / 2) * (size.w / size.h));
-  const maxDist = () => clamp(21 / Math.tan(hfov() / 2), 42, 100);
+  const maxDist = () => clamp((Math.max(area.x1 - area.x0, area.z1 - area.z0) * 0.62 + 6) / Math.tan(hfov() / 2), 42, 170);
   const MIN_DIST = 1.7;
   // Encuadre inicial: lo construido, sin acercarse demasiado
   function frameTown() {
     let x0 = 99, x1 = -99, z0 = 99, z1 = -99;
     for (const r of recs) { x0 = Math.min(x0, r.x - r.w / 2); x1 = Math.max(x1, r.x + r.w / 2); z0 = Math.min(z0, r.z - r.d / 2); z1 = Math.max(z1, r.z + r.d / 2); }
     if (!recs.length) { x0 = z0 = -2; x1 = z1 = 2; }
-    const ext = Math.max(x1 - x0, z1 - z0, 3);
+    const ext = Math.max(x1 - x0, z1 - z0, Math.min(11, area.x1 - area.x0, area.z1 - area.z0)); // un pueblo pequeño se ve entero, con su linde
     HOME.x = (x0 + x1) / 2; HOME.z = (z0 + z1) / 2 + 0.3;
     HOME.dist = clamp((ext * 0.62 + 1.1) / Math.tan(hfov() / 2), 9, maxDist() * 0.8);
   }
@@ -397,39 +208,58 @@ export function createView(host, opts = {}) {
   // Suelo o tejado que hay bajo un punto, para que la cámara no se meta dentro
   function floorAt(x, z) {
     let y = height(x, z);
-    if (Math.abs(x) < HALF + 0.5 && Math.abs(z) < HALF + 0.5) for (const r of recs) if (Math.abs(x - r.x) < r.w / 2 + 0.12 && Math.abs(z - r.z) < r.d / 2 + 0.12) y = Math.max(y, r.h);
+    if (Math.abs(x) < HALF && Math.abs(z) < HALF) for (const r of recs) if (Math.abs(x - r.x) < r.w / 2 + 0.12 && Math.abs(z - r.z) < r.d / 2 + 0.12) y = Math.max(y, r.y + r.h);
     return y;
   }
+  // Altura media alrededor de un punto: la cámara sube y baja con las cuestas sin ir a saltos
+  const lookY = (x, z) => { let s = height(x, z) * 2; for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) s += height(x + a, z + b); return Math.max(0, s / 6); };
   function placeCamera(dt = 0) {
-    const ce = Math.cos(cur.el), px = cur.x + cur.dist * ce * Math.sin(cur.az), pz = cur.z + cur.dist * ce * Math.cos(cur.az), py = cur.dist * Math.sin(cur.el);
-    const want = Math.max(0, floorAt(px, pz) + 0.22 - py); // sube suavemente para pasar por encima
+    const ce = Math.cos(cur.el), px = cur.x + cur.dist * ce * Math.sin(cur.az), pz = cur.z + cur.dist * ce * Math.cos(cur.az), py = cur.y + cur.dist * Math.sin(cur.el);
+    const want = Math.max(0, floorAt(px, pz) + 0.22 + Math.min(1, cur.dist * 0.02) - py); // sube suavemente para pasar por encima
     lift = dt ? lerp(lift, want, 1 - Math.exp(-dt * 9)) : want;
     camera.position.set(px, py + lift, pz);
-    camera.lookAt(cur.x, 0.2, cur.z);
+    camera.lookAt(cur.x, cur.y + 0.2, cur.z);
     const near = clamp(cur.dist * 0.06, 0.06, 1.2);
     if (Math.abs(near - camera.near) > near * 0.12) { camera.near = near; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld();
-    scene.fog.near = cur.dist * 1.2 + 6; scene.fog.far = cur.dist * 2.6 + 40;
+    scene.fog.near = cur.dist * 1.35 + 16; scene.fog.far = cur.dist * 2.6 + 190;
+    land.place(px, py + lift, pz, 700);
     return Math.abs(lift - want) > 0.004;
   }
   function clampGoal() {
     goal.dist = clamp(goal.dist, MIN_DIST, maxDist());
     goal.el = clamp(goal.el, lerp(0.14, 0.34, smooth(3, 30, goal.dist)), 1.45);
-    const lim = lerp(HALF + 0.6, 3.5, smooth(26, maxDist(), goal.dist));
-    goal.x = clamp(goal.x, -lim, lim); goal.z = clamp(goal.z, -lim, lim);
+    const f = smooth(26, maxDist(), goal.dist), m = lerp(5, -1, f), mx = (area.x0 + area.x1) / 2, mz = (area.z0 + area.z1) / 2, hx = Math.max(3, (area.x1 - area.x0) / 2 + m) * lerp(1, 0.6, f), hz = Math.max(3, (area.z1 - area.z0) / 2 + m) * lerp(1, 0.6, f);
+    goal.x = clamp(goal.x, mx - hx, mx + hx); goal.z = clamp(goal.z, mz - hz, mz + hz); goal.y = lookY(goal.x, goal.z);
   }
-  // Punto del suelo que se ve en (px, py) con la cámara en el estado s (null si apunta al cielo)
-  function groundAt(cx, cy, s = goal) {
+  // Rayo que pasa por el punto (cx, cy) de la pantalla con la cámara en el estado s: [origen, dirección]
+  function rayAt(cx, cy, s) {
     const r = rect, H = size.h + inset, tv = Math.tan((camera.fov * DEG) / 2), th = tv * camera.aspect;
     const nx = ((cx - r.left) / r.width) * 2 - 1, ny = 1 - (2 * (((cy - r.top) / r.height) * size.h + inset)) / H;
-    const ce = Math.cos(s.el), P = [s.x + s.dist * ce * Math.sin(s.az), s.dist * Math.sin(s.el), s.z + s.dist * ce * Math.cos(s.az)];
-    let fx1 = s.x - P[0], fy1 = 0.2 - P[1], fz1 = s.z - P[2]; const l = Math.hypot(fx1, fy1, fz1); fx1 /= l; fy1 /= l; fz1 /= l;
+    const ce = Math.cos(s.el), P = [s.x + s.dist * ce * Math.sin(s.az), s.y + s.dist * Math.sin(s.el), s.z + s.dist * ce * Math.cos(s.az)];
+    let fx1 = s.x - P[0], fy1 = s.y + 0.2 - P[1], fz1 = s.z - P[2]; const l = Math.hypot(fx1, fy1, fz1); fx1 /= l; fy1 /= l; fz1 /= l;
     let rx = -fz1, rz = fx1; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl; // derecha = f × arriba
     const ux = -rz * fy1, uy = rz * fx1 - rx * fz1, uz = rx * fy1; // arriba = derecha × f
     const a = nx * th, b = ny * tv, dx = fx1 + rx * a + ux * b, dy = fy1 + uy * b, dz = fz1 + rz * a + uz * b;
-    if (dy > -0.04) return null;
-    const t = -P[1] / dy; if (t > s.dist * 4 + 10) return null;
-    return [P[0] + dx * t, P[2] + dz * t];
+    return [P, [dx, dy, dz]];
+  }
+  // Punto a la altura y que se ve en (cx, cy) (null si apunta al cielo). Sirve para arrastrar: el plano no cambia durante el gesto
+  function planeAt(cx, cy, y, s = goal) {
+    const [P, d] = rayAt(cx, cy, s); if (d[1] > -0.04) return null;
+    const t = (y - P[1]) / d[1]; if (t < 0 || t > s.dist * 4 + 10) return null;
+    return [P[0] + d[0] * t, P[2] + d[2] * t, y];
+  }
+  // Punto del suelo que se ve en (cx, cy), contando las cuestas: [x, z, altura]
+  function groundAt(cx, cy, s = goal) {
+    const [P, d] = rayAt(cx, cy, s), len = Math.hypot(d[0], d[1], d[2]), end = s.dist * 4 + 10; let t0 = 0, step = Math.max(0.2, s.dist * 0.02);
+    const over = (t) => P[1] + d[1] * t - height(P[0] + d[0] * t, P[2] + d[2] * t);
+    if (d[1] < -0.04) t0 = Math.max(0, (8.5 - P[1]) / d[1]); // por encima de 8,5 no hay nada que tocar
+    for (let t = t0; t < end; t += step / len) {
+      if (over(t) > 0) continue;
+      let a = Math.max(t0, t - step / len), b = t; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (over(m) > 0) a = m; else b = m; }
+      const x = P[0] + d[0] * b, z = P[2] + d[2] * b; return [x, z, height(x, z)];
+    }
+    return null;
   }
   let rect = { left: 0, top: 0, width: 1, height: 1 };
   function resize() {
@@ -439,13 +269,12 @@ export function createView(host, opts = {}) {
     if (!framed && ready) firstFrame();
     dirty = true; binDirty = true;
   }
-  function firstFrame() { framed = true; frameTown(); Object.assign(cur, { x: HOME.x, z: HOME.z, dist: HOME.dist }); Object.assign(goal, cur); placeCamera(); }
+  function firstFrame() { framed = true; frameTown(); Object.assign(goal, { x: HOME.x, z: HOME.z, dist: HOME.dist }); clampGoal(); Object.assign(cur, goal); placeCamera(); }
 
   // ---------- estado del pueblo ----------
   let T = null, map = new Int16Array(N * N), recs = [], ready = false, pop = 0;
   const anims = [];
   let dirty = true, shadowsDirty = true, binDirty = true;
-  const at = (x, y) => { if (x < 0 || y < 0 || x >= N || y >= N) return null; const c = map[y * N + x]; return c < 0 ? STREETS[-c - 1] : c > 0 && T.objs[c - 1].b === 'plaza' ? 'plaza' : null; };
   const recKey = (o) => `${o.b}:${o.x},${o.y}:${o.r}:${o.v || 0}:${o.m || 0}`;
   // Los modelos detallados se construyen poco a poco, cuando hacen falta; mientras, se ve el sencillo
   const fine = new Map(); let want = [];
@@ -457,18 +286,20 @@ export function createView(host, opts = {}) {
     return true;
   }
   function makeRec(o, k) {
-    const [w, d] = dims(byId[o.b], o.r, !!o.m), lo = model(o.b, o.v || 0, !!o.m, true), rec = { key: recKey(o), id: modelKey(o.b, o.v || 0, !!o.m), o, k, x: (o.x + w / 2) * CELL - HALF, z: (o.y + d / 2) * CELL - HALF, w: w * CELL, d: d * CELL, h: lo.h + 0.06, lo, rad: Math.max(lo.r, lo.h / 2 + 0.2) + 0.03, a: (o.r * Math.PI) / 2, m: new THREE.Matrix4(), mesh: null, hide: false };
-    rec.m.makeRotationY(rec.a).setPosition(rec.x, 0, rec.z);
+    const [w, d] = dims(byId[o.b], o.r, !!o.m), lo = model(o.b, o.v || 0, !!o.m, 1), rec = { key: recKey(o), id: modelKey(o.b, o.v || 0, !!o.m), o, k, x: (o.x + w / 2) * CELL - HALF, z: (o.y + d / 2) * CELL - HALF, w: w * CELL, d: d * CELL, h: lo.h + 0.06, lo, rad: Math.max(lo.r, lo.h / 2 + 0.2) + 0.03, y: floorOf(terrain(T).H, byId[o.b], o.x, o.y, o.r, !!o.m).y, a: (o.r * Math.PI) / 2, m: new THREE.Matrix4(), mesh: null, hide: false };
+    rec.m.makeRotationY(rec.a).setPosition(rec.x, rec.y, rec.z);
     return rec;
   }
-  const soloMesh = (rec) => { const me = new THREE.Mesh(hiOf(rec).geo, cityMat); me.position.set(rec.x, 0, rec.z); me.rotation.y = rec.a; me.castShadow = me.receiveShadow = true; town.add(me); return me; };
+  const soloMesh = (rec) => { const me = new THREE.Mesh(hiOf(rec).geo, cityMat); me.position.set(rec.x, rec.y, rec.z); me.rotation.y = rec.a; me.castShadow = me.receiveShadow = true; town.add(me); return me; };
   // t: pueblo guardado · anim: anima lo que cambia · turned: índice del edificio que se acaba de girar
   function setTown(t, { anim = false, turned = -1 } = {}) {
-    T = t; map = cells(t); pop = opts.population ? opts.population() : 0;
+    T = t; map = cells(t); G = groundOf(t, map); pop = opts.population ? opts.population() : 0;
+    let x0 = NP, x1 = 0, z0 = NP, z1 = 0; for (const p in t.land) { const a = p % NP, b = Math.floor(p / NP); x0 = Math.min(x0, a); x1 = Math.max(x1, a + 1); z0 = Math.min(z0, b); z1 = Math.max(z1, b + 1); }
+    const U = PS * CELL; Object.assign(area, { x0: x0 * U - HALF, x1: x1 * U - HALF, z0: z0 * U - HALF, z1: z1 * U - HALF });
     const old = new Map(recs.map((r) => [r.key, r])), next = [];
     t.objs.forEach((o, k) => {
       const key = recKey(o), had = old.get(key);
-      if (had) { old.delete(key); had.o = o; had.k = k; had.hide = false; next.push(had); return; }
+      if (had) { old.delete(key); had.o = o; had.k = k; had.hide = false; if (had.y !== G.base[k]) { had.y = G.base[k]; had.m.setPosition(had.x, had.y, had.z); if (had.mesh) had.mesh.position.y = had.y; } next.push(had); return; }
       const rec = makeRec(o, k); next.push(rec);
       if (!anim || reduce) return;
       rec.mesh = soloMesh(rec);
@@ -480,33 +311,25 @@ export function createView(host, opts = {}) {
       if (anim && !reduce && turned < 0) anims.push({ t: 0, d: 0.28, obj: soloMesh(r), kind: 'remove' });
     }
     recs = next; ready = true;
-    rebuildStreets(); rebuildWild(); rebuildProps(); rebuildWalkers();
+    land.update(t, map, G.base); rebuildProps(); rebuildWalkers();
     if (!framed && size.w > 1) firstFrame();
     shadowsDirty = dirty = binDirty = true;
   }
-  let streetM = null, streetSig = '';
-  function rebuildStreets() {
-    const list = []; for (const k of STREETS) for (const i of T.st[k] || []) list.push([i % N, Math.floor(i / N), k]);
-    const sig = list.map((c) => c.join()).join(';') + '|' + T.objs.filter((o) => o.b === 'plaza').map(recKey).join();
-    if (sig === streetSig) return; streetSig = sig;
-    if (streetM) { scene.remove(streetM); streetM.geometry.dispose(); streetM = null; }
-    if (list.length) { streetM = streetMesh(list, at); scene.add(streetM); }
-  }
-  const wild = wildSpots(), wildM = {};
-  for (const k of Object.keys(wild)) { wildM[k] = scatter(wildGeo[k](), wild[k].map((s) => s.m), k !== 'flor'); wildM[k].computeBoundingSphere(); scene.add(wildM[k]); }
-  function rebuildWild(extra = null) {
-    const q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
-    for (const k of Object.keys(wild)) { let n = 0; for (const w of wild[k]) { if (map[w.i] || (extra && extra.has(w.i))) continue; const [x, y, z, sc, ry] = w.m; wildM[k].setMatrixAt(n++, m4.compose(p.set(x, y, z), q.setFromAxisAngle(_up, ry), s.setScalar(sc))); } wildM[k].count = n; wildM[k].instanceMatrix.needsUpdate = true; }
+  // Enseña el terreno mientras se le da forma, sin guardar nada: solo suelo, agua y la altura de lo construido
+  function draft(t) {
+    G = groundOf(t, map); recs.forEach((r) => { if (r.y !== G.base[r.k]) { r.y = G.base[r.k]; r.m.setPosition(r.x, r.y, r.z); } });
+    land.update(t, map, G.base); shadowsDirty = binDirty = dirty = true;
   }
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
 
   // ---------- Edificios por lotes ----------
   // Un lote por modelo y nivel de detalle. bin() reparte los edificios: descarta los que no se ven,
-  // da el modelo detallado a los más cercanos hasta gastar el presupuesto y el sencillo a los demás.
+  // da el modelo detallado a los más cercanos hasta gastar el presupuesto, el sencillo a los siguientes
+  // hasta gastar el suyo y el mínimo a los demás.
   const batches = new Map();
-  function put(rec, lite) {
-    const key = rec.id + (lite ? ':l' : ''); let b = batches.get(key);
-    if (!b) { b = { m: lite ? rec.lo : hiOf(rec), im: null, cap: 0, n: 0 }; batches.set(key, b); }
+  function put(rec, lite) { // lite: 0 detallado, 1 sencillo, 2 mínimo
+    const key = rec.id + ':' + lite; let b = batches.get(key);
+    if (!b) { b = { m: lite > 1 ? model(rec.o.b, rec.o.v || 0, !!rec.o.m, 2) : lite ? rec.lo : hiOf(rec), im: null, cap: 0, n: 0 }; batches.set(key, b); }
     if (b.n >= b.cap) {
       const cap = Math.max(4, b.cap * 2), im = new THREE.InstancedMesh(b.m.geo, cityMat, cap);
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.matrixAutoUpdate = false;
@@ -526,20 +349,23 @@ export function createView(host, opts = {}) {
     startBins();
     for (const r of recs) {
       if (r.hide || r.mesh) continue;
-      const cy = r.h / 2, x = V[0] * r.x + V[4] * cy + V[8] * r.z + V[12], y = V[1] * r.x + V[5] * cy + V[9] * r.z + V[13], z = -(V[2] * r.x + V[6] * cy + V[10] * r.z + V[14]);
+      const cy = r.y + r.h / 2, x = V[0] * r.x + V[4] * cy + V[8] * r.z + V[12], y = V[1] * r.x + V[5] * cy + V[9] * r.z + V[13], z = -(V[2] * r.x + V[6] * cy + V[10] * r.z + V[14]);
       const R = r.rad + margin * (1 + z * 0.12);
       if (z < -R || Math.abs(x) - z * th > R * kh || y - z * top > R * kv || -y - z * TV > R * kv) continue;
       if ((r.rad / Math.max(z, 0.1)) * px < 1.3) continue;
       vis.push([Math.max(0.1, z), r]);
     }
     vis.sort((a, b) => a[0] - b[0]);
-    let left = budget; const far = clamp(px * 0.02, 12, 30); // más lejos, los detalles miden menos de un píxel
-    binStats = { hi: 0, lo: 0, hidden: recs.length - vis.length };
+    const seen = (tx, ty, tz, R0) => { const x = V[0] * tx + V[4] * ty + V[8] * tz + V[12], y = V[1] * tx + V[5] * ty + V[9] * tz + V[13], z = -(V[2] * tx + V[6] * ty + V[10] * tz + V[14]), R = R0 + margin * (1 + z * 0.12); return z < -R || Math.abs(x) - z * th > R * kh || y - z * top > R * kv || -y - z * TV > R * kv ? -1 : Math.max(0, z); };
+    const q = QUALITY[R3.q]; land.plant(seen, clamp(px * 0.03, 9, 26) * q.tr, q.ts, clamp(px * 0.05, 12, 40)); land.streetsLod(cam.position.x, cam.position.z, cam.position.y * 0.5);
+    let left = budget, left2 = q.lo; const far = clamp(px * 0.02, 12, 30), far2 = far * 2.2; // más lejos, los detalles miden menos de un píxel
+    binStats = { hi: 0, lo: 0, min: 0, hidden: recs.length - vis.length };
     want = []; const asked = new Set();
     for (const [d, r] of vis) {
       const m = d < far && left > 0 ? fine.get(r.id) : null, hi = m && left > m.tris;
-      if (hi) { left -= m.tris; binStats.hi++; } else { binStats.lo++; if (!m && d < far && left > 0) { left -= r.lo.tris * 3; if (!asked.has(r.id)) { asked.add(r.id); want.push(r); } } }
-      put(r, !hi);
+      let lv = 0;
+      if (hi) { left -= m.tris; binStats.hi++; } else { if (d < far2 && left2 > 0) { lv = 1; left2 -= r.lo.tris; binStats.lo++; } else { lv = 2; binStats.min++; } if (!m && d < far && left > 0) { left -= r.lo.tris * 3; if (!asked.has(r.id)) { asked.add(r.id); want.push(r); } } }
+      put(r, lv);
     }
     endBins();
   }
@@ -552,14 +378,15 @@ export function createView(host, opts = {}) {
   // El mapa de sombras cubre lo que se mira (más nítido de cerca) y solo se rehace cuando algo cambia
   const sky = new THREE.PerspectiveCamera(10, 1, 0.1, 1); sky.position.set(0, 400, 0); sky.lookAt(0, 800, 1); sky.updateMatrixWorld();
   const sh = { x: 1e9, z: 0, r: 1 };
-  function shadowSpot(s, view) { const r = clamp(s.dist * 1.15, 6.5, 24), f = Math.min(r * 0.45, 9) * Math.cos(s.el); return { x: clamp(s.x - Math.sin(s.az) * f, -14, 14) * (r > 23 ? 0 : 1), z: clamp(s.z - Math.cos(s.az) * f, -14, 14) * (r > 23 ? 0 : 1), r }; }
+  function shadowSpot(s, view) { const r = clamp(s.dist * 1.15, 6.5, 34), f = Math.min(r * 0.45, 14) * Math.cos(s.el); return { x: s.x - Math.sin(s.az) * f, y: s.y || 0, z: s.z - Math.cos(s.az) * f, r }; }
   let sunDir = new THREE.Vector3(0, 1, 0);
   function drawShadows(s = cur) {
     const q = shadowSpot(s); Object.assign(sh, q);
-    sun.target.position.set(q.x, 0, q.z); sun.position.copy(sunDir).multiplyScalar(45).add(sun.target.position);
-    Object.assign(sun.shadow.camera, { left: -q.r, right: q.r, top: q.r, bottom: -q.r, near: 1, far: 95 }); sun.shadow.camera.updateProjectionMatrix();
+    sun.target.position.set(q.x, q.y, q.z); sun.position.copy(sunDir).multiplyScalar(60).add(sun.target.position);
+    Object.assign(sun.shadow.camera, { left: -q.r, right: q.r, top: q.r, bottom: -q.r, near: 1, far: 125 }); sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.normalBias = 0.012 + q.r * 0.0011;
-    startBins(); for (const r of recs) if (!r.hide && !r.mesh && Math.hypot(r.x - q.x, r.z - q.z) < q.r * 1.5 + r.rad + r.h * 3) { const m = q.r > 9 ? null : fine.get(r.id); put(r, !m || m.tris > 2500); }; endBins();
+    startBins(); for (const r of recs) if (!r.hide && !r.mesh && Math.hypot(r.x - q.x, r.z - q.z) < q.r * 1.5 + r.rad + r.h * 3) { const m = q.r > 9 ? null : fine.get(r.id); put(r, q.r > 20 ? 2 : !m || m.tris > 2500 ? 1 : 0); }; endBins();
+    land.plant((x, y, z, R) => (Math.hypot(x - q.x, z - q.z) < q.r * 1.25 + R ? 1e3 : -1), 0, QUALITY[R3.q].ts);
     renderer.shadowMap.needsUpdate = true;
     const rt = renderer.getRenderTarget();
     renderer.setRenderTarget(R3.tiny); renderer.render(scene, sky); renderer.setRenderTarget(rt);
@@ -619,7 +446,7 @@ export function createView(host, opts = {}) {
   { const body = new THREE.Mesh(storkG, cityMat), wl = new THREE.Mesh(wingG, cityMat), wr = new THREE.Mesh(wingG, cityMat); wl.position.set(0.012, 0.07, 0); wr.position.set(-0.012, 0.07, 0); wr.rotation.y = Math.PI; flyer.add(body, wl, wr); flyer.userData.w = [wl, wr]; flyer.scale.setScalar(2); flyer.visible = false; }
   fx.add(flyer);
   const cloudMat = new THREE.MeshLambertMaterial({ color: 0xFFFFFF, emissive: 0x000000, transparent: true, opacity: 0.92, depthWrite: false }), clouds = [];
-  for (let k = 0; k < 4; k++) { const g = cloudGeo(k + 3); g.deleteAttribute('color'); const c = new THREE.Mesh(g, cloudMat); c.userData = { a: -2.3 + k * 0.85, r: 19 + (k % 3), y: 8 + (k % 2) * 1.2 }; c.scale.setScalar(0.85 + (k % 2) * 0.25); fx.add(c); clouds.push(c); }
+  for (let k = 0; k < 7; k++) { const g = cloudGeo(k + 3); g.deleteAttribute('color'); const c = new THREE.Mesh(g, cloudMat); c.userData = { a: -1.9 + k * 0.5, r: 9 + (k % 3) * 3, y: 9.5 + (k % 3) * 1.4 }; c.scale.setScalar(1 + (k % 3) * 0.35); fx.add(c); clouds.push(c); }
   const birds = new THREE.Group(), birdMat = new THREE.MeshBasicMaterial({ color: 0x4A4A4A });
   for (let k = 0; k < 6; k++) { const bd = new THREE.Group(), wl = new THREE.Mesh(wingG, birdMat), wr = wl.clone(); wr.rotation.y = Math.PI; bd.add(wl, wr); bd.userData = { w: [wl, wr], o: [(k % 3) * 0.4 - 0.4, (k % 2) * 0.15, Math.floor(k / 3) * 0.35], ph: k * 0.7 }; bd.scale.setScalar(1.4); birds.add(bd); }
   fx.add(birds);
@@ -659,6 +486,8 @@ export function createView(host, opts = {}) {
     porch.forEach((r, i) => { const k = i % PEOPLE.length; if ((cnt[k] = (cnt[k] || 0) + 1) > 12) return; const [w, d] = dims(byId[r.o.b], 0, !!r.o.m); agents.push({ k, home: r, u: 0, v: (d * CELL) / 2 - 0.05, W: w * CELL * 0.36, dir: 1, x: r.x, z: r.z, ry: r.a, wait: Math.random() * 4, sp: 0.1, t: Math.random() * 10 }); });
     stepWalkers(0);
   }
+  // Suelo que pisa cada uno: calle, puente, plaza o el solar de su casa. Entre calle y plaza sube o baja poco a poco
+  function footY(a) { const y = a.home ? a.home.y + 0.016 : G.at(a.x, a.z) + 0.018; if (a.y == null || Math.abs(a.y - y) > 0.8) a.y = y; else a.y += clamp(y - a.y, -0.02, 0.02); return a.y; }
   function stepWalkers(dt) {
     const n = KINDS.map(() => 0);
     for (const a of agents) {
@@ -687,14 +516,14 @@ export function createView(host, opts = {}) {
       }
       if (a.home) { const c = Math.cos(a.home.a), s = Math.sin(a.home.a); a.x = a.home.x + a.u * c + a.v * s; a.z = a.home.z - a.u * s + a.v * c; a.ry = a.home.a + (a.wait > 0 ? 0 : (a.dir * Math.PI) / 2); }
       const K = KINDS[a.k]; qq.setFromAxisAngle(_up, a.ry);
-      K.im.setMatrixAt(n[a.k]++, m4.compose(pv.set(a.x, 0.016 + (hop ? Math.abs(Math.sin(a.t * 9)) * 0.008 : 0), a.z), qq, sv.setScalar(K.s)));
+      K.im.setMatrixAt(n[a.k]++, m4.compose(pv.set(a.x, footY(a) + (hop ? Math.abs(Math.sin(a.t * 9)) * 0.008 : 0), a.z), qq, sv.setScalar(K.s)));
     }
     KINDS.forEach((K, i) => { K.im.count = n[i]; K.im.visible = n[i] > 0; K.im.instanceMatrix.needsUpdate = true; });
   }
   function dust(r) {
     for (let k = 0; k < 12; k++) {
       const m = new THREE.Mesh(smokeGeo, smokeMat), a = (k / 12) * PI2;
-      m.position.set(r.x + Math.cos(a) * r.w * 0.45, 0.04, r.z + Math.sin(a) * r.d * 0.45); fx.add(m);
+      m.position.set(r.x + Math.cos(a) * r.w * 0.45, r.y + 0.04, r.z + Math.sin(a) * r.d * 0.45); fx.add(m);
       anims.push({ t: 0, d: 0.8, obj: m, kind: 'dust', dir: [Math.cos(a), Math.sin(a)] });
     }
   }
@@ -710,38 +539,46 @@ export function createView(host, opts = {}) {
   // ---------- selección, vista previa y casillas marcadas ----------
   const selMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.95, depthWrite: false }), selGeo = new THREE.BoxGeometry(1, 0.02, 1);
   const sel = new THREE.Group(); for (let i = 0; i < 4; i++) { const m = new THREE.Mesh(selGeo, selMat); m.renderOrder = 2; sel.add(m); } sel.visible = false; scene.add(sel);
-  // select({ x, y, w, d }) en casillas, o null
+  // Coloca algo sobre el suelo siguiendo la cuesta, o llano a la altura y si se da
+  function tiltM(M, X, Z, w, d, y, up) {
+    if (y != null) return M.makeTranslation(X, y + up, Z);
+    const a = height(X - w / 2 + 0.01, Z), b = height(X + w / 2 - 0.01, Z), c = height(X, Z - d / 2 + 0.01), e = height(X, Z + d / 2 - 0.01), sx = (b - a) / (w - 0.02), sz = (e - c) / (d - 0.02), wet = G.wet(clamp(toCell(Z), 0, N - 1) * N + clamp(toCell(X), 0, N - 1));
+    return M.set(1, 0, 0, X, sx, 1, sz, Math.max(height(X, Z), (a + b) / 2, (c + e) / 2, wet ? -0.1 : -9) + up, 0, 0, 1, Z, 0, 0, 0, 1);
+  }
+  function tilt(o, X, Z, w, d, y, up) { o.matrixAutoUpdate = false; tiltM(o.matrix, X, Z, w, d, y, up); o.matrixWorldNeedsUpdate = true; }
+  // select({ x, y, w, d, flat }) en casillas, o null. flat: altura, si es algo llano que todavía no está puesto
   function select(q) {
     sel.visible = !!q; dirty = true; if (!q) return;
-    const w = q.w * CELL, d = q.d * CELL, t = Math.min(0.05, 0.03 + w * 0.01); sel.position.set(q.x * CELL - HALF + w / 2, 0.04, q.y * CELL - HALF + d / 2);
+    const w = q.w * CELL, d = q.d * CELL, t = Math.min(0.05, 0.03 + w * 0.01); const X = q.x * CELL - HALF + w / 2, Z = q.y * CELL - HALF + d / 2, c = map[q.y * N + q.x];
+    tilt(sel, X, Z, w, d, q.flat != null ? q.flat : c > 0 ? G.base[c - 1] : null, 0.04);
     [[w, t, 0, -d / 2 + t / 2], [w, t, 0, d / 2 - t / 2], [t, d, -w / 2 + t / 2, 0], [t, d, w / 2 - t / 2, 0]].forEach(([a, b, x, z], i) => { sel.children[i].scale.set(a, 1, b); sel.children[i].position.set(x, 0, z); });
   }
   const markMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.55, depthWrite: false, fog: false });
   const markG = new THREE.PlaneGeometry(CELL * 0.92, CELL * 0.92); markG.rotateX(-Math.PI / 2);
-  const markM = new THREE.InstancedMesh(markG, markMat, 128); markM.frustumCulled = false; markM.count = 0; markM.renderOrder = 2; scene.add(markM);
-  const MC = { ok: new THREE.Color(0x3FA66B), bad: new THREE.Color(0xD2493A), erase: new THREE.Color(0xE0963A) };
-  // mark([[casilla, 'ok' | 'bad' | 'erase']])
-  function mark(list) { list = (list || []).slice(0, 128); list.forEach(([i, c], k) => { markM.setMatrixAt(k, m4.makeTranslation(cellX(i % N), 0.045, cellX(Math.floor(i / N)))); markM.setColorAt(k, MC[c]); }); markM.count = list.length; markM.visible = list.length > 0; markM.instanceMatrix.needsUpdate = true; if (markM.instanceColor) markM.instanceColor.needsUpdate = true; dirty = true; }
+  const markM = new THREE.InstancedMesh(markG, markMat, 700); markM.frustumCulled = false; markM.count = 0; markM.renderOrder = 2; scene.add(markM);
+  const MC = { ok: new THREE.Color(0x3FA66B), bad: new THREE.Color(0xD2493A), erase: new THREE.Color(0xE0963A), agua: new THREE.Color(0x3F8FC4) };
+  // mark([[casilla, 'ok' | 'bad' | 'erase' | 'agua', altura?]])
+  function mark(list) { list = (list || []).slice(0, 700); list.forEach(([i, c, y], k) => { markM.setMatrixAt(k, tiltM(m4, cellX(i % N), cellX(Math.floor(i / N)), CELL, CELL, y != null ? y : null, 0.05)); markM.setColorAt(k, MC[c]); }); markM.count = list.length; markM.visible = list.length > 0; markM.instanceMatrix.needsUpdate = true; if (markM.instanceColor) markM.instanceColor.needsUpdate = true; dirty = true; }
   let ghost = null, ghostKey = '', ghostRec = null, hidden = -1;
   // Flecha y marco que señalan el edificio que se está colocando; se ven aunque haya otros delante
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.3, 4).rotateX(Math.PI), new THREE.MeshBasicMaterial({ color: 0xFFC52E, depthTest: false, transparent: true, fog: false })); arrow.renderOrder = 6; arrow.visible = false; scene.add(arrow);
-  const placeArrow = () => { if (!ghost) return; const k = clamp(cur.dist / 11, 0.7, 3.4); arrow.scale.setScalar(k); arrow.position.set(ghost.position.x, ghostRec.h + (0.24 + (reduce ? 0 : Math.abs(Math.sin(time * 3.2)) * 0.1)) * k, ghost.position.z); };
+  const placeArrow = () => { if (!ghost) return; const k = clamp(cur.dist / 11, 0.7, 3.4); arrow.scale.setScalar(k); arrow.position.set(ghost.position.x, ghostRec.y + ghostRec.h + (0.24 + (reduce ? 0 : Math.abs(Math.sin(time * 3.2)) * 0.1)) * k, ghost.position.z); };
   function pointAt(q) { select(q); arrow.visible = !!q; selMat.depthTest = !q; for (const m of sel.children) m.renderOrder = q ? 5 : 2; }
   // preview({ b, x, y, r, v, m, ok, hide }) o null. hide: índice del edificio que se está moviendo
   function preview(q) {
     const hide = q && q.hide != null ? q.hide : -1;
     if (hide !== hidden) { hidden = hide; for (const r of recs) r.hide = r.k === hide; binDirty = shadowsDirty = true; }
     dirty = true;
-    if (!q) { if (ghost) scene.remove(ghost); if (ghostRec) pointAt(null); ghost = null; ghostRec = null; ghostKey = ''; mark([]); if (T) rebuildWild(); return; }
+    if (!q) { if (ghost) scene.remove(ghost); if (ghostRec) pointAt(null); ghost = null; ghostRec = null; ghostKey = ''; mark([]); if (T && land.clear(null)) shadowsDirty = binDirty = true; return; }
     const rec = makeRec(q, -1), key = rec.id;
-    if (key !== ghostKey) { if (ghost) scene.remove(ghost); ghost = new THREE.Mesh(hiOf(rec).geo, ghostMat); ghost.renderOrder = 2; scene.add(ghost); ghostKey = key; ghost.position.set(rec.x, 0.04, rec.z); ghost.rotation.y = rec.a; }
-    ghostRec = rec; if (reduce) { ghost.position.set(rec.x, 0.04, rec.z); ghost.rotation.y = rec.a; }
+    if (key !== ghostKey) { if (ghost) scene.remove(ghost); ghost = new THREE.Mesh(hiOf(rec).geo, ghostMat); ghost.renderOrder = 2; scene.add(ghost); ghostKey = key; ghost.position.set(rec.x, rec.y + 0.04, rec.z); ghost.rotation.y = rec.a; }
+    ghostRec = rec; if (reduce) { ghost.position.set(rec.x, rec.y + 0.04, rec.z); ghost.rotation.y = rec.a; }
     uTint.value.set(q.ok ? 0xFFFFFF : 0xFF9A8C); arrow.material.color.set(q.ok ? 0xFFC52E : 0xD2493A);
     const [w, d] = dims(byId[q.b], q.r, !!q.m), list = [], ex = new Set();
-    for (let e = 0; e < d; e++) for (let a = 0; a < w; a++) { const x = q.x + a, y = q.y + e; if (x < 0 || y < 0 || x >= N || y >= N) continue; const i = y * N + x, c = map[i]; ex.add(i); list.push([i, (c && c !== hide + 1) || !q.ok ? 'bad' : 'ok']); }
-    mark(list); pointAt({ x: q.x, y: q.y, w, d }); placeArrow(); rebuildWild(ex);
+    for (let e = 0; e < d; e++) for (let a = 0; a < w; a++) { const x = q.x + a, y = q.y + e; if (x < 0 || y < 0 || x >= N || y >= N) continue; const i = y * N + x, c = map[i]; ex.add(i); list.push([i, (c && c !== hide + 1) || !q.ok ? 'bad' : 'ok', rec.y]); }
+    mark(list); pointAt({ x: q.x, y: q.y, w, d, flat: rec.y }); placeArrow(); if (land.clear(ex)) binDirty = shadowsDirty = true;
   }
-  let gridOn = 0; const showGrid = (v) => { gridOn = v ? 1 : 0; dirty = true; };
+  let gridOn = 0; const showGrid = (v) => { gridOn = v ? 1 : 0; dirty = true; }; // al construir se ve la retícula y se apaga lo de fuera
   // Lleva la cámara a una zona (en casillas); zoom: distancia máxima deseada
   function focus(q, zoom = 0) {
     const x = (q.x + (q.w || 1) / 2) * CELL - HALF, z = (q.y + (q.d || 1) / 2) * CELL - HALF;
@@ -759,7 +596,7 @@ export function createView(host, opts = {}) {
     sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     scene.fog.color.set(V.fog); uGlow.value.set(V.glow);
     haloMat.opacity = V.lamp; if (haloM) haloM.visible = V.lamp > 0.03; haloDirty = true;
-    gridM.material.color.set(V.lamp > 0.8 ? 0xBFD0F5 : 0xFFFFFF);
+    cloudMat.emissive.set(V.lamp > 0.8 ? 0x10182E : 0x6E6A64); uGridCol.value.set(V.lamp > 0.8 ? 0xBFD0F5 : 0xFFFFFF); land.paintSky(V.fog, V.mid, V.top);
     if (toHost) { host.style.background = `linear-gradient(180deg, ${V.bg[0]} 0%, ${V.bg[1]} 100%)`; host.classList.toggle('pv-night', V.lamp > 0.8); }
     shadowsDirty = dirty = true;
   }
@@ -774,8 +611,10 @@ export function createView(host, opts = {}) {
   const angDiff = (a) => { while (a > Math.PI) a -= PI2; while (a < -Math.PI) a += PI2; return a; };
   const cellAt = (cx, cy, s) => { const g = groundAt(cx, cy, s); if (!g) return null; const x = toCell(g[0]), y = toCell(g[1]); return x >= 0 && y >= 0 && x < N && y < N ? [x, y] : null; };
   const syncCur = () => { if (reduce) { Object.assign(cur, goal); placeCamera(); } };
+  // Punto que se sujeta con el dedo: el del suelo o, si apunta al cielo, ninguno
+  const held = (x, y) => groundAt(x, y, goal);
   function startOne(e, moved = 0) {
-    const t = performance.now(); gest = { type: 'pan', x: e.x, y: e.y, t, moved, g: groundAt(e.x, e.y, goal), vx: 0, vz: 0, lt: t };
+    const t = performance.now(); gest = { type: 'pan', x: e.x, y: e.y, t, moved, g: held(e.x, e.y), vx: 0, vz: 0, lt: t };
     if (moved) return;
     if (e.alt) { gest.type = 'rot'; return; }
     if (opts.paint && opts.paint.on()) { const c = cellAt(e.x, e.y, cur); if (c) { gest.type = 'paint'; gest.c0 = gest.c1 = c; opts.paint.move(c, c); } return; }
@@ -785,13 +624,13 @@ export function createView(host, opts = {}) {
     if (canvas.setPointerCapture) try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
     rect = canvas.getBoundingClientRect();
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    interacting = true; inertia = { x: 0, z: 0, az: 0 }; Object.assign(goal, { x: cur.x, z: cur.z, az: cur.az, el: cur.el, dist: cur.dist });
+    interacting = true; inertia = { x: 0, z: 0, az: 0 }; Object.assign(goal, { x: cur.x, y: cur.y, z: cur.z, az: cur.az, el: cur.el, dist: cur.dist });
     if (opts.onInteract) opts.onInteract();
     if (pts.size === 1) startOne({ x: e.clientX, y: e.clientY, alt: e.button === 2 || e.shiftKey });
     else if (pts.size === 2) {
       if (gest && gest.type === 'paint') opts.paint.cancel();
       const [a, b] = [...pts.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      gest = { type: 'two', a: { ...a }, b: { ...b }, d0: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), an: Math.atan2(b.y - a.y, b.x - a.x), sum: 0, spin: 0, my, s: { ...goal }, g: groundAt(mx, my, goal), moved: 99 };
+      gest = { type: 'two', a: { ...a }, b: { ...b }, d0: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), an: Math.atan2(b.y - a.y, b.x - a.x), sum: 0, spin: 0, my, s: { ...goal }, g: held(mx, my), moved: 99 };
     }
   }
   function onMove(e) {
@@ -811,7 +650,7 @@ export function createView(host, opts = {}) {
       gest.sum += angDiff(an - gest.an); gest.an = an;
       const dead = 0.09; gest.spin = Math.abs(gest.sum) > dead || gest.turning ? ((gest.turning = true), gest.sum - Math.sign(gest.sum) * Math.min(dead, Math.abs(gest.sum))) : 0;
       goal.dist = gest.s.dist * (gest.d0 / d); goal.az = gest.s.az + gest.spin; goal.x = gest.s.x; goal.z = gest.s.z; goal.el = gest.s.el; clampGoal();
-      if (gest.g) { goal.x = gest.s.x; goal.z = gest.s.z; const g = groundAt(mx, my, goal); if (g) { goal.x += gest.g[0] - g[0]; goal.z += gest.g[1] - g[1]; } }
+      if (gest.g) for (let k = 0; k < 2; k++) { const g = planeAt(mx, my, gest.g[2], goal); if (g) { goal.x += gest.g[0] - g[0]; goal.z += gest.g[1] - g[1]; } if (!k) goal.y = lookY(goal.x, goal.z); }
       clampGoal(); syncCur(); return;
     }
     const dx = e.clientX - gest.x, dy = e.clientY - gest.y; gest.moved += Math.abs(dx) + Math.abs(dy); gest.x = e.clientX; gest.y = e.clientY;
@@ -819,10 +658,11 @@ export function createView(host, opts = {}) {
     if (gest.moved < 7) return;
     if (gest.type === 'ghost') { carry(); return; }
     if (gest.type === 'rot') { goal.az -= dx * 0.0075; goal.el += dy * 0.0045; clampGoal(); syncCur(); return; }
-    const g = gest.g && groundAt(gest.x, gest.y, goal), x0 = goal.x, z0 = goal.z;
+    const g = gest.g && planeAt(gest.x, gest.y, gest.g[2], goal), x0 = goal.x, z0 = goal.z;
     if (g) { goal.x += clamp(gest.g[0] - g[0], -goal.dist, goal.dist); goal.z += clamp(gest.g[1] - g[1], -goal.dist, goal.dist); }
     else { const k = goal.dist * 0.0018, c = Math.cos(goal.az), s = Math.sin(goal.az); goal.x -= (c * dx + s * dy) * k; goal.z -= (-s * dx + c * dy) * k; gest.g = null; }
-    clampGoal(); const dtm = Math.max(1, now - gest.lt) / 1000; gest.vx = lerp(gest.vx, (goal.x - x0) / dtm, 0.4); gest.vz = lerp(gest.vz, (goal.z - z0) / dtm, 0.4); gest.lt = now; lastMove = now; syncCur();
+    clampGoal(); if (g) { const q = planeAt(gest.x, gest.y, gest.g[2], goal); if (q) { goal.x += clamp(gest.g[0] - q[0], -1, 1); goal.z += clamp(gest.g[1] - q[1], -1, 1); clampGoal(); } } // la cuesta mueve la cámara: se corrige otra vez
+    const dtm = Math.max(1, now - gest.lt) / 1000; gest.vx = lerp(gest.vx, (goal.x - x0) / dtm, 0.4); gest.vz = lerp(gest.vz, (goal.z - z0) / dtm, 0.4); gest.lt = now; lastMove = now; syncCur();
   }
   // Lleva la calle o el edificio hasta donde está el dedo
   function carry() {
@@ -851,14 +691,14 @@ export function createView(host, opts = {}) {
     if (pts.size === 1) { const [a] = [...pts.values()]; startOne(a, 99); }
     if (pts.size === 0) { gest = null; interacting = false; }
   }
-  function onWheel(e) { e.preventDefault(); rect = canvas.getBoundingClientRect(); const g = groundAt(e.clientX, e.clientY, goal); goal.dist *= Math.exp(e.deltaY * 0.0012); clampGoal(); const q = g && groundAt(e.clientX, e.clientY, goal); if (q) { goal.x += g[0] - q[0]; goal.z += g[1] - q[1]; clampGoal(); } syncCur(); dirty = true; }
+  function onWheel(e) { e.preventDefault(); rect = canvas.getBoundingClientRect(); const g = groundAt(e.clientX, e.clientY, goal); goal.dist *= Math.exp(e.deltaY * 0.0012); clampGoal(); const q = g && planeAt(e.clientX, e.clientY, g[2], goal); if (q) { goal.x += g[0] - q[0]; goal.z += g[1] - q[1]; clampGoal(); } syncCur(); dirty = true; }
   // Edificios que toca el rayo por esa posición de la pantalla, del más cercano al más lejano (cajas)
   function hitBox(cx, cy, list) {
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1); ray.setFromCamera(ndc, camera);
     const o = ray.ray.origin, d = ray.ray.direction, out = [];
     for (const r of list) {
       let t0 = 0, t1 = 1e9;
-      for (const [p, v, a, b] of [[o.x, d.x, r.x - r.w / 2, r.x + r.w / 2], [o.y, d.y, 0, r.h], [o.z, d.z, r.z - r.d / 2, r.z + r.d / 2]]) { const i = 1 / (Math.abs(v) < 1e-9 ? 1e-9 : v); let s = (a - p) * i, e = (b - p) * i; if (s > e) [s, e] = [e, s]; t0 = Math.max(t0, s); t1 = Math.min(t1, e); }
+      for (const [p, v, a, b] of [[o.x, d.x, r.x - r.w / 2, r.x + r.w / 2], [o.y, d.y, r.y, r.y + r.h], [o.z, d.z, r.z - r.d / 2, r.z + r.d / 2]]) { const i = 1 / (Math.abs(v) < 1e-9 ? 1e-9 : v); let s = (a - p) * i, e = (b - p) * i; if (s > e) [s, e] = [e, s]; t0 = Math.max(t0, s); t1 = Math.min(t1, e); }
       if (t0 <= t1) out.push([t0, r]);
     }
     return out.sort((a, b) => a[0] - b[0]);
@@ -866,7 +706,7 @@ export function createView(host, opts = {}) {
   const probe = new THREE.Mesh(selGeo, selMat); probe.matrixAutoUpdate = false;
   function tap(cx, cy) {
     let k = -1, best = 1e9; const hits = hitBox(cx, cy, recs), lift0 = groundAt(cx, cy, cur);
-    for (const [t0, r] of hits) { if (t0 > best) break; probe.geometry = model(r.o.b, r.o.v || 0, !!r.o.m, true).geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < best) { best = q[0].distance; k = r.k; } }
+    for (const [t0, r] of hits) { if (t0 > best) break; probe.geometry = model(r.o.b, r.o.v || 0, !!r.o.m, 1).geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < best) { best = q[0].distance; k = r.k; } }
     let c = null; if (lift0) { const x = toCell(lift0[0]), y = toCell(lift0[1]); if (x >= 0 && y >= 0 && x < N && y < N) c = [x, y]; }
     if (k < 0 && c && map[c[1] * N + c[0]] > 0) k = map[c[1] * N + c[0]] - 1;
     if (opts.onTap) opts.onTap({ k, x: c ? c[0] : -1, y: c ? c[1] : -1 });
@@ -883,7 +723,7 @@ export function createView(host, opts = {}) {
     if (Math.abs(inertia.x) + Math.abs(inertia.z) > 0.02) { goal.x += inertia.x * dt; goal.z += inertia.z * dt; clampGoal(); const k = Math.exp(-dt * 5); inertia.x *= k; inertia.z *= k; }
     const k = reduce ? 1 : 1 - Math.exp(-dt * (interacting ? 24 : 10));
     let moving = false;
-    for (const key of ['x', 'z', 'az', 'el', 'dist']) {
+    for (const key of ['x', 'y', 'z', 'az', 'el', 'dist']) {
       const d = goal[key] - cur[key];
       if (Math.abs(d) > (key === 'dist' ? 0.0004 * cur.dist : 0.0004)) { cur[key] += d * k; moving = true; } else if (d) { cur[key] = goal[key]; moving = true; }
     }
@@ -913,7 +753,7 @@ export function createView(host, opts = {}) {
     return anims.length > 0;
   }
   function stepAmbient(dt) {
-    time += dt;
+    time += dt; uTime.value = time;
     let n = 0;
     for (const s of smokeNear) for (let k = 0; k < 4; k++) {
       const t = (time * 0.16 + s.ph + k / 4) % 1, sc = Math.sin(t * Math.PI) * (0.45 + t * 1.3);
@@ -925,12 +765,12 @@ export function createView(host, opts = {}) {
     if (wheels.length) turnWheels();
     if (flyer.visible) {
       const a = time * 0.2, r = 4.5, c = props.storks[0].p;
-      flyer.position.set(c.x + Math.cos(a) * r, 3.8 + Math.sin(time * 0.5) * 0.3, c.z + Math.sin(a) * r); flyer.rotation.set(0, -a, 0.25);
+      flyer.position.set(c.x + Math.cos(a) * r, c.y + 2.2 + Math.sin(time * 0.5) * 0.3, c.z + Math.sin(a) * r); flyer.rotation.set(0, -a, 0.25);
       const f = Math.sin(time * 5) * 0.5 * (Math.sin(time * 0.7) > 0.3 ? 1 : 0.15); flyer.userData.w[0].rotation.z = f; flyer.userData.w[1].rotation.z = -f;
     }
-    for (const c of clouds) { const u = c.userData, a = u.a + Math.sin(time * 0.02 + u.a) * 0.5; c.position.set(Math.sin(a) * u.r, u.y, -Math.cos(a) * u.r); c.rotation.y = -a; }
+    for (const c of clouds) { const u = c.userData, a = u.a + Math.sin(time * 0.02 + u.a) * 0.5; const R = u.r + Math.max(area.x1 - area.x0, area.z1 - area.z0) * 0.62; c.position.set((area.x0 + area.x1) / 2 + Math.sin(a) * R, u.y, (area.z0 + area.z1) / 2 - Math.cos(a) * R); c.rotation.y = -a; }
     {
-      const a = -time * 0.08; birds.position.set(Math.cos(a) * 13, 5.4, Math.sin(a) * 13 - 1); birds.rotation.y = -a + Math.PI;
+      const a = -time * 0.08; birds.position.set(HOME.x + Math.cos(a) * 13, 7.4, HOME.z + Math.sin(a) * 13 - 1); birds.rotation.y = -a + Math.PI;
       for (const bd of birds.children) { const [ox, oy, oz] = bd.userData.o; bd.position.set(ox, oy + Math.sin(time * 2 + bd.userData.ph) * 0.05, oz); const f = Math.sin(time * 9 + bd.userData.ph) * 0.6; bd.userData.w[0].rotation.z = f; bd.userData.w[1].rotation.z = -f; }
     }
     stepWalkers(dt);
@@ -940,8 +780,8 @@ export function createView(host, opts = {}) {
   function stepGhost(dt) { // el edificio que se coloca se desliza hasta su casilla
     if (!ghost || !ghostRec) return false;
     placeArrow(); if (reduce) return false;
-    const k = 1 - Math.exp(-dt * 18), p = ghost.position, dx = ghostRec.x - p.x, dz = ghostRec.z - p.z, da = angDiff(ghostRec.a - ghost.rotation.y);
-    p.x += dx * k; p.z += dz * k; p.y = 0.05 + Math.sin(time * 3) * 0.02; ghost.rotation.y += da * k;
+    const k = 1 - Math.exp(-dt * 18), p = ghost.position, dx = ghostRec.x - p.x, dy = ghostRec.y + 0.05 - p.y, dz = ghostRec.z - p.z, da = angDiff(ghostRec.a - ghost.rotation.y);
+    p.x += dx * k; p.z += dz * k; p.y += dy * k; ghost.rotation.y += da * k;
     return Math.abs(dx) + Math.abs(dz) + Math.abs(da) > 0.004;
   }
   // Si el móvil va justo se baja un escalón de calidad; si no se nota mejora (por ejemplo, porque el móvil limita
@@ -968,7 +808,7 @@ export function createView(host, opts = {}) {
     const real = (now - lastT) / 1000, dt = Math.min(0.06, Math.max(0, real)); lastT = now;
     edgePan(dt);
     const refined = refine(interacting ? 2 : 10), camMoving = stepCamera(dt), animating = stepAnims(dt), gm = stepGhost(dt);
-    const go = gridOn * 0.5 * clamp(1.35 - cur.dist / 45, 0.35, 1), gd = go - gridM.material.opacity; if (Math.abs(gd) > 0.004) { gridM.material.opacity += reduce ? gd : gd * Math.min(1, dt * 7); gridM.visible = gridM.material.opacity > 0.01; dirty = true; }
+    const gd = gridOn - uDim.value; if (Math.abs(gd) > 0.004) { uDim.value += reduce ? gd : gd * Math.min(1, dt * 7); dirty = true; } uGrid.value = uDim.value * 0.46;
     const busy = camMoving || animating || interacting || gm;
     // en reposo basta con 30 imágenes por segundo para los adornos; con «reducir movimiento», solo cuando cambia algo
     if (!busy) { if (reduce && !dirty) return; if (!reduce && now - lastDraw < 31) return; }
@@ -1014,7 +854,7 @@ export function createView(host, opts = {}) {
     const b = byId[id]; let g, w, d, hgt;
     if (b.street) { // un trocito de calle en ángulo
       const c = [[0, 1], [1, 1], [2, 1], [1, 2], [1, 0]], has = (x, y) => c.some((q) => q[0] === x - 20 && q[1] === y - 20);
-      g = streetMesh(c.map((q) => [q[0] + 20, q[1] + 20, id]), (x, y) => (has(x, y) ? id : null)); g.position.set(-cellX(21), 0, -cellX(21)); w = d = 1.5; hgt = 0.2;
+      g = streetMesh(c.map((q) => [q[0] + 20, q[1] + 20, id]), (x, y) => (has(x, y) ? id : null), landMat); g.matrixAutoUpdate = true; g.position.set(-cellX(21), 0, -cellX(21)); w = d = 1.5; hgt = 0.2;
     } else { const m = model(id, v, mini), D = dims(b, 0, mini); g = new THREE.Mesh(m.geo, cityMat); g.castShadow = g.receiveShadow = true; w = D[0] * CELL; d = D[1] * CELL; hgt = m.h; if (id === 'noria') { const wh = new THREE.Mesh(whG, cityMat); wh.position.y = 0.96; g.add(wh); } }
     const s = Math.max((w + d) * 0.62, hgt * 0.95, 0.5) + 0.1;
     thumbScene.add(g); tGround.scale.set(w + 0.08, d + 0.08, 1); uGlow.value.set(0x3E4A53);
@@ -1031,14 +871,14 @@ export function createView(host, opts = {}) {
   function snapshot() {
     const w = 640, h = 380, D = LIGHTS.tarde;
     frameTown();
-    const c = new THREE.PerspectiveCamera(30, w / h, 0.5, 200), az = 0.62, el = 0.62, ext = HOME.dist * Math.tan(hfov() / 2), d = clamp(ext * 2.1, 9, 46);
-    c.position.set(HOME.x + d * Math.cos(el) * Math.sin(az), d * Math.sin(el), HOME.z + d * Math.cos(el) * Math.cos(az)); c.lookAt(HOME.x, 0.1, HOME.z); c.updateMatrixWorld();
-    const off = [sel, markM, gridM, ghost].filter((o) => o && o.visible); off.forEach((o) => { o.visible = false; });
-    const fogN = scene.fog.near, fogF = scene.fog.far; scene.fog.near = d * 1.2; scene.fog.far = d * 3 + 22;
+    const c = new THREE.PerspectiveCamera(30, w / h, 0.5, 900), az = 0.62, el = 0.62, ext = HOME.dist * Math.tan(hfov() / 2), d = clamp(ext * 2.1, 9, 46);
+    const y0 = lookY(HOME.x, HOME.z); c.position.set(HOME.x + d * Math.cos(el) * Math.sin(az), y0 + d * Math.sin(el), HOME.z + d * Math.cos(el) * Math.cos(az)); c.lookAt(HOME.x, y0 + 0.1, HOME.z); land.place(c.position.x, c.position.y, c.position.z, 700); c.updateMatrixWorld();
+    const off = [sel, markM, ghost].filter((o) => o && o.visible), dim = uDim.value, gr0 = uGrid.value; off.forEach((o) => { o.visible = false; }); uDim.value = uGrid.value = 0;
+    const fogN = scene.fog.near, fogF = scene.fog.far; scene.fog.near = d * 1.35 + 16; scene.fog.far = d * 2.6 + 190;
     setLightValues(D, false); if (haloM) haloM.visible = false;
-    drawShadows({ x: HOME.x, z: HOME.z, az, el, dist: d }); bin(c, 260000);
+    drawShadows({ x: HOME.x, y: y0, z: HOME.z, az, el, dist: d }); bin(c, 260000);
     const { out, big } = readTarget(w, h, () => renderer.render(scene, c));
-    setLightValues(L, false); scene.fog.near = fogN; scene.fog.far = fogF; off.forEach((o) => { o.visible = true; });
+    setLightValues(L, false); scene.fog.near = fogN; scene.fog.far = fogF; uDim.value = dim; uGrid.value = gr0; land.place(camera.position.x, camera.position.y, camera.position.z, 700); off.forEach((o) => { o.visible = true; });
     const g = out.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, D.bg[0]); gr.addColorStop(1, D.bg[1]);
     g.fillStyle = gr; g.fillRect(0, 0, w, h); g.drawImage(big, 0, 0, w, h);
     dirty = binDirty = shadowsDirty = true;
@@ -1047,29 +887,30 @@ export function createView(host, opts = {}) {
 
   // ---------- API ----------
   return {
-    setTown, select, preview, mark, focus, harvestFx, thumb, snapshot, showGrid,
+    setTown, draft, select, preview, mark, focus, plots(l) { land.plots(l); dirty = true; }, harvestFx, thumb, snapshot, showGrid,
     setInset(px) { insetGoal = Math.max(0, px); if (reduce) { inset = insetGoal; applyProjection(); placeCamera(); } binDirty = dirty = true; },
     zoom(f) { goal.dist *= f; clampGoal(); syncCur(); dirty = true; },
     rotate(dir) { goal.az += (dir * Math.PI) / 4; syncCur(); dirty = true; },
-    home() { frameTown(); Object.assign(goal, { x: HOME.x, z: HOME.z, az: Math.round((goal.az - HOME.az) / PI2) * PI2 + HOME.az, el: HOME.el, dist: HOME.dist }); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },
+    home() { frameTown(); Object.assign(goal, { x: HOME.x, z: HOME.z, az: Math.round((goal.az - HOME.az) / PI2) * PI2 + HOME.az, el: HOME.el, dist: HOME.dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },
     setLight(m) { lightMode = m; applyLight(); return LIGHT_NAMES[m] || ''; },
     get light() { return lightMode; },
     // casilla que queda en el centro de lo que se ve
-    center() { const h = size.h - inset, c = cellAt(rect.left + size.w / 2, rect.top + h * 0.52, goal); return c || [clamp(toCell(goal.x), 0, N - 1), clamp(toCell(goal.z), 0, N - 1)]; },
+    center() { const h = size.h - inset, g = terrain(T), c = cellAt(rect.left + size.w / 2, rect.top + h * 0.52, goal); if (c && g.mine(c[0], c[1])) return c;
+      const E = 0.3; return [toCell(clamp(goal.x, area.x0 + E, area.x1 - E)), toCell(clamp(goal.z, area.z0 + E, area.z1 - E))]; },
     // para pruebas automáticas
-    stats() { renderer.info.autoReset = true; renderer.render(scene, camera); const i = renderer.info.render; return { tris: i.triangles, calls: i.calls, q: R3.q, objs: recs.length, agents: agents.length, ...binStats }; },
-    screenOf(x, y) { camera.updateMatrixWorld(); const v = new THREE.Vector3(cellX(x), 0, cellX(y)).project(camera), r = canvas.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; },
+    stats() { renderer.info.autoReset = true; renderer.render(scene, camera); const i = renderer.info.render; return { trees: land.stats, tris: i.triangles, calls: i.calls, q: R3.q, objs: recs.length, agents: agents.length, ...binStats }; },
+    screenOf(x, y) { camera.updateMatrixWorld(); const v = new THREE.Vector3(cellX(x), height(cellX(x), cellX(y)), cellX(y)).project(camera), r = canvas.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; },
     dbg: { cur, goal, get agents() { return agents; }, get walkSet() { return walkSet; }, paint, camera, limits: () => [MIN_DIST, maxDist()], lockQuality() { fps.lock = true; }, step: stepAmbient, edgePan, stop() { cancelAnimationFrame(raf); raf = 0; running = false; }, tick(dt) { refine(1e9); stepCamera(dt); stepAnims(dt); stepGhost(dt); stepAmbient(dt); paint(performance.now()); } },
     destroy() {
       running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('contextmenu', ctxMenu);
-      const shared = new Set([cityMat, landMat, rimMat, ghostMat, smokeMat]);
+      const shared = new Set([cityMat, landMat, ghostMat, smokeMat]);
       for (const b of batches.values()) if (b.im) b.im.dispose();
       const seen = new Set([...batches.values()].map((b) => b.m.geo)); // la geometría de los edificios se guarda entre visitas
       for (const b of batches.values()) b.m.geo.dispose(); // se libera la memoria de la gráfica; se vuelve a subir al entrar
-      scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !seen.has(o.geometry)) o.geometry.dispose(); if (o.material && !shared.has(o.material)) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+      land.destroy(); scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !seen.has(o.geometry)) o.geometry.dispose(); if (o.material && !shared.has(o.material)) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
       if (sun.shadow.map) sun.shadow.map.dispose(); if (tSun.shadow.map) tSun.shadow.map.dispose();
       haloT.dispose(); coin.dispose(); renderer.renderLists.dispose(); canvas.remove();
     },

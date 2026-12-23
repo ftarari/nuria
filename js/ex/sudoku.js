@@ -77,7 +77,7 @@ function crea({ n, dados, tec }) {
 
 let dib = null; // en esta sesión: con dibujos (true) o con números (false); null, según se haya elegido temática
 export const sudoku = {
-  id: 'sudoku', fam: 'razon', name: 'Sudoku', themed: 'elegida', game: true, long: true,
+  id: 'sudoku', fam: 'razon', name: 'Sudoku', themed: 'elegida', long: true,
   gen({ lv, theme, mode }) {
     const N = mode === 'mission' ? { n: 6, dados: tier(lv, [22, 20, 18, 17, 16, 15, 14, 13, 12, 11]), tec: 1 } : nivelSdk(lv);
     return { ...crea(N), dibujos: shuffle(motivosDe(theme || pick(TEMAS_M))).slice(0, N.n), conTema: !!theme, items: [] };

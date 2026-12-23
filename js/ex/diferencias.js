@@ -42,7 +42,7 @@ async function pinta(s) {
 }
 
 export default {
-  id: 'diferencias', fam: 'mem', name: 'Las diferencias', themed: true, game: true,
+  id: 'diferencias', fam: 'mem', name: 'Las diferencias', themed: true,
   gen({ lv, theme, recent }) {
     let l = propias(theme); if (!l.length) l = propias();
     const f = l.filter((x) => !recent.has(x.id));

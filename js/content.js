@@ -1,12 +1,15 @@
 // Carga y actualización del contenido (paquetes JSON + imágenes)
 import { get, set } from './store.js';
 import * as mio from './mio.js';
+import { VERSION } from './version.js';
 
 const CC = 'nuria-content';   // caché de paquetes
 const IC = 'nuria-img';       // caché de imágenes
+const MAN = 'content/manifest.json';
 const hasCache = typeof caches !== 'undefined';
 let DB = null;
 let DICT = null;
+let saved = null; // índice de lo que hay guardado en el móvil. Si no es el de DB, ha llegado contenido que aún no se está usando
 // Paquetes que no se leen al abrir (los textos de los artículos, por meses): ver lazyPack
 const lazyMem = {};
 // Versión mínima del contenido que necesita esta versión de la aplicación
@@ -56,29 +59,40 @@ function build(packs, manifest) {
   return db;
 }
 
-export async function loadContent() {
-  let m = await cachedJSON('content/manifest.json');
+// Índice publicado. Dice desde qué versión de la app se entiende su contenido: el que es para otra más nueva llegará con ella
+const older = (a, b) => { const [x, y] = [a, b].map((v) => String(v).split('.').map(Number)); return x[0] - y[0] || (x[1] || 0) - (y[1] || 0); };
+async function published() {
+  const m = await cachedJSON(MAN, { fresh: true });
+  if (!m.data || !Array.isArray(m.data.packs)) throw new Error('El índice de contenido no es válido.');
+  return m.data.app && older(VERSION, m.data.app) < 0 ? null : m;
+}
+
+// Lee el contenido guardado (o lo descarga, la primera vez) y lo pone en uso. ready: se mira justo antes de ponerlo; si ya no
+// es buen momento, se deja como estaba y devuelve null
+export async function loadContent({ ready = () => true } = {}) {
+  let m = await cachedJSON(MAN);
   // Tras actualizar la aplicación, el contenido guardado puede ser de una versión anterior
   if (m.fromCache && String(m.data.version || '') < NEED) {
-    try { m = await cachedJSON('content/manifest.json', { fresh: true }); } catch (e) { /* sin conexión: se usa lo guardado */ }
+    try { m = await published() || m; } catch (e) { /* sin conexión: se usa lo guardado */ }
   }
-  if (!m.fromCache) await store(CC, 'content/manifest.json', m.txt);
-  const man = m.data;
-  const fresh = !m.fromCache;
-  const packs = [];
+  const man = m.data, packs = [], have = [];
   for (const p of man.packs) {
-    if (p.lazy) continue;
+    if (p.lazy) { have.push(p); continue; }
     const url = `content/packs/${p.file}`;
     try {
       let pk = await cachedJSON(url);
-      if (pk.fromCache && fresh && pk.data.version !== p.version) pk = await cachedJSON(url, { fresh: true });
+      if (pk.data.version !== p.version) { try { pk = await cachedJSON(url, { fresh: true }); } catch (e) { /* sin conexión: vale el que haya */ } }
       if (!pk.fromCache) await store(CC, url, pk.txt);
-      packs.push(validatePack(pk.data));
+      packs.push(validatePack(pk.data)); have.push({ ...p, version: pk.data.version });
     } catch (e) { console.warn(e); }
   }
-  DB = build(packs, man);
+  // En el índice se apunta lo que hay de verdad: lo que no haya llegado se vuelve a pedir en la comprobación siguiente
+  const real = JSON.stringify(have);
+  if (!m.fromCache || real !== JSON.stringify(man.packs)) { man.packs = have; await store(CC, MAN, JSON.stringify(man)); }
+  if (!ready()) return null;
+  DB = build(packs, saved = man);
   set('contentVersion', man.version);
-  return { db: DB, firstRun: !m.fromCache };
+  return DB;
 }
 
 async function store(cacheName, url, body) {
@@ -97,24 +111,6 @@ export async function lazyPack(id) {
   if (!pk.fromCache) await store(CC, url, pk.txt);
   return (lazyMem[id] = validatePack(pk.data));
 }
-// Artículos nuevos: se buscan solos, sin tocar el resto del contenido, para que cada día tenga el suyo.
-// Devuelve true si han llegado. Si algo falla, se queda lo que había.
-export async function refreshArticles() {
-  const isArt = (p) => p.id.startsWith('articulos');
-  const { data: man } = await cachedJSON('content/manifest.json', { fresh: true });
-  const neu = man.packs.filter(isArt);
-  const had = Object.fromEntries(DB.manifest.packs.map((p) => [p.id, p.version]));
-  const changed = neu.filter((p) => had[p.id] !== p.version);
-  if (!changed.length) return false;
-  const got = await Promise.all(changed.map((p) => cachedJSON(`content/packs/${p.file}`, { fresh: true })));
-  got.forEach((x) => validatePack(x.data));
-  for (let i = 0; i < got.length; i++) await store(CC, `content/packs/${changed[i].file}`, got[i].txt);
-  DB.manifest = { ...DB.manifest, packs: [...DB.manifest.packs.filter((p) => !isArt(p)), ...neu] };
-  await store(CC, 'content/manifest.json', JSON.stringify(DB.manifest));
-  got.forEach((x) => { if (x.data.arts) DB.packs[x.data.id] = x.data; });
-  return true;
-}
-
 const pickTheme = (o, theme) => (!o ? [] : theme ? o[theme] || [] : Object.values(o).flat());
 // Lista comprimida por prefijos (tools/expandir_rla.py): una cifra, las letras que comparte con la anterior, y el resto
 function unfront(z = '') {
@@ -223,7 +219,8 @@ export async function precacheImages(urls, onProgress, { concurrency = 3 } = {})
   if (!hasCache || !urls.length) return { ok: 0, fail: 0 };
   const c = await caches.open(IC);
   const broken = get('broken', {});
-  const grab = async (u) => { try { return await fetch(u, { mode: 'cors', credentials: 'omit' }); } catch (e) { return null; } };
+  // «#directo»: sw.js no interviene. Con cientos de imágenes pasando por él, no podría cambiarse a una versión nueva hasta el final
+  const grab = async (u) => { try { return await fetch(u + '#directo', { mode: 'cors', credentials: 'omit' }); } catch (e) { return null; } };
   let i = 0, ok = 0, fail = 0;
   async function worker() {
     while (i < urls.length) {
@@ -248,44 +245,29 @@ export async function precacheImages(urls, onProgress, { concurrency = 3 } = {})
   return { ok, fail };
 }
 
-// ---- Botón «Actualizar contenido» ----
-// Descarga el índice publicado, valida cada paquete y solo entonces lo guarda.
-// Si algo falla, se conserva lo que había.
-export async function updateContent(onProgress) {
-  const report = { newPacks: [], updated: [], errors: [], images: { ok: 0, fail: 0 }, version: null };
-  let man;
-  try { man = (await cachedJSON('content/manifest.json', { fresh: true })); }
-  catch (e) { throw new Error('No hay conexión o el servidor no responde. Tu contenido sigue igual.'); }
-  const manifest = man.data;
-  if (!manifest || !Array.isArray(manifest.packs)) throw new Error('El índice de contenido no es válido. Tu contenido sigue igual.');
-  const oldMan = DB ? DB.manifest : { packs: [] };
-  const oldV = Object.fromEntries((oldMan.packs || []).map((p) => [p.id, p.version]));
-  const fresh = [];
-  for (const p of manifest.packs) {
-    const url = `content/packs/${p.file}`;
-    if (oldV[p.id] === p.version) continue;
+// ---- Contenido nuevo ----
+// Mira si se han publicado artículos, retos o imágenes y guarda lo que haya cambiado, paquete a paquete y solo si es válido.
+// No cambia lo que se está usando: para eso, loadContent() cuando contentWaiting(). Devuelve los títulos de lo que ha
+// llegado y de lo que no. Sin conexión da error, y todo sigue igual.
+export async function fetchContent() {
+  const m = await published(), news = [], failed = [];
+  if (!m) return { news, failed };
+  const man = m.data, had = Object.fromEntries(saved.packs.map((p) => [p.id, p]));
+  if (man.version === saved.version && man.packs.length === saved.packs.length && man.packs.every((p) => had[p.id] && had[p.id].version === p.version)) return { news, failed };
+  const packs = [];
+  for (const p of man.packs) {
+    const old = had[p.id];
+    if (old && old.version === p.version) { packs.push(p); continue; }
     try {
-      const pk = await cachedJSON(url, { fresh: true });
-      validatePack(pk.data);
-      fresh.push({ url, txt: pk.txt, p });
-      (oldV[p.id] == null ? report.newPacks : report.updated).push(p.title || p.id);
-    } catch (e) {
-      report.errors.push(`${p.title || p.id}: ${e.message}`);
-    }
+      const url = `content/packs/${p.file}`, pk = await cachedJSON(url, { fresh: true });
+      if (validatePack(pk.data).version !== p.version) throw new Error(`${p.file} todavía no es el nuevo`);
+      await store(CC, url, pk.txt);
+      packs.push(p); news.push(p.title || p.id);
+    } catch (e) { console.warn(e); failed.push(p.title || p.id); if (old) packs.push(old); }
   }
-  // Guardar solo los paquetes válidos; si uno falla se conserva su versión anterior
-  for (const f of fresh) await store(CC, f.url, f.txt);
-  const kept = [];
-  for (const p of manifest.packs) {
-    if (oldV[p.id] === p.version || fresh.find((f) => f.p.id === p.id)) kept.push(p);
-    else { const o = (oldMan.packs || []).find((x) => x.id === p.id); if (o) kept.push(o); }
-  }
-  const merged = { ...manifest, packs: kept };
-  await store(CC, 'content/manifest.json', JSON.stringify(merged));
-  const { db } = await loadContent();
-  report.version = merged.version;
-  const miss = await missingImages(C.imageUrls());
-  if (miss.length) report.images = await precacheImages(miss, onProgress);
-  report.total = db.items.length;
-  return report;
+  if (failed.length && !news.length) return { news, failed };
+  saved = { ...man, version: failed.length ? saved.version : man.version, packs };
+  await store(CC, MAN, JSON.stringify(saved));
+  return { news, failed };
 }
+export const contentWaiting = () => !!DB && saved !== DB.manifest;

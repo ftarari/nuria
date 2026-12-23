@@ -123,7 +123,7 @@ export const gemelasN = (lv) => tier(lv, [28, 36, 44, 52, 60, 68, 76, 84, 92, 10
 const caras = (lv) => tier(lv, [8, 10, 12, 14, 17, 20, 23, 27, 32, 40]);
 
 export const gemelas = {
-  id: 'gemelas', fam: 'razon', name: 'Fichas gemelas', themed: 'elegida', game: true, long: true,
+  id: 'gemelas', fam: 'razon', name: 'Fichas gemelas', themed: 'elegida', long: true,
   gen({ lv, theme, mode }) {
     const n = mode === 'mission' ? Math.min(gemelasN(lv), 36) : gemelasN(lv);
     const faces = theme ? shuffle(motivosDe(theme)).slice(0, caras(lv)) : sample(todos(), Math.min(caras(lv), n / 2));

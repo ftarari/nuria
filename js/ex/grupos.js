@@ -78,7 +78,7 @@ function tablero(lv, theme) {
 
 const COLORS = ['g1', 'g2', 'g3', 'g4'];
 export const grupos = {
-  id: 'grupos', fam: 'lang', name: 'Cuatro grupos', themed: false, ambient: true, game: true,
+  id: 'grupos', fam: 'lang', name: 'Cuatro grupos', themed: false, ambient: true,
   gen: ({ lv, theme, mode }) => tablero(mode === 'mission' ? Math.min(lv, 8) : lv, theme),
   mount(el, s, done) {
     rules(el, 'Forma cuatro grupos de cuatro palabras', 'Elige cuatro que tengan algo en común y pulsa «Enviar».');

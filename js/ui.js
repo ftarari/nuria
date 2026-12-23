@@ -19,9 +19,8 @@ export function h(tag, attrs = {}, ...kids) {
 }
 export const $ = (s, r = document) => r.querySelector(s);
 
-// Nombre de la app: «NurIA» con una estrella dorada de ocho puntas junto a la A. Siempre en Fraunces: es el logotipo
-const WM_STAR = '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false"><polygon points="50,0 64.6,14.6 85.4,14.6 85.4,35.4 100,50 85.4,64.6 85.4,85.4 64.6,85.4 50,100 35.4,85.4 14.6,85.4 14.6,64.6 0,50 14.6,35.4 14.6,14.6 35.4,14.6"/></svg>';
-export const wordmark = (cls = '') => h('div', { class: ('wordmark ' + cls).trim(), role: 'img', 'aria-label': 'NurIA', html: 'NurIA' + WM_STAR });
+// Nombre de la app. Siempre en Fraunces: es el logotipo
+export const wordmark = (cls = '') => h('div', { class: ('wordmark ' + cls).trim() }, 'NurIA');
 
 // El icono de la app en vector, con el color de la paleta elegida
 const star8 = (r, k = 0.7071) => Array.from({ length: 16 }, (_, i) => { const a = (Math.PI / 8) * i, q = i % 2 ? r * k / Math.cos(Math.PI / 8) * 1.0 : r; return `${(50 + q * Math.sin(a)).toFixed(2)},${(50 - q * Math.cos(a)).toFixed(2)}`; }).join(' ');

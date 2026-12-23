@@ -21,7 +21,7 @@ function parDe(goals, cal) {
 }
 
 export const hilera = {
-  id: 'hilera', fam: 'coord', name: 'Azulejos en hilera', themed: 'elegida', game: true, long: true,
+  id: 'hilera', fam: 'coord', name: 'Azulejos en hilera', themed: 'elegida', long: true,
   gen({ lv, theme, mode }) {
     const E = encargo(mode === 'mission' ? Math.min(lv, 5) : lv), b = silueta(E.tam), tipos = juegoDe(theme, E.tipos);
     let clase = lv <= 2 ? 'reunir' : pick(['reunir', 'cal', 'mixto', 'mixto']);

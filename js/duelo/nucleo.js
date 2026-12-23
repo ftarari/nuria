@@ -182,7 +182,7 @@ function play(ui, id, conf, again) {
   hideSheet(); clearFx();
   const bar = h('header', { class: 'appbar play fam-' + ex.fam }, ui.closeBtn('Salir de la partida', exit),
     h('div', { class: 'bt' }, h('h1', {}, ex.name), h('div', { class: 'bs' }, (vs ? `Rival: ${RIVALES[lv - 1]}` : 'A dos') + (theme && !ex.ambient ? ' · ' + THEMES[theme].short : ''))), ayuda);
-  const w = ui.layout({ bar, cls: 'play isgame duel' });
+  const w = ui.layout({ bar, cls: 'play duel' });
   if (!spec) {
     ui.setBack(null);
     w.append(h('p', { class: 'muted' }, 'Este juego no está disponible ahora mismo. Prueba con otro.'));
@@ -202,7 +202,7 @@ function play(ui, id, conf, again) {
   const cards = P.map(card);
   const mid = h('div', { class: 'du-mid' });
   const say = h('div', { class: 'du-say', 'aria-live': 'polite' });
-  const stage = h('div', { class: 'stage game duel du-' + id });
+  const stage = h('div', { class: 'stage duel du-' + id });
   stage.append(h('div', { class: 'du-top' }, cards[0].el, mid, cards[1].el), say);
   w.append(stage);
 

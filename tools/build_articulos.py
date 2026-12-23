@@ -11,7 +11,7 @@
 #   fuentes  una línea «- título | dirección» por cada una
 # Texto: apartados con «## Título», párrafos separados por una línea en blanco y citas con «> ».
 # Al final, «## Preguntas»: «? pregunta @n» (n = apartado donde está la respuesta), «* correcta», «- otra» y «= explicación».
-import glob, json, os, re, sys
+import datetime, glob, json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_content import OUT, ROOT, commons  # noqa: E402
@@ -118,6 +118,12 @@ def guardar(pack):
     return pack
 
 
+def fecha(old, packs):
+    """Fecha del contenido, la que se ve en «Acerca de NurIA»: hoy, si algún paquete ha cambiado; si no, la que tenía."""
+    v = lambda l: {p['id']: p['version'] for p in l}
+    return old['version'] if v(old['packs']) == v(packs) else datetime.date.today().strftime('%Y.%m.%d')
+
+
 def main():
     arts = [leer(p) for p in sorted(glob.glob(os.path.join(SRC, '*.md')))]
     dias = [a[0]['d'] for a in arts]
@@ -130,12 +136,14 @@ def main():
         packs.append(guardar({'id': 'articulos-' + mm, 'title': 'Artículos de ' + MESES[int(mm) - 1], 'texts': {a[1]['id']: a[1] for a in arts if a[0]['d'][:2] == mm}}))
     mpath = os.path.join(OUT, 'manifest.json')
     man = json.load(open(mpath, encoding='utf-8'))
+    old = {**man}
     man['packs'] = [p for p in man['packs'] if not p['id'].startswith('articulos')]
     for p in packs:
         e = {'id': p['id'], 'version': p['version'], 'file': p['id'] + '.json', 'title': p['title']}
         if p['id'] != 'articulos':
             e['lazy'] = True
         man['packs'].append(e)
+    man['version'] = fecha(old, man['packs'])
     with open(mpath, 'w', encoding='utf-8') as fh:
         json.dump(man, fh, ensure_ascii=False, indent=1)
     por_tema = {}

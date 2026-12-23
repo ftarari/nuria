@@ -17,7 +17,7 @@ import relacionadas as Y  # noqa: E402
 DATA = os.path.join(ROOT, 'tools', 'data')
 WD = os.path.join(DATA, 'wikidata')
 OUT = os.path.join(ROOT, 'content')
-VERSION = '2026.12.23'
+APP = '3.0'  # versión de la app desde la que se entiende este contenido. Las anteriores no lo descargan: subirla si cambia el formato
 
 
 def norm(s):
@@ -561,7 +561,9 @@ def pack_diccionario():
 def main():
     packs = [pack_lenguaje(), pack_diccionario(), pack_guadalcanal(), pack_semanasanta(), pack_betis(), pack_pintura(), pack_cine(), pack_musica()]
     os.makedirs(os.path.join(OUT, 'packs'), exist_ok=True)
-    man = {'version': VERSION, 'packs': []}
+    mpath = os.path.join(OUT, 'manifest.json')
+    old = json.load(open(mpath, encoding='utf-8'))
+    man = {'version': None, 'app': APP, 'packs': []}
     for p in packs:
         fn = p['id'] + '.json'
         ids = [i['id'] for i in p.get('items', [])]
@@ -577,11 +579,14 @@ def main():
     if os.path.exists(cuad):
         p = json.load(open(cuad, encoding='utf-8'))
         man['packs'].append({'id': p['id'], 'version': p['version'], 'file': 'cuadros.json', 'title': p['title']})
-    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as fh:
+    import build_articulos  # los artículos del día van aparte: luego ponen al día sus líneas del índice
+    man['packs'] += [p for p in old['packs'] if p['id'].startswith('articulos')]
+    man['version'] = build_articulos.fecha(old, man['packs'])
+    with open(mpath, 'w', encoding='utf-8') as fh:
         json.dump(man, fh, ensure_ascii=False, indent=1)
 
 
 if __name__ == '__main__':
     main()
-    import build_articulos  # los artículos del día van aparte y añaden sus líneas a manifest.json
+    import build_articulos
     build_articulos.main()

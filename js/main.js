@@ -1,7 +1,7 @@
 // NurIA — aplicación principal
 import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning } from './ui.js';
 import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
-import { loadContent, C, missingImages, precacheImages, updateContent, lazyPack, refreshArticles } from './content.js';
+import { loadContent, C, missingImages, precacheImages, fetchContent, contentWaiting, lazyPack } from './content.js';
 import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress } from './store.js';
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, gameChallenge, gameThemes } from './engine.js';
 import { townTile, townScreen, population } from './pueblo.js';
@@ -21,8 +21,8 @@ import { mioScreen, MIO } from './mio-pantalla.js';
 import { cuantas } from './mio-entrada.js';
 import { GRABACIONES, FUENTES } from './grabaciones.js';
 import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOVIMIENTOS } from './tema.js';
-
-const VERSION = '2.12'; // versión que se enseña en «Acerca de»
+import { VERSION } from './version.js';
+import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 
 const app = $('#app');
 let leaveCurrent = null; // limpieza al salir de una pantalla
@@ -40,7 +40,7 @@ const curRoute = () => (location.hash || '').slice(1) || 'inicio';
 // Un juego abierto desde los favoritos de Inicio vuelve a Inicio; los demás, a Juegos
 let origin = 'juegos';
 const fromFav = (r) => r.startsWith('juego/') || r === 'favoritos';
-const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' || r === 'ajustes/contenido' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
 const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
 const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
 // Sentido de la animación al cambiar de pantalla: entrar (de derecha a izquierda), volver, o pestaña
@@ -109,6 +109,7 @@ function route(dir = 'fade') {
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
     else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), pueblo: () => { leaveCurrent = townScreen(app, iconBtn(ICON.back, 'Volver', () => go('inicio'))); }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
     armBack();
+    if (contentWaiting()) setTimeout(putContent, 600);
   };
   if (!document.startViewTransition || reduced() || document.visibilityState === 'hidden') { render(); return; }
   try { if (vt) vt.skipTransition(); } catch (e) {}
@@ -158,7 +159,7 @@ function layout({ bar, tab, cls = '' }) {
   const wrap = h('div', { class: 'wrap' });
   view.append(wrap);
   app.append(bar, view);
-  if (tab) app.append(tabbar(tab));
+  if (tab) app.append(...[avisoVersion(), tabbar(tab)].filter(Boolean));
   view.addEventListener('scroll', () => bar.classList.toggle('lifted', view.scrollTop > 2), { passive: true });
   return wrap;
 }
@@ -235,7 +236,7 @@ function home() {
   const mdone = d.mission.done;
   const dots = h('div', { class: 'dots' });
   for (let i = 0; i < len; i++) dots.append(h('i', { class: i < idx ? (d.mission.results[i] >= 0.6 ? 'on' : 'half') : '' }));
-  const mbtn = h('button', { class: 'btn', type: 'button' }, mdone ? (art ? 'Seguir' : 'Seguir en modo libre') : idx > 0 ? (art ? 'Continuar' : `Continuar (${idx} de ${len})`) : 'Empezar');
+  const mbtn = h('button', { class: 'btn', type: 'button' }, mdone ? (art ? 'Seguir' : 'Seguir con juegos al azar') : idx > 0 ? (art ? 'Continuar' : `Continuar (${idx} de ${len})`) : 'Empezar');
   tap(mbtn, () => go(mdone ? 'libre' : 'mision'));
   const hero = h('section', { class: 'hero' + (mdone ? ' done' : '') + (art ? ' mini' : '') });
   hero.append(h('div', { class: 'hero-body' },
@@ -246,8 +247,8 @@ function home() {
   w.append(hero);
   const favRowEl = favRow();
   if (favRowEl) w.append(favRowEl);
-  // Accesos: modo libre y pueblo
-  const libre = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('b', {}, 'Modo libre'), h('small', {}, 'Tú eliges el nivel'));
+  // Accesos: juegos al azar y pueblo
+  const libre = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro'));
   tap(libre, () => go('libre'));
   w.append(h('div', { class: 'tiles' }, libre, townTile(go)));
   fitHome(w);
@@ -263,10 +264,10 @@ function fitHome(w) {
 
 const HOME_IC = {
   salir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10"/><path d="M15.5 7.5L20 12l-4.5 4.5M20 12H9.5"/></svg>',
-  libre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.4 8.4C5.5 8.4 4 10 4 12s1.5 3.6 3.4 3.6c3.6 0 5.6-7.2 9.2-7.2 1.9 0 3.4 1.6 3.4 3.6s-1.5 3.6-3.4 3.6c-3.6 0-5.6-7.2-9.2-7.2z"/></svg>',
+  libre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><g fill="currentColor" stroke="none"><circle cx="8.6" cy="8.6" r="1.45"/><circle cx="15.4" cy="8.6" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="8.6" cy="15.4" r="1.45"/><circle cx="15.4" cy="15.4" r="1.45"/></g></svg>',
   racha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.8c.4 3-1.6 4.6-3 6.3C8.3 10.7 7 12.4 7 15a5 5 0 0 0 10 0c0-2.1-.9-3.7-2-5 .1 1.4-.4 2.6-1.4 3.1.3-3.7-.6-7.3-1-10.3z" fill="currentColor"/></svg>',
 };
-// Sello del final de la misión y del modo libre
+// Sello del final de la misión y de los juegos al azar
 const SEAL = '<svg viewBox="0 0 96 96" fill="none"><circle cx="48" cy="48" r="44" fill="var(--gold-soft)"/><circle cx="48" cy="48" r="44" stroke="var(--gold2)" stroke-width="2"/><circle cx="48" cy="48" r="33" fill="var(--fill)"/><g stroke="var(--gold-fill)" stroke-width="2" stroke-linecap="round"><path d="M17 56c3 9 10 16 19 19M79 56c-3 9-10 16-19 19"/><path d="M19 47l-4-3M17 55l-5-1M21 63l-4 1M27 70l-2 4M77 47l4-3M79 55l5-1M75 63l4 1M69 70l2 4"/></g><path d="M35 49l9 9 18-19" stroke="#FBF6EA" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // Banner de preparación de imágenes para usar sin conexión
@@ -281,38 +282,57 @@ async function prepareImages() {
     prepBanner.hidden = true;
   } catch (e) { prepBanner.hidden = true; }
 }
-// Una vez al día se mira si hay artículos nuevos, y se guardan los textos de este mes y el siguiente para leerlos sin conexión
+// Textos de los artículos de este mes y el siguiente, para leerlos sin conexión
 async function prepareArticles() {
   if (!navigator.onLine) return;
+  const m = +dayKey().slice(5, 7);
+  for (const x of [m, m % 12 + 1]) await lazyPack('articulos-' + String(x).padStart(2, '0')).catch(() => {});
+}
+// Al abrir la app y al volver a ella se mira si hay una versión nueva, que se avisa (actualizar.js), y contenido nuevo, que
+// se pone solo: artículos, retos e imágenes. Como mucho, una vez por minuto. Termina cuando ya se sabe si hay versión nueva
+let looked = 0;
+async function lookForNews() {
+  if (!navigator.onLine || Date.now() - looked < 60000) return;
+  looked = Date.now();
+  fetchContent().then(putContent).catch(() => { /* sin conexión: otro rato */ });
+  await buscaVersion();
+}
+// El contenido nuevo solo se pone en las pantallas con pestañas. Si llega durante un juego o una lectura, espera a que termine
+const calm = () => !!app.querySelector(':scope>.tabbar') && $('#sheet').hidden;
+let putting = false;
+async function putContent() {
+  if (putting || !contentWaiting() || !calm()) return;
+  putting = true;
   try {
-    if (get('artRev', '') !== dayKey()) {
-      const had = (articleOfDay() || {}).id;
-      const news = await refreshArticles();
-      set('artRev', dayKey());
-      if (news && curRoute() === 'inicio' && $('#sheet').hidden && (articleOfDay() || {}).id !== had) route();
-      if (news) prepareImages();
+    const art = () => JSON.stringify(articleOfDay()), had = art();
+    if (await loadContent({ ready: calm })) {
+      if (curRoute() === 'inicio' && art() !== had) route();
+      prepareImages(); prepareArticles();
     }
-    const m = +dayKey().slice(5, 7);
-    for (const x of [m, m % 12 + 1]) await lazyPack('articulos-' + String(x).padStart(2, '0')).catch(() => {});
-  } catch (e) { /* sin conexión: otro rato */ }
+  } catch (e) { console.warn(e); }
+  putting = false;
 }
 // La app puede quedarse abierta de un día para otro: al volver a ella, el inicio se pone al día
 let shownDay = dayKey();
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || shownDay === dayKey() || !C.db) return;
-  shownDay = dayKey();
-  if (curRoute() === 'inicio' && $('#sheet').hidden) route();
-  prepareArticles();
+  if (document.visibilityState !== 'visible' || !C.db) return;
+  if (shownDay !== dayKey()) {
+    shownDay = dayKey();
+    if (curRoute() === 'inicio' && $('#sheet').hidden) route();
+    prepareArticles();
+  }
+  lookForNews();
 });
+window.addEventListener('online', () => { if (C.db) lookForNews(); });
 
 // ---------------- Juego ----------------
 let duelHow = 'solo'; // cómo se abre la próxima pantalla previa de un juego: 'solo' | 'dos' | 'bot'
 // Nivel propio de cada juego elegido desde «Juegos» (se adapta igual que el del día)
 function gameLevel(id) { const m = get('gameLv', {}); return m[id] || { level: 3, lowRun: 0 }; }
-// Nivel del modo libre: lo elige Nuria al entrar y luego se adapta solo
+// Nivel de los juegos al azar: lo elige Nuria al entrar y luego se adapta solo
 const freeLevel = (d) => (d.fl ? d.fl.level : d.level);
 
-// Hoja para cambiar de nivel (modo libre y juegos)
+// Hoja para cambiar de nivel (juegos al azar y juegos sueltos)
 // info(nivel): qué cambia con cada nivel. Con él, tocar un número lo explica y se confirma con el botón; sin él, se cambia al tocar
 function levelSheet(cur, title, onPick, more, info = null) {
   let sel = cur;
@@ -410,12 +430,12 @@ function play(mode, gameId) {
     openSheet(box);
   };
 
-  // Pantalla de final (misión o modo libre): sello, cifras y botones, todo en una pantalla
+  // Pantalla de final (misión o juegos al azar): sello, cifras y botones, todo en una pantalla
   function summaryScreen(title, kids, buttons) {
     screenBack = null;
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     app.innerHTML = '';
-    const w = layout({ bar: closeBar(mode === 'mission' ? 'Misión de hoy' : 'Modo libre', fechaLarga(), 'Volver al inicio', () => go('inicio')), cls: 'summary-view' });
+    const w = layout({ bar: closeBar(mode === 'mission' ? 'Misión de hoy' : 'Juegos al azar', fechaLarga(), 'Volver al inicio', () => go('inicio')), cls: 'summary-view' });
     w.append(h('div', { class: 'summary' }, h('div', { class: 'seal', html: SEAL }), h('h2', {}, title), ...kids), h('div', { class: 'sumbtns' }, ...buttons));
     anim(w.querySelector('.seal'), [{ scale: .2, rotate: '-50deg', opacity: 0 }, { scale: 1.12, rotate: '6deg', opacity: 1, offset: .7 }, { scale: 1, rotate: '0deg', opacity: 1 }], { duration: 620 });
     burst(w.querySelector('.seal'), { n: 20, spread: 90, delay: 420 });
@@ -426,13 +446,13 @@ function play(mode, gameId) {
   function freeSummary() {
     const dd = day();
     const b = h('button', { class: 'btn', type: 'button' }, 'Volver al inicio'); tap(b, () => go('inicio'));
-    summaryScreen('Un buen rato de juego', [h('div', { class: 'kpis' }, kpi(session.n, 'retos'), kpi(fmtPct(session.n ? session.s / session.n : 0), 'acierto medio'), kpi(Math.floor(freeLevel(dd)), 'nivel alcanzado'))], [b]);
+    summaryScreen('Un buen rato de juego', [h('div', { class: 'kpis' }, kpi(session.n, session.n === 1 ? 'juego' : 'juegos'), kpi(fmtPct(session.n ? session.s / session.n : 0), 'acierto medio'), kpi(Math.floor(freeLevel(dd)), 'nivel alcanzado'))], [b]);
   }
   function missionSummary(won) {
     const dd = day();
     const res = dd.mission.results;
     const ok = res.filter((x) => x >= 0.6).length;
-    const b1 = h('button', { class: 'btn', type: 'button' }, 'Seguir en modo libre'); tap(b1, () => go('libre'));
+    const b1 = h('button', { class: 'btn', type: 'button' }, 'Seguir con juegos al azar'); tap(b1, () => go('libre'));
     const b3 = h('button', { class: 'btn sec', type: 'button' }, 'Ir a mi pueblo'); tap(b3, () => go('pueblo'));
     const b2 = h('button', { class: 'btn ghost', type: 'button' }, 'Volver al inicio'); tap(b2, () => go('inicio'));
     summaryScreen('¡Misión completada!', [
@@ -471,13 +491,14 @@ function play(mode, gameId) {
     hideSheet(); unwatch(); clearFx();
     app.innerHTML = '';
     const total = mode === 'mission' ? dd.mission.plan.length : 0;
-    const title = mode === 'mission' ? `Reto ${dd.mission.idx + 1} de ${total}` : mode === 'game' ? ch.ex.name : `Reto ${session.n + 1}`;
-    const sub = mode === 'game' ? (ch.theme ? THEMES[ch.theme].short : '') : FAMS[ch.fam].name + (ch.theme ? ' · ' + THEMES[ch.theme].short : '');
-    // Reloj: en un juego suelto, solo si se ha activado para ese juego; en la misión y el modo libre, con «Tiempo jugado» en Ajustes
+    // Siempre con el nombre que tiene en «Juegos», para poder volver a él; en la misión va debajo del número de reto
+    const title = mode === 'mission' ? `Reto ${dd.mission.idx + 1} de ${total}` : ch.ex.name;
+    const sub = [mode === 'mission' ? ch.ex.name : mode === 'free' ? `Juego ${session.n + 1}` : '', ch.theme ? THEMES[ch.theme].short : ''].filter(Boolean).join(' · ');
+    // Reloj: en un juego suelto, solo si se ha activado para ese juego; en la misión y en los juegos al azar, con «Tiempo jugado» en Ajustes
     const clocked = mode === 'game' && canClock(gameId) && !!settings().clock[gameId];
     const timerEl = h('span', {}, '0:00');
     const timerChip = clocked || (mode !== 'game' && s.showTimer) ? h('span', { class: 'playclock', role: 'timer', 'aria-label': 'Tiempo de juego' }, h('i', { html: CLOCK }), timerEl) : null;
-    // Nivel del reto en curso; en el modo libre y en los juegos se puede cambiar tocándolo
+    // Nivel del reto en curso; fuera de la misión se puede cambiar tocándolo
     let lvEl;
     if (mode === 'mission') lvEl = h('span', { class: 'chip' }, `Nivel ${ch.lv}`);
     else {
@@ -500,13 +521,13 @@ function play(mode, gameId) {
       bar.append(seg);
       if (dd.mission.idx) pop(seg.children[dd.mission.idx - 1], { to: 1.6, ms: 420, delay: 120 });
     }
-    const w = layout({ bar, cls: 'play' + (ch.ex.game ? ' isgame' : '') });
-    const stage = h('div', { class: 'stage ex-' + ch.ex.id + (ch.ex.game ? ' game' : '') + (ch.ex.sound ? ' snd' : '') });
+    const w = layout({ bar, cls: 'play' });
+    const stage = h('div', { class: 'stage ex-' + ch.ex.id + (ch.ex.sound ? ' snd' : '') });
     w.append(stage);
-    // Retos con sonido en la misión o en el modo libre: se pueden cambiar por otro si ahora no se puede oír
+    // Retos con sonido en la misión o en los juegos al azar: se pueden cambiar por otro si ahora no se puede oír
     if (ch.ex.sound && mode !== 'game') {
-      const sw = h('button', { class: 'swap-sound', type: 'button' }, 'Ahora no puedo oírlo: cambiar de reto');
-      tap(sw, () => { if (finished) return; finished = true; session.noSound = true; toast('Hasta que salgas, solo retos sin sonido'); next(); });
+      const sw = h('button', { class: 'swap-sound', type: 'button' }, `Ahora no puedo oírlo: cambiar de ${mode === 'free' ? 'juego' : 'reto'}`);
+      tap(sw, () => { if (finished) return; finished = true; session.noSound = true; toast(`Hasta que salgas, solo ${mode === 'free' ? 'juegos' : 'retos'} sin sonido`); next(); });
       w.append(sw);
     }
     let finished = false, watch = null;
@@ -551,15 +572,16 @@ function play(mode, gameId) {
     stage.append(intro); enter(intro);
   }
 
-  // Modo libre: antes de empezar se elige el nivel (por defecto, el que lleva hoy)
+  // Juegos al azar: antes de empezar se dice qué es y se elige el nivel (por defecto, el que lleva hoy)
   function freeStart() {
     screenBack = null;
     const dd = day();
     let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
     app.innerHTML = '';
-    const w = layout({ bar: closeBar('Modo libre', 'Retos variados, sin final', 'Volver', () => go('inicio')), cls: 'freestart' });
+    const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go('inicio')), cls: 'freestart' });
+    w.append(h('p', { class: 'fs-que' }, 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.'));
     w.append(h('h2', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
-    w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Puedes elegir otro: después se adapta solo, sube si te sale bien y baja si cuesta.`));
+    w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Después se adapta solo: sube si te sale bien y baja si cuesta.`));
     const grid = h('div', { class: 'lvpick big' });
     const start = h('button', { class: 'btn', type: 'button' }, '');
     const btns = [];
@@ -677,12 +699,39 @@ const GAME_ICONS = {
   melodia: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7.25 19v-5.5M12 19v-5.5M16.75 19v-5.5"/><rect x="5.9" y="5" width="2.7" height="8.5" rx=".6" class="f"/><rect x="10.65" y="5" width="2.7" height="8.5" rx=".6" class="f"/><rect x="15.4" y="5" width="2.7" height="8.5" rx=".6" class="f"/>',
   palmas: '<rect x="5" y="2.5" width="14" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.6" class="f"/><path d="M8.4 15.2h7.2M8.4 18.2h7.2" class="gs"/>',
   distinto: '<path d="M2.5 12h2l1.4-4 2 8 1.4-4h1.2"/><path d="M12.5 12h1.4l1.6-6.5 2.2 13 1.6-6.5h2.2" class="gs"/>',
+  intrusa: '<rect x="3" y="4.5" width="8" height="6" rx="1.6"/><rect x="13" y="4.5" width="8" height="6" rx="1.6"/><rect x="3" y="13.5" width="8" height="6" rx="1.6"/><circle cx="17" cy="16.5" r="3.4" class="f"/>',
+  sinonimos: '<path d="M4 8.5h14.5M14.8 4.8l3.7 3.7-3.7 3.7"/><path d="M20 15.5H5.5M9.2 11.8l-3.7 3.7 3.7 3.7" class="gs"/>',
+  titulos: '<path d="M3 6h18M3 12.2h3.5M17.5 12.2H21M3 18.4h11"/><rect x="8.8" y="9.5" width="6.6" height="5.4" rx="1.3" class="f"/>',
+  ordenar: '<rect x="2.5" y="4" width="6.5" height="6" rx="1.4" class="f"/><rect x="11.5" y="4" width="10" height="6" rx="1.4"/><path d="M4 17h15.5M16 13.5l3.5 3.5-3.5 3.5"/>',
+  anagrama: '<rect x="3" y="5" width="7" height="7" rx="1.4" transform="rotate(-14 6.5 8.5)"/><rect x="13" y="3.5" width="7" height="7" rx="1.4" class="f" transform="rotate(12 16.5 7)"/><rect x="8.5" y="13" width="7" height="7" rx="1.4" transform="rotate(6 12 16.5)"/>',
+  analogias: '<circle cx="5.5" cy="7" r="2.5" class="f"/><path d="M9.5 7h5"/><circle cx="18.5" cy="7" r="2.5"/><rect x="3" y="14.5" width="5" height="5" rx="1" class="f"/><path d="M9.5 17h5"/><rect x="16" y="14.5" width="5" height="5" rx="1" class="gs"/>',
+  fluidez: '<path d="M3 6.2l1.8 1.8L8 4.5M3 17.7l1.8 1.8L8 16"/><path d="M11.5 6.5H21M11.5 12.2H21M11.5 18H21"/><circle cx="5.5" cy="12.2" r=".8" class="f"/>',
+  lectura: '<path d="M12 6.5C10 5 7 4.5 3 4.8v13.4c4-.3 7 .3 9 1.8 2-1.5 5-2.1 9-1.8V4.8c-4-.3-7 .2-9 1.7zM12 6.5V20"/><path d="M15 9.5l3-.4M15 13l3-.4" class="gs"/>',
+  series: '<rect x="3" y="15" width="3.6" height="5" rx=".8" class="f"/><rect x="8" y="11.5" width="3.6" height="8.5" rx=".8" class="f"/><rect x="13" y="8" width="3.6" height="12" rx=".8" class="f"/><path d="M18.3 6.2a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.8.7-.8 1.4M20.2 12v.1" class="gs"/>',
+  logica: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3a6.2 6.2 0 0 0-3.7 11.2c.5.4.7.9.7 1.5v1.8h6v-1.8c0-.6.2-1.1.7-1.5A6.2 6.2 0 0 0 12 3z"/><circle cx="12" cy="9.3" r="1.9" class="f"/>',
+  comparar: '<path d="M12 4v15.5M8 19.5h8M5 7l14-1.5"/><path d="M2.5 13.5L5 7l2.5 6.5a2.6 2.6 0 0 1-5 0z" class="f"/><path d="M16.5 12L19 5.5l2.5 6.5a2.6 2.6 0 0 1-5 0z"/>',
+  clasificar: '<path d="M3 13.5V19a1 1 0 0 0 1 1h5.5a1 1 0 0 0 1-1v-5.5M13.5 13.5V19a1 1 0 0 0 1 1H20a1 1 0 0 0 1-1v-5.5"/><circle cx="6.8" cy="15.8" r="1.9" class="f"/><rect x="15.5" y="14" width="3.6" height="3.6" rx=".6" class="gs"/><path d="M10 8.5L7.5 11M14 8.5l2.5 2.5"/><circle cx="12" cy="5.5" r="1.9" class="f"/>',
+  cronologia: '<path d="M3 15.5h18"/><circle cx="6" cy="15.5" r="2" class="f"/><circle cx="12" cy="15.5" r="2" class="f"/><circle cx="18" cy="15.5" r="2" class="f"/><path d="M6 11V8.5M12 11V6M18 11V3.5"/>',
+  diferente: '<circle cx="5.5" cy="5.5" r="2.3"/><circle cx="12" cy="5.5" r="2.3"/><circle cx="18.5" cy="5.5" r="2.3"/><circle cx="5.5" cy="12" r="2.3"/><rect x="9.7" y="9.7" width="4.6" height="4.6" rx=".6" class="f"/><circle cx="18.5" cy="12" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="12" cy="18.5" r="2.3"/><circle cx="18.5" cy="18.5" r="2.3"/>',
+  stroop: '<path d="M4 19L9.5 5 15 19M6 14h7"/><circle cx="18.5" cy="7" r="2.7" class="f"/><circle cx="18.5" cy="16" r="2.7" class="g"/>',
+  tocar: '<path d="M7 16l4.5-7 6 5.5"/><circle cx="6" cy="17.5" r="3" class="f"/><circle cx="11.8" cy="7" r="3"/><circle cx="18.5" cy="15.5" r="3"/>',
+  simon: '<path d="M11 3.2A8.8 8.8 0 0 0 3.2 11H7a5 5 0 0 1 4-4z"/><path d="M13 3.2A8.8 8.8 0 0 1 20.8 11H17a5 5 0 0 0-4-4z" class="f"/><path d="M3.2 13A8.8 8.8 0 0 0 11 20.8V17a5 5 0 0 1-4-4z"/><path d="M20.8 13A8.8 8.8 0 0 1 13 20.8V17a5 5 0 0 0 4-4z"/>',
+  recordar: '<rect x="2.5" y="4" width="15" height="12" rx="1.8"/><path d="M2.5 13l4-4 3.5 3.5 2.5-2.5 5 5"/><circle cx="18" cy="17.5" r="4" class="f"/><path d="M16.2 17.6l1.3 1.3 2.3-2.5" style="stroke:var(--paper)"/>',
+  emparejar: '<rect x="2.5" y="4" width="8" height="7" rx="1.4" class="f"/><rect x="2.5" y="13.5" width="8" height="7" rx="1.4"/><path d="M15.5 6h6M15.5 9h4M15.5 15.5h6M15.5 18.5h4"/><path d="M11.5 7.5h2M11.5 17h2" class="gs"/>',
+  detalle: '<rect x="2.5" y="4" width="13" height="11" rx="1.6"/><path d="M2.5 12l3.5-3.5 3 3"/><circle cx="15.5" cy="14.5" r="4.2" class="f"/><path d="M18.6 17.6L22 21"/>',
+  donde: '<path d="M12 21c-3.5-3.8-6-6.7-6-10a6 6 0 0 1 12 0c0 3.3-2.5 6.2-6 10z"/><rect x="9.7" y="8.5" width="4.6" height="4.6" rx=".8" class="f"/><path d="M3 21h4M17 21h4" class="gs"/>',
+  reconocer: '<rect x="2.5" y="4.5" width="19" height="15" rx="2"/><circle cx="8" cy="10" r="2.4" class="f"/><path d="M4.8 16.5c.5-2 1.8-3 3.2-3s2.7 1 3.2 3M14 9h5M14 12.5h5M14 16h3"/>',
+  patron: '<rect x="3" y="3" width="5.2" height="5.2" rx="1" class="f"/><rect x="9.4" y="3" width="5.2" height="5.2" rx="1"/><rect x="15.8" y="3" width="5.2" height="5.2" rx="1"/><rect x="3" y="9.4" width="5.2" height="5.2" rx="1"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1" class="f"/><rect x="15.8" y="9.4" width="5.2" height="5.2" rx="1" class="f"/><rect x="3" y="15.8" width="5.2" height="5.2" rx="1"/><rect x="9.4" y="15.8" width="5.2" height="5.2" rx="1" class="f"/><rect x="15.8" y="15.8" width="5.2" height="5.2" rx="1"/>',
+  secuencia_img: '<rect x="2.5" y="8" width="9.5" height="8" rx="1.4" class="f"/><path d="M14.5 8.5v7M17.5 9.5v5"/><path d="M4 20h15M16.5 17.7L19 20l-2.5 2.3" class="gs"/><path d="M5 4.5h4"/>',
 };
-// [título, juegos, título corto para la pestaña]
+// [título, juegos]. Aquí están todos los ejercicios de la app: uno nuevo necesita su línea, su icono y sus textos en ayuda.js
 const GAME_SECTIONS = [
-  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras con trampa'], ['sopa', 'Busca las palabras escondidas']]],
-  ['Fichas y lógica', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Con números o con dibujos'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Arrastra y gira las piezas']]],
-  ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales']]],
+  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras con trampa'], ['sopa', 'Busca las palabras escondidas'],
+    ['intrusa', 'Una no es como las demás'], ['sinonimos', 'Lo mismo o lo contrario'], ['titulos', 'Falta una palabra'], ['ordenar', 'Pon cada palabra en su sitio'], ['anagrama', 'Con las letras sale una palabra'], ['analogias', 'Busca la misma relación'], ['fluidez', 'Marca todas las que valgan'], ['lectura', 'Un texto y unas preguntas']]],
+  ['Fichas y lógica', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Con números o con dibujos'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Arrastra y gira las piezas'],
+    ['series', 'Averigua qué viene después'], ['logica', 'Deduce el orden con las pistas'], ['comparar', 'Dos cuentas: elige una'], ['clasificar', 'Cada cosa en su grupo'], ['cronologia', 'Del más antiguo al más nuevo'], ['stroop', 'El color de las letras engaña'], ['tocar', 'Sigue el orden de los números']]],
+  ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales'],
+    ['recordar', 'Míralas y después reconócelas'], ['emparejar', 'Recuerda cómo se llaman'], ['detalle', '¿De qué imagen es este trozo?'], ['donde', 'Recuerda el sitio de cada una'], ['secuencia_img', 'Recuerda en qué orden salen'], ['reconocer', 'Lee unos datos y recuérdalos'], ['patron', 'Recuerda qué casillas eran'], ['simon', 'Repite el orden de los botones'], ['diferente', 'Uno no es como los demás']]],
   ['Música', [['eco', 'Escucha las campanas y repite el toque'], ['melodia', 'Toca melodías conocidas en un teclado'], ['palmas', 'Repite el ritmo con palmas'], ['escalera', 'Ordena campanas de grave a aguda'], ['parejas_son', 'Parejas que se escuchan'], ['distinto', 'Encuentra la versión que cambia']]],
 ];
 // Con «Sin sonido» el grupo de música se oculta
@@ -694,7 +743,8 @@ const ALL_GAMES = GAME_SECTIONS.flatMap(([, l]) => l.map(([id]) => id));
 const SECTION_TAB = { 'Palabras': 'Palabras', 'Fichas y lógica': 'Fichas', 'Con cuadros e imágenes': 'Cuadros', 'Música': 'Música' };
 // Botón de la cabecera de Juegos
 const mioButton = () => { const b = h('button', { class: 'pillbtn favbtn', type: 'button', 'aria-label': 'Lo mío: tus fotos y canciones', html: MIO + '<span>Lo mío</span>' }); tap(b, () => go('lomio')); return b; };
-// Juegos: una pestaña por grupo, como en las apps; cada grupo cabe en una pantalla
+// Juegos: una pestaña por grupo, como en las apps. Con más de ocho juegos la cuadrícula va más junta, para que quepa en una pantalla
+const MANY = 8;
 function games() {
   const n = gameSections().reduce((a, [, l]) => a + l.length, 0);
   const w = layout({ bar: appbar({ title: 'Juegos', sub: `${n} juegos`, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
@@ -717,7 +767,7 @@ function games() {
   };
   // Los favoritos, los primeros; cada tarjeta conserva el color de su grupo. Sin favoritos no hay pestaña
   const favPage = (page) => {
-    const grid = h('div', { class: 'games favg' + (fav.length > 8 ? ' many' : fav.length <= 4 ? ' few' : '') });
+    const grid = h('div', { class: 'games favg' + (fav.length > MANY ? ' many' : fav.length <= 4 ? ' few' : '') });
     for (const { id, desc, si } of fav) { const c = levelCard(id, desc); c.classList.add('s' + si); grid.append(c); }
     page.append(grid);
   };
@@ -735,7 +785,7 @@ function games() {
       page.append(h('div', { class: 'card' }, h('p', { class: 'muted', style: { margin: 0 } }, 'Has quitado todos los juegos de este grupo. Puedes volver a ponerlos cuando quieras.'), el));
       return;
     }
-    const grid = h('div', { class: 'games s' + si + (shown.length <= 4 ? ' few' : '') });
+    const grid = h('div', { class: 'games s' + si + (shown.length > MANY ? ' many' : shown.length <= 4 ? ' few' : '') });
     for (const [id, desc] of shown) {
       if (exercise(id)) grid.append(levelCard(id, desc));
     }
@@ -763,7 +813,6 @@ const SET_IC = {
   temas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="9.5" r="1.5"/></svg>',
   ejercicios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6v3a2 2 0 1 0 0 4v3h-3a2 2 0 1 1-4 0H4.5V9a2 2 0 1 0 0-4V3.5z" transform="translate(2 3)"/></svg>',
   copia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6 1.3A3.4 3.4 0 0 0 7 18.5z"/><path d="M12 15.5v-5M9.8 12.6L12 10.4l2.2 2.2"/></svg>',
-  contenido: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M4.5 15.5V18a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-2.5"/></svg>',
   aspecto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-1.1-.9-1.5-.9-2.5 0-.9.8-1.5 1.9-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.2-3.9-7.6-8.5-7.6z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/><circle cx="11" cy="7.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="8.5" r=".9" fill="currentColor"/></svg>',
   juegos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>',
   cero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.5 3.5v3.6h3.6"/></svg>',
@@ -829,7 +878,7 @@ function settingsScreen() {
     ...group('Tus datos',
       lrow({ icon: 'copia', tone: 'night', title: 'Copia de seguridad', value: last ? fechaCorta(new Date(last)) : 'Ninguna', onTap: () => go('ajustes/copia') }),
       lrow({ icon: 'cero', tone: 'plum', title: 'Poner el progreso a cero', onTap: resetSheet }),
-      lrow({ icon: 'acerca', title: 'Acerca de NurIA', sub: 'Versión, contenido y créditos', onTap: () => go('ajustes/acerca') })),
+      lrow({ icon: 'acerca', title: 'Acerca de NurIA', sub: 'Versión, actualizaciones y créditos', onTap: () => go('ajustes/acerca') })),
   );
 }
 // Dificultad del pueblo que está abierto (cada uno lleva la suya)
@@ -861,7 +910,7 @@ const SUBSETTINGS = {
     row('Largo de la misión', 'Cuántos retos trae la misión de cada día.' + (enMarcha ? ' Si lo cambias ahora, vale desde mañana: la de hoy ya está empezada.' : ''), [8, 10, 12].map((n) => [n, `${n} retos`, largo(n)]), s.missionLen, (x, v) => { x.missionLen = v; });
     row('Retos de memoria', 'Enseñan unas imágenes o palabras y luego las tapan para que las recuerdes.', MEM_TIME, s.memTime, (x, v) => { x.memTime = v; });
     row('Elegir una respuesta', 'Cuando hay varias respuestas para elegir.', [[false, 'Al tocar', 'Vale la primera respuesta que toques.'], [true, 'Con «Enviar»', 'Puedes cambiar de idea: no vale hasta que pulses «Enviar».']], !!s.confirm, (x, v) => { x.confirm = v; });
-    row('Tiempo jugado', 'En la misión y el modo libre. No hay límite.', [[false, 'Oculto', 'No se ve ningún reloj.'], [true, 'A la vista', 'Arriba ves lo que llevas en cada reto y, al acabar, lo que ha durado la misión.']], !!s.showTimer, (x, v) => { x.showTimer = v; });
+    row('Tiempo jugado', 'En la misión y en los juegos al azar. No hay límite.', [[false, 'Oculto', 'No se ve ningún reloj.'], [true, 'A la vista', 'Arriba ves lo que llevas en cada reto y, al acabar, lo que ha durado la misión.']], !!s.showTimer, (x, v) => { x.showTimer = v; });
     const ids = [...HOW_IDS, ...DUEL_HELP], ocultas = ids.filter((id) => s.noHelp[id]).length;
     row('Instrucciones', 'Las reglas de cada juego, antes de empezarlo.', [
       ['si', 'Al empezar', 'Salen siempre, hasta que las ocultas en un juego.'],
@@ -877,7 +926,7 @@ const SUBSETTINGS = {
     const off = settings().off;
     pager(w, GAME_SECTIONS.map(([title, list]) => [SECTION_TAB[title], (page) => page.append(
       h('div', { class: 'list' }, ...list.filter(([id]) => exercise(id)).map(([id]) => lrow({ svg: `<svg class="gsvg" viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>`, title: exercise(id).name, toggle: { on: !off[id], change: (v) => upd((x) => { if (v) delete x.off[id]; else x.off[id] = 1; }) } }))),
-      h('p', { class: 'note lnote' }, 'Los que quites no salen en «Juegos» ni en la misión. Si los vuelves a poner, siguen en el nivel que tenían.'))]), 'quitar');
+      h('p', { class: 'note lnote' }, 'Los que quites no salen en «Juegos», ni al azar ni en la misión. Si los vuelves a poner, siguen en el nivel que tenían.'))]), 'quitar');
   },
   temas() {
     const s = settings();
@@ -895,40 +944,51 @@ const SUBSETTINGS = {
     const w = subLayout('Copia de seguridad');
     w.append(backupCard());
   },
-  contenido() {
-    const w = subLayout('Actualizar contenido', null, 'ajustes/acerca');
-    const info = h('p', { class: 'muted', style: { marginTop: 0 } }, `Versión ${C.db.manifest.version} · ${C.db.items.length} fichas culturales.`);
-    const prog = h('p', { class: 'note' });
-    const ub = h('button', { class: 'btn night', type: 'button' }, 'Actualizar contenido');
-    tap(ub, async () => {
-      ub.disabled = true; ub.textContent = 'Buscando novedades…'; prog.textContent = '';
-      try {
-        const r = await updateContent((k, n) => { prog.textContent = `Guardando imágenes: ${k} de ${n}`; });
-        const parts = [];
-        if (r.newPacks.length) parts.push(`Nuevos: ${r.newPacks.join(', ')}.`);
-        if (r.updated.length) parts.push(`Actualizados: ${r.updated.join(', ')}.`);
-        if (!parts.length) parts.push('Ya tenías el contenido más reciente.');
-        if (r.errors.length) parts.push(`No se pudo actualizar: ${r.errors.join('; ')}. Se conserva la versión anterior.`);
-        if (r.images.fail) parts.push(`${r.images.fail} imágenes no se pudieron guardar; se reintentará más adelante.`);
-        prog.textContent = parts.join(' ');
-        info.textContent = `Versión ${C.db.manifest.version} · ${C.db.items.length} fichas culturales.`;
-      } catch (e) { prog.textContent = e.message; }
-      ub.disabled = false; ub.textContent = 'Actualizar contenido';
-    });
-    w.append(h('div', { class: 'card' }, info, h('p', { class: 'note' }, 'Descarga los paquetes nuevos de retos e imágenes que hayamos publicado. Nada sale de tu móvil.'), ub, prog));
-  },
   acerca() {
     const w = subLayout('Acerca de NurIA');
+    const ver = h('p', { class: 'note' }), says = h('p', { class: 'note', role: 'status' });
+    const draw = () => { ver.textContent = `Versión ${VERSION} · Contenido del ${contentDate()}`; };
+    draw();
+    const look = h('button', { class: 'btn sec', type: 'button' }, 'Buscar actualizaciones');
+    tap(look, async () => {
+      look.disabled = true; look.textContent = 'Buscando…'; says.textContent = '';
+      says.textContent = await updateAll((t) => { says.textContent = t; }, draw, () => look.isConnected);
+      look.disabled = false; look.textContent = 'Buscar actualizaciones';
+    });
     w.append(h('div', { class: 'card about' },
       brandmark(72, 'aboutmark'),
       wordmark('big'),
       h('p', {}, 'Juegos y retos para la mente, un artículo para leer cada día y un pueblo de la sierra que crece con lo que haces.'),
-      h('p', { class: 'note' }, `Versión ${VERSION}`)));
-    w.append(...group(null,
-      lrow({ icon: 'contenido', title: 'Actualizar contenido', sub: 'Artículos, retos e imágenes nuevos', onTap: () => go('ajustes/contenido') }),
-      lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, música, diccionario y letras', onTap: () => go('creditos') })));
+      ver, look, says));
+    w.append(...group(null, lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, música, diccionario y letras', onTap: () => go('creditos') })));
   },
 };
+// Fecha del contenido: «23 de diciembre», con el año si no es este
+function contentDate() {
+  const [y, m, d] = C.db.manifest.version.split('.').map(Number);
+  return `${d} de ${MESES[m - 1]}${y === new Date().getFullYear() ? '' : ` de ${y}`}`;
+}
+// «Buscar actualizaciones»: la app y su contenido, todo de una vez. Si hay versión nueva se cambia a ella sin preguntar más,
+// que para eso se ha pulsado; el contenido lo busca luego al abrirse. say: por dónde va. here: ¿sigue en esta pantalla? Si se
+// ha ido a otra, no se le cambia nada: ya saldrá el aviso. Devuelve cómo ha terminado
+async function updateAll(say, onContent, here) {
+  if (!navigator.onLine) return 'No hay conexión a internet. Prueba otra vez cuando la tengas.';
+  const v = await buscaVersion(() => say('Hay una versión nueva. Descargando…'));
+  if (!here()) return '';
+  if (v === 'nueva') { if (!cambia()) return 'Hay una versión nueva.'; say('Actualizando…'); return new Promise(() => {}); }
+  let r;
+  try { r = await fetchContent(); } catch (e) { return 'No se ha podido comprobar. Lo que tienes sigue igual: prueba otra vez dentro de un rato.'; }
+  if (contentWaiting() && await loadContent({ ready: here })) { onContent(); prepareArticles(); }
+  const miss = await missingImages(C.imageUrls());
+  const im = miss.length ? await precacheImages(miss, (k, n) => say(`Guardando imágenes: ${k} de ${n}`)) : { fail: 0 };
+  const list = r.news.length > 3 ? [...r.news.slice(0, 2), `${r.news.length - 2} más`] : r.news;
+  return [
+    list.length ? `Contenido nuevo: ${list.join(', ').replace(/, ([^,]*)$/, ' y $1')}.` : r.failed.length || v === 'cortada' ? '' : v === 'fallo' ? 'Tienes el contenido más reciente.' : 'Tienes la última versión y el contenido más reciente.',
+    v === 'fallo' ? 'No se ha podido comprobar si hay una versión nueva de la app: prueba otra vez dentro de un rato.' : v === 'cortada' ? 'Hay una versión nueva de la app, pero no se ha podido descargar: prueba otra vez dentro de un rato.' : '',
+    r.failed.length ? 'Una parte del contenido nuevo no se ha podido descargar: se volverá a intentar.' : '',
+    im.fail ? `${im.fail === 1 ? 'Una imagen no se ha podido guardar' : `${im.fail} imágenes no se han podido guardar`}: se volverá a intentar.` : '',
+  ].filter(Boolean).join(' ');
+}
 
 // Personalizar: colores, letra, movimiento y detalles, con una muestra que cambia al momento
 function lookScreen() {
@@ -1146,10 +1206,10 @@ async function boot() {
   window.addEventListener('popstate', onPop);
   route();
   offerInstall(curRoute, go);
-  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
-    try { await navigator.serviceWorker.register('sw.js'); } catch (e) {}
-  }
+  await initVersiones();
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
+  // Las imágenes, después: mientras la pantalla está descargando, Chrome recién abierto deja para luego la versión nueva
+  await Promise.race([lookForNews(), new Promise((ok) => setTimeout(ok, 8000))]);
   prepareImages();
   prepareArticles();
 }

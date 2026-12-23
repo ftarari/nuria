@@ -26,7 +26,7 @@ export function fmtClock(ms) {
   const p = (n) => String(n).padStart(2, '0');
   return hh ? `${hh}:${p(mm)}:${p(s % 60)}` : `${mm}:${p(s % 60)}`;
 }
-// En estos juegos el ritmo lo marca la música: medir el tiempo no tiene sentido
-const OWN_PACE = new Set(['eco', 'melodia', 'palmas']);
+// En estos juegos el ritmo lo marca la música, o lo que va saliendo en pantalla: medir el tiempo no tiene sentido
+const OWN_PACE = new Set(['eco', 'melodia', 'palmas', 'simon', 'secuencia_img']);
 export const canClock = (id) => !OWN_PACE.has(id);
 export const CLOCK = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 1.8M9.5 2.8h5"/></svg>';

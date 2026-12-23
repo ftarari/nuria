@@ -7,28 +7,28 @@ ponen las imágenes y las palabras. En los juegos los temas son solo ambientaci�
 nunca hace falta saber nada de antemano.
 
 - Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
-- Una misión distinta cada día, modo libre sin límite y una sección de juegos para elegir.
+- Una misión distinta cada día, una sección con los 50 juegos para elegir y «Juegos al azar»: cualquiera de esos 50, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
 - Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página.
 - Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de azulejo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
-- La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En el modo libre se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
+- La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
 - Las instrucciones de cada juego salen antes de empezarlo, hasta que se pulsa «Ocultar en adelante». Después quedan en el botón «?», y en Ajustes → Cómo se juega se puede pedir que vuelvan a salir.
-- Sin cuentas atrás. El tiempo solo se ve si se activa: en Ajustes para la misión y el modo libre, y al entrar en cada juego suelto para ese juego (con su mejor tiempo por nivel). Nunca cambia el acierto ni el nivel.
+- Sin cuentas atrás. El tiempo solo se ve si se activa: en Ajustes para la misión y los juegos al azar, y al entrar en cada juego suelto para ese juego (con su mejor tiempo por nivel). Nunca cambia el acierto ni el nivel.
 - Cada reto da monedas de plata según lo largo que es, el nivel, cómo ha salido y los logros, y al acabar se ve de dónde sale cada una. Terminar sin hacer nada no da ninguna. Con ellas se construye un pueblo de la sierra en 3D, ambientado en Guadalcanal, y se pueden empezar tantos pueblos como se quiera: cada uno guarda sus monedas y su dificultad. Nada se pierde ni se estropea.
 - Los juegos favoritos se marcan con la estrella de su pantalla (o todos a la vez en Juegos → Favoritos): salen en Inicio, para entrar con un toque, y en la primera pestaña de Juegos.
 - Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
 - En Ajustes → Copia de seguridad se puede guardar todo el progreso en un archivo y recuperarlo en otro móvil.
 - En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas de sonidos. Se guardan solo en ese móvil y, si se quiere, en la copia de seguridad: no se suben a ningún sitio ni están en este repositorio.
-- Juegos con sonido (grupo «Música»). En Ajustes → Sonido se puede elegir «Sin sonido»: entonces no salen en la misión ni en el modo libre y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
+- Juegos con sonido (grupo «Música»). En Ajustes → Sonido se puede elegir «Sin sonido»: entonces no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
 - Botón «Salir» en la pantalla principal. En Android cierra la app, y el gesto «Atrás» vuelve a la pantalla anterior (durante un reto pregunta antes de parar). En iPhone, Apple no deja que una app web se cierre sola, así que el botón explica cómo salir.
 
 ## Juegos
 
 | Grupo | Juegos |
 | --- | --- |
-| Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama breve, Cuatro grupos, Sopa de letras |
-| Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan |
-| Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas |
+| Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama breve, Cuatro grupos, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Completar el refrán, Ordenar la frase, Letras desordenadas, Analogías, Encuentra las palabras, Lee y responde |
+| Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan, Series, Problema lógico, Mayor o menor, Clasificar, Orden cronológico, Color o palabra, Tocar en orden |
+| Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, Recordar imágenes, Nombres e imágenes, Reconocer el detalle, ¿Dónde estaba?, Orden de aparición, Recuerda la ficha, Reconstruir el patrón, Repetir la secuencia, Encuentra el diferente |
 | Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
 
 Las imágenes de «Las diferencias», «Colorear por números» y «Puzle» las reparte `js/laminas.js`: escenas dibujadas para NurIA
@@ -54,8 +54,12 @@ populares o de autores fallecidos hace más de 80 años. Las de ópera salen de 
 
 ## El pueblo
 
-Una maqueta en 3D con la sierra, olivares, dehesa y una charca, y en el centro un terreno de 48 × 48 casillas donde crece
-el pueblo con las monedas de plata. Hay 75 construcciones, de una casilla a 8 × 5, y cuatro tipos de calle que se trazan con
+Un paisaje en 3D que llega hasta el horizonte, con cerros, olivares, dehesa y un río, y en medio el terreno donde crece el
+pueblo con las monedas de plata. Empieza con 24 × 24 casillas y se amplía por parcelas de 6 × 6 hacia donde se quiera, hasta
+144 × 144, con la forma que salga. Lo propio se ve más claro y va rodeado de una linde de piedra. El terreno se puede subir, bajar
+y allanar, y se trazan ríos con el dedo; las calles los cruzan con puentes. El campo de alrededor se elige entre cuatro.
+
+Hay 75 construcciones, de una casilla a 8 × 5, y cuatro tipos de calle que se trazan con
 el dedo. Se agrupan en casas, calles, servicios, tiendas y bares, plazas y ocio, campo y jardines, y se desbloquean según los
 vecinos. La dificultad se elige (Fácil, Media, Difícil y Muy difícil), también en Ajustes: cambia los precios, las monedas que da cada resultado, si los edificios tienen que dar a
 una calle y qué servicios hacen falta para que vengan más vecinos. Nada se estropea ni se pierde: los vecinos no se van por
@@ -63,7 +67,7 @@ falta de servicios y quitar algo devuelve lo que costó.
 
 Un dedo mueve el terreno; dos dedos acercan, giran e inclinan. La luz sigue la hora del día y se puede cambiar. Los vecinos
 pasean solo por las calles y plazas, sale humo de las chimeneas y hay cigüeñas en la torre. Todo funciona sin conexión.
-Los pueblos de versiones anteriores (10 × 10 solares) se convierten solos, con cada cosa en su sitio. El pueblo abierto se guarda en `nuria.pueblo` y los demás en `nuria.pueblos`; todos van en la copia de seguridad.
+Los pueblos de versiones anteriores (6 × 8 y 10 × 10 solares, y 48 × 48 casillas) se convierten solos, con cada cosa en su sitio. El pueblo abierto se guarda en `nuria.pueblo` y los demás en `nuria.pueblos`; todos van en la copia de seguridad.
 
 ## Los artículos del día
 
@@ -73,8 +77,8 @@ leer antes de su fecha, y desde entonces vuelve cada año el mismo día. Si un d
 primero los que no se han terminado y después el que hace más tiempo que se leyó.
 
 `python3 tools/build_articulos.py` comprueba los textos y genera un índice ligero (`articulos.json`), que se carga al abrir la
-app, y los textos por meses (`articulos-MM.json`), que se descargan al leerlos. La app mira una vez al día si hay artículos
-nuevos y los baja sola, sin tocar el resto del contenido: para añadir más basta con publicarlos.
+app, y los textos por meses (`articulos-MM.json`), que se descargan al leerlos. La app busca sola los artículos nuevos, como el
+resto del contenido: para añadir más basta con publicarlos.
 
 Los textos son propios. Cada uno enlaza al final las fuentes con las que se ha escrito.
 
@@ -90,6 +94,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/articulos.js`, `css/articulos.css` | El artículo del día: tarjeta del inicio, lectura, preguntas y artículos anteriores |
 | `js/favoritos.js` | Juegos favoritos: la estrella, la fila de Inicio, la primera pestaña de Juegos y la pantalla para elegirlos. Se guardan en los ajustes (`settings.fav`) |
 | `js/instalar.js` | «Instalar NurIA»: el aviso al abrir el enlace en el navegador del móvil, los pasos para el iPhone y el botón de Ajustes |
+| `js/actualizar.js`, `js/version.js` | El aviso de versión nueva y el cambio a ella; el número de versión |
 | `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
@@ -97,19 +102,37 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/zonas.js`, `js/zonas-taller.js` | Convierte una imagen en zonas numeradas para colorear, en segundo plano |
 | `js/sintes.js`, `js/sonido.js`, `js/melodias.js` | Síntesis de los instrumentos, motor de sonido y melodías de dominio público |
 | `js/monedas.js` | Cuántas monedas da cada reto, la misión y el artículo: duración de cada juego, nivel, resultado y logros |
-| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo3d.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, escena 3D y modelos de los edificios |
+| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usa el pueblo |
 | `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
 | `content/` | Paquetes de contenido (`manifest.json` y `packs/*.json`) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | Instalación y uso sin conexión |
 | `tools/` | Scripts que generan el contenido y los iconos |
 
+## Versiones
+
+El primer número cambia con las novedades grandes (3.0, 4.0) y el segundo, con mejoras y correcciones (3.1). El contenido va aparte.
+Para publicar una versión:
+
+1. Poner el número en `js/version.js`. Si necesita contenido nuevo para funcionar, poner su fecha en `NEED` (`js/content.js`).
+2. Añadir los archivos nuevos a la lista `FILES` de `sw.js`.
+3. Lo último, `python3 tools/sellar.py`: comprueba la lista y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
+   paso los móviles no se enteran de que hay una versión nueva.**
+
+La app busca versiones nuevas al abrirse, al volver a ella y con «Buscar actualizaciones» (Ajustes → Acerca de NurIA). La nueva se
+descarga por detrás, entera, y sale un aviso encima de las pestañas, nunca durante un juego. Se pone al tocar «Actualizar» o, si no,
+la próxima vez que se cierre la app. Lo que hay guardado en el móvil no se toca.
+
 ## Contenido
 
 Los paquetes de `content/packs/` se generan con `python3 tools/build_content.py` a partir de los datos revisados
 de `tools/data/` (y de consultas a Wikidata guardadas en `tools/data/wikidata/`). Para publicar contenido nuevo
-basta con cambiar los datos, subir el número de versión del paquete y volver a generar: el botón
-«Actualizar contenido» de la app descarga solo los paquetes que hayan cambiado.
+basta con cambiar los datos, subir el número de versión del paquete y volver a generar. La app mira si hay contenido nuevo al
+abrirse y al volver a ella, descarga solo los paquetes que hayan cambiado y los pone cuando no hay un juego ni una lectura a medias.
+
+El contenido lleva su fecha, que se pone sola en `content/manifest.json` y se ve en «Acerca de NurIA». La línea `app` dice desde
+qué versión de la app se entiende (`APP` en `tools/build_content.py`): si cambia el formato, hay que subirla para que las
+versiones anteriores no lo descarguen antes de actualizarse.
 
 En el tema «Música» las canciones, coplas y arias aparecen solo por su título, su autor y su año:
 la app no reproduce letras ni melodías que tengan derechos.

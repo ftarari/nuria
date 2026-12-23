@@ -176,13 +176,15 @@ export function hideSheet() {
 }
 
 // Hoja inferior de resultado
-export function feedback({ good, title, text, item, button = 'Continuar' }, onNext) {
+// otro: { texto, fn }, un segundo botón más discreto
+export function feedback({ good, title, text, item, button = 'Continuar', otro = null }, onNext) {
   const fig = item && item.img ? h('div', { class: 'exfig' }, img(item), h('div', {}, h('b', {}, item.label), item.caption ? h('div', { class: 'muted' }, item.caption) : null)) : null;
   const btn = h('button', { class: 'btn', type: 'button', 'data-back': true }, button);
+  const b2 = otro ? h('button', { class: 'btn sec', type: 'button' }, otro.texto) : null; if (b2) tap(b2, () => { hideSheet(); otro.fn(); });
   const box = h('div', { class: 'in' + (good ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' },
     h('h3', {}, h('span', { class: 'ic', html: good ? ICON.check : ICON.dot }), title),
     text ? h('div', { class: 'ex', html: text }) : null,
-    fig, btn);
+    fig, btn, b2);
   // El reto se queda como está y, debajo, se deja sitio para poder verlo entero desplazando
   const view = document.querySelector('.view.play');
   const stage = view && view.querySelector('.stage');

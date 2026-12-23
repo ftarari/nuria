@@ -3,15 +3,21 @@ import { dayKey, addDays } from './util.js';
 
 const P = 'nuria.';
 const mem = {};
+// PRUEBAS (js/pruebas.js): mientras dura el modo de pruebas, estas cosas se leen y se guardan aparte
+const APARTE = new Set(['days', 'best', 'recent', 'day', 'gameLv', 'times', 'logros', 'articulos', 'duelos', 'personajes', 'personajesVisita', 'pueblo', 'pueblos', 'puebloFoto', 'pueblosFotos', 'puebloAntes', 'puebloAntes3', 'pueblosAntes3', 'puebloFiesta',
+  'puebloVisto', 'puebloFiestaVista', 'puebloPaseo', 'casaVista', 'casaPaseo', 'puebloOido', 'encargosVisto', 'nivelVisto', 'plusVisto', 'puzle', 'colorear', 'lastBackup', 'copiaMio', 'graficos', 'graficosEnsayo', 'graficosMedida']);
+export const enPruebas = (() => { try { return sessionStorage.getItem('nuria.pruebas') === '1'; } catch (e) { return false; } })();
+export function olvidaPruebas() { for (const k of APARTE) try { localStorage.removeItem(P + 'pruebas.' + k); } catch (e) {} }
+const donde = (k) => P + (enPruebas && APARTE.has(k) ? 'pruebas.' : '') + k;
 export function get(k, def) {
-  try { const v = localStorage.getItem(P + k); return v == null ? (k in mem ? mem[k] : def) : JSON.parse(v); }
+  try { const v = localStorage.getItem(donde(k)); return v == null ? (k in mem ? mem[k] : def) : JSON.parse(v); }
   catch (e) { return k in mem ? mem[k] : def; }
 }
 export function set(k, v) {
   mem[k] = v;
-  try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; /* sin almacenamiento: seguimos en memoria */ }
+  try { localStorage.setItem(donde(k), JSON.stringify(v)); return true; } catch (e) { return false; /* sin almacenamiento: seguimos en memoria */ }
 }
-export function del(k) { delete mem[k]; try { localStorage.removeItem(P + k); } catch (e) {} }
+export function del(k) { delete mem[k]; try { localStorage.removeItem(donde(k)); } catch (e) {} }
 
 export const THEMES = {
   guadalcanal: { name: 'Guadalcanal', short: 'Guadalcanal' },

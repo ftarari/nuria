@@ -23,6 +23,7 @@ const RULES = (que) => () => [
   'Si son iguales, es <b>1 punto</b> y se sigue jugando. Si no, se vuelven a tapar y pasa el turno.',
   'Gana quien tenga más parejas cuando no quede ninguna.',
 ];
+const FIN = () => 'Al acabarse pasa el turno. Con cada pareja vuelve a empezar.';
 
 // face(i): lo que se ve al destapar la carta i · sound(i): la carta suena (promesa que acaba con la música; stop() la corta).
 // Con sonido no hay que esperar al final: se puede destapar la segunda carta enseguida, y si no son pareja, un toque pasa el turno
@@ -48,7 +49,7 @@ function memory(el, s, g, st0, { face, cls = '', grid: gcls = '', sound = null, 
   box.style.setProperty('--ar', String((best.c * best.cw + 8 * (best.c - 1)) / (best.r * best.cw / ar + 8 * (best.r - 1))));
   deal(els, { from: 'crece', step: 22 });
 
-  let open = [], busy = true, skip = null;
+  let open = [], busy = true, skip = null, nota = '';
   const left = () => st.owner.filter((x) => x < 0).length / 2;
   const mid = () => g.mid(String(left()), left() === 1 ? 'pareja' : 'parejas');
   // El rival se fija en todas las cartas que se destapan, también en las de la otra persona
@@ -110,16 +111,22 @@ function memory(el, s, g, st0, { face, cls = '', grid: gcls = '', sound = null, 
   }
   return {
     state: () => st,
+    espera: () => !busy,
+    async agotado(i) {
+      busy = true; nota = g.tarde(i) + ' ';
+      if (open.length) { if (sound) stop(els); els[open[0]].classList.remove('up'); open = []; await g.wait(260); }
+      g.next();
+    },
     turn(i) {
       mid(); open = [];
-      if (g.bot(i)) { busy = true; bot(); } else { busy = false; g.say(`<b>${g.name(i)}</b>: destapa dos cartas.`); }
+      if (g.bot(i)) { if (nota) { g.say(nota + 'Le toca al móvil.'); nota = ''; } busy = true; bot(); } else { busy = false; g.say(`${nota}<b>${g.name(i)}</b>: destapa dos cartas.`); nota = ''; }
     },
   };
 }
 
 export const parejas = {
   desc: 'Quien encuentra pareja, sigue', rival: RIVAL, rules: RULES('cartas'),
-  secs: (o) => 11 * o.n,
+  secs: (o) => 11 * o.n, tiempo: [15, 30, 60], fin: FIN,
   opts: [{ key: 'n', title: 'Partida', def: 10, values: [[8, 'Corta', '16 cartas'], [10, 'Normal', '20 cartas'], [12, 'Larga', '24 cartas']] }],
   gen({ theme, C, opts, recent }) {
     let pool = C.img(theme);
@@ -136,7 +143,7 @@ export const parejas = {
 export const parejasSon = {
   desc: 'Parejas que se escuchan', rival: RIVAL,
   rules: ({ theme } = {}) => [...RULES('cartas para escucharlas')().slice(0, 1), 'Si suena la misma música, es <b>1 punto</b> y se sigue jugando. Si no, se vuelven a tapar y pasa el turno.', `${theme === 'mio' ? 'Son trozos de tus canciones' : 'Son grabaciones de ópera y zarzuela'}. No hay que esperar a que acaben.`, 'Gana quien tenga más parejas cuando no quede ninguna.'],
-  secs: (o) => 20 * o.n,
+  secs: (o) => 20 * o.n, tiempo: [30, 45, 90], fin: FIN,
   opts: [{ key: 'n', title: 'Partida', def: 6, values: [[6, 'Corta', '12 cartas'], [8, 'Larga', '16 cartas']] }],
   gen({ opts, theme }) {
     const toks = reparte([opts.n, 3, 4], theme, elegirMusica);

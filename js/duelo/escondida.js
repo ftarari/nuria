@@ -49,8 +49,12 @@ export const escondida = {
     `Jugáis <b>${opts.r === 1 ? '2' : opts.r === 2 ? '4' : '6'} palabras</b>, y empieza cada vez uno.`,
   ]),
   secs: (o) => 180 * o.r,
+  tiempo: [45, 90, 180],
+  fin: ({ vs, opts }) => (opts.modo === 'reto' && !vs
+    ? 'Al acabarse se envía la palabra, si está completa; si no, se pierde ese intento. Si se acaba al esconderla, la pone el móvil.'
+    : 'Al acabarse se envía la palabra, si está completa; si no, pasa el turno.'),
   opts: [
-    { key: 'modo', title: 'Cómo', only: 'dos', off: 'misma', def: 'misma', values: [['misma', 'La misma palabra', 'por turnos'], ['reto', 'Cada uno pone una', 'para que la adivine el otro']] },
+    { key: 'modo', title: 'Cómo', only: 'dos', off: 'misma', def: 'misma', values: [['misma', 'La misma palabra', 'por turnos'], ['reto', 'Cada uno pone una', 'la adivina el otro']] },
     { key: 'r', title: 'Partida', def: 2, values: [[1, 'Corta', '2 palabras'], [2, 'Normal', '4 palabras'], [3, 'Larga', '6 palabras']] },
     { key: 'l', title: 'Letras', def: 5, values: [[5, '5'], [6, '6'], [7, '7']] },
   ],
@@ -66,7 +70,7 @@ export const escondida = {
     // fase: 'prueba' (se adivina), 'pon' (se escribe la palabra para el otro) o 'pasa' (hay que pasar el móvil)
     const st = st0 || { k: 0, rows: [], fase: reto ? 'pon' : 'prueba', secret: null };
     const nRows = reto ? FILAS_RETO : FILAS;
-    let cur = Array(L).fill(''), at = 0, on = false, cont = null, rows = [];
+    let cur = Array(L).fill(''), at = 0, on = false, cont = null, rows = [], nota = '';
     const target = () => (reto ? st.secret : s.words[st.k].w);
     const holder = h('div', { class: 'du-w-hold' });
     const kb = teclado((k) => { if (on && !g.bot(g.cur)) type(k); });
@@ -85,7 +89,7 @@ export const escondida = {
       });
       holder.innerHTML = ''; holder.append(fit(board, L / n, n === 1 ? 70 : 150, L * (n === 1 ? 60 : 56)));
       kb.reset();
-      st.rows.forEach((x, k) => { const c = clues(x.w, target()); rows[k].cells.forEach((e, i) => { e.textContent = UP(x.w[i]); e.classList.add('rev', c[i]); kb.mark(x.w[i], c[i]); }); if (!reto) rows[k].r.classList.add('by', 'p' + x.p); });
+      st.rows.forEach((x, k) => { const c = clues(x.w, target()); rows[k].cells.forEach((e, i) => { e.textContent = x.w ? UP(x.w[i]) : '·'; e.classList.add('rev', c[i]); if (x.w) kb.mark(x.w[i], c[i]); }); if (!reto) rows[k].r.classList.add('by', 'p' + x.p); });
       deal(rows.map((r) => r.r), { step: 40 });
     }
     // Se escribe en la casilla marcada; tocando otra casilla se cambia solo esa letra
@@ -100,9 +104,23 @@ export const escondida = {
       const w = cur.join('');
       if (cur.some((x) => !x)) { g.say(`Faltan letras: la palabra tiene ${L}.`, 'warn'); return; }
       if (!dict.accepts(w)) { g.shake(row().r); g.say(`${UP(w)} no está en el diccionario del juego.`, 'warn'); return; }
-      if (st.fase === 'pon') { st.secret = w; st.fase = 'pasa'; st.rows = []; clear(); g.turn(1 - g.cur); return; }
+      if (st.fase === 'pon') { esconde(w); return; }
       if (st.rows.some((x) => x.w === w)) { g.say(`${UP(w)} ya se ha probado.`, 'warn'); return; }
       submit(w);
+    }
+    function esconde(w, movil = false) { st.secret = w; st.movil = movil; st.fase = 'pasa'; st.rows = []; clear(); g.turn(1 - g.cur); }
+    // Se acaba el tiempo: vale la palabra que esté completa. Si no, pasa el turno, se pierde el intento o la esconde el móvil
+    function agotado(p) {
+      const w = cur.join(''), vale = cur.every(Boolean) && dict.accepts(w) && !st.rows.some((x) => x.w === w);
+      if (st.fase === 'pon') { esconde(vale ? w : pick(dict.common.filter((x) => x.length === L)), !vale); return; }
+      if (vale) { submit(w); return; }
+      on = false; clear();
+      if (!reto) { paint(); st.last = g.tarde(p); g.next(); return; }
+      const k = st.rows.length;
+      st.rows.push({ w: '', p });
+      rows[k].cells.forEach((e) => { e.classList.remove('at', 'filled'); e.textContent = '·'; e.classList.add('rev', 'no'); });
+      if (st.rows.length === nRows) { over(false, `<b>${g.name(p)}</b>`, 0); return; }
+      nota = g.tarde(p) + ' '; g.turn(p, true);
     }
     async function submit(w) {
       const p = g.cur, k = st.rows.length, t = target(), c = clues(w, t); on = false; kb.lock(true); ok.disabled = true;
@@ -165,6 +183,8 @@ export const escondida = {
     if (st.fase !== 'pon') build(nRows);
     return {
       state: () => st,
+      espera: () => on,
+      agotado,
       turn(i) {
         g.mid(`${st.k + 1} de ${R}`, 'palabras');
         const machine = g.bot(i), other = 1 - i;
@@ -175,11 +195,11 @@ export const escondida = {
           g.say(`<b>${g.name(i)}</b>, escribe una palabra de ${L} letras para ${g.name(other)}. ¡Que no la vea!`, 'big');
         } else if (st.fase === 'pasa') {
           on = false; kb.el.hidden = true;
-          holder.innerHTML = ''; holder.append(h('div', { class: 'du-pass p' + i }, h('span', {}, 'Pásale el móvil a'), h('b', {}, g.name(i)), h('p', {}, `${g.name(other)} ya ha escondido una palabra de ${L} letras.`)));
+          holder.innerHTML = ''; holder.append(h('div', { class: 'du-pass p' + i }, h('span', {}, 'Pásale el móvil a'), h('b', {}, g.name(i)), h('p', {}, st.movil ? `A ${g.name(other)} se le acabó el tiempo y la palabra, de ${L} letras, la ha puesto el móvil.` : `${g.name(other)} ya ha escondido una palabra de ${L} letras.`)));
           g.say(''); ok.textContent = `Soy ${g.name(i)}, empiezo`;
           cont = () => { st.fase = 'prueba'; clear(); build(nRows); g.turn(i, true); };
           return;
-        } else if (reto) g.say(`<b>${g.name(i)}</b>: intento ${st.rows.length + 1} de ${nRows}.`);
+        } else if (reto) { g.say(`${nota}<b>${g.name(i)}</b>: intento ${st.rows.length + 1} de ${nRows}.`); nota = ''; }
         else g.say(`${st.last ? st.last + ' ' : ''}${machine ? 'Prueba el móvil.' : `Te toca, <b>${g.name(i)}</b>.`}`);
         paint();
         if (machine) botTurn();

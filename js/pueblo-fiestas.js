@@ -5,6 +5,8 @@ import { N, CELL, byId, dims, STREETS, terrain } from './pueblo-datos.js';
 import { HALF, cellX, toCell, hash2 } from './pueblo-terreno.js';
 import { Builder, PAL } from './pueblo-modelos.js';
 import { NAVIDAD, belen, bestias, castanas, arbol } from './pueblo-navidad.js';
+import { crearLuces, crearCharco, estrella } from './pueblo-luces.js';
+import { crearCabalgata } from './pueblo-reyes.js';
 import { haNacido } from './fiestas.js';
 import { ELENCO } from './gente-fiestas.js';
 
@@ -12,70 +14,8 @@ export const decorado = (id) => (id ? NAVIDAD : null); // lo que se añade a los
 const PI = Math.PI, NO = { noao: true };
 const ARCOS = [10, 16, 26, 36, 44, 44, 44], TRAMOS = [260, 420, 900, 1800, 3000, 3000, 3000]; // por nivel de calidad
 
-// ---------------- Luces ----------------
-// Todas las guirnaldas van en una sola orden de dibujo: cada tramo es una cinta que mira a la cámara, y las bombillas las pinta
-// el programa de la gráfica. Así, mil casas iluminadas cuestan menos que una casa.
-const VERT = /* glsl */`
-attribute vec3 iA, iB; attribute vec4 iC; uniform float uPx; varying vec4 vL; varying vec3 vP; varying float vD, vB;
-void main() {
-	float t = position.x, k = iC.x * 4.0; vec3 p = mix( iA, iB, t ); p.y -= k * t * ( 1.0 - t );
-	vec3 T = normalize( iB - iA - vec3( 0.0, k * ( 1.0 - 2.0 * t ), 0.0 ) ), V = cameraPosition - p; float d = length( V ); V /= d; vec3 S = cross( T, V ); S /= max( length( S ), 0.001 );
-	float px = uPx * d, r = max( 0.024, px * 2.4 ); p += S * position.y * r + V * min( 0.02, d * 0.1 ); float n = abs( iC.y ); vL = vec4( t * n, position.y * r, distance( iA, iB ) / n, px ); vP = vec3( iC.z, iC.w, iC.y ); vD = d; vB = position.y;
-	gl_Position = projectionMatrix * viewMatrix * vec4( p, 1.0 );
-}`;
-const FRAG = /* glsl */`
-uniform float uE, uT; uniform vec2 uLejos; varying vec4 vL; varying vec3 vP; varying float vD, vB;
-float azar( float n ) { return fract( sin( n * 91.345 ) * 47453.5453 ); }
-vec3 tinte( float k, float i ) {
-	float h = azar( i + vP.y * 17.0 ); vec3 c = vec3( 1.0, 0.62, 0.25 ); // de siempre, cálidas
-	if ( k > 0.5 && k < 1.5 ) { float m = mod( i, 5.0 ); c = m < 0.5 ? vec3( 1.0, 0.16, 0.12 ) : m < 1.5 ? vec3( 1.0, 0.68, 0.2 ) : m < 2.5 ? vec3( 0.18, 0.85, 0.34 ) : m < 3.5 ? vec3( 0.25, 0.5, 1.0 ) : vec3( 1.0, 0.42, 0.75 ); }
-	else if ( k > 1.5 && k < 2.5 ) c = mod( i, 3.0 ) < 0.5 ? vec3( 1.0, 0.2, 0.14 ) : vec3( 1.0, 0.76, 0.4 );
-	else if ( k > 2.5 && k < 3.5 ) c = vec3( 0.72, 0.84, 1.0 ); else if ( k > 3.5 && k < 4.5 ) c = vec3( 1.0, 0.68, 0.2 ); else if ( k > 4.5 && k < 5.5 ) c = vec3( 1.0, 0.18, 0.15 ); else if ( k > 5.5 ) c = vec3( 0.22, 0.88, 0.4 );
-	return c * ( 0.86 + h * 0.28 );
-}
-void main() {
-	float i = floor( vL.x ), px = vL.w, rb = 0.0058, rc = max( rb, px * 0.55 ), junto = smoothstep( 0.2, 0.55, rc / vL.z );
-	float dx = ( vL.x - i - 0.5 ) * vL.z * ( 1.0 - junto ), dy = vL.y, d = sqrt( dx * dx + dy * dy );
-	vec3 c = mix( tinte( vP.x, i ), ( tinte( vP.x, 0.0 ) + tinte( vP.x, 1.0 ) + tinte( vP.x, 2.0 ) + tinte( vP.x, 3.0 ) + tinte( vP.x, 4.0 ) ) * 0.2, junto );
-	float vivo = 0.8 + 0.2 * sin( uT * ( 1.3 + azar( i + vP.y ) ) + azar( i * 3.0 + vP.y ) * 6.3 ) * ( 1.0 - junto ); if ( vP.x > 0.5 && vP.x < 2.5 ) vivo *= 0.72 + 0.28 * sin( uT * 1.6 + i * 2.1 + vP.y * 6.3 );
-	float bola = 1.0 - smoothstep( rc * 0.62, rc * 1.15, d ), fza = mix( min( 1.0, rb / rc * 1.7 ), 1.0, vP.z < 0.0 ? 0.05 : 0.22 );
-	// El resplandor de cada una y el de toda la fila; se apagan del todo antes del borde de la cinta y de los extremos
-	float wx = 1.0 - pow( 2.0 * dx / vL.z, 2.0 ), wy = 1.0 - vB * vB, fin = smoothstep( 0.0, 1.2, min( vL.x, abs( vP.z ) - vL.x ) ), aire = ( exp( - d * d / ( rc * rc * 3.6 ) ) * 0.55 * wx * wx + exp( - dy * dy / ( rc * rc * 5.0 ) ) * ( vP.z < 0.0 ? 0.05 : 0.13 ) * fin ) * wy * wy;
-	float cable = ( 1.0 - smoothstep( 0.0011, 0.0011 + px, abs( dy ) ) ) * min( 1.0, 0.0022 / px ), niebla = 1.0 - smoothstep( uLejos.x, uLejos.y, vD );
-	float tapa = max( bola * ( 1.0 - junto * 0.6 ) * fza, cable * 0.8 ); vec3 dia = mix( vec3( 0.05, 0.07, 0.05 ), c * 0.9, bola ) * tapa, luz = ( mix( c, vec3( 1.0, 0.93, 0.8 ), 0.4 * bola * ( 1.0 - junto ) ) * bola * mix( 1.9, 1.25, junto ) + c * aire * mix( 1.15, 0.7, junto ) ) * vivo * fza;
-	gl_FragColor = vec4( ( dia * ( 1.0 - uE * 0.6 ) + luz * ( 0.16 + uE ) ) * niebla, tapa * niebla * 0.9 );
-	#include <tonemapping_fragment>
-	#include <colorspace_fragment>
-}`;
-// La mancha de luz que dejan en el suelo
-const CHARCO = [/* glsl */`
-varying vec2 v;
-void main() {
-	v = position.xz * 2.0; vec4 p = vec4( position, 1.0 );
-	#ifdef USE_INSTANCING
-		p = instanceMatrix * p;
-	#endif
-	gl_Position = projectionMatrix * modelViewMatrix * p;
-}`, /* glsl */`
-uniform float uF; varying vec2 v;
-void main() { float k = max( 0.0, 1.0 - dot( v, v ) ); gl_FragColor = vec4( vec3( 1.0, 0.76, 0.48 ) * k * k * uF, 0.0 ); }`];
-function crearLuces(cupo) {
-  const g = new THREE.InstancedBufferGeometry(), P = [], I = [], S = 5; for (let i = 0; i <= S; i++) P.push(i / S, -1, 0, i / S, 1, 0); for (let i = 0; i < S; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const A = new Float32Array(cupo * 3), B = new Float32Array(cupo * 3), C = new Float32Array(cupo * 4); for (const [k, a, n] of [['iA', A, 3], ['iB', B, 3], ['iC', C, 4]]) g.setAttribute(k, new THREE.InstancedBufferAttribute(a, n));
-  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { uPx: { value: 0.001 }, uE: { value: 0 }, uT: { value: 0 }, uLejos: { value: new THREE.Vector2(100, 300) } }, transparent: true, depthWrite: false, side: THREE.DoubleSide }); mat.premultipliedAlpha = true;
-  const malla = new THREE.Mesh(g, mat); malla.frustumCulled = false; malla.renderOrder = 4; let n = 0;
-  return {
-    malla, u: mat.uniforms, get n() { return n; }, empieza() { n = 0; },
-    // Un tramo de p a q. comba: cuánto cuelga (negativa: sube) · k: colores · junto: bombillas más seguidas, para los dibujos
-    pon(p, q, comba, k, fase, junto) { if (n >= cupo) return; const L = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]); if (L < 0.004) return; A.set(p, n * 3); B.set(q, n * 3); C.set([comba, Math.max(1, Math.round(L / (junto ? 0.03 : 0.046))) * (junto ? -1 : 1), k, fase], n * 4); n++; },
-    acaba() { g.instanceCount = n; malla.visible = n > 0; for (const k of ['iA', 'iB', 'iC']) g.attributes[k].needsUpdate = true; },
-    suelta() { g.dispose(); mat.dispose(); },
-  };
-}
-
 // Dibujos de los arcos de calle, en un marco de 1 de ancho (de poste a poste) y con el alto en unidades del pueblo desde el
 // cable: [x1, y1, x2, y2, comba, colores]
-const estrella = (x, y, r, k) => { const L = [], p = (i) => { const a = PI / 2 + (i * PI) / 5, q = i % 2 ? r * 0.42 : r; return [x + Math.cos(a) * q, y + Math.sin(a) * q]; }; for (let i = 0; i < 10; i++) L.push([...p(i), ...p(i + 1), 0, k]); return L; };
 const MOTIVOS = [
   // Estrella con su cola
   (w) => [...estrella(0.06, 0.055, 0.07, 4), [0, 0.03, -0.2, -0.02, -0.02, 0], [0, 0.055, -0.24, 0.03, -0.022, 4], [0.005, 0.08, -0.2, 0.085, -0.02, 0], [-w / 2, 0, w / 2, 0, 0.05, 0], [-w / 2, 0.05, -0.24, 0.03, 0.02, 0], [0.13, 0.05, w / 2, 0.05, 0.02, 0]],
@@ -90,9 +30,9 @@ const MOTIVOS = [
 // ---------------- Montaje ----------------
 // id: la fiesta · fx: dónde se cuelga · mat: material de los edificios · quieto: «Reducir animaciones»
 export function crearFiestas({ id, fx, mat, quieto = false }) {
-  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz);
+  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz); const reyes = id === 'reyes' ? crearCabalgata({ raiz, mat, quieto }) : null;
   const poste = (() => { const b = new Builder(80, 0); b.liso = true; b.box(0.03, 0.03, 0.03, 0, 0, 0, 0x3B3D40, NO); b.cyl(0.006, 0.009, 0.5, 6, 0, 0, 0, 0x3B3D40, NO); b.ico(0.011, 0, 0.505, 0, 0xB99A4A, NO); return b.build().geo; })();
-  const charcoG = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), charcoM = new THREE.ShaderMaterial({ vertexShader: CHARCO[0], fragmentShader: CHARCO[1], uniforms: { uF: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }); charcoM.premultipliedAlpha = true;
+  const { g: charcoG, m: charcoM } = crearCharco();
   let postes = null, charcos = null, cruces = [], figuras = [], ocupa = new Set(), bultos = [], sitio = null, lamparas = [], humo = [], nivel = 3, clave = '';
   const geo = {}; const da = (k, hace) => geo[k] || (geo[k] = hace()); // lo que se hace una vez y se vuelve a usar
   const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), nor = new THREE.Vector3(), q2 = new THREE.Quaternion();
@@ -144,7 +84,7 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
   const estorba = (O, x, z, a, b) => { const [X, , Z] = alli(O, x, 0, z); bultos.push({ x: X, z: Z, c: Math.cos(O.a), n: Math.sin(O.a), a, b }); };
 
   return {
-    id, get sitio() { return sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i), choca: (x, z, r) => bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
+    id, reyes, get sitio() { return sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i), choca: (x, z, r) => (reyes && reyes.choca(x, z, r)) || bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
     // W: { t: el pueblo, recs, map, suelo(x, z) }. Devuelve { lamps, smoke, gente } para añadir a los del pueblo
     monta(W) {
       const R = W.recs.filter((r) => byId[r.o.b].cat !== 'jardin' && byId[r.o.b].cat !== 'campo'); luces.empieza(); for (const m of figuras) raiz.remove(m); figuras = []; ocupa = new Set(); bultos = []; lamparas = []; humo = []; sitio = null; const gente = [];
@@ -152,7 +92,7 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
       let cx = 0, cz = 0; for (const r of R) { cx += r.x / R.length; cz += r.z / R.length; } const pl = R.find((r) => r.o.b === 'plaza'); if (pl) { cx = pl.x; cz = pl.z; }
       const S = (sitio = busca(W, cx, cz));
       if (S) {
-        const B = S.plaza ? [-0.31, 0.44] : [-0.13, 0.02], nino = haNacido(), O = cuelga(S, da('belen' + nino, () => belen(nino)), ...B); cuelga(S, da('bestias', bestias), ...B); Object.assign(S, { bx: O.x, bz: O.z, mira: [[-0.3, 0.02, 0.3], [0.33, 0.02, 0.33], [0, 0.02, 0.1], [0, 0.3, 0]].map((p) => alli(O, ...p)) });
+        const B = S.plaza ? [-0.31, 0.44] : [-0.13, 0.02], nino = id === 'reyes' || haNacido(), O = cuelga(S, da('belen' + nino, () => belen(nino)), ...B); cuelga(S, da('bestias', bestias), ...B); Object.assign(S, { bx: O.x, bz: O.z, mira: [[-0.3, 0.02, 0.3], [0.33, 0.02, 0.33], [0, 0.02, 0.1], [0, 0.3, 0]].map((p) => alli(O, ...p)) });
         const e = 0.43, f = (x, y) => alli(O, x, y, 0.13); for (const [x1, y1, x2, y2, co, k] of [...estrella(0.02, e, 0.05, 4), [-0.03, e, -0.21, e + 0.045, 0.012, 0], [-0.03, e + 0.018, -0.2, e + 0.085, 0.012, 4], [-0.03, e - 0.018, -0.18, e + 0.005, 0.012, 0]]) luces.pon(f(x1, y1), f(x2, y2), co, k, 0.6, 1); lamparas.push({ p: new THREE.Vector3(...alli(O, 0.02, e, 0.12)), s: 0.3, ph: 0 });
         const va = (g, D) => { for (const m of g) { const [x, y, z] = alli(D, m.x, 0, m.z); gente.push({ k: 'f' + m.k, x, y, z, a: D.a + m.a, v: m.v, sienta: m.sienta, postura: m.postura, sube: m.sube, mira: m.mira && alli(D, ...m.mira), n: m.n, lleva: m.lleva }); } }; { const c = new THREE.Mesh(charcoG, charcoM); c.position.set(...alli(O, 0.3, 0.02, 0.3)); c.scale.setScalar(0.62); c.renderOrder = 1; raiz.add(c); figuras.push(c); } va(ELENCO.belen, O); // la lumbre alumbra el suelo
         estorba(O, 0, 0, 0.27, 0.15); estorba(O, 0.3, 0.3, 0.05, 0.05); estorba(O, -0.27, 0.27, 0.11, 0.11);
@@ -161,6 +101,7 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
         for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const x = -0.95 + i * 0.2375, z = -0.95 + j * 0.2375; if (S.plaza ? z > 0.3 || (x > 0.55 && z < 0 && z > -0.5) : Math.abs(x) < 0.5 && Math.abs(z) < 0.5) { const [a, , c] = alli(S, x, 0, z); ocupa.add(toCell(c) * N + toCell(a)); } }
       }
       arcos(W, calles(W, cx, cz));
+      if (reyes) gente.push(...reyes.monta(W, S ? S.x + Math.sin(S.a) * 0.8 : cx, S ? S.z + Math.cos(S.a) * 0.8 : cz, cruces.flatMap((c) => [-1, 1].map((k) => [c.X + (k * c.dx * c.w) / 2, c.Z + (k * c.dy * c.w) / 2])), nivel));
       // Los aleros: las casas, a suertes; los edificios grandes, siempre
       const tope = TRAMOS[nivel]; for (const r of R.map((r) => [Math.hypot(r.x - cx, r.z - cz), r]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) {
         const L = r.lo.props.filter((k) => k.t === 'luces'); if (!L.length || luces.n >= tope) continue; const casa = r.o.b.startsWith('cas') || r.o.b === 'hilera'; if (casa && R.length > 8 && hash2(r.o.x, r.o.y, 31) > 0.72) continue; const co = pinta(r.o.x, r.o.y), fase = hash2(r.o.x, r.o.y, 5);
@@ -168,9 +109,10 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
       }
       luces.acaba(); return { lamps: lamparas, smoke: humo, gente };
     },
-    calidad(n) { const c = `${ARCOS[n]}`; nivel = n; const era = clave; clave = c; return !!era && era !== c; }, // si hay que volver a montar
-    luz(V, niebla) { luces.u.uE.value = Math.max(0, Math.min(1, V.lamp)); luces.u.uLejos.value.set(niebla.near * 1.1, niebla.far); charcoM.uniforms.uF.value = V.lamp * 0.3; charcoM.visible = V.lamp > 0.03; },
-    paso(t, cam, alto) { if (!quieto) luces.u.uT.value = t % 628.3; luces.u.uPx.value = (2 * Math.tan((cam.fov * PI) / 360)) / Math.max(1, alto); },
-    suelta() { fx.remove(raiz); luces.suelta(); poste.dispose(); charcoG.dispose(); charcoM.dispose(); if (postes) { postes.dispose(); charcos.dispose(); } for (const k in geo) geo[k].geo.dispose(); },
+    calidad(n) { const c = `${ARCOS[n]}${reyes ? n > 2 : ''}`; nivel = n; const era = clave; clave = c; return !!era && era !== c; }, // si hay que volver a montar
+    luz(V, niebla) { luces.u.uE.value = Math.max(0, Math.min(1, V.lamp)); luces.u.uLejos.value.set(niebla.near * 1.1, niebla.far); charcoM.uniforms.uF.value = V.lamp * 0.3; charcoM.visible = V.lamp > 0.03; if (reyes) reyes.luz(luces.u, V); },
+    // dt: segundos desde la imagen anterior · vecinos: js/gente.js · yo: quien pasea, o null
+    paso(t, cam, alto, dt, vecinos, yo) { if (!quieto) luces.u.uT.value = t % 628.3; luces.u.uPx.value = (2 * Math.tan((cam.fov * PI) / 360)) / Math.max(1, alto); if (reyes) { reyes.brilla(luces.u); reyes.paso(dt, vecinos, cam, yo); } },
+    suelta() { if (reyes) reyes.suelta(); fx.remove(raiz); luces.suelta(); poste.dispose(); charcoG.dispose(); charcoM.dispose(); if (postes) { postes.dispose(); charcos.dispose(); } for (const k in geo) geo[k].geo.dispose(); },
   };
 }

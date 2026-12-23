@@ -1,8 +1,10 @@
 // Cuántas monedas de plata se ganan con cada cosa, y por qué.
-//   lo que vale un reto = lo largo que es × el nivel · de eso se gana una parte según el resultado · y aparte, los logros
+//   lo que vale un reto = lo largo que es × el nivel · de eso se gana una parte según el resultado, que crece si es un juego
+//   que se elige poco · y aparte, los logros
 // La dificultad del pueblo cambia la parte que se gana con cada resultado (PAY). Los juegos no saben nada de esto:
 // solo dan su puntuación, de 0 a 1, y aquí está la duración aproximada de cada uno.
 import { get, set } from './store.js';
+import { dayKey, addDays } from './util.js';
 import { town, level, addPlata } from './pueblo-datos.js';
 
 export const COIN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#C9CDD2"/><circle cx="12" cy="12" r="7" fill="none" stroke="#9AA1A8" stroke-width="1.6"/><path d="M9 12h6M12 9v6" stroke="#8A9096" stroke-width="1.6" stroke-linecap="round"/></svg>';
@@ -76,6 +78,41 @@ export const share = (r, t = town()) => r.pay[level(t).id] || 0;
 const lowest = (t = town()) => RESULTS.filter((r) => share(r, t)).pop();
 const NEED = { Flojo: 'algo más de un tercio', 'A medias': 'la mitad', Bien: 'algo más de la mitad' };
 
+// ---------------- Variar ----------------
+// Lo que se elige poco da más, para que no compense quedarse siempre en el juego en el que se tiene el nivel más alto. Es un tanto
+// por ciento más de lo ganado, según las veces que ese juego ha dado monedas en los últimos días: ninguna, el doble; y cada vez
+// que da baja un escalón, hasta lo normal. Nunca da menos que eso. Una partida que no da monedas no gasta el plus.
+export const PLUS = [100, 75, 50, 25], PLUS_DAYS = 14;
+// En la misión y en los juegos al azar no se elige: llevan siempre el mismo plus y no gastan el de ningún juego.
+export const PLUS_AZAR = 25;
+// «logros» guarda en us los días en que ha dado monedas cada juego elegido, los últimos. Quien viene de una versión que no lo
+// apuntaba (hasta la 5.0) empieza con lo que dice su historial: de cada juego se sabe cuántas veces salió cada día, pero no
+// desde dónde, así que se reparte según lo que se eligió ese día. Se hace una vez, al ir a mirarlo.
+function elegidos() {
+  const L = get('logros', {});
+  if (L.us) return L.us;
+  const days = get('days', {}), out = {}, acc = {};
+  for (let i = PLUS_DAYS - 1; i >= 0; i--) {
+    const k = addDays(dayKey(), -i), D = days[k], own = D && D.n && D.md && D.md.game ? D.md.game[0] / D.n : 0;
+    if (!own) continue;
+    for (const id in D.ex) for (acc[id] = (acc[id] || 0) + D.ex[id].n * own; acc[id] >= 0.5; acc[id]--) (out[id] || (out[id] = [])).push(k);
+  }
+  for (const id in out) out[id] = out[id].slice(-PLUS.length);
+  L.us = out; set('logros', L);
+  return out;
+}
+const lately = (list = []) => { const from = addDays(dayKey(), 1 - PLUS_DAYS); return list.filter((k) => k >= from); };
+const plusFor = (list) => PLUS[lately(list).length] || 0;
+export const plusOf = (id) => plusFor(elegidos()[id]);
+// El de todos los juegos a la vez, para las listas
+export function allPlus() { const us = elegidos(); return (id) => plusFor(us[id]); }
+const withPlus = (n, p) => n + (p ? pct(n, p) : 0);
+// Lo más que se puede ganar ahora con un juego elegido, sin contar los logros
+export const upTo = (id, lv, plus = plusOf(id)) => withPlus(worth(id, lv), plus);
+export const plusTxt = (id) => { const p = plusOf(id); return p ? ` (+${p} % por variar)` : ''; };
+// Apunta que un juego elegido ha dado monedas
+const gasta = (us, id) => { us[id] = [...lately(us[id]), dayKey()].slice(-PLUS.length); };
+
 // ---------------- Logros ----------------
 // Se guardan en «logros»: nv, nivel más alto que ha salido bien en cada juego · rec, récords ya premiados · seg, retos seguidos
 // muy bien · sum, lo que valen los de esa racha
@@ -93,8 +130,10 @@ function settle(value, score, extras) {
   return { n, value, result, part, base, extras: list };
 }
 // Un reto terminado: suma las monedas al pueblo y dice de dónde sale cada una.
-// time: lo que devuelve recordTime() si se ha jugado con reloj · more: palabras por encima de la meta · hidden: ha salido la escondida
-export function earn({ id, lv, score, mission = false, time = null, more = 0, hidden = false }) {
+// azar: ha salido solo, en la misión o en los juegos al azar · time: lo que devuelve recordTime() si se ha jugado con reloj ·
+// more: palabras por encima de la meta · hidden: ha salido la escondida
+export function earn({ id, lv, score, mission = false, azar = mission, time = null, more = 0, hidden = false }) {
+  elegidos();
   const L = get('logros', {}), nv = L.nv || (L.nv = {}), rec = L.rec || (L.rec = {}), value = worth(id, lv, mission);
   const good = score >= 0.6, best = (get('best', {}) || {})[id];
   const before = L.sum ?? value * (L.seg || 0);
@@ -104,7 +143,9 @@ export function earn({ id, lv, score, mission = false, time = null, more = 0, hi
   if (run >= 10) L.seg = L.sum = 0;
   const first = good && !nv[id], up = good && lv > (nv[id] || 0), record = typeof best === 'number' && best > (rec[id] || 0) && rec[id] > 0;
   if (typeof best === 'number') rec[id] = Math.max(best, rec[id] || 0);
-  const r = settle(value, score, () => [
+  const us = L.us, plus = azar ? PLUS_AZAR : plusFor(us[id]);
+  const r = settle(value, score, (base) => [
+    plus && [`${mission ? 'Reto de la misión' : azar ? 'Juego al azar' : 'Por variar'} (+${plus} %)`, pct(base, plus)],
     up && [first ? 'Primera vez que sale bien' : `Nivel ${lv} superado por primera vez`, pct(value, NEW_LEVEL)],
     record && ['Nuevo récord', pct(value, NEW_RECORD)],
     more > 0 && [`${more} ${more === 1 ? 'palabra' : 'palabras'} por encima de la meta`, Math.min(more * pct(value, MORE_WORD), pct(value, MORE_MAX))],
@@ -113,6 +154,7 @@ export function earn({ id, lv, score, mission = false, time = null, more = 0, hi
     STREAK[run] && [`${run} retos seguidos muy bien`, pct(total, STREAK[run])],
   ]);
   if (up && r.base) nv[id] = lv;
+  if (r.base && !azar) gasta(us, id);
   set('logros', L);
   return { ...r, what: `Reto ${lengthOf(id, lv, mission).name.toLowerCase()}, nivel ${lv}` };
 }
@@ -126,17 +168,20 @@ export function earnMission(results, days) {
   ]), what: `Misión de ${n} retos` };
 }
 // Partidas a dos o contra el móvil: valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra el móvil,
-// ganar da el total y perder por poco también da algo; a dos, lo mismo gane quien gane. No cuentan para los logros.
-const RIVAL_LV = [2, 4, 6, 8, 10], DUO_LV = 5; // a qué nivel de los juegos equivale cada rival
-const DUO = 0.75, WIN = 1, TIE = 0.8, LOSE = 0.7; // resultado, de 0 a 1 (al perder, por lo cerca que se ha quedado)
+// ganar da el total y perder por poco también da algo; a dos, lo mismo gane quien gane. No cuentan para los logros,
+// pero sí para el plus por variar: también es un juego que se ha elegido.
+export const RIVAL_LV = [2, 4, 6, 8, 10], DUO_LV = 5; // a qué nivel de los juegos equivale cada rival
+export const DUO = 0.75, WIN = 1, TIE = 0.8, LOSE = 0.7; // resultado, de 0 a 1 (al perder, por lo cerca que se ha quedado)
 const duelValue = (secs, rival) => coinsFor(lengthFor(secs), rival ? RIVAL_LV[rival - 1] : DUO_LV);
-// Lo más que se puede ganar. rival: de 1 a 5, o null a dos
-export const duelWorth = (secs, rival) => { const p = share(resultOf(rival ? WIN : DUO)); return p ? pct(duelValue(secs, rival), p) : 0; };
+// Lo más que se puede ganar con el juego id. rival: de 1 a 5, o null a dos
+export const duelWorth = (id, secs, rival) => { const p = share(resultOf(rival ? WIN : DUO)); return p ? withPlus(pct(duelValue(secs, rival), p), plusOf(id)) : 0; };
 // mine y other: puntos de quien juega contra el móvil y del móvil; a dos, los de cada uno
-export function earnDuel({ secs, rival, name, mine, other }) {
+export function earnDuel({ id, secs, rival, name, mine, other }) {
   const some = rival ? mine > 0 : mine > 0 || other > 0; // sin haber puntuado nada no hay monedas
   const score = !some ? 0 : !rival ? DUO : mine > other ? WIN : mine === other ? TIE : (LOSE * mine) / other;
-  return { ...settle(duelValue(secs, rival), score, () => []), duel: !rival ? 'Partida jugada' : mine > other ? 'Victoria' : mine === other ? 'Empate' : 'Derrota',
+  const plus = plusOf(id), r = settle(duelValue(secs, rival), score, (base) => [plus && [`Por variar (+${plus} %)`, pct(base, plus)]]);
+  if (r.base) { const L = get('logros', {}); gasta(L.us, id); set('logros', L); }
+  return { ...r, duel: !rival ? 'Partida jugada' : mine > other ? 'Victoria' : mine === other ? 'Empate' : 'Derrota',
     what: rival ? `Partida contra ${name}` : 'Partida a dos' };
 }
 export const ARTICLE = 200;

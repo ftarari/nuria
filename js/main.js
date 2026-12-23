@@ -2,13 +2,17 @@
 import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning } from './ui.js';
 import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
 import { loadContent, C, missingImages, precacheImages, fetchContent, contentWaiting, lazyPack } from './content.js';
+import { pantallaPruebas, cintaPruebas, escondido } from './pruebas.js'; // PRUEBAS
+import { enPruebas } from './store.js'; // PRUEBAS
 import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress } from './store.js';
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, gameChallenge, gameThemes } from './engine.js';
 import { townTile, townScreen, population } from './pueblo.js';
+import { bandaJuego, resultadoJuego, olvidaVuelta } from './encargos-pantalla.js';
 import { houseScreen } from './casa.js';
 import { peopleScreen } from './personajes.js';
 import { LEVELS as TOWN_LEVELS, level as townLevel, setDif, town, towns } from './pueblo-datos.js';
-import { earn, earnMission, rewardBox, rain, worth, coinsTxt } from './monedas.js';
+import { earn, earnMission, rewardBox, rain, upTo, allPlus, plusTxt, coinsTxt, COIN, PLUS_AZAR } from './monedas.js';
+import { baremoScreen, plusTag } from './baremo.js';
 import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen } from './articulos.js';
 import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
 import { end as audioEnd, stopAll as audioStop } from './sonido.js';
@@ -43,12 +47,15 @@ const CW = typeof window.CloseWatcher === 'function';
 const curRoute = () => (location.hash || '').slice(1) || 'inicio';
 // Un juego abierto desde los favoritos de Inicio vuelve a Inicio; los demás, a Juegos
 let origin = 'juegos';
+// Desde dónde se ha abierto «Las monedas»: Juegos o Ajustes
+let monDe = 'juegos';
+const verMonedas = (de) => { monDe = de; go('monedas'); };
 const fromFav = (r) => r.startsWith('juego/') || r === 'favoritos';
 let quien = null, alguien = null; // el personaje que se abre en el editor, y al que se acompaña por el pueblo
 let entraAndando = false, saleAndando = false; // se entra en casa por la puerta, o se sale por ella al pueblo
 // Botón de volver del pueblo y de la casa: paseando, primero deja el paseo (la pantalla pone en antes() qué hacer; true si ya está hecho)
 const volverDe = (txt, a) => { const b = iconBtn(ICON.back, txt, () => { if (!(b.antes && b.antes())) go(a); }); return b; };
-const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
 const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
 const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
 // Sentido de la animación al cambiar de pantalla: entrar (de derecha a izquierda), volver, o pestaña
@@ -109,13 +116,13 @@ function route(dir = 'fade') {
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     audioEnd();
     const r = curRoute();
-    if (!fromFav(r)) origin = 'juegos';
+    if (!fromFav(r)) origin = 'juegos'; if (r !== 'pueblo' && !r.startsWith('juego/')) olvidaVuelta(); // al volver de un encargo, al mismo sitio
     app.innerHTML = '';
     if (r.startsWith('juego/') && exercise(r.slice(6))) play('game', r.slice(6));
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
-    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
+    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, juega: (id) => { origin = 'pueblo'; go('juego/' + id); } }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
     armBack();
     if (contentWaiting()) setTimeout(putContent, 600);
   };
@@ -141,7 +148,7 @@ const TAB_IC = {
 };
 // El pueblo ocupa la pantalla entera, sin esta barra: se entra desde aquí y se sale con su botón de volver
 const TABS = [['inicio', 'Inicio'], ['juegos', 'Juegos'], ['pueblo', 'Pueblo'], ['estadisticas', 'Progreso'], ['ajustes', 'Ajustes']];
-const tabOf = (r) => (r === 'favoritos' || r === 'lomio' ? 'juegos' : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r.startsWith('progreso/') ? 'estadisticas' : r !== 'pueblo' && TABS.some(([t]) => t === r) ? r : null);
+const tabOf = (r) => (r === 'favoritos' || r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r.startsWith('progreso/') ? 'estadisticas' : r !== 'pueblo' && TABS.some(([t]) => t === r) ? r : null);
 function tabbar(cur) {
   const nav = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' });
   for (const [r, lab] of TABS) {
@@ -339,6 +346,8 @@ window.addEventListener('online', () => { if (C.db) lookForNews(); });
 let duelHow = 'solo'; // cómo se abre la próxima pantalla previa de un juego: 'solo' | 'dos' | 'bot'
 // Nivel propio de cada juego elegido desde «Juegos» (se adapta igual que el del día)
 function gameLevel(id) { const m = get('gameLv', {}); return m[id] || { level: 3, lowRun: 0 }; }
+// El nivel, entero, con el que se empezaría ahora
+const gameNow = (id) => clamp(Math.round(gameLevel(id).level), 1, 10);
 // Nivel de los juegos al azar: lo elige Nuria al entrar y luego se adapta solo
 const freeLevel = (d) => (d.fl ? d.fl.level : d.level);
 
@@ -554,13 +563,14 @@ function play(mode, gameId) {
       else updateLevel(d2, score);
       // Lo más alto que ha salido bien hoy: mañana se calienta un par de niveles por debajo
       if (mode !== 'game' && score >= 0.6) d2.top = Math.max(d2.top || 0, ch.lv);
-      const won = earn({ id: ch.ex.id, lv: ch.lv, score, mission: mode === 'mission', time, more: res.more, hidden: res.hidden });
+      const won = earn({ id: ch.ex.id, lv: ch.lv, score, mission: mode === 'mission', azar: mode !== 'game', time, more: res.more, hidden: res.hidden }), enc = resultadoJuego(ch.ex.id, won.base > 0), alPueblo = enc && mode === 'game' && (enc.hecho || origin === 'pueblo') ? () => go('pueblo') : null;
       if (mode === 'mission') { d2.mission.results.push(score); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; d2.mission.coins = (d2.mission.coins || 0) + won.n; }
       else if (mode === 'free') d2.free++;
       session.n++; session.s += score; mio.elige(null); // la siguiente, con otra foto
       saveDay(d2);
-      const text = (res.text || '') + (time ? timeLine(ms, ch.lv, time) : '') + rewardBox(won);
-      feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: mode === 'game' ? 'Otra partida' : 'Continuar' }, next);
+      const text = (res.text || '') + (time ? timeLine(ms, ch.lv, time) : '') + rewardBox(won) + (enc ? enc.html : '');
+      if (alPueblo && enc.hecho) feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: 'Volver al pueblo', otro: { texto: 'Otra partida', fn: next } }, alPueblo);
+      else feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: mode === 'game' ? 'Otra partida' : 'Continuar', otro: alPueblo && { texto: 'Volver al pueblo', fn: alPueblo } }, next);
       coinRain(document.querySelector('#sheet .reward'), rain(won));
       if (score >= 0.85) { pop(document.querySelector('#sheet h3 .ic'), { to: 1.25, delay: 180, ms: 380 }); burst(document.querySelector('#sheet h3 .ic'), { n: 14, delay: 260 }); }
     };
@@ -589,7 +599,7 @@ function play(mode, gameId) {
     let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
     app.innerHTML = '';
     const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go('inicio')), cls: 'freestart' });
-    w.append(h('p', { class: 'fs-que' }, 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.'));
+    w.append(h('p', { class: 'fs-que' }, 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, ` Estos juegos dan un ${PLUS_AZAR} % más de monedas.`)));
     w.append(h('h2', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
     w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Después se adapta solo: sube si te sale bien y baja si cuesta.`));
     const grid = h('div', { class: 'lvpick big' });
@@ -608,11 +618,11 @@ function play(mode, gameId) {
     screenBack = null;
     const ex = exercise(gameId), themes = gameThemes(gameId);
     const desc = (GAME_SECTIONS.flatMap(([, l]) => l).find(([id]) => id === gameId) || [])[1];
-    let lv = clamp(Math.round(gameLevel(gameId).level), 1, 10);
+    let lv = gameNow(gameId);
     const lv0 = lv;
     if (!themes.includes(pinned)) pinned = null;
     app.innerHTML = '';
-    const w = layout({ bar: closeBar(ex.name, desc, origin === 'juegos' ? 'Volver a los juegos' : origin === 'lomio' ? 'Volver a «Lo mío»' : 'Volver al inicio', () => go(origin), [starBtn(gameId), helpBtn(ex, null, null, () => { if (duelConf) duelRules({ lrow }, gameId, duelConf()); return !!duelConf; })]), cls: 'gamestart' });
+    const w = layout({ bar: closeBar(ex.name, desc, origin === 'juegos' ? 'Volver a los juegos' : origin === 'lomio' ? 'Volver a «Lo mío»' : origin === 'pueblo' ? 'Volver al pueblo' : origin === 'monedas' ? 'Volver a «Las monedas»' : 'Volver al inicio', () => go(origin), [starBtn(gameId), helpBtn(ex, null, null, () => { if (duelConf) duelRules({ lrow }, gameId, duelConf()); return !!duelConf; })]), cls: 'gamestart' });
     // Grupo de botones de los que solo uno está elegido
     const choose = (cls, list, cur, onPick) => {
       const box = h('div', { class: cls, role: 'group' });
@@ -630,7 +640,7 @@ function play(mode, gameId) {
     const solo = h('div', { class: 'gs-body' }), duo = h('div', { class: 'gs-body' });
     const startDuel = (conf) => {
       sessionWatch.stop(); // las partidas a dos no cuentan en Progreso
-      leaveCurrent = runDuel({ app, layout, closeBtn, lrow, go, back: () => go(origin), setBack: (f) => { screenBack = f; }, options: (m) => { duelHow = m; go('juego/' + gameId); } }, gameId, conf);
+      leaveCurrent = runDuel({ app, layout, closeBtn, lrow, go, back: () => go(origin), pueblo: origin === 'pueblo', setBack: (f) => { screenBack = f; }, options: (m) => { duelHow = m; go('juego/' + gameId); }, encargo: resultadoJuego }, gameId, conf);
     };
     const setHow = (m) => {
       solo.hidden = m !== 'solo'; duo.hidden = m === 'solo';
@@ -638,6 +648,7 @@ function play(mode, gameId) {
       if (m === 'solo') vale();
     };
     if (hasDuel(gameId)) w.append(h('div', { class: 'gs-how' }, seg([['solo', 'En solitario'], ['dos', 'A dos'], ['bot', 'Contra el móvil']], how0, setHow)));
+    const pedido = bandaJuego(gameId); if (pedido) w.append(pedido);
     w.append(solo, duo);
     // Con una foto elegida en «Lo mío» no hay temática que elegir, salvo que se quite
     const foto = mio.elegida() && mio.item(mio.elegida());
@@ -663,8 +674,12 @@ function play(mode, gameId) {
       solo.append(h('div', { class: 'list mt' }, clockRow));
     }
     const start = h('button', { class: 'btn', type: 'button' }, h('span', {}, 'Empezar', h('small', { class: 'gs-worth' })));
-    const say = (t) => { start.querySelector('small').textContent = t; };
-    const vale = () => say(`Hasta ${coinsTxt(worth(gameId, lv))}`);
+    // En una sola línea: si no cabe, se queda sin el porqué, que está en «Monedas»
+    const say = (t) => {
+      const el = start.querySelector('small'); el.textContent = '1'; const una = el.offsetHeight;
+      for (const x of [t, t.replace(' por variar', ''), t.replace(/ \(\+.*\)$/, '')]) { el.textContent = x; if (el.offsetHeight <= una) break; }
+    };
+    const vale = () => say(`Hasta ${coinsTxt(upTo(gameId, lv))}${plusTxt(gameId)}`);
     tap(start, () => { if (duelConf) { startDuel(duelConf()); return; } if (lv !== lv0) saveGameLevel(gameId, { level: lv, lowRun: 0 }); next(); });
     const gap = h('div', { class: 'grow' });
     w.append(gap, start);
@@ -756,13 +771,15 @@ const mioButton = () => { const b = h('button', { class: 'pillbtn favbtn', type:
 // Juegos: una pestaña por grupo, como en las apps. Con más de ocho juegos la cuadrícula va más junta, para que quepa en una pantalla
 const MANY = 8;
 function games() {
-  const n = gameSections().reduce((a, [, l]) => a + l.length, 0);
-  const w = layout({ bar: appbar({ title: 'Juegos', sub: `${n} juegos`, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
-  const lvs = get('gameLv', {}), off = settings().off, fav = favs();
+  // El subtítulo lleva al baremo: en la cabecera no cabe otro botón
+  const mon = h('button', { class: 'monlink', type: 'button', 'aria-label': 'Las monedas: cuánto da cada juego', html: `${COIN}<span>Monedas</span>${ICON.chev}` });
+  tap(mon, () => { set('plusVisto', 1); verMonedas('juegos'); });
+  const w = layout({ bar: appbar({ title: 'Juegos', sub: mon, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
+  const off = settings().off, fav = favs(), plus = allPlus();
   const gcard = (id, desc, badge, label, open) => {
-    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}` },
+    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
       h('span', { class: 'gtop' }, h('span', { class: 'gic', html: `<svg viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>` }), badge),
-      h('b', {}, exercise(id).name), h('small', {}, desc));
+      h('b', {}, exercise(id).name), h('small', {}, desc), plusTag(plus(id)));
     tap(b, open); return b;
   };
   // Los que se pueden jugar entre dos (o contra el móvil), juntos en su propia pestaña
@@ -772,7 +789,7 @@ function games() {
       h('div', { class: 'games sduo' }, ...l.map((id) => gcard(id, duelDesc(id), null, 'Para dos', () => { duelHow = 'dos'; go('juego/' + id); }))));
   };
   const levelCard = (id, desc) => {
-    const lv = lvs[id] ? Math.floor(lvs[id].level) : 3, duo = hasDuel(id) ? h('span', { class: 'gduo', html: DUEL_ICON }) : null;
+    const lv = gameNow(id), duo = hasDuel(id) ? h('span', { class: 'gduo', html: DUEL_ICON }) : null;
     return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También para dos' : ''}`, () => { set('nivelVisto', 1); go('juego/' + id); });
   };
   // Los favoritos, los primeros; cada tarjeta conserva el color de su grupo. Sin favoritos no hay pestaña
@@ -801,13 +818,21 @@ function games() {
     }
     page.append(grid);
   }])).concat(duelGames().length ? [['Para dos', duelPage]] : []), fav.length ? 'juegos-fav' : 'juegos');
-  // La primera vez se explica qué es el nivel. Va por encima de las tarjetas, para no quitarles sitio
-  if (!get('nivelVisto', 0)) {
-    const ok = h('button', { class: 'btn small', type: 'button' }, 'Entendido');
-    const tip = h('div', { class: 'lvtip', role: 'note' }, h('p', {}, h('b', {}, 'Tu nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.'), ok);
-    tap(ok, () => { set('nivelVisto', 1); tip.remove(); });
+  // La primera vez se explica qué es el nivel y, después, por qué unos dan más monedas. Va por encima de las tarjetas, para no quitarles sitio
+  const explica = () => {
+    const [k, ...txt] = !get('nivelVisto', 0) ? ['nivelVisto', h('b', {}, 'Tu nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.']
+      : !get('plusVisto', 0) ? ['plusVisto', 'Los juegos que eliges poco dan más monedas: lo dice ', h('b', {}, 'la etiqueta dorada'), '. Arriba, en «Monedas», está todo.'] : [];
+    if (!k) return;
+    const ok = h('button', { class: 'btn small', type: 'button' }, 'Entendido'), tip = h('div', { class: 'lvtip', role: 'note' }, h('p', {}, ...txt), ok);
+    tap(ok, () => { set(k, 1); tip.remove(); explica(); });
     w.parentElement.append(tip);
-  }
+  };
+  explica();
+}
+// «Las monedas»: el baremo completo y lo que da ahora cada juego
+function monedasScreen() {
+  baremoScreen({ layout, appbar, pager, lrow }, { back: () => go(monDe), tab: monDe, secs: gameSections().map(([t, l]) => [SECTION_TAB[t], l.map(([id]) => id)]).filter(([, l]) => l.length), name: (id) => exercise(id).name, levelOf: gameNow,
+    icon: (id) => `<svg class="gsvg" viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>`, open: (id) => { origin = 'monedas'; go('juego/' + id); } });
 }
 const kpi = (v, l) => h('div', { class: 'kpi' }, h('b', {}, String(v)), h('span', {}, l));
 
@@ -851,7 +876,8 @@ function lrow({ icon, svg, tone = '', title, sub, value, onTap, toggle }) {
 }
 const group = (title, ...rows) => [title ? h('h3', { class: 'lhead' }, title) : null, h('div', { class: 'list' }, ...rows)].filter(Boolean);
 // Hoja para elegir un valor de una lista
-function choiceSheet(title, note, values, current, onPick) {
+// extra: [texto, función] de un botón más, debajo de las opciones
+function choiceSheet(title, note, values, current, onPick, extra = null) {
   const box = h('div', { class: 'in' }, h('h3', {}, title), note ? h('p', { class: 'ex' }, note) : null);
   const l = h('div', { class: 'choices' });
   values.forEach(([v, lab, sub, style]) => {
@@ -860,7 +886,8 @@ function choiceSheet(title, note, values, current, onPick) {
     l.append(b);
   });
   const cancel = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar'); tap(cancel, hideSheet);
-  box.append(l, cancel);
+  const more = extra && h('button', { class: 'btn sec mt', type: 'button' }, extra[0]); if (more) tap(more, () => { hideSheet(); extra[1](); });
+  box.append(l, ...(more ? [more] : []), cancel);
   openSheet(box);
 }
 const upd = (f) => { const x = settings(); f(x); saveSettings(x); applyTheme(x); };
@@ -903,7 +930,7 @@ function settingsScreen() {
 function townRow() {
   const r = lrow({ icon: 'pueblo', tone: 'gold', title: 'Dificultad del pueblo', value: townLevel(town()).name, onTap: () => {
     const t = town(), note = `${towns().length > 1 ? `Es la de «${t.name}», el pueblo abierto. ` : ''}Cambia los precios y las monedas que da cada resultado.`;
-    choiceSheet('Dificultad del pueblo', note, TOWN_LEVELS.map((L) => [L.id, L.name, L.desc]), townLevel(t).id, (id) => { setDif(id); r.querySelector('.lv').textContent = townLevel(town()).name; });
+    choiceSheet('Dificultad del pueblo', note, TOWN_LEVELS.map((L) => [L.id, L.name, L.desc]), townLevel(t).id, (id) => { setDif(id); r.querySelector('.lv').textContent = townLevel(town()).name; }, ['Ver cuánto da cada cosa', () => verMonedas('ajustes')]);
   } });
   return r;
 }
@@ -962,14 +989,16 @@ const SUBSETTINGS = {
     w.append(...group(null, ...Object.entries(FAMS).map(([k, t]) => amountRow(t.name, s.fams[k], (v) => upd((x) => { x.fams[k] = v; if (Object.values(x.fams).every((y) => y === 0)) x.fams.lang = 1; })))));
   },
   copia() {
+    if (enPruebas) { toast('En el modo de pruebas no hay copia de seguridad.'); go('ajustes/pruebas'); return; } // PRUEBAS
     const w = subLayout('Copia de seguridad');
     w.append(backupCard());
   },
+  pruebas() { pantallaPruebas(subLayout('Modo de pruebas', 'Un pueblo aparte, sin monedas', 'ajustes/acerca'), { go, group, lrow }); }, // PRUEBAS
   acerca() {
     const w = subLayout('Acerca de NurIA');
     const ver = h('p', { class: 'note' }), says = h('p', { class: 'note', role: 'status' });
     const draw = () => { ver.textContent = `Versión ${VERSION} · Contenido del ${contentDate()}`; };
-    draw();
+    draw(); escondido(ver, () => go('ajustes/pruebas')); // PRUEBAS
     const look = h('button', { class: 'btn sec', type: 'button' }, 'Buscar actualizaciones');
     tap(look, async () => {
       look.disabled = true; look.textContent = 'Buscando…'; says.textContent = '';
@@ -1232,7 +1261,7 @@ async function boot() {
   initFavoritos({ layout, appbar, pager, sections: () => gameSections().map(([t, l]) => [t, l.filter(([id]) => exercise(id)), GAME_SECTIONS.findIndex(([x]) => x === t)]), tab: (t) => SECTION_TAB[t], name: (id) => exercise(id).name, icon: (id) => GAME_ICONS[id] || '',
     open: (r) => { origin = curRoute() === 'inicio' ? 'inicio' : 'juegos'; go(r); } });
   initArticulos({ go, layout, appbar, onBack: (f) => { screenBack = f; } });
-  startNav();
+  startNav(); cintaPruebas(go); // PRUEBAS
   window.addEventListener('popstate', onPop);
   route();
   offerInstall(curRoute, go);

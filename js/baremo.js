@@ -1,0 +1,63 @@
+// El baremo de las monedas: de dónde sale cada una y cuánto da ahora cada juego. Los números son los de monedas.js, con la
+// dificultad del pueblo que está abierto, así que aquí no hay ninguno escrito a mano.
+import { h } from './ui.js';
+import { town, level, population } from './pueblo-datos.js';
+import { PAGA } from './encargos.js';
+import { num, coinsTxt, share, resultOf, lengthOf, upTo, allPlus, LENGTHS, RESULTS, PER_LEVEL, PLUS, PLUS_AZAR, NEW_LEVEL, NEW_TIME, NEW_RECORD, MORE_WORD, MORE_MAX, HIDDEN, STREAK, MISSION_EACH, MISSION_ALL, DAY_COINS, DAY_MAX, ARTICLE, RIVAL_LV, DUO_LV, DUO, TIE, LOSE } from './monedas.js';
+
+const steps = (cls, list) => h('div', { class: 'pv-steps ' + cls }, ...list.map(([a, b, off]) => h('span', { class: off ? 'off' : null }, h('small', {}, a), h('b', {}, b))));
+const li = (a, b) => h('li', {}, h('span', {}, a), h('b', {}, b));
+const pc = (n) => (n ? `${n} %` : 'Nada');
+
+// Los apartados, en orden: [título, ...contenido]. Lo que dé monedas y no esté aquí se añade como un apartado más
+const APARTADOS = [
+  () => ['1. Lo largo que es el reto', steps('n3', LENGTHS.map((x) => [x.name, x.coins]))],
+  () => {
+    const L = LENGTHS.find((x) => x.name === 'Largo').coins, en = (lv) => Math.round(L * (1 + (lv - 1) * PER_LEVEL));
+    return ['2. El nivel', h('p', {}, `Cada nivel suma un ${PER_LEVEL * 100} %. Un reto largo da hasta ${en(1)} en el nivel 1, ${en(6)} en el 6 y ${en(10)} en el 10.`)];
+  },
+  (t) => [`3. Cómo sale (dificultad ${level(t).name.toLowerCase()})`, steps('n3', RESULTS.map((x) => [x.name, pc(share(x, t)), !share(x, t)]))],
+  () => ['4. Variar', h('p', {}, 'Los juegos que eliges poco dan más. Cuentan las veces que cada uno te ha dado monedas en las dos últimas semanas:'),
+    steps('n5', [...PLUS.map((p, i) => [!i ? 'Ninguna' : i === 1 ? '1 vez' : `${i} veces`, `+${p} %`]), [`${PLUS.length} o más`, 'Normal', true]]),
+    h('p', {}, `En la misión y en los juegos al azar no eliges tú: dan siempre un ${PLUS_AZAR} % más, y no cuentan como veces de ningún juego.`)],
+  () => ['5. Los logros, aparte', h('ul', {},
+    li('Un nivel superado por primera vez en ese juego', `+${NEW_LEVEL} %`),
+    li('Tu mejor tiempo, si juegas con reloj', `+${NEW_TIME} %`),
+    li('Un récord nuevo', `+${NEW_RECORD} %`),
+    li(`En Atril y Letras vecinas, cada palabra por encima de la meta (hasta +${MORE_MAX} %)`, `+${MORE_WORD} %`),
+    li('En Letras vecinas, la palabra escondida', `+${HIDDEN} %`),
+    ...Object.entries(STREAK).map(([k, n]) => li(`${k} retos seguidos muy bien, de lo que valen los ${k}`, `+${n} %`)))],
+  (t) => ['A dos y contra el móvil', h('p', {}, `Valen por lo largas que son, como un reto de nivel ${DUO_LV} si jugáis dos. Contra el móvil, de nivel ${RIVAL_LV.slice(0, -1).join(', ')} o ${RIVAL_LV.at(-1)}, según el rival.`), h('ul', {},
+    li('Jugar a dos, gane quien gane', pc(share(resultOf(DUO), t))),
+    li('Ganar al móvil', pc(share(RESULTS[0], t))),
+    li('Empatar con él', pc(share(resultOf(TIE), t))),
+    li('Perder, según lo cerca que quedes', `hasta ${pc(share(resultOf(LOSE - 0.01), t)).toLowerCase()}`))],
+  () => ['Los encargos de tus vecinos', h('p', {}, 'Se cobran en el pueblo, cuando te dan las gracias. Si además hay un detalle para tu casa, son la mitad de monedas.'), h('ul', {},
+    li(`De jugar, aparte de lo que dé el juego (${PAGA.minJuego} o más)`, `+${PAGA.juego} %`),
+    li(`De construir, de lo que cueste la obra (entre ${PAGA.minObra} y ${PAGA.maxObra})`, `${PAGA.obra} %`))],
+  (t) => ['Además', h('ul', {},
+    li('Completar la misión, por cada reto y según cómo haya ido', `hasta ${MISSION_EACH}`),
+    li('Si todos los retos de la misión salen bien', `+${MISSION_ALL} %`),
+    li(`Con la misión, por cada día seguido (hasta ${DAY_MAX})`, `+${DAY_COINS}`),
+    li('El artículo del día, según las respuestas', `hasta ${ARTICLE}`),
+    li(`La cosecha del pueblo, si tienes campo. Una vez al día, después de ganar ${coinsTxt(level(t).work)} jugando`, `hasta ${num(level(t).crop[0] + Math.floor(population(t) / level(t).crop[1]))}`))],
+];
+export function baremo() {
+  const t = town();
+  return h('div', { class: 'pv-money' }, ...APARTADOS.flatMap((f) => { const [tit, ...kids] = f(t); return [h('h4', {}, tit), ...kids]; }));
+}
+
+// Etiqueta con lo que da de más un juego, para las tarjetas y las listas
+export const plusTag = (p) => (p ? h('span', { class: 'gplus' }, `+${p} %`) : null);
+
+// Pantalla «Las monedas»: las reglas y, por grupos, lo más que da ahora cada juego en el nivel que lleva. ui son las piezas del
+// armazón; secs, los grupos con sus juegos: [título, [id, …]] · levelOf(id): el nivel con el que empezaría ahora
+export function baremoScreen({ layout, appbar, pager, lrow }, { back, tab, secs, name, icon, levelOf, open }) {
+  const w = layout({ bar: appbar({ title: 'Las monedas', sub: 'Cuánto da cada cosa', back }), tab, cls: 'fill settings' });
+  const plus = allPlus();
+  pager(w, [['Cómo se ganan', (page) => page.append(h('div', { class: 'card' }, baremo()))], ...secs.map(([title, ids]) => [title, (page) => {
+    const rows = ids.map((id) => { const lv = levelOf(id), p = plus(id); return { id, lv, p, n: upTo(id, lv, p) }; }).sort((a, b) => b.n - a.n);
+    page.append(h('p', { class: 'gnote' }, 'Lo más que da ahora cada juego, en tu nivel y sin contar los logros.'),
+      h('div', { class: 'list' }, ...rows.map(({ id, lv, p, n }) => lrow({ svg: icon(id), title: name(id), sub: h('span', {}, `${lengthOf(id, lv).name}, nivel ${lv}`, plusTag(p)), value: num(n), onTap: () => open(id) }))));
+  }])], 'monedas');
+}

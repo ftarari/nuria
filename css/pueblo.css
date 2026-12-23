@@ -200,9 +200,32 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .gr-fila[aria-expanded=true] .chev{transform:rotate(90deg)}
 .gr-op{display:flex;flex-wrap:wrap;gap:7px;padding:2px 14px 13px}
 .gr-op .pv-tab{padding:0 13px}
+.gr-datos{padding:2px 14px 13px;font-size:.92rem;line-height:1.4}
+.gr-datos p{margin:0 0 6px}
+.gr-datos .btn{margin-top:10px}
 @media (max-height:740px){.gr-fila{min-height:48px;padding-block:3px}}
 /* en pleno paseo */
 .cs-afina{position:absolute;right:12px;top:calc(78px + var(--safe-t))}
 .pv-pie.pv-afina .pv-bottom{display:flex}
 .pv-pie.pv-afina .cs-hud,.pv-pie.pv-afina .cs-letrero,.pv-pie.pv-afina .cs-afina{display:none}
 .pv-scroll .gr{padding-top:9px}
+/* El baremo de las monedas y lo que da de más un juego que se elige poco (js/baremo.js) */
+button.pv-coins{font:inherit;cursor:pointer}
+.pv-money{font-size:1rem;line-height:1.45}
+.pv-steps.n5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.pv-steps.n5 span{padding:7px 1px}
+.pv-steps.n5 small{font-size:min(.8rem,3.35vw,14px);white-space:nowrap}
+.pv-steps.n5 b{font-size:min(.94rem,3.75vw,16px);white-space:nowrap}
+.pv-money p+.pv-steps,.pv-money .pv-steps+p{margin-top:8px}
+.pv-money p+ul{margin-top:4px}
+.gplus{display:inline-block;font-size:.74rem;line-height:1;font-weight:800;color:var(--gold-ink);background:var(--gold-soft);border-radius:999px;padding:4px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gcard{position:relative}
+.gcard .gplus{position:absolute;right:8px;bottom:-7px;padding:3px 7px;box-shadow:0 0 0 1.5px var(--paper)}
+.games.many .gplus{bottom:-5px;font-size:min(.68rem,3vw,12px);padding:2px 6px}
+.lrow small>span:has(.gplus){display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}
+.lrow .gplus{padding:3px 7px}
+.monlink{display:inline-flex;align-items:center;gap:4px;margin:-7px -8px -9px;padding:7px 8px 9px;border:0;background:none;color:var(--green);font:700 inherit;font-size:1em;cursor:pointer}
+.monlink>svg{width:17px;height:17px;flex:none}
+.monlink>svg:last-child{width:13px;height:13px;margin-left:-2px}
+@media (max-width:345px){.monlink>svg{display:none}}
+@media (max-height:680px){.ts3 .fs-que span{display:none}}

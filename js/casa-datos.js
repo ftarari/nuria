@@ -313,6 +313,10 @@ m('gato', 'Gato', 80, 'Duerme casi todo el día.', { col: ['naranja', 'gris', 'n
 m('perro', 'Perro', 80, 'Siempre contento de verte.', { col: ['canela', 'negro', 'blanco'] });
 m('jaula', 'Canario', 50, 'Canta por las mañanas.', { t: 'pared', y: 1.75, aq: 'patio cocina' });
 m('pecera', 'Pecera', 45, 'Con un pez rojo.', { t: 'sobre' });
+cat = 'recuerdos'; // los da el pueblo a su alcaldesa (js/encargos.js); no salen en el catálogo ni se pueden quitar, solo guardar
+m('p_baston', 'Bastón de mando', 0, 'Recuerdo del pueblo a su alcaldesa.', { t: 'pared', y: 1.6, fiel: 1 });
+m('p_llave', 'Llave del pueblo', 0, 'Recuerdo del pueblo a su alcaldesa.', { t: 'pared', y: 1.6, fiel: 1 });
+m('p_medalla', 'Medalla del pueblo', 0, 'Recuerdo del pueblo a su alcaldesa.', { t: 'pared', y: 1.6, fiel: 1 });
 for (const d of D) if (d.tapa && MEDIDAS[d.id]) for (const q of d.tapa) if (!q[0] && d.t === 'suelo') q[0] = Math.round((MEDIDAS[d.id][5] + 0.001) * 1000) / 1000; // alto 0: el del mueble
 export const MUEBLE = D;
 export const mueble = Object.fromEntries(D.map((x) => [x.id, x]));
@@ -462,13 +466,13 @@ export function arrima(h, o, girado) {
 export function tapas(o) { const d = mueble[o.i]; return (d.tapa || []).map(([y, w, f, z0 = 0]) => { const s1 = Math.sin((o.a || 0) * RAD), c1 = Math.cos((o.a || 0) * RAD); return { u: o.u, y: r2(y + (d.t === 'pared' ? o.y : 0)), w, f, x: o.x + z0 * s1, z: o.z + z0 * c1, a: o.a || 0 }; }); }
 export const enTapa = (tp, x, z, m2 = 0) => { const s1 = Math.sin(tp.a * RAD), c1 = Math.cos(tp.a * RAD), dx = x - tp.x, dz = z - tp.z, u = dx * c1 - dz * s1, v = dx * s1 + dz * c1; return Math.abs(u) <= tp.w / 2 + m2 && Math.abs(v) <= tp.f / 2 + m2; };
 // Sitio libre para algo: en la sala que se mira y, si no, en la que mejor le va
-export function busca(h, o, salaId = null, cerca = null) {
+export function busca(h, o, salaId = null, cerca = null, ven = null) { // ven: ángulos de las paredes que se están viendo, que van antes
   const p = plano(h), d = mueble[o.i], aq = d.aq ? d.aq.split(' ') : null, lleno = (s1) => h.m.reduce((n, v) => { const e = mueble[v.i]; if (e.t !== d.t || salaEn(p, v.x, v.z) !== s1) return n; const b = d.t === 'suelo' ? huella(e) : 0; return n + (b ? ((b[1] - b[0]) * (b[3] - b[2])) / ((s1.q[2] - s1.q[0]) * (s1.q[3] - s1.q[1])) : 0.12); }, 0), pega = (s1) => { const k = aq ? aq.indexOf(s1.tipo) : 0, l = lleno(s1); return (k < 0 ? 5 : k * 0.25) + l * 2 + (l > 0.42 ? 6 : 0); }, nota = new Map(p.salas.map((s1) => [s1, pega(s1)])), L = p.salas.filter((s1) => !salaId || s1.id === salaId).sort((a, b) => nota.get(a) - nota.get(b)), hit = (q) => { const t1 = { ...o, ...q }; return cabe(h, t1).ok ? t1 : null; };
   for (const encima of d.t === 'sobre' ? [1, 0] : [0]) for (const s1 of L) { // lo pequeño, antes encima de un mueble que en el suelo
     const q = s1.q, cx = cerca ? cerca[0] : (q[0] + q[2]) / 2, cz = cerca ? cerca[1] : (q[1] + q[3]) / 2, C = [];
     if (d.t === 'techo') { const X = (q[0] + q[2]) / 2, Z = (q[1] + q[3]) / 2; for (const [x, z] of [[cx, cz], [X, Z], [X - 0.9, Z], [X + 0.9, Z], [X, Z - 0.9], [X, Z + 0.9]]) { const r = hit({ x: r2(x), z: r2(z), a: 0 }); if (r) return r; } continue; }
     if (encima) { for (const v of h.m) if (salaEn(p, v.x, v.z) === s1) for (const tp of tapas(v)) for (const [fu, fv] of [[0, 0], [-0.3, 0], [0.3, 0], [-0.42, 0], [0.42, 0], [0, 0.25], [0, -0.25]]) { const s2 = Math.sin(tp.a * RAD), c2 = Math.cos(tp.a * RAD), u = fu * tp.w, w = fv * tp.f; C.push({ x: r2(tp.x + u * c2 + w * s2), z: r2(tp.z - u * s2 + w * c2), y: tp.y, a: tp.a, en: v.u }); } }
-    if (d.t === 'pared') for (const [l] of LADOS) { const w = muro(s1, l); for (let u = w.d0 + 0.2; u < w.d1; u += 0.15) C.push(w.eje === 'x' ? { x: w.en, z: r2(u), a: w.a, y: d.y } : { x: r2(u), z: w.en, a: w.a, y: d.y }); C.sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz)); }
+    if (d.t === 'pared') for (const [l] of LADOS) { const w = muro(s1, l); for (let u = w.d0 + 0.2; u < w.d1; u += 0.15) C.push(w.eje === 'x' ? { x: w.en, z: r2(u), a: w.a, y: d.y } : { x: r2(u), z: w.en, a: w.a, y: d.y }); const le = (c) => Math.hypot(c.x - cx, c.z - cz) + (ven && !ven.includes(c.a) ? 99 : 0); C.sort((a, b) => le(a) - le(b)); }
     else if (!encima) {
       const B = huella(d), centro = d.t === 'alfombra' || enMedio(d) || d.met;
       if (!centro) for (const [l] of LADOS) { const w = muro(s1, l); for (let u = w.d0; u <= w.d1; u += 0.12) { const v = w.en + w.n * (-B[2] + 0.015); C.push(w.eje === 'x' ? { x: r2(v), z: r2(u), a: w.a } : { x: r2(u), z: r2(v), a: w.a }); } }

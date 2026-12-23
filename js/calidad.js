@@ -49,19 +49,24 @@ export function fijadas() {
 // parte: una de PARTES, o 'todo' · v: 'auto' o un nivel
 export function elegir(parte, v) {
   const f = fijadas(); for (const [k] of PARTES) if (parte === 'todo' || parte === k) { if (v === 'auto') delete f[k]; else f[k] = v; } set('graficos', f);
-  const g = get('graficosNivel7', {}) || {}; for (const k in g) g[k] = { n: g[k].n, veto: {} }; set('graficosNivel7', g); // cuesta otra cosa: se puede volver a probar todo
+  const g = get(CLAVE, {}) || {}; for (const k in g) g[k] = { n: g[k].n, veto: {}, medido: {} }; set(CLAVE, g); // cuesta otra cosa: se puede volver a probar todo
 }
+// Olvidar lo medido y empezar de cero en todos los sitios
+export function remide() { del(CLAVE); }
 // 'auto', el nivel si todas las partes tienen el mismo, o null si van por separado
 export function general() { const f = fijadas(), v = PARTES.map(([k]) => (k in f ? f[k] : 'auto')); return v.every((x) => x === v[0]) ? v[0] : null; }
 export const resumen = () => { const g = general(); return g === 'auto' ? 'Automática' : g == null ? 'Por partes' : NOMBRES[g]; };
 
 // ---- Qué clase de aparato es: solo para saber por dónde empezar y hasta dónde llegar ----
 let clase = null;
-// ¿Dibuja el procesador, sin gráfica? (ordenadores sin controladores o con la aceleración apagada). Entonces, lo más ligero
-function sinGrafica() {
-  if (typeof document === 'undefined') return false;
-  try { const gl = document.createElement('canvas').getContext('webgl2'), e = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), q = gl.getExtension('WEBGL_lose_context'); if (q) q.loseContext(); return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(n); } catch (e) { return false; }
+// Cómo se llama la gráfica, o '' si no lo dice
+let grafica = null;
+export function laGrafica() {
+  if (grafica != null) return grafica; if (typeof document === 'undefined') return (grafica = '');
+  try { const gl = document.createElement('canvas').getContext('webgl2'), e = gl.getExtension('WEBGL_debug_renderer_info'), n = String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), q = gl.getExtension('WEBGL_lose_context'); if (q) q.loseContext(); return (grafica = n); } catch (e) { return (grafica = ''); }
 }
+// ¿Dibuja el procesador, sin gráfica? (ordenadores sin controladores o con la aceleración apagada). Entonces, lo más ligero
+function sinGrafica() { return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(laGrafica()); }
 export function aparato() {
   if (clase) return clase; const n = typeof navigator === 'undefined' ? {} : navigator, tacto = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const lado = typeof screen === 'undefined' ? 1000 : Math.min(screen.width, screen.height), justo = (n.hardwareConcurrency || 4) <= 2 || (n.deviceMemory || 4) <= 2;
@@ -70,27 +75,39 @@ export function aparato() {
 }
 
 // ---- Medir ----
-// Milisegundos que cuesta una imagen, esperando a que la gráfica acabe de verdad: leer un punto obliga a terminarla
-export function cronometra(gl, dibuja, veces = 3) {
-  const p = new Uint8Array(4), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p); dibuja(); fin(); // la primera sube lo que falte y no cuenta
-  const t = performance.now(); for (let i = 1; ; i++) { dibuja(); fin(); const ms = performance.now() - t; if (i >= veces || ms > 80) return ms / i; }
+// Milisegundos que cuesta una imagen, esperando a que la gráfica acabe de verdad: leer un punto obliga a terminarla.
+// Una gráfica que estaba parada (la de un móvil, sobre todo) va a medio gas y tarda unas cuantas imágenes en despertar: se la hace
+// trabajar un momento y vale el mejor tramo de tres imágenes seguidas. corto: solo un vistazo
+export function cronometra(gl, dibuja, corto = false) {
+  const p = new Uint8Array(4), fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, p), T = () => performance.now(); dibuja(); fin(); // la primera sube lo que falte y no cuenta
+  let t = T(); fin(); fin(); const leer = Math.min(3, (T() - t) / 2), L = [], t0 = T(); // leer: lo que cuesta el propio esperar
+  let m = Infinity, bajo = 0; // m: el mejor tramo · bajo: en qué imagen se consiguió
+  for (;;) {
+    t = T(); dibuja(); fin(); L.push(T() - t); const n = L.length, va = T() - t0, k = Math.min(3, n); let c = 0; for (let i = n - k; i < n; i++) c += L[i] / k;
+    if (n <= 3 || c < m * 0.97) { m = c; bajo = n; } else m = Math.min(m, c);
+    if (va > 420 || (n >= 3 && (corto || (va > 220 && n - bajo >= 3)))) break; // mientras siga bajando, un poco más
+  }
+  return Math.max(0.1, m - leer);
 }
 
-const CABE = [16, 16, 16, 15, 14, 14, 14], CABE_MOVIL = [16, 16, 16, 15, 9, 9, 9]; // ms por imagen, quieta, para dar por bueno un nivel: deja sitio para lo que cuesta moverse. Un móvil, además, se calienta
-const LENTO = [30, 30, 30, 30, 24, 21, 21]; // ms por imagen, en movimiento, a partir de los que se baja
-const CALMA = 600, OLVIDO = 7 * 864e5;
+// ms por imagen, quieta, para dar por bueno un nivel. Aquí se suma lo que hacen el procesador y la gráfica, que en marcha trabajan a la vez:
+// con 18 o 20 todavía se llega a sesenta imágenes por segundo. Con el detalle fino un móvil se calienta, y se le pide que le sobre
+const CABE = [20, 20, 20, 20, 18, 18, 18], CABE_MOVIL = [20, 20, 20, 18, 12, 12, 12];
+const LENTO = [30, 30, 28, 25, 23, 21, 21]; // ms por imagen, en movimiento, a partir de los que se baja: es lo que manda de verdad
+const CALMA = 600, OLVIDO = 864e5, CLAVE = 'graficosMedida'; // hasta la 5.1 era graficosNivel7, con otra forma de medir
 
 // Uno por cada sitio (pueblo, pie, casa), porque no cuestan lo mismo. alCambiar(nivel) se llama al subir o bajar.
 // Mueve solo las partes que van en automático; las fijadas se quedan donde están.
 //   cuadro(s): una imagen en movimiento que ha tardado s segundos
-//   quieto(listo, mide): nada se mueve. listo: ya está hecho lo que pide este nivel · mide(): ms por imagen
+//   quieto(listo, mide): nada se mueve. listo: ya está hecho lo que pide este nivel · mide(corto): ms por imagen
 export function regulador(lugar, alCambiar, { ahora = () => performance.now(), fecha = () => Date.now(), tipo = aparato(), fijas = fijadas } = {}) {
-  let n = 0, fase = 'firme', desde = 0, fijo = false, antes = 0, suma = 0, cuenta = 0, lentas = 0, ojeado = false, veto = {}, F = {}, va = 0;
+  let n = 0, fase = 'firme', desde = 0, fijo = false, antes = 0, suma = 0, cuenta = 0, lentas = 0, ojeado = false, veto = {}, F = {}, va = 0, medido = {};
   const tope = tipo.auto, cabeEn = tipo.id === 'movil' ? CABE_MOVIL : CABE, suyas = SUYAS[lugar];
-  const guarda = () => { const g = { ...get('graficosNivel7', {}) }; g[lugar] = { n, veto }; set('graficosNivel7', g); del('graficosNivel'); }; // el de antes, con seis niveles, ya no vale
+  const guarda = () => { const g = { ...get(CLAVE, {}) }; g[lugar] = { n, veto, medido }; set(CLAVE, g); del('graficosNivel'); del('graficosNivel7'); };
+  const apunta = (k, ms) => { medido = { ...medido, [k]: Math.round(ms * 10) / 10 }; };
   const pon = (k, f) => { n = k; fase = f; desde = ahora(); suma = cuenta = lentas = 0; ojeado = false; alCambiar(n); };
   const vetado = (k) => { const v = veto[k]; return !!v && fecha() < v.t; };
-  // Cada vez que un nivel no va bien se tarda más en volver a intentarlo: un minuto, diez, y una semana
+  // Cada vez que un nivel no va bien se tarda más en volver a intentarlo: un minuto, diez, y un día
   const veta = (k) => { const c = Math.min(3, ((veto[k] && veto[k].c) || 0) + 1); veto = { ...veto, [k]: { c, t: fecha() + [6e4, 6e5, OLVIDO][c - 1] } }; };
   const R = {
     lugar, get n() { return n; }, get tope() { return tope; }, get fase() { return fase; }, get fijo() { return fijo; },
@@ -99,11 +116,12 @@ export function regulador(lugar, alCambiar, { ahora = () => performance.now(), f
     get q() { return mezcla(R.niv, lugar); },
     get ahorra() { return suyas.every((k) => F[k] <= 1); },     // todo en lo más ligero, a propósito: parado, se dibuja menos veces
     get fuerza() { return suyas.some((k) => F[k] > tope); },    // se le pide más de lo que se pondría solo
+    get medido() { return medido; }, get cabe() { return cabeEn; }, get midiendo() { return fase === 'prueba' && !fijo; }, // lo que costó cada nivel, hasta cuánto se le admite, y si está en ello
     get va() { return va; },                                    // imágenes por segundo la última vez que se movió, o 0
     get porque() { return !suyas.some((k) => !(k in F)) ? 'fijo' : n >= MEJOR ? 'mejor' : fijo ? 'ritmo' : vetado(n + 1) ? 'justo' : n >= tope ? 'tope' : 'sube'; },
     // Al entrar, o al cambiar el ajuste
     empieza() {
-      F = fijas(); const g = (get('graficosNivel7', {}) || {})[lugar]; veto = (g && g.veto) || {}; ojeado = false; antes = suma = cuenta = lentas = va = 0; desde = ahora();
+      F = fijas(); const g = (get(CLAVE, {}) || {})[lugar]; veto = (g && g.veto) || {}; medido = (g && g.medido) || {}; ojeado = false; antes = suma = cuenta = lentas = va = 0; desde = ahora();
       n = Math.max(0, Math.min(tope, g && Number.isInteger(g.n) ? g.n : tipo.de)); fase = g ? 'firme' : 'prueba'; fijo = suyas.every((k) => k in F); if (fijo) n = Math.max(...suyas.map((k) => F[k])); return n;
     },
     cuadro(s) {
@@ -117,10 +135,10 @@ export function regulador(lugar, alCambiar, { ahora = () => performance.now(), f
     quieto(listo, mide) {
       if (fijo) return; const t = ahora(), cabe = cabeEn[n], baja = (ms) => { veta(n); pon(Math.max(0, n - (ms > cabe * 3 ? 2 : 1)), ms > cabe * 1.6 ? 'prueba' : 'firme'); guarda(); };
       // Un vistazo antes de tener todo el detalle: si ya va ahogado, no hay que esperar a que esté
-      if (!listo && fase === 'prueba' && !ojeado && t - desde > 150) { ojeado = true; const ms = mide(); if (ms > cabe * 1.6 && n > 0) { baja(ms); return; } }
+      if (!listo && fase === 'prueba' && !ojeado && t - desde > 150) { ojeado = true; const ms = mide(true); if (ms > cabe * 2.5 && n > 0) { apunta(n, ms); baja(ms); return; } }
       if (!listo) { desde = Math.max(desde, t - CALMA + 200); return; } if (t - desde < (fase === 'prueba' ? 250 : CALMA)) return;
       if (fase === 'prueba') {
-        const ms = mide(); if (ms <= cabe || n === 0) { fase = 'firme'; desde = t; guarda(); return; }
+        const ms = mide(false); apunta(n, ms); if (ms <= cabe || n === 0) { fase = 'firme'; desde = t; guarda(); return; }
         baja(ms); return;
       }
       if (n < tope && !vetado(n + 1)) { antes = 0; pon(n + 1, 'prueba'); }
@@ -129,7 +147,7 @@ export function regulador(lugar, alCambiar, { ahora = () => performance.now(), f
   R.empieza(); return R;
 }
 // Lo mismo que cuenta un regulador, según lo último que se guardó: para Ajustes, donde no hay nada dibujándose. null si aún no se ha entrado
-export function ultimo(lugar) { const g = (get('graficosNivel7', {}) || {})[lugar], F = fijadas(); return (g && Number.isInteger(g.n)) || SUYAS[lugar].every((k) => k in F) ? regulador(lugar, () => {}) : null; }
+export function ultimo(lugar) { const g = (get(CLAVE, {}) || {})[lugar], F = fijadas(); return (g && Number.isInteger(g.n)) || SUYAS[lugar].every((k) => k in F) ? regulador(lugar, () => {}) : null; }
 
 // ---- Por si se elige más de lo que el aparato aguanta ----
 // Si la página se cae nada más entrar, al volver se pone todo en automático. Si no, no habría forma de salir de ahí

@@ -95,7 +95,7 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null, pers
 
   // ---------- poner algo nuevo (o sacarlo del trastero) ----------
   const aLaVista = (o) => { const s = D.salaEn(p, o.x, o.z, 0.05); if (s && (view.modo !== 'sala' || view.sala !== s)) { view.verSala(s.id); prevSala = s.id; cabeza(); } };
-  function sitioPara(o) { const s = sala(), d = D.mueble[o.i], cerca = null; let r = s && D.busca(hg, { ...o, y: d.y }, s.id, cerca); const otro = !r; if (!r) r = D.busca(hg, { ...o, y: d.y }); return r ? { r: D.limpia(r), otro: otro && !!s } : null; }
+  function sitioPara(o) { const s = sala(), d = D.mueble[o.i], cerca = null; let r = s && D.busca(hg, { ...o, y: d.y }, s.id, cerca, view.ven()); const otro = !r; if (!r) r = D.busca(hg, { ...o, y: d.y }, null, null, [0, 90]); return r ? { r: D.limpia(r), otro: otro && !!s } : null; }
   function empieza(d, k) {
     const o = D.limpia({ u: hg.u + 1, i: d.id, k: k || (d.col || [])[0], q: (d.col2 || [])[0], c: 0 }), s = sitioPara(o); if (!s) { toast('No queda sitio para esto. Quita algo antes, o guárdalo en el trastero.', 3600); return; }
     hg.u++; nuevo = { o: s.r, compra: true }; hg.m.push(nuevo.o); view.pon(nuevo.o); aLaVista(nuevo.o); view.elige(nuevo.o.u); if (s.otro) toast(`En esta estancia no cabe. Te lo enseño en: ${D.salaEn(p, nuevo.o.x, nuevo.o.z).n.toLowerCase()}.`, 3400); bandejaNuevo();
@@ -121,7 +121,7 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null, pers
   function abre(o) {
     sel = o; view.elige(o.u); const d = D.mueble[o.i], acts = []; if (d.t !== 'pared' && d.t !== 'techo') acts.push(acto(I.rotR, 'Girar', () => vuelta(o))); if (d.foto) acts.push(acto(I.cuadro, d.foto > 1 ? 'Fotos' : 'Imagen', () => imagenes(o), 'cs-dest')); if (d.luz) acts.push(acto(I.luz, 'Luz', () => { conmuta(o); })); if (d.suena) acts.push(acto(I.nota, 'Sonar', () => suena(o)));
     acts.push(acto(I.caja, 'Guardar', () => { const n = D.alTrastero(hg, o.u); view.todoMenos(); guarda(); cierraBandeja(); toast(n > 1 ? `Al trastero, con lo que tenía encima.` : 'Guardado en el trastero.'); }));
-    const v = acto(I.venta, o.c ? 'Vender' : 'Quitar', () => { if (!seguro) { seguro = true; v.classList.add('pv-confirm'); v.querySelector('span').textContent = o.c ? `Sí, +${num(o.c)}` : 'Sí, quitar'; return; } const n = D.vende(t, hg, o.u); view.todoMenos(); guarda(); cierraBandeja(); cabeza(true); toast(n ? `Vendido. Te devuelvo ${coinsTxt(n)}.` : 'Quitado.'); }, 'pv-rm'); acts.push(v);
+    const v = acto(I.venta, o.c ? 'Vender' : 'Quitar', () => { if (!seguro) { seguro = true; v.classList.add('pv-confirm'); v.querySelector('span').textContent = o.c ? `Sí, +${num(o.c)}` : 'Sí, quitar'; return; } const n = D.vende(t, hg, o.u); view.todoMenos(); guarda(); cierraBandeja(); cabeza(true); toast(n ? `Vendido. Te devuelvo ${coinsTxt(n)}.` : 'Quitado.'); }, 'pv-rm'); if (!d.fiel) acts.push(v);
     bandeja('info', [cab(d.n, esc(d.d), mini(o.i, o.k, 64, o.q)), colores(o, () => { view.pon(o); view.elige(o.u); guarda(); }), el('p', { class: 'pv-status' }, d.t === 'pared' ? 'Arrástralo por la pared para cambiarlo de sitio.' : 'Arrástralo para cambiarlo de sitio.'), el('div', { class: 'pv-acts' }, ...acts)]);
   }
   const oscuro = () => ['noche', 'atardecer'].includes(view.hora); const encendida = (o) => o.n === 1 || (o.n !== 0 && oscuro());

@@ -1234,3 +1234,7 @@ html.pv-open .toast{bottom:auto;top:calc(76px + var(--safe-t));max-width:min(92v
 
 /* Móviles bajos: botones algo más compactos para que todo quepa sin desplazar */
 @media (max-height:740px){.opt{min-height:52px;padding:9px 12px}.key{min-height:42px}}
+/* ---------- PRUEBAS: franja del modo de pruebas (js/pruebas.js) ---------- */
+.pr-cinta{position:fixed;z-index:60;left:0;right:0;top:0;height:calc(26px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 10px 0;border:0;background:var(--gold2);color:#2A1E00;font:700 13px/26px Figtree,sans-serif;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.en-pruebas{--safe-t:0px}
+html.en-pruebas #app,html.en-pruebas .pv{top:calc(26px + env(safe-area-inset-top,0px))}

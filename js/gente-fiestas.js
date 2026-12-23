@@ -27,6 +27,24 @@ export const ELENCO = {
   castanera: [{ k: 'castanera', x: 0.05, z: -0.055, a: 0, ...de('Pepa', [['jersey_f', 0x5A2F3A], ['falda_midi', 0x33302E], ['delantal', 0xEFE9DB], ['manton', 0x3A3A44, 0x7A7A84, 'lana'], ['panuelo', 0x6B3A2C, 0xF1EEE6, 'lunares'], ['mocasin', 0x2A2220]]) }],
 };
 
+// ---------------- La cabalgata ----------------
+// c: en qué carroza va, de la primera (la Estrella) a la última · x, y, z: dónde, en ella · pie: va andando, a z de su centro ·
+// rey: cuál de los tres. Los pajes van con túnica y capa del color de su rey
+const rey = (k, c, nombre, f) => ({ k, c, rey: c, x: 0, y: 0.113, z: -0.146, a: 0, sienta: 1, postura: c === 2 ? 'sentada_b' : 'sentada_a', n: 700 + c, v: { nombre, anda: 'normal', quieta: 'neutra', f: { hombre: H, ojos: 0, cejas: 1, cara: { sonrisa: 0.5 }, ...f } } });
+const PAJES = [[0xE6ECF6, 0x5F86C4], [0xE8DDC2, 0x2B4C9B], [0xE8DDC2, 0x1E6B47], [0xF0D9A8, 0x7E1F45]], paje = (k, c, n, x, z, mas) => { const v = vecino(n), [a, b] = PAJES[c]; return { k, c, x, z, n, v: { ...v, quieta: 'neutra', f: { ...v.f, barba: v.f.edad < 0.5 ? 0 : v.f.barba, ropa: [['tunica', a], ['capa', b], ['zapato', 0x4A3022]] } }, ...mas }; };
+// Los primeros números de vecino, desde uno dado, que son niños (o que no lo son)
+const busca = (de, cuantos, nino) => { const L = []; for (let n = de; L.length < cuantos; n++) if (vecino(n).f.edad < 0.5 === nino) L.push(n); return L; };
+const NENES = busca(800, 8, true), GRANDES = busca(900, 8, false);
+export const SEQUITO = [
+  rey('melchor', 1, 'Melchor', { edad: 1.9, peso: 0.2, tono: 'clara', pelo: ['larga', 'blanco'], barba: 1, ropa: [['tunica', 0xEADFC4], ['capa', 0x2B4C9B], ['zapato', 0x4A3022]] }),
+  rey('gaspar', 2, 'Gaspar', { edad: 1.35, tono: 'trigo', pelo: ['larga', 'castano'], barba: 1, ropa: [['tunica', 0xDDB95E], ['capa', 0x1E6B47], ['zapato', 0x4A3022]] }),
+  rey('baltasar', 3, 'Baltasar', { edad: 1.3, tono: 'oscura', pelo: ['rapado', 'negro'], barba: 0.5, ropa: [['tunica', 0xE39A44], ['capa', 0x7E1F45], ['zapato', 0x4A3022]] }),
+  ...NENES.map((n, i) => { const lado = i % 2 ? 1 : -1; return paje(`n${i}`, i >> 1, n, lado * 0.076, i % 2 ? 0.19 : 0.02, { y: 0.084, a: lado * 1.25 }); }),
+  ...GRANDES.map((n, i) => { const lado = i % 2 ? 1 : -1, c = Math.max(0, (i >> 1) - 1); return paje(`a${i}`, c, n, lado * 0.075, i < 2 ? 0.43 : -0.49, { pie: 1 }); }),
+];
+// Los que salen a la calle a verla: niños y mayores, abrigados
+const MIRONES = []; export const publico = (i) => { if (!MIRONES.length) { const a = busca(1000, 6, true), b = busca(1100, 9, false); for (let k = 0; k < 15; k++) MIRONES.push(k % 5 === 1 || k % 5 === 3 ? a.shift() : b.shift()); } const n = MIRONES[i % 15]; return { n, v: { ...abriga(vecino(n), n), quieta: i % 2 ? 'neutra' : vecino(n).quieta } }; };
+
 // ---------------- Ropa de abrigo ----------------
 const LANAS = [[0xA3202B, 0xF1EEE6], [0x2F5E46, 0xE7DCC4], [0x7A2430, 0xC9A05A], [0x33506E, 0xE7DCC4], [0xE7DCC4, 0x7A2430], [0x4A4A52, 0xC9CCCE], [0xB98F47, 0x5A3A22]], ABRIGOS = [0x55604E, 0x3A4A5E, 0x6B4A38, 0x7A2430, 0x2B3448, 0x4A4438, 0x5A2F3A, 0x3E4148];
 const FUERA = /chaq|rebeca|manton|capa/, GORRO = /gorra|boina|fedora|panuelo/;

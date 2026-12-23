@@ -10,6 +10,7 @@ import { crearLejanos, libra } from './gente-lejos.js';
 import { deLejos } from './gente-fichas.js';
 import { vecino } from './gente-vecinos.js';
 import { abriga } from './gente-fiestas.js';
+import { huesoDe } from './gente-andares.js';
 
 const U = 10, PI2 = Math.PI * 2, OJOS = 0.93; // metros por unidad · altura de los ojos, sobre la estatura
 // Por nivel de calidad: cuántos vecinos de cuerpo entero, hasta qué distancia (m) con el modelo fino y con el medio, y si llevan luz fina
@@ -31,7 +32,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
     const v = q && (q.id || q.fijo) ? q : abrigo ? abriga(q || vecino(n), n) : q || vecino(n), p = crearPersona(v.f, { anda: v.anda, quieta: v.quieta, semilla: hash2(n, 7, 11) });
     return Object.assign(p, { n, nombre: v.nombre, lado: al(1, 1.95), ritmo: al(0.9, 1.06), color: libra(deLejos(v.f)), pts: null, i: 0, fin: null, para: 0, corro: null, puesto: null, visto: 0, dicho: 0, atento: 0, hola: 0, cel: -1, atasco: 0, alza: 0, gordo: 1 + Math.max(-0.12, (v.f.peso || 0) * 0.16), pide1: 0, dx: 0, dz: 0, dist: 1e9, pide2: null, viendo: false, mio: q && q.id ? q : null });
   };
-  const muere = (p) => { if (p.fig) { raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } p.muerto = true; if (p.corro) deshace(p.corro); };
+  const muere = (p) => { if (p.puesto && p.puesto.corona) p.puesto.corona.removeFromParent(); if (p.fig) { raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } p.muerto = true; if (p.corro) deshace(p.corro); };
   const suelo = (p) => { const y = (p.puesto ? p.puesto.y : W.suelo(p.x / U, p.z / U)) * U; if (!p.pisa || Math.abs(p.y - y) > 1.5) { p.y = y; p.pisa = true; } else p.y += lim(y - p.y, -0.06, 0.06); };
 
   // ---------------- Caminos ----------------
@@ -102,6 +103,8 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
   // ---------------- El pueblo cambia ----------------
   // P: { va(i): se puede andar, coches(i): además pasan coches, calles: casillas, suelo(x, z), recs, bancos, puestos, cuantos }. En unidades del pueblo
   const casillas = new Map();
+  // avisos: los vecinos que quieren algo de la alcaldesa (número → 'nuevo', 'sigue' o 'gracias'). Esos salen siempre a la calle
+  let avisos = new Map(); const pide = (p) => !p.mio && avisos.has(p.n); // también si está en el belén o en el coro
   let ultimo = null; const nudo = (id) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 90001; return 10000 + h; };
   function pueblo(P) {
     ultimo = P; W = { ...P, frentes: [], corros: 0, cerca: (p) => casillas.get(p.cel) || [] };
@@ -110,9 +113,10 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
     const r = P.casa >= 0 && P.recs.find((q) => q.k === P.casa); casa = null; if (r) for (const f of W.frentes) { const d = Math.hypot(f.x / U - r.x, f.z / U - r.z); if (f.giro === r.a && d < 2.5 && (!casa || d < casa.d)) casa = { ...f, d }; }
     const M = P.calles.length ? propios.map((q) => { const v = L.find((p) => p.mio && p.mio.id === q.id) || (ausente && q.yo ? ausente : null); if (v) return v; const p = nace(nudo(q.id), q), c = casa && (q.yo || q.casa) ? pisable(casa.x + al(-14, 14), casa.z + al(-14, 14), 6) : -1; coloca(p, c >= 0 ? c : una(P.calles)); return p; }) : [];
     for (const p of L) if (p.mio && !M.includes(p)) muere(p);
-    const cuantos = P.calles.length ? Math.max(0, P.cuantos - M.length) : 0; W.corros = quieto ? 0 : Math.min(7, Math.ceil((cuantos + M.length) / 7)); const papeles = (P.fiesta || []).filter((q) => q.n != null), fuera = new Set(papeles.map((q) => q.n)); let vivos = L.filter((p) => { if (p.puesto || p.mio) return false; if (!fuera.has(p.n)) return true; muere(p); return false; }); // quien sale en el belén o en el coro no está además paseando
+    const papeles = (P.fiesta || []).filter((q) => q.n != null), fuera = new Set(papeles.map((q) => q.n)), piden = [...avisos.keys()].filter((n) => !fuera.has(n)), cuantos = P.calles.length ? Math.max(piden.length, P.cuantos - M.length) : 0; W.corros = quieto ? 0 : Math.min(7, Math.ceil((cuantos + M.length) / 7)); let vivos = L.filter((p) => { if (p.puesto || p.mio) return false; if (!fuera.has(p.n)) return true; muere(p); return false; }); // quien sale en el belén o en el coro no está además paseando
     for (const p of vivos) if (p.pts && p.pts.some(([x, z]) => !W.va(pisable(x, z, 1)))) { p.pts = null; p.fin = null; } for (const c of corros.slice()) if (pisable(c.x, c.z, 0) < 0) deshace(c);
-    while (vivos.length > cuantos) muere(vivos.pop()); const antes = vivos.length + (L.some((p) => p.mio) ? 1 : 0), usados = new Set([...vivos.map((p) => p.n), ...fuera]); for (let n = 0; vivos.length < cuantos; n++) if (!usados.has(n)) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } vivos = [...M.filter((p) => p !== ausente), ...vivos];
+    const faltan = cuantos ? piden.filter((n) => !vivos.some((p) => p.n === n)) : []; if (vivos.length > cuantos - faltan.length) vivos.sort((a, b) => pide(b) - pide(a) || !!b.viendo - !!a.viendo); // quien quiere algo sale siempre
+    while (vivos.length > cuantos - faltan.length) muere(vivos.pop()); const antes = vivos.length + (L.some((p) => p.mio) ? 1 : 0); for (const n of faltan) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } const usados = new Set([...vivos.map((p) => p.n), ...fuera]); for (let n = 0; vivos.length < cuantos; n++) if (!usados.has(n)) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } vivos = [...M.filter((p) => p !== ausente), ...vivos];
     if (!antes) for (let i = 0; i + 1 < vivos.length && corros.length < Math.ceil(W.corros * 0.7); i += 2) yaCharlan(vivos.slice(i, i + (i % 3 === 2 && vivos[i + 2] ? 3 : 2)));
     // Los que tienen sitio fijo: en su puerta, en un banco, en el mercado…
     const F = [], pon = (k, q) => { if (F.length < FIJOS_MAX) F.push([k, q]); };
@@ -128,9 +132,9 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
 
   // ---------------- Quién se ve y con cuánto detalle ----------------
   const V = new THREE.Vector3(); let tx = 1, ty = 1;
-  function mide(p, cam) { V.set(p.x / U, (p.y + p.alto / 2) / U, p.z / U); p.dist = V.distanceTo(cam.position) * U; V.applyMatrix4(cam.matrixWorldInverse); const z = -V.z * U; p.viendo = z > -0.5 && Math.abs(V.x * U) < z * tx + 1.2 && Math.abs(V.y * U) < z * ty + 1.6; }
+  function mide(p, cam) { if (p.fuera) { p.viendo = false; p.dist = 1e9; return; } V.set(p.x / U, (p.y + p.alto / 2) / U, p.z / U); p.dist = V.distanceTo(cam.position) * U; V.applyMatrix4(cam.matrixWorldInverse); const z = -V.z * U; p.viendo = z > -0.5 && Math.abs(V.x * U) < z * tx + 1.2 && Math.abs(V.y * U) < z * ty + 1.6; }
   function reparte(cam, alto) {
-    const pie = yo.pie, K = alto / (2 * ty), cerca = L.map((p) => { const px = (p.alto / Math.max(0.3, p.dist)) * K; p.px = px; return [px * (p.viendo ? 1 : pie ? 0.3 : 0.05) * (p.fig && p.fig.malla.visible ? 1.2 : 1) * (p.mio ? 1.5 : 1), p]; }).sort((a, b) => b[0] - a[0]), n = TOPE[nivel], minimo = pie ? 15 : 24;
+    const pie = yo.pie, K = alto / (2 * ty), cerca = L.map((p) => { const px = (p.alto / Math.max(0.3, p.dist)) * K; p.px = px; return [px * (p.viendo ? 1 : pie ? 0.3 : 0.05) * (p.fig && p.fig.malla.visible ? 1.2 : 1) * (p.mio || pide(p) || (p.puesto && p.puesto.corona) ? 1.5 : 1), p]; }).sort((a, b) => b[0] - a[0]), n = TOPE[nivel], minimo = pie ? 15 : 24;
     cerca.forEach(([v, p], i) => { const toca = i < n && v > minimo; p.quiso = toca; if (toca && !p.fig && !p.encargo && encargos < 2) encarga(p); });
     if (cuerpos > n * 1.6 + 4) { const c = cerca.filter(([, p]) => p.fig && !p.quiso); for (let i = c.length - 1; i >= 0 && cuerpos > n * 1.6 + 4; i--) { const p = c[i][1]; raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } }
   }
@@ -141,9 +145,16 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
   }
   // En las calles por las que se pasea siempre hay alguien: los que quedan lejos y no se ven, vuelven a aparecer más cerca
   function repon() {
-    const lejanos = L.filter((p) => !p.puesto && !p.corro && !p.viendo && p.dist > 48), mios = lejanos.filter((p) => p.mio), solo = mios.length && !L.some((p) => p.mio && p.dist < 42); // y que se encuentre con los suyos
+    const lejanos = L.filter((p) => !p.puesto && !p.corro && !p.viendo && p.dist > 48), mios = lejanos.filter((p) => p.mio || pide(p)), solo = mios.length && !L.some((p) => (p.mio || pide(p)) && p.dist < 42); // y que se encuentre con los suyos y con quien la busca
     if (!lejanos.length || (!solo && L.filter((p) => !p.puesto && p.dist < 42).length >= AMBIENTE)) return; const p = una(solo || (mios.length && Math.random() < 0.4) ? mios : lejanos);
     for (let i = 0; i < 14; i++) { const a = al(0, PI2), d = al(17, 44), c = pisable(yo.x + Math.sin(a) * d, yo.z + Math.cos(a) * d, 0); if (c < 0 || (Math.abs(corto(a - yo.rumbo)) < 1 && d < 38)) continue; coloca(p, c); if (manda(p, pisable(yo.x + al(-14, 14), yo.z + al(-14, 14), 4))) { p.para = 0; const q = p.pts[Math.min(1, p.pts.length - 1)]; p.rumbo = Math.atan2(q[0] - p.x, q[1] - p.z); } return; }
+  }
+
+  // La corona de un rey va con su cabeza: con el hueso, si se le ve de cuerpo entero, y si no, encima del muñeco. Está hecha en unidades del pueblo
+  const K = new THREE.Matrix4(); let CAB = -1;
+  function corona(p, m) {
+    const c = p.puesto.corona, A = p.alto; c.matrixAutoUpdate = false; c.matrixWorldNeedsUpdate = true; if (c.parent !== (m || raiz)) (m || raiz).add(c);
+    if (m) { if (CAB < 0) CAB = huesoDe('head'); c.matrix.fromArray(p.esq.m, CAB * 16).multiply(K.makeScale(U, U, U).setPosition(0, A - 0.02, p.esq.J[CAB * 3 + 2] + 0.02)); } else c.matrix.makeRotationY(p.rumbo).scale(V.set(U, U, U)).setPosition(p.x, p.y + A - (p.puesto.sienta ? (0.36 * A) / 1.65 : 0), p.z);
   }
 
   // A pie, Nuria es su personaje: no se la ve, y al volver arriba sigue donde se quedó
@@ -157,14 +168,17 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
     pueblo, get lista() { return L; }, get cuerpos() { return cuerpos; }, get corros() { return corros; },
     // Los personajes creados en la app
     propios(l) { propios = l || []; if (ultimo) pueblo(ultimo); },
-    // Dónde están en la imagen los personajes propios que se ven, para rotularlos. tapa(x, z): si hay un edificio ahí (en unidades del pueblo)
+    avisos(m) { avisos = m || new Map(); if (ultimo) pueblo(ultimo); },
+    // Dónde están en la imagen los personajes propios que se ven, y los vecinos que quieren algo, para rotularlos. tapa(x, z): si hay un edificio ahí (en unidades del pueblo)
     rotulos(cam, w, h, tapa) {
-      const R = []; if (!yo) return R; for (const p of L) if (p.mio && p.viendo && (!yo.pie || p.dist < 16)) {
-        if (yo.pie) { const n = Math.ceil(p.dist); let no = false; for (let i = 1; i < n && !no; i++) no = tapa((yo.x + ((p.x - yo.x) * i) / n) / U, (yo.z + ((p.z - yo.z) * i) / n) / U); if (no) continue; }
-        V.set(p.x / U, (p.y + p.alto + 0.16) / U, p.z / U).project(cam); if (Math.abs(V.x) < 1 && Math.abs(V.y) < 1) R.push({ id: p.mio.id, yo: p.mio.yo, nombre: p.mio.nombre, lejos: !yo.pie && p.px < 8, x: ((V.x + 1) / 2) * w, y: ((1 - V.y) / 2) * h, dist: p.dist });
+      const R = []; if (!yo) return R; for (const p of L) if ((p.mio || pide(p)) && p.viendo && (!yo.pie || p.dist < (p.mio ? 16 : 70))) { let tras = false;
+        if (yo.pie) { const n = Math.ceil(p.dist); let no = false; for (let i = 1; i < n && !no; i++) no = tapa((yo.x + ((p.x - yo.x) * i) / n) / U, (yo.z + ((p.z - yo.z) * i) / n) / U); if (no) { if (p.mio) continue; tras = true; } }
+        V.set(p.x / U, (p.y + p.alto + 0.16) / U, p.z / U).project(cam); if (Math.abs(V.x) < 1 && Math.abs(V.y) < 1) if (!p.mio) R.push({ id: '#' + p.n, pide: avisos.get(p.n), tras, nombre: p.nombre, lejos: yo.pie ? p.dist > 14 : p.px < 14, x: ((V.x + 1) / 2) * w, y: ((1 - V.y) / 2) * h, dist: p.dist }); else R.push({ id: p.mio.id, yo: p.mio.yo, nombre: p.mio.nombre, lejos: !yo.pie && p.px < 8, x: ((V.x + 1) / 2) * w, y: ((1 - V.y) / 2) * h, dist: p.dist });
       } return R;
     },
-    mio: (id) => { const p = L.find((q) => q.mio && q.mio.id === id); return p && { p, x: p.x / U, z: p.z / U }; },
+    fijo: (k) => fijos.get(k), // quien tiene un puesto, por su clave
+    // Por su id: los personajes propios y, con '#' y su número, los vecinos
+    mio: (id) => { const p = String(id)[0] === '#' ? L.find((q) => !q.mio && '#' + q.n === id) : L.find((q) => q.mio && q.mio.id === id); return p && { p, x: p.x / U, z: p.z / U }; },
     // cam: la cámara, con sus matrices al día · pie: si se pasea · alto: alto de la imagen en puntos
     paso(dt, cam, pie, alto) {
       if (!W || !L.length) { lejos.empieza(); lejos.acaba(); return; }
@@ -173,15 +187,15 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
       if (!quieto) for (const c of corros.slice()) charla(c, dt); reparto -= dt; const toca = reparto <= 0;
       for (const p of L) {
         if (!quieto || !quietos) { // con «Reducir animaciones» están, pero no se mueven
-          atiende(p, dt); if (p.puesto) { p.pide = 0; if (!p.puesto.sienta && p.para > 0) p.quiere = p.mirando; else p.quiere = p.puesto.giro; p.para -= dt; } else if (p.para > 0) { p.para -= dt; p.pide = 0; if (p.para <= 0 && p.entra && !p.viendo && !p.corro) coloca(p, una(W.frentes).cel); p.entra = p.entra && p.para > 0; } else if (p.pts) anda(p, dt); else if (!p.corro) plan(p);
+          atiende(p, dt); if (p.puesto) { p.pide = p.puesto.vel || 0; if (!p.puesto.sienta && p.para > 0) p.quiere = p.mirando; else p.quiere = p.puesto.giro; p.para -= dt; } else if (p.para > 0) { p.para -= dt; p.pide = 0; if (p.para <= 0 && p.entra && !p.viendo && !p.corro) coloca(p, una(W.frentes).cel); p.entra = p.entra && p.para > 0; } else if (p.pts) anda(p, dt); else if (!p.corro) plan(p);
           p.vive(quieto ? 0 : dt); if (!p.puesto) suelo(p);
         } mide(p, cam);
       }
       quietos = true; if (toca) { reparto = 0.25; reparte(cam, alto); } if (pie && !quieto && (repone -= dt) < 0) { repone = 0.8; repon(); }
       lejos.empieza(); const viva = sombras && pie;
       for (const p of L) {
-        const m = p.fig && p.fig.malla, si = m && p.quiso && (p.viendo || (viva && p.dist < 25)); if (m) m.visible = !!si; if (!si && !p.viendo) continue;
-        if (si) { p.fig.nivel(p.dist < CERCA[nivel] ? 0 : p.dist < MEDIO[nivel] ? 1 : 2); p.dibuja(); if (p.puesto && p.puesto.sienta) m.position.y += p.puesto.sube || 0; if (!viva) lejos.mancha(p.x, p.y, p.z, 0.34 * p.gordo); } else { lejos.pon(p.x, p.y, p.z, p.rumbo, p.alto, p.color, p.fase, p.k, p.gordo, p.puesto && p.puesto.sienta ? 1 : 0, p.gesto ? p.gesto.w * 2.3 : 0); if (p.px > 6) lejos.mancha(p.x, p.y, p.z, 0.32 * p.gordo); }
+        const m = p.fig && p.fig.malla, si = m && p.quiso && (p.viendo || (viva && p.dist < 25)); if (m) m.visible = !!si; if (p.puesto && p.puesto.corona) p.puesto.corona.visible = si || p.viendo; if (!si && !p.viendo) continue;
+        if (si) { p.fig.nivel(p.dist < CERCA[nivel] ? 0 : p.dist < MEDIO[nivel] ? 1 : 2); p.dibuja(); if (p.puesto && p.puesto.sienta) m.position.y += p.puesto.sube || 0; if (p.puesto && p.puesto.corona) corona(p, m); if (!viva) lejos.mancha(p.x, p.y, p.z, 0.34 * p.gordo); } else { if (p.puesto && p.puesto.corona) corona(p, null); lejos.pon(p.x, p.y, p.z, p.rumbo, p.alto, p.color, p.fase, p.k, p.gordo, p.puesto && p.puesto.sienta ? 1 : 0, p.gesto ? p.gesto.w * 2.3 : 0); if (p.px > 6) lejos.mancha(p.x, p.y, p.z, 0.32 * p.gordo); }
       }
       lejos.acaba();
     },
@@ -197,7 +211,15 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
     // ¿Hay alguien justo delante? Para que frenen los coches. En unidades del pueblo
     delante(x, z, dx, dz) { for (const p of casillas.get(cel(x * U, z * U)) || []) { const ex = p.x - x * U, ez = p.z - z * U, f = ex * dx + ez * dz; if (f > 0 && f < 4.5 && Math.abs(ex * dz - ez * dx) < 1.05) return true; } return false; },
     // Le hablan: se para, se vuelve y saluda
-    llama(p) { if (!yo) return; p.atento = 4; p.visto = 6; p.dicho = 40; p.ve = [yo.x, yo.y, yo.z]; const a = Math.atan2(yo.x - p.x, yo.z - p.z); if (!p.corro) { p.para = Math.max(p.para, 4); p.quiere = p.mirando = a; } p.saluda(); },
+    llama(p, seg = 4) { if (!yo) return; p.atento = seg; p.visto = 6; p.dicho = 40; p.ve = [yo.x, yo.y, yo.z]; const a = Math.atan2(yo.x - p.x, yo.z - p.z); if (!p.corro) { p.para = Math.max(p.para, seg); p.quiere = p.mirando = a; } p.saluda(); },
+    // Ya le han atendido: sigue con lo suyo
+    deja(p) { p.para = Math.min(p.para, 0.8); p.atento = Math.min(p.atento, 0.8); },
+    // Pone a un vecino delante de quien pasea, si hay sitio
+    trae(n) {
+      const p = L.find((q) => !q.mio && !q.puesto && q.n === n); if (!p || !yo || !yo.pie || !W) return false; if (p.corro) deshace(p.corro);
+      for (const d of [2.3, 3, 1.7, 4]) for (const a of [0, 0.35, -0.35, 0.8, -0.8]) { const x = yo.x + Math.sin(yo.rumbo + a) * d, z = yo.z + Math.cos(yo.rumbo + a) * d; if (pisable(x, z, 0) < 0) continue; p.x = x; p.z = z; p.vel = 0; p.pts = p.fin = null; p.pisa = false; p.rumbo = p.quiere = p.mirando = Math.atan2(yo.x - x, yo.z - z); p.para = 20; suelo(p); return true; }
+      return false;
+    },
     suelta() { vivo = false; for (const p of ausente ? [...L, ausente] : L) muere(p); L = []; ausente = null; corros = []; grupo.remove(raiz); lejos.suelta(); if (taller) { taller.alCambiar(() => {}); taller.deja(); } },
   };
 }

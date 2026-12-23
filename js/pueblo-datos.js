@@ -1,6 +1,6 @@
 // Datos y reglas del pueblo: catálogo, retícula, dificultad, monedas y paso de pueblos antiguos al formato nuevo.
 // No dibuja nada (la pantalla está en pueblo.js y la vista 3D en pueblo3d.js).
-import { get, set, del } from './store.js';
+import { get, set, del, enPruebas } from './store.js';
 import { dayKey } from './util.js';
 import { N, CELL, PS, NP, STEP, FLAT, terrain, footing, CUT, heightAt, parcelOf, parcelXY, square, landscape, roads, newSeed, readRel, writeRel, cellX, toCell, shape, frontier, linked, FIELDS, fieldOf } from './pueblo-terreno.js';
 
@@ -275,6 +275,7 @@ function clean(t) {
   if (!lvById[t.dif]) t.dif = 'normal';
   if (t.hoy && !(typeof t.hoy.d === 'string' && num(t.hoy.n) > 0)) delete t.hoy;
   if (!Array.isArray(t.open)) t.open = [];
+  if (enPruebas) { t.pruebas = 1; t.plata = 99999; t.open = BUILD.map((b) => b.id); } // PRUEBAS (js/pruebas.js): monedas de sobra y todo a la vista
   for (const k of ['id', 'name']) if (typeof t[k] !== 'string') delete t[k];
   return t;
 }
@@ -436,6 +437,14 @@ export function findSpot(t, m, b, cx, cy, opts = {}) {
     }
   }
   return best;
+}
+// Si cerca no hay hueco, el más próximo de todo el pueblo. Prueba de cerca a lejos y se queda con el primero
+export function farSpot(t, m, b, cx, cy) {
+  const { mine } = terrain(t), l = [];
+  for (let i = 0; i < N * N; i++) if (!m[i]) { const x = i % N, y = (i - x) / N; if (mine(x, y)) l.push([Math.hypot(x - cx, y - cy), x, y]); }
+  l.sort((a, b2) => a[0] - b2[0]);
+  for (const [, x, y] of l) for (const r of b.w === b.d ? [0] : [0, 1]) if (canPlace(t, m, b, x, y, r).ok) return findSpot(t, m, b, x, y, { max: 2 }) || { x, y, r };
+  return null;
 }
 // Altura del suelo en cualquier punto, tal como se ve y se pisa: cuestas, explanadas de los edificios y puentes.
 // Devuelve { at(x, z), nat(x, z) (terreno sin construir), base: [altura de cada edificio], wet(i), H }

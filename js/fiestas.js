@@ -6,7 +6,8 @@ const dia = (a, m, d, h = 0) => new Date(a, m - 1, d, h);
 // de(a), a(a): cuándo empieza y cuándo acaba la que empieza en el año a. que: lo que se ve en el pueblo · aviso: al entrar la
 // primera vez · ver: adónde lleva el botón de la estrella
 export const FIESTAS = [
-  { id: 'navidad', nombre: 'Navidad', aviso: 'Ya es Navidad en el pueblo', ver: 'el belén', que: 'Luces en las calles, un belén, un coro de villancicos y los vecinos abrigados.', de: (a) => dia(a, 12, 8), a: (a) => dia(a + 1, 1, 7) }, // hasta el día de Reyes
+  { id: 'navidad', nombre: 'Navidad', aviso: 'Ya es Navidad en el pueblo', ver: 'el belén', que: 'Luces en las calles, un belén, un coro de villancicos y los vecinos abrigados.', de: (a) => dia(a, 12, 8), a: (a) => dia(a + 1, 1, 5, 18) },
+  { id: 'reyes', nombre: 'Noche de Reyes', aviso: 'Ya llegan los Reyes Magos', ver: 'la cabalgata', que: 'Los Reyes Magos recorren las calles en sus carrozas y tiran caramelos.', de: (a) => dia(a, 1, 5, 18), a: (a) => dia(a, 1, 7) }, // y todo el día 6
 ];
 const porId = Object.fromEntries(FIESTAS.map((f) => [f.id, f]));
 
@@ -25,7 +26,7 @@ const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'ag
 // Una frase con lo que hay puesto y hasta cuándo, para los ajustes
 export function explica(fecha = new Date()) {
   const e = elegida(); if (e === 'no') return 'El pueblo no celebra ninguna fiesta.'; if (e !== 'auto') return `${porId[e].que} Se queda así hasta que lo cambies.`;
-  const t = toca(fecha); if (t) { const u = new Date(t.fin - 1), hoy = u.getDate() === fecha.getDate() && u.getMonth() === fecha.getMonth(); return `Hoy toca ${t.f.nombre}, hasta ${hoy ? 'esta noche' : `el ${pon(u)}`}. ${t.f.que}`; }
+  const t = toca(fecha); if (t) { const u = new Date(t.fin - 1), hoy = u.getDate() === fecha.getDate() && u.getMonth() === fecha.getMonth(); return `Hoy toca ${t.f.nombre}, hasta ${hoy ? (t.fin.getHours() ? 'esta tarde' : 'esta noche') : `el ${pon(u)}`}. ${t.f.que}`; }
   const s = proxima(fecha); return `Hoy no hay ninguna. La próxima es ${s.f.nombre}, desde el ${pon(s.de)}.`;
 }
 function proxima(fecha) { const y = fecha.getFullYear(); let m = null; for (const f of FIESTAS) for (const a of [y, y + 1]) { const de = f.de(a); if (de > fecha && (!m || de < m.de)) m = { f, de }; } return m; }

@@ -24,6 +24,8 @@ export const grupos = {
     ...(opts.b > 1 ? [`Se juegan <b>${opts.b} tableros</b> y gana quien sume más.`] : []),
   ],
   secs: (o) => 110 * o.b,
+  tiempo: [60, 90, 180],
+  fin: () => 'Al acabarse se envían las cuatro palabras, si ya están elegidas; si no, pasa el turno.',
   opts: [
     { key: 'b', title: 'Partida', def: 3, values: [[1, 'Corta', '1 tablero'], [3, 'Normal', '3 tableros'], [5, 'Larga', '5 tableros']] },
     { key: 'd', title: 'Grupos', def: 4, values: [[2, 'Fáciles'], [4, 'Normales'], [8, 'Difíciles']] },
@@ -125,6 +127,8 @@ export const grupos = {
     board(); deal(grid.children, { from: 'crece', step: 26 });
     return {
       state: () => st,
+      espera: () => !busy,
+      agotado(i) { if (sel.size === 4) { attempt(); return; } sel = new Set(); st.last = g.tarde(i); g.next(); },
       turn(i) {
         busy = g.bot(i); sel = new Set(); draw();
         g.mid(s.boards.length > 1 ? `${st.b + 1} de ${s.boards.length}` : String(4 - st.solved.length), s.boards.length > 1 ? 'tableros' : 'grupos');

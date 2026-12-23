@@ -23,6 +23,8 @@ export const sopa = {
     'Si no ves ninguna, pulsa «Pasar». La partida acaba cuando están todas, o si los dos pasáis dos veces seguidas.',
   ],
   secs: (o) => ({ 4: 130, 6: 180, 10: 300 })[o.lv],
+  tiempo: [30, 45, 90],
+  fin: () => 'Al acabarse pasa el turno, como al pulsar «Pasar».',
   opts: [{ key: 'lv', title: 'Partida', def: 6, values: [[4, 'Corta', '7 palabras'], [6, 'Normal', '8 palabras'], [10, 'Larga', '12 palabras']] }],
   gen({ theme, mix, C, opts, recent }) {
     const x = exercise('sopa').gen({ lv: opts.lv, theme, mix, C, recent, s: {} });
@@ -85,9 +87,9 @@ export const sopa = {
       else { const a = start; start = null; tryPair(a, up); }
     });
     board.addEventListener('pointercancel', () => { clean(); down = null; });
-    const doPass = async () => {
+    const doPass = async (tarde = false) => {
       const p = g.cur; on = false; st.pass++;
-      st.last = `${g.bot(p) ? 'El móvil no ve ninguna y' : `<b>${g.name(p)}</b>`} pasa.`;
+      st.last = tarde ? g.tarde(p) : `${g.bot(p) ? 'El móvil no ve ninguna y' : `<b>${g.name(p)}</b>`} pasa.`;
       if (st.pass >= 4) { left().forEach((i) => s.words[i].cells.forEach((q) => cells[q].classList.add('miss'))); g.finish('Las palabras que faltaban están marcadas en el tablero.'); return; }
       g.next();
     };
@@ -105,6 +107,8 @@ export const sopa = {
     anim(board, [{ opacity: 0, scale: .96 }, { opacity: 1, scale: 1 }], { duration: 320 });
     return {
       state: () => st,
+      espera: () => on,
+      agotado() { clean(); down = null; doPass(true); },
       turn(i) {
         zoom.reset(); on = true; start = null; cells.forEach((c) => c.classList.remove('start'));
         const k = left().length;

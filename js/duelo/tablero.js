@@ -31,9 +31,11 @@ export const tablero = {
     ...(theme ? [`Las palabras ${THEME_WORD[theme]} valen <b>el doble</b>.`] : []),
     'En vez de jugar puedes <b>cambiar</b> fichas o <b>pasar</b>. Las dos cosas gastan el turno.',
     ...(opts.t ? [] : ['La partida acaba cuando no quedan fichas o nadie puede seguir. A cada uno se le resta el valor de las fichas que le sobren.']),
-    ...(vs ? [`Tienes <b>${PISTAS} pistas</b> por partida.`] : opts.f === 'tapadas' ? ['Tus fichas salen tapadas: destápalas cuando tengas el móvil en la mano.'] : []),
+    ...(vs ? [`Tienes <b>${PISTAS} pistas</b> por partida.`] : opts.f === 'tapadas' ? ['Tus fichas salen tapadas: destápalas con el móvil en la mano.'] : []),
   ],
   secs: (o) => ({ 5: 360, 8: 600, 0: 900 })[o.t],
+  tiempo: [60, 120, 180],
+  fin: () => 'Al acabarse se envía lo que haya puesto, si vale; si no, pasa el turno.',
   opts: [
     { key: 't', title: 'Partida', def: 8, values: [[5, 'Corta', '5 turnos, tablero de 9'], [8, 'Normal', '8 turnos, tablero de 11'], [0, 'Completa', 'todas las fichas, de 13']] },
     { key: 'f', title: 'Fichas del otro', only: 'dos', off: 'vista', def: 'tapadas', values: [['tapadas', 'Tapadas', 'cada uno ve las suyas'], ['vista', 'A la vista', 'sin esconder nada']] },
@@ -306,6 +308,13 @@ export const tablero = {
         on = !g.bot(i);
         render(); sayTurn();
         if (g.bot(i)) bot(i);
+      },
+      espera: () => on && !covered && !ended,
+      agotado(i) {
+        if (drag) { if (drag.ghost) drag.ghost.remove(); drag = null; }
+        const m = letters(), ev = m.size ? evalMove(G, st.board, m, accepts, suya) : null;
+        if (ev && ev.ok) { commit(m, ev, [...pend.values()].map((t) => t.id)); return; }
+        recall(); st.idle++; st.last = g.tarde(i); st.lastCells = []; endTurn();
       },
       off() { if (drag && drag.ghost) drag.ghost.remove(); },
     };

@@ -16,21 +16,23 @@ const con = (n, t) => (n ? `${n}: «${t}»` : t);
 // Lo que contesta un vecino al tocarlo: [grabación, texto]
 function contesta(p) {
   const s = saludo(), k = SALUDO[s], nino = p && p.ficha && p.ficha.edad < 0.5;
-  return una(nino ? [[k, `¡${s}!`], ['adios_v', '¡Adiós, vecina!'], ['hola', '¡Hola!']] : [[k, `¡${s}!`], [`${k}_v`, `${s}, vecina.`], ['adios_v', '¡Adiós, vecina!'], k === 'noches' ? [k, `¡${s}!`] : ['paseo', '¿De paseo? ¡Buen día hace!'], ['dios', '¡Vaya usted con Dios!']]);
+  return una(nino ? [[k, `¡${s}!`], ['adios_v', '¡Adiós, vecina!'], ['adios_a', '¡Adiós, alcaldesa!'], ['hola', '¡Hola!']] : [[k, `¡${s}!`], [`${k}_v`, `${s}, vecina.`], [`${k}_a`, `${s}, alcaldesa.`], ['adios_a', '¡Adiós, alcaldesa!'], ['adios_v', '¡Adiós, vecina!'], k === 'noches' ? [k, `¡${s}!`] : ['paseo', '¿De paseo? ¡Buen día hace!'], ['dios', '¡Vaya usted con Dios!']]);
 }
 
 // mio(p, texto): al tocar a uno de los personajes creados por Nuria · suyo: cómo se llama el de ella
 // habla(persona, grabaciones): que se oiga lo que se lee
+// pide(n): si ese vecino quiere algo, lo atiende y devuelve true · en: { x, z, giro }, para seguir donde se dejó
 // view: la vista del pueblo · casa: índice del edificio donde se vive (o -1) · titulo(txt): para la cabecera · desde: 'casa' si se sale por su puerta
-export function pasear({ root, view, t, casa, desde, titulo, alEntrar, alAcabar, mio = null, suyo = '', habla = null, afina = null }) {
+export function pasear({ root, view, t, casa, desde, titulo, en = null, alEntrar, alAcabar, mio = null, suyo = '', pide = null, habla = null, afina = null }) {
   const palo = h('div', { class: 'cs-palo', 'aria-hidden': 'true' }, h('i', {})), entra = h('button', { class: 'pv-build', type: 'button', hidden: true, html: `${CASA}<span>Entrar en casa</span>` }), sube = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${ARRIBA}<span>Ver desde arriba</span>` });
   const letrero = h('button', { class: 'cs-letrero', type: 'button', hidden: true }), hud = h('div', { class: 'cs-hud' }, palo, h('div', { class: 'cs-hudr' }, entra, sube)); let voy = false, vivo = true, raf = 0;
   const vecino = (v) => {
     if (v.coche || v.perro || v.burro) { toast(v.coche ? 'Pasa un coche. ¡Cuidado!' : v.perro ? 'Mueve el rabo y te huele la mano.' : 'El burro ni se inmuta.', 2200); return; }
     if (v.mio && mio) { const d = dicho(v.mio, { n: suyo, saludo: saludo() }); mio(v.mio, d.texto); if (habla && v.quien) habla(v.quien, d.claves); return; }
+    if (v.n >= 0 && pide && pide(v.n)) { if (habla && v.quien) habla(v.quien, [SALUDO[saludo()]]); return; }
     const [k, x] = contesta(v.quien); toast(con(v.nombre, x), 2200); if (habla && v.quien) habla(v.quien, [k]);
   };
-  const ok = view.andar({ k: casa, en: null, desde, cuadro: () => mira(), vecino, edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o) toast(k === casa ? 'Tu casa.' : byId[o.b].name, 1800); } });
+  const ok = view.andar({ k: casa, en, desde, cuadro: () => mira(), vecino, edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o) toast(k === casa ? 'Tu casa.' : byId[o.b].name, 1800); } });
   if (!ok) { toast('Todavía no hay calles por las que pasear.'); return null; }
   const aj = afina && h('button', { class: 'pv-tool cs-afina', type: 'button', 'aria-label': 'Calidad de los gráficos', html: AFINA }); if (aj) { tap(aj, afina); root.append(aj); }
   root.classList.add('pv-pie'); root.append(letrero, hud); ponPalo(palo, () => view.pie && view.pie.paseo, () => { voy = false; }); titulo('A pie');

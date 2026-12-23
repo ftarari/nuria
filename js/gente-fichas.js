@@ -51,7 +51,7 @@ const MEZCLA = [0, 0.5, 0.38, 0.5, 0.18, 0.16, 0.45, 0.5], FUERA = /chaque|traje
 export function deLejos(f) {
   const c = (r) => { if (!r) return [150, 146, 138]; const a = hex(r[1]), b = r[2] == null ? a : hex(r[2]), k = r[3] ? MEZCLA[Math.max(0, DIBUJOS.indexOf(r[3] === 'marinera' ? 'rayas' : r[3]))] : 0; return a.map((x, i) => Math.round(x + (b[i] - x) * k)); };
   const de = (re) => f.ropa.filter((r) => re.test(r[0])), arr = de(FUERA)[0] || de(ARRIBA)[0], aba = de(ABAJO)[0], piel = [244, 208, 186].map((x, i) => Math.round((x * tonoDe(f)[i]) / 255));
-  return { piel, pelo: /calvo/.test(f.pelo[0]) ? piel : colorPelo(f), arriba: c(arr), abajo: c(aba), pies: c(de(/zapat|mocasin/)[0]), falda: de(FALDA).length ? 1 : 0, melena: /melena|recta|larga|trenza|coleta/.test(f.pelo[0]) ? 1 : 0, gorro: de(GORRO)[0] ? c(de(GORRO)[0]) : null };
+  return { piel, pelo: /calvo/.test(f.pelo[0]) ? piel : colorPelo(f), arriba: c(arr), abajo: c(aba), pies: c(de(/zapat|mocasin/)[0]), falda: de(FALDA).length ? 1 : 0, larga: de(/tunica|falda_larga/).length ? 1 : 0, melena: /melena|recta|larga|trenza|coleta/.test(f.pelo[0]) ? 1 : 0, gorro: de(GORRO)[0] ? c(de(GORRO)[0]) : null };
 }
 const pielDe = (f) => (f.hombre > 0.5 ? 3 : 0) + ((f.edad == null ? 1 : f.edad) < 1.3 ? 0 : f.edad < 1.72 ? 1 : 2);
 const memo = {};

@@ -6,6 +6,7 @@ import { deal, flip, flyIn, ghostFly, pop, wave, burst, trail, touch } from '../
 import { exercise } from '../engine.js';
 import { UP, pts, gbar, gbtn, borrar, botWord, wordLists } from './comun.js';
 
+const TIEMPO = [30, 60, 120], FIN = () => 'Al acabarse se envía la palabra que haya formada, si vale; si no, pasa el turno.';
 const MIN = 3, TODAS = 5, ESCONDIDA = 5; // letras como mínimo y premios
 const VECES = 3; // palabras de cada uno con las mismas letras, en el Atril
 const RIVAL = [
@@ -42,11 +43,17 @@ function wordTurn(g, st, board, { value, can, star = () => false, lists, candida
       if (!can(w)) { g.shake(board.box); g.say(`${UP(w)} no está en el diccionario del juego. Prueba otra.`, 'warn'); return; }
       score(g.cur, w);
     },
-    async pass() {
+    async pass(tarde = false) {
       if (busy) return;
       const p = g.cur; busy = true; board.clear(); board.lock(true);
-      st.last = `${g.bot(p) ? 'El móvil no encuentra ninguna y' : who(p)} pasa.`; g.say(st.last);
+      st.last = tarde ? g.tarde(p) : `${g.bot(p) ? 'El móvil no encuentra ninguna y' : who(p)} pasa.`; g.say(st.last);
       await g.wait(500); after(p);
+    },
+    espera: () => !busy,
+    // Se acaba el tiempo: vale la palabra que haya formada
+    agotado(p) {
+      const w = board.word();
+      if (w.length >= MIN && !st.found.some((x) => x[1] === w) && can(w)) score(p, w); else this.pass(true);
     },
     async start(p) {
       busy = g.bot(p); board.clear(); board.lock(busy);
@@ -74,7 +81,7 @@ export const atril = {
     'No se puede repetir una palabra que ya haya salido.',
     `Con cada atril jugáis ${VECES} palabras cada uno, y hay <b>${opts.r} atriles</b>.`,
   ],
-  secs: (o) => 100 * o.r,
+  secs: (o) => 100 * o.r, tiempo: TIEMPO, fin: FIN,
   opts: [{ key: 'r', title: 'Partida', def: 3, values: [[2, 'Corta', '2 atriles'], [3, 'Normal', '3 atriles'], [5, 'Larga', '5 atriles']] }],
   gen({ theme, mix, C, opts, recent }) {
     const dict = C.dict();
@@ -147,7 +154,7 @@ export const atril = {
     });
     el.append(lists.el, h('div', { class: 'grow' }), box, rack, h('div', { class: 'grow' }), ok, gbar(del, mix, pass));
     load(); deal(rack.children, { from: 'arriba', step: 45 });
-    return { state: () => st, turn(i) { g.mid(`${st.r + 1} de ${s.racks.length}`, 'atriles'); W.start(i); } };
+    return { state: () => st, espera: W.espera, agotado: (i) => W.agotado(i), turn(i) { g.mid(`${st.r + 1} de ${s.racks.length}`, 'atriles'); W.start(i); } };
   },
 };
 
@@ -165,7 +172,7 @@ export const vecinas = {
     `Hay un extra, la <b>palabra escondida</b>: quien la encuentre suma ${ESCONDIDA} puntos más.`,
     `Jugáis <b>${opts.t} palabras</b> cada uno.`,
   ],
-  secs: (o) => 44 * o.t,
+  secs: (o) => 44 * o.t, tiempo: TIEMPO, fin: FIN,
   opts: [{ key: 't', title: 'Partida', def: 7, values: [[4, 'Corta', '4 palabras cada uno'], [7, 'Normal', '7 palabras cada uno'], [10, 'Larga', '10 palabras cada uno']] }],
   gen({ theme, mix, C, opts, recent }) {
     const x = exercise('vecinas').gen({ lv: 6, theme, mix, C, recent, s: {} });
@@ -236,6 +243,6 @@ export const vecinas = {
     });
     el.append(...[lists.el, hint, box, fit(grid, 1, 150, 420), gbar(del, ok, pass)].filter(Boolean));
     draw(); deal(cells, { from: 'crece', step: 18 });
-    return { state: () => st, turn(i) { const k = Math.ceil((total - st.n) / 2); g.mid(String(k), k === 1 ? 'ronda' : 'rondas'); W.start(i); } };
+    return { state: () => st, espera: W.espera, agotado: (i) => W.agotado(i), turn(i) { const k = Math.ceil((total - st.n) / 2); g.mid(String(k), k === 1 ? 'ronda' : 'rondas'); W.start(i); } };
   },
 };

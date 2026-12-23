@@ -34,6 +34,8 @@ export const hilera = {
     'Fíjate también en lo que dejas preparado para el siguiente.',
   ],
   secs: (o) => 15 * o.t,
+  tiempo: [15, 30, 60],
+  fin: () => 'Al acabarse se pierde ese turno, sin puntos.',
   opts: [{ key: 't', title: 'Partida', def: 10, values: [[6, 'Corta', '6 turnos cada uno'], [10, 'Normal', '10 turnos cada uno'], [15, 'Larga', '15 turnos cada uno']] }],
   gen: ({ theme }) => { const b = silueta('medias'), grid = repartir(b, 6); return grid && { ...b, tipos: juegoDe(theme, 6), grid }; },
   mount(el, s, g, st0) {
@@ -73,7 +75,10 @@ export const hilera = {
       const sum = await resolve();
       const who = g.bot(p) ? 'El móvil' : `<b>${g.name(p)}</b>`;
       if (extra) { g.say(`${who}: ${pts(sum)} y, por alinear cuatro, juega otra vez.`); await g.wait(500); g.turn(p, true); return; }
-      st.left[p]--; st.last = `${who}: ${pts(sum)}.`;
+      cierra(p, `${who}: ${pts(sum)}.`);
+    }
+    function cierra(p, last) {
+      st.left[p]--; st.last = last;
       if (!st.left[0] && !st.left[1]) { g.finish(); return; }
       if (!st.left[1 - p]) { g.turn(p); return; }
       g.next();
@@ -95,6 +100,8 @@ export const hilera = {
     requestAnimationFrame(() => { const ph = cells[s.W].offsetTop - cells[0].offsetTop; cells.forEach((c, p) => { if (s.vale[p]) fall(tile(p), ph * s.H, { delay: (p % s.W) * 30 + (s.H - 1 - Math.floor(p / s.W)) * 18 }); }); });
     return {
       state: () => st,
+      espera: () => !busy,
+      agotado(i) { busy = true; sel = -1; mark(); cells.forEach((c) => c.classList.remove('hintme')); cierra(i, g.tarde(i)); },
       turn(i) {
         g.mid(String(st.left[i]), st.left[i] === 1 ? 'turno más' : 'turnos más');
         g.say(`${st.last ? st.last + ' ' : ''}${g.bot(i) ? 'Juega el móvil.' : `Te toca, <b>${g.name(i)}</b>.`}`);

@@ -24,6 +24,12 @@ export function dicho(p, { n = '', saludo = 'Buenas', casa = false } = {}) {
 export const frase = (p, o) => dicho(p, o).texto;
 
 // ---------------- Rótulos ----------------
+// Lo que lleva encima un vecino que quiere algo: por atender, ya leído o para dar las gracias
+export const SENAL = {
+  nuevo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M12 5.200v8.300M12 18.700v.1"/></svg>',
+  sigue: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="18" cy="12" r="2.200"/></svg>',
+  gracias: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.300 4.600 12.900a4.900 4.900 0 0 1 0-6.900 4.700 4.700 0 0 1 6.700 0l.7.7.7-.7a4.700 4.700 0 0 1 6.700 0 4.900 4.900 0 0 1 0 6.900z"/></svg>',
+};
 export function crearNombres(caja, quieto = false) {
   const raiz = h('div', { class: 'gt-nombres', 'aria-hidden': 'true' }), M = new Map(); caja.append(raiz); let L = [];
   return {
@@ -31,25 +37,26 @@ export function crearNombres(caja, quieto = false) {
     pon(l) {
       // Si dos se pisan, el de detrás sube
       L = l; const hay = new Set(), P = []; for (const q of [...l].sort((a, b) => a.dist - b.dist)) { const e = M.get(q.id); if (q.lejos || !e) continue; let s = 0; for (let i = 0; i < 5; i++) { const o = P.find((k) => Math.abs(k.x - q.x) < (k.w + e.w) / 2 + 3 && Math.abs(k.y - (q.y - s)) < 23); if (!o) break; s = q.y - o.y + 24; } P.push({ x: q.x, y: q.y - s, w: e.w }); e.s = (e.s || 0) + (s - (e.s || 0)) * (quieto ? 1 : 0.3); q.y -= e.s; }
-      for (const q of l) { hay.add(q.id); let e = M.get(q.id); if (!e) { e = { el: h('span', { class: q.yo ? 'yo' : '' }, q.nombre || (q.yo ? 'Tú' : 'Sin nombre')), w: 0, on: false }; raiz.append(e.el); M.set(q.id, e); } if (e.lejos !== !!q.lejos) { e.lejos = !!q.lejos; e.el.classList.toggle('punto', e.lejos); } if (!e.w && !e.lejos) e.w = e.el.offsetWidth; q.w = e.lejos ? 14 : e.w; if (!e.on) { e.on = true; e.el.classList.add('on'); } e.el.style.transform = `translate(${(q.x - q.w / 2).toFixed(1)}px,${(q.y - (q.lejos ? 14 : 26)).toFixed(1)}px)`; e.el.style.zIndex = String(Math.max(1, 1000 - Math.round(q.dist * 4))); }
+      for (const q of l) { hay.add(q.id); let e = M.get(q.id); if (e && e.pide !== q.pide) { e.el.remove(); M.delete(q.id); e = null; } if (!e) { e = { el: q.pide ? h('span', { class: 'pide ' + q.pide }, h('i', { html: SENAL[q.pide] }), q.nombre) : h('span', { class: q.yo ? 'yo' : '' }, q.nombre || (q.yo ? 'Tú' : 'Sin nombre')), w: 0, on: false, pide: q.pide }; raiz.append(e.el); M.set(q.id, e); } if (e.lejos !== !!q.lejos) { e.lejos = !!q.lejos; e.el.classList.toggle('punto', e.lejos); } if (!e.w && !e.lejos) e.w = e.el.offsetWidth; q.w = e.lejos ? (q.pide ? 34 : 14) : e.w; if (q.pide && e.tras !== q.tras) { e.tras = q.tras; e.el.classList.toggle('tras', !!q.tras); } if (!e.on) { e.on = true; e.el.classList.add('on'); } e.el.style.transform = `translate(${(q.x - q.w / 2).toFixed(1)}px,${(q.y - (q.pide ? 38 : q.lejos ? 14 : 26)).toFixed(1)}px)`; e.el.style.zIndex = String(Math.max(1, 1000 - Math.round(q.dist * 4))); }
       for (const [id, e] of M) if (!hay.has(id) && e.on) { e.on = false; e.el.classList.remove('on'); }
     },
     // El rótulo que hay bajo el dedo
-    toca(x, y) { let b = null; for (const q of L) if (Math.abs(x - q.x) < q.w / 2 + 6 && y > q.y - 34 && y < q.y + 8 && (!b || q.dist < b.dist)) b = q; return b; },
+    toca(x, y) { let b = null; for (const q of L) if (Math.abs(x - q.x) < q.w / 2 + (q.pide ? 10 : 6) && y > q.y - (q.pide ? 50 : 34) && y < q.y + (q.pide ? 14 : 8) && (!b || q.dist < b.dist)) b = q; return b; },
     suelta() { raiz.remove(); M.clear(); L = []; },
   };
 }
 
 // ---------------- Tarjeta ----------------
-// La de uno solo a la vez. acciones: [[icono, texto, fn, principal]]. Se quita sola al rato. Recién salida no hace caso: un segundo toque sobre la persona no debe caer en un botón
+// La de uno solo a la vez. acciones: [[icono, texto, fn, principal]] · foto: su retrato · mas: algo debajo del texto · fin(): al cerrarla sin elegir nada.
+// Se quita sola al rato, salvo con seg: 0. Recién salida no hace caso: un segundo toque sobre la persona no debe caer en un botón
 export function crearTarjeta(root) {
-  let e = null, t = 0; const cierra = () => { clearTimeout(t); if (e) e.remove(); e = null; };
+  let e = null, t = 0, fin = null; const cierra = (elige) => { clearTimeout(t); if (e) e.remove(); e = null; const f = fin; fin = null; if (f && elige !== true) f(); };
   return {
     cierra, get abierta() { return !!e; },
-    abre({ nombre, texto, acciones = [], seg = 9 }) {
-      cierra(); const nace = performance.now(), x = h('button', { class: 'pv-x', type: 'button', 'aria-label': 'Cerrar', html: ICON.close }); tap(x, cierra);
-      e = h('div', { class: 'gt-tarjeta', role: 'status' }, h('div', { class: 'gt-txt' }, h('b', {}, nombre), texto ? h('p', {}, texto) : null), x, acciones.length ? h('div', { class: 'gt-acc' }, ...acciones.filter(Boolean).map(([ic, n, fn, si]) => { const b = h('button', { class: si ? 'btn small' : 'btn sec small', type: 'button', html: `${ic || ''}<span>${n}</span>` }); tap(b, () => { if (performance.now() - nace < 450) return; cierra(); fn(); }, 200); return b; })) : null);
-      root.append(e); t = setTimeout(cierra, seg * 1000);
+    abre({ nombre, texto, acciones = [], seg = 9, foto = null, mas = null, fin: alCerrar = null, cls = '' }) {
+      cierra(); fin = alCerrar; const nace = performance.now(), x = h('button', { class: 'pv-x', type: 'button', 'aria-label': 'Cerrar', html: ICON.close }); tap(x, () => cierra());
+      e = h('div', { class: 'gt-tarjeta' + (foto ? ' con-foto' : '') + (cls ? ' ' + cls : ''), role: 'status' }, foto, h('div', { class: 'gt-txt' }, h('b', {}, nombre), texto ? h('p', {}, texto) : null, mas), x, acciones.length ? h('div', { class: 'gt-acc' }, ...acciones.filter(Boolean).map(([ic, n, fn, si]) => { const b = h('button', { class: si ? 'btn small' : 'btn sec small', type: 'button', html: `${ic || ''}<span>${n}</span>` }); tap(b, () => { if (performance.now() - nace < 450) return; cierra(true); fn(); }, 200); return b; })) : null);
+      root.append(e); if (seg) t = setTimeout(cierra, seg * 1000);
     },
   };
 }

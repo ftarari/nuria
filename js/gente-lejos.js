@@ -32,11 +32,11 @@ const MUEVE = /* glsl */`
 	transformed.y -= eje; transformed.yz = vec2( transformed.y * cs - transformed.z * sn, transformed.y * sn + transformed.z * cs ); transformed.y += eje;
 	if ( sienta ) { if ( parte > 0.5 && parte < 2.5 || parte > 4.5 && parte < 5.5 ) { float h = position.y; if ( h > 0.46 ) transformed = vec3( position.x, 0.5 + position.z * 0.8, ( 0.86 - h ) * 1.05 ); else transformed = vec3( position.x * ( parte > 4.5 ? 0.7 : 1.0 ), h, 0.42 + position.z ); } else transformed.y -= 0.36; }
 	if ( parte > 4.5 && ! lleva( iMas.z, parte < 5.5 ? 1.0 : parte < 6.5 ? 2.0 : 8.0 ) ) transformed = vec3( 0.0, 1.0, 0.0 );
-	float cu = pz.y; vCol = deUno( cu < 0.5 ? iCol.x : cu < 1.5 ? iCol.y : cu < 2.5 ? iCol.z : cu < 3.5 ? ( lleva( iMas.z, 1.0 ) && parte > 0.5 && parte < 2.5 ? iCol.x : iCol.w ) : cu < 4.5 ? iMas.x : iMas.y );`;
+	float cu = pz.y; vCol = deUno( cu < 0.5 ? iCol.x : cu < 1.5 ? iCol.y : cu < 2.5 ? iCol.z : cu < 3.5 ? ( lleva( iMas.z, 1.0 ) && ! lleva( iMas.z, 16.0 ) && parte > 0.5 && parte < 2.5 ? iCol.x : iCol.w ) : cu < 4.5 ? iMas.x : iMas.y );`;
 
 const uno = (c) => (c[0] << 16) | (c[1] << 8) | c[2], pinta = (h) => (Array.isArray(h) ? uno(h) : h);
 // Lo que no cambia de un personaje, ya empaquetado
-export const libra = (c) => ({ col: [pinta(c.piel), pinta(c.pelo), pinta(c.arriba), pinta(c.abajo)], pies: pinta(c.pies), gorro: c.gorro ? pinta(c.gorro) : 0, señas: c.falda + c.melena * 2 + (c.gorro ? 8 : 0) });
+export const libra = (c) => ({ col: [pinta(c.piel), pinta(c.pelo), pinta(c.arriba), pinta(c.abajo)], pies: pinta(c.pies), gorro: c.gorro ? pinta(c.gorro) : 0, señas: c.falda + c.melena * 2 + (c.gorro ? 8 : 0) + (c.larga ? 16 : 0) });
 
 // La mancha de sombra: oscura en el centro y nada en el borde. También la usan los animales y los coches
 export function crearManchas(tope) {

@@ -13,7 +13,7 @@ nunca hace falta saber nada de antemano.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
 - Las instrucciones de cada juego salen antes de empezarlo, hasta que se pulsa «Ocultar en adelante». Después quedan en el botón «?», y en Ajustes → Cómo se juega se puede pedir que vuelvan a salir.
 - Sin cuentas atrás. El tiempo solo se ve si se activa: en Ajustes para la misión y los juegos al azar, y al entrar en cada juego suelto para ese juego (con su mejor tiempo por nivel). Nunca cambia el acierto ni el nivel.
-- Cada reto da monedas de plata según lo largo que es, el nivel, cómo ha salido y los logros, y al acabar se ve de dónde sale cada una. Terminar sin hacer nada no da ninguna. Con ellas se construye un pueblo de la sierra en 3D, ambientado en Guadalcanal, y se pueden empezar tantos pueblos como se quiera: cada uno guarda sus monedas y su dificultad. Nada se pierde ni se estropea.
+- Cada reto da monedas de plata según lo largo que es, el nivel, cómo ha salido y los logros, y al acabar se ve de dónde sale cada una. Terminar sin hacer nada no da ninguna. Los juegos que se eligen poco dan más, hasta el doble, para que compense variar; en la misión y al azar, donde no se elige, dan siempre un 25 % más. El baremo completo está en Juegos → Monedas, con lo que da ahora cada juego. Con ellas se construye un pueblo de la sierra en 3D, ambientado en Guadalcanal, y se pueden empezar tantos pueblos como se quiera: cada uno guarda sus monedas y su dificultad. Nada se pierde ni se estropea.
 - Los juegos favoritos se marcan con la estrella de su pantalla (o todos a la vez en Juegos → Favoritos): salen en Inicio, para entrar con un toque, y en la primera pestaña de Juegos.
 - Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
@@ -42,6 +42,12 @@ rivales de dificultad creciente: Tablero de palabras, Palabra escondida, Atril d
 Cuatro grupos, Azulejos en hilera, Parejas, Parejas de sonidos y Eco de campanas. Se elige en la pantalla previa de cada
 juego y están juntos en Juegos → Para dos. Estas partidas no cuentan para el nivel ni para Progreso; llevan su propio
 marcador, y si se dejan a medias se pueden seguir más tarde. Todo ocurre en el móvil: no hay servidor ni cuentas.
+
+Entre dos personas cada turno tiene un tiempo, distinto en cada juego (de 30 segundos a 2 minutos), que se cambia o se quita
+antes de empezar; contra el móvil se puede poner, pero viene apagado. Se ve en una barra bajo el nombre, sin cifras ni
+sonidos. Al acabarse se envía lo que haya hecho, si vale, y si no pasa el turno. No corre con las animaciones, con una hoja
+abierta ni con la app en segundo plano, y se para si nadie toca la pantalla. El Eco de campanas no lo lleva, porque el ritmo
+lo marca la música.
 
 Son juegos propios, con mecánicas de juegos casuales conocidos pero con diseño, nombres y reglas de NurIA.
 
@@ -80,14 +86,32 @@ la mesa; se pueden girar, cambiar de color, guardar en el trastero y vender por 
 y cortinas, y se cuelgan pinturas o fotos de «Lo mío». Al mudarse se descuenta lo pagado por la casa anterior y los muebles van detrás. Se
 paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) y va en la copia de seguridad.
 
+### Encargos
+
+Quien juega es la alcaldesa. Quince vecinos fijos (Carmen, Paco, Lola…) le piden cosas: quien quiere algo lleva una señal encima, y al
+tocarlo lo cuenta. Unos encargos son de construir (un banco junto a la fuente) y otros de jugar (la receta en letras sueltas), y al
+cumplirlos el vecino da las gracias con monedas y, a veces, un detalle para la casa. Hay dos o tres a la vez y no más de seis nuevos al
+día; no caducan, no se pierde nada por no hacerlos y se pueden cambiar por otros. Los de jugar prefieren los juegos menos usados y no
+proponen los quitados en Ajustes. En el despacho (el botón «Encargos» o el Ayuntamiento) están los abiertos, los vecinos atendidos y el
+título de alcaldesa, que sube con los encargos y trae tres recuerdos para colgar en casa. Se guardan dentro de cada pueblo (`encargos`) y
+van en la copia de seguridad. Un encargo nuevo es una línea en `js/encargos-datos.js`; si cambia la cara o la ropa de un vecino fijo, hay que rehacer
+`icons/vecinos.webp` con `tools/retratos.mjs`.
+
 ### Fiestas
 
 El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),
-elegir una fiesta en cualquier época o ninguna. De momento está la Navidad, del 8 de diciembre al 6 de enero: arcos de luces en
-las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con vecinos, un coro, un puesto de
-castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay plaza, el belén se pone en un
-sitio libre junto a una calle. No se guarda nada en el pueblo ni cuesta monedas: solo la elección (`nuria.puebloFiesta`), que no
-va en la copia de seguridad. Para añadir otra fiesta, `FIESTAS` en `js/fiestas.js` y sus adornos en `js/pueblo-fiestas.js`.
+elegir una fiesta en cualquier época o ninguna. De momento están la Navidad y la Noche de Reyes. En Navidad, desde el 8 de
+diciembre, hay arcos de luces en las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con
+vecinos, un coro, un puesto de castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay
+plaza, el belén se pone en un sitio libre junto a una calle. No se guarda nada en el pueblo ni cuesta monedas: solo la elección
+(`nuria.puebloFiesta`), que no va en la copia de seguridad. Para añadir otra fiesta, `FIESTAS` en `js/fiestas.js` y sus adornos
+en `js/pueblo-fiestas.js`.
+
+El 5 de enero a las seis de la tarde sale la cabalgata (`js/pueblo-reyes.js`), y sigue hasta el final del día 6: la Estrella y
+las carrozas de Melchor, Gaspar y Baltasar, con pajes y niños que tiran caramelos, y gente que la espera delante del belén. El
+recorrido sale de las calles que haya: busca una vuelta a unas manzanas y, si no la hay, va de punta a punta de la calle más
+larga. Con menos de nueve casillas de calle no hay cabalgata. Al tocar la estrella, la cámara la acompaña hasta que se arrastra
+el mapa. Con «Reducir animaciones» está parada delante del belén.
 
 ### Personajes
 
@@ -132,11 +156,13 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/laminas.js`, `js/escenas/` | De dónde salen las imágenes de los juegos que se miran despacio, y las escenas dibujadas con los cambios que admite cada una. Si se cambia un dibujo hay que rehacer `js/escenas/indice.js` con `tools/indice_escenas.mjs` |
 | `js/zonas.js`, `js/zonas-taller.js` | Convierte una imagen en zonas numeradas para colorear, en segundo plano |
 | `js/sintes.js`, `js/sonido.js`, `js/melodias.js` | Síntesis de los instrumentos, motor de sonido y melodías de dominio público |
-| `js/monedas.js` | Cuántas monedas da cada reto, la misión y el artículo: duración de cada juego, nivel, resultado y logros |
+| `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
 | `js/fiestas.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y cómo se abriga |
+| `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
+| `js/pruebas.js` | Modo de pruebas, provisional: un pueblo aparte, sin monedas. En la cabecera del archivo dice cómo quitarlo |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
 | `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |

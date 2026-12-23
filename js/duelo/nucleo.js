@@ -8,11 +8,12 @@ import { exercise, gameThemes } from '../engine.js';
 import { C } from '../content.js';
 import { norm, weighted, rnd, esc } from '../util.js';
 import { anim, pop, burst, confetti, countUp, clearFx, floatText, coinRain, still } from '../anim.js';
-import { duelWorth, earnDuel, rewardBox, rain, coinsTxt } from '../monedas.js';
+import { duelWorth, earnDuel, rewardBox, rain, coinsTxt, plusTxt } from '../monedas.js';
 import { end as audioEnd, stopAll as audioStop } from '../sonido.js';
 import { DUELS } from './juegos.js';
 import { buttonsHelp, autoTheme as pieTema } from '../ayuda.js';
 import { ficha } from '../mio.js';
+import { CLOCK } from '../reloj.js';
 
 export const RIVALES = ['Principiante', 'Aficionado', 'Veterano', 'Maestro', 'Leyenda'];
 const IC = {
@@ -22,7 +23,7 @@ const IC = {
 export const DUEL_ICON = IC.dos;
 
 // ---------------- Lo que se guarda ----------------
-const all = () => ({ names: ['Nuria', 'Invitado'], lv: {}, opts: {}, dos: {}, bot: {}, last: {}, save: {}, ...get('duelos', {}) });
+const all = () => ({ names: ['Nuria', 'Invitado'], lv: {}, opts: {}, tiempo: {}, dos: {}, bot: {}, last: {}, save: {}, ...get('duelos', {}) });
 const change = (f) => { const x = all(); f(x); set('duelos', x); return x; };
 const pairKey = (a, b) => [norm(a), norm(b)].sort().join('|');
 
@@ -38,8 +39,22 @@ function optsOf(id, mode) {
     if (x.only && x.only !== mode) { o[x.key] = x.off; continue; }
     o[x.key] = x.values.some(([v]) => v === saved[x.key]) ? saved[x.key] : x.def;
   }
+  o.tt = tiempoDe(id, mode);
   return o;
 }
+// ---------------- Tiempo por turno ----------------
+// Entre dos personas viene puesto, para que las respuestas no se eternicen; contra el móvil, apagado hasta que se pida. Cada
+// juego da sus tres duraciones (tiempo, en segundos) y lo que pasa al agotarse (fin); el que no las da no lo admite. En opts.tt
+// va lo elegido, y 0 es sin límite. Es un reloj tranquilo: una barra que mengua, sin cifras, sin sonidos y sin quitar puntos
+const tiempoDe = (id, mode) => {
+  const l = DUELS[id].tiempo, v = (all().tiempo[mode] || {})[id];
+  return !l ? 0 : v === 0 || l.includes(v) ? v : mode === 'dos' ? l[1] : 0;
+};
+const dura = (s) => { const m = Math.floor(s / 60); return !m ? `${s} segundos` : V(m, 'minuto', 'minutos') + (s % 60 ? ' y medio' : ''); };
+const corto = (s) => [s >= 60 && Math.floor(s / 60) + ' min', s % 60 && (s % 60) + ' s'].filter(Boolean).join(' ');
+const reglaTiempo = (id, vs, opts) => `${vs ? 'Tienes' : 'Hay'} <b>${dura(opts.tt)}</b> por turno: la barra bajo el nombre dice lo que queda. ${DUELS[id].fin({ vs, opts })}`;
+const MARGEN = 3000; // lo que tarda en empezar a correr: el momento de pasarse el móvil o de ver qué ha jugado el rival
+const GESTO = 5000; // si se agota con el dedo en la pantalla, se espera a que lo levante, pero no más que esto
 const savedGame = (id, mode) => { const s = all().save[id]; return s && s.mode === mode && s.sv === (DUELS[id].sv || 1) && estanSusCosas(s.spec) ? s : null; };
 // Si se ha borrado (o no venía en la copia) alguna foto o canción de «Lo mío» con la que se jugaba, la partida ya no se puede seguir
 const estanSusCosas = (spec) => (JSON.stringify(spec || {}).match(/mio-[fc]-[a-z0-9]+/g) || []).every((x) => ficha(x));
@@ -72,7 +87,7 @@ export function duelRules(ui, id, { mode, opts, theme }, then = null) {
   const off = then ? h('button', { class: 'pillbtn', type: 'button' }, 'Ocultar en adelante') : null;
   if (off) tap(off, () => { hide(id, true); toast('Las instrucciones de este juego siguen en el botón «?».', 3200); hideSheet(); then(); });
   openSheet(h('div', { class: 'in du-rules', role: 'dialog', 'aria-label': 'Cómo se juega' }, h('div', { class: 'howhead' }, h('h3', {}, 'Cómo se juega'), off),
-    h('ul', { class: 'howto' }, ...DUELS[id].rules({ vs: mode === 'bot', opts, theme: exercise(id).ambient ? null : theme }).map((t) => h('li', { html: t }))), then ? null : buttonsHelp(id, true),
+    h('ul', { class: 'howto' }, ...[...DUELS[id].rules({ vs: mode === 'bot', opts, theme: exercise(id).ambient ? null : theme }), ...(opts.tt ? [reglaTiempo(id, mode === 'bot', opts)] : [])].map((t) => h('li', { html: t }))), then ? null : buttonsHelp(id, true),
     then ? null : h('div', { class: 'list' }, ui.lrow({ title: 'Mostrar al empezar', toggle: { on: !hidden(id), change: (v) => hide(id, !v) } })), ok));
 }
 
@@ -83,9 +98,10 @@ export function duelSetup(box, id, mode, ui, start) {
   const D = DUELS[id], d = all();
   const names = d.names.slice(), opts = optsOf(id, mode);
   let lv = d.lv[id] || d.lv['*'] || 2, theme = null;
-  const vale = () => ui.worth(mode === 'bot' ? `Hasta ${coinsTxt(duelWorth(D.secs(opts), lv))}` : `${coinsTxt(duelWorth(D.secs(opts), null))}, gane quien gane`);
+  const vale = () => ui.worth(mode === 'bot' ? `Hasta ${coinsTxt(duelWorth(id, D.secs(opts), lv))}${plusTxt(id)}` : `${coinsTxt(duelWorth(id, D.secs(opts), null))}, gane quien gane${plusTxt(id).replace(' por variar', '')}`);
   vale();
   box.innerHTML = '';
+  box.classList.toggle('largo', (D.opts || []).filter((o) => !o.only || o.only === mode).length > 2);
   const sv = savedGame(id, mode);
   if (sv) {
     const b = h('button', { class: 'du-resume', type: 'button' }, h('span', { class: 'lt' }, h('b', {}, 'Seguir la partida a medias'), h('small', {}, `${sv.names[0]} ${sv.score[0]} · ${mode === 'bot' ? 'El móvil' : sv.names[1]} ${sv.score[1]}`)), h('span', { class: 'chev', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg>' }));
@@ -123,12 +139,18 @@ export function duelSetup(box, id, mode, ui, start) {
     if (o.only && o.only !== mode) continue;
     box.append(h('h3', { class: 'section' }, o.title), pickers('du-opt', o.values, opts[o.key], (v) => { opts[o.key] = v; change((x) => { x.opts[id] = { ...(x.opts[id] || {}), [o.key]: v }; }); vale(); }));
   }
-  const themes = gameThemes(id);
+  const themes = gameThemes(id), filas = [];
+  if (D.tiempo) {
+    const lab = () => (opts.tt ? corto(opts.tt) : 'Sin límite');
+    const r = ui.lrow({ svg: CLOCK, tone: 'night', title: 'Tiempo por turno', value: lab(), onTap: () => ui.choiceSheet('Tiempo por turno', D.fin({ vs: mode === 'bot', opts }), [...D.tiempo.map((t, i) => [t, dura(t), ['Para ir ligeros', 'Lo normal', 'Con calma'][i]]), [0, 'Sin límite', 'Cada turno, lo que haga falta']], opts.tt, (t) => { opts.tt = t; change((x) => { x.tiempo[mode] = { ...(x.tiempo[mode] || {}), [id]: t }; }); r.querySelector('.lv').textContent = lab(); }) });
+    filas.push(r);
+  }
   if (themes.length) {
     const lab = () => (theme ? THEMES[theme].short : 'Automática');
     const r = ui.lrow({ icon: 'temas', tone: 'gold', title: 'Temática', value: lab(), onTap: () => ui.choiceSheet('Temática', null, [[null, 'Automática', pieTema(id, exercise(id).themed === 'elegida')], ...[...themes].sort((a, b) => (b === 'mio') - (a === 'mio')).map((t) => [t, THEMES[t].name])], theme, (t) => { theme = t; r.querySelector('.lv').textContent = lab(); }) });
-    box.append(h('div', { class: 'list' }, r));
+    filas.push(r);
   }
+  if (filas.length) box.append(h('div', { class: 'list' }, ...filas));
   paintHist();
   box.append(hist);
   return () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); return { mode, lv, names: names.slice(), opts: { ...opts }, theme }; };
@@ -156,7 +178,7 @@ export function runDuel(ui, id, conf0) {
 
 function play(ui, id, conf, again) {
   const D = DUELS[id], ex = exercise(id);
-  let dead = false, over = false, cut = false, won = null; // cut: terminada antes de tiempo, desde la ✕
+  let dead = false, over = false, cut = false, won = null, enc = null; // cut: terminada antes de tiempo, desde la ✕
   const sv = conf.resume ? savedGame(id, conf.mode) : null;
   const vs = conf.mode === 'bot';
   const lv = sv ? sv.lv : conf.lv, opts = sv ? sv.opts : conf.opts, names = sv ? sv.names : conf.names;
@@ -196,8 +218,9 @@ function play(ui, id, conf, again) {
   let cur = sv ? sv.cur : first;
   const card = (p, i) => {
     const n = h('b', {}, String(p.score));
-    const el = h('div', { class: 'du-p p' + i }, h('span', { class: 'du-n' }, p.bot ? h('i', { class: 'du-ic', html: IC.movil }) : null, h('span', {}, p.name)), n, h('span', { class: 'du-think' }, h('i'), h('i'), h('i')));
-    return { el, n };
+    const bar = opts.tt && !p.bot ? h('i') : null;
+    const el = h('div', { class: 'du-p p' + i }, h('span', { class: 'du-n' }, p.bot ? h('i', { class: 'du-ic', html: IC.movil }) : null, h('span', {}, p.name)), n, h('span', { class: 'du-think' }, h('i'), h('i'), h('i')), bar ? h('span', { class: 'du-time', 'aria-hidden': 'true' }, bar) : null);
+    return { el, n, bar };
   };
   const cards = P.map(card);
   const mid = h('div', { class: 'du-mid' });
@@ -214,6 +237,34 @@ function play(ui, id, conf, again) {
     stage.append(b);
     anim(b, [{ opacity: 0, scale: .9 }, { opacity: 1, scale: 1, offset: .16 }, { opacity: 1, scale: 1, offset: .76 }, { opacity: 0, scale: 1.03 }], { duration: 1150, fill: 'both' }).then(() => b.remove());
   }
+  // Tiempo del turno. Solo corre mientras la persona puede jugar: ni con las animaciones, ni con una hoja encima, ni con la app
+  // en segundo plano. Si pasan dos turnos sin que nadie toque la pantalla, es que se ha dejado el móvil: la partida se para
+  const T = opts.tt * 1000 || 0, aviso = Math.min(15000, Math.max(5000, T / 5));
+  let left = 0, corre = false, antes = 0, dedo = 0, tocado = false, quietos = 0;
+  const pintaT = () => { const { el, bar } = cards[cur]; if (!bar) return; bar.style.transform = `scaleX(${Math.max(0, Math.min(1, left / T)).toFixed(4)})`; el.classList.toggle('fin', left < aviso); };
+  function pausa() {
+    quietos = 0; left = T; pintaT();
+    const ok = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando');
+    tap(ok, hideSheet);
+    openSheet(h('div', { class: 'in' }, h('h3', {}, 'Partida en pausa'), h('p', { class: 'ex' }, `Hace un rato que nadie toca la pantalla. Al seguir, ${vs ? 'tienes' : P[cur].name + ' tiene'} otra vez todo el tiempo.`), ok));
+  }
+  function tic() {
+    const t = performance.now(), dt = Math.min(t - antes, 1000);
+    antes = t;
+    if (!corre || dead || over || covered() || document.hidden || !api.espera()) return;
+    if (left > 0) { left -= dt; pintaT(); }
+    if (left > 0 || (dedo && t - dedo < GESTO)) return;
+    if (tocado) quietos = 0; else if (++quietos > 1) { pausa(); return; }
+    corre = false; api.agotado(cur);
+  }
+  const baja = () => { dedo = performance.now(); tocado = true; }, sube = () => { dedo = 0; };
+  let reloj = 0;
+  if (T) {
+    reloj = setInterval(tic, 200);
+    stage.addEventListener('pointerdown', baja, true);
+    for (const e of ['pointerup', 'pointercancel']) window.addEventListener(e, sube, true);
+  }
+
   const g = {
     vs, lv, opts, C, theme, P, first, stage,
     get cur() { return cur; },
@@ -222,6 +273,7 @@ function play(ui, id, conf, again) {
     del: (i) => (P[i].bot ? 'del móvil' : 'de ' + P[i].name),
     card: (i) => cards[i].el,
     alive: () => !dead && !over,
+    tarde: (i) => `Se acabó el tiempo de <b>${P[i].name}</b>.`,
     // Espera del juego: se detiene con una hoja abierta encima o con la app en segundo plano
     wait: (ms) => new Promise((res) => { const step = () => { if (dead || cut) return; if (covered() || document.hidden) { setTimeout(step, 200); return; } res(); }; setTimeout(step, ms); }),
     // Lo que tarda el rival en decidirse, para que se note que piensa
@@ -236,7 +288,9 @@ function play(ui, id, conf, again) {
     },
     turn(i, quiet = false) {
       if (dead || over) return;
+      if (T) { left = T + MARGEN; tocado = false; corre = !P[i].bot; }
       cur = i; paint();
+      if (T) pintaT();
       if (api.state) change((x) => { x.save[id] = { sv: D.sv || 1, mode: conf.mode, lv, opts, names, theme, theme0, spec, first, cur, score: P.map((p) => p.score), st: api.state(), t: Date.now() }; });
       if (!quiet) flash(i);
       api.turn(i);
@@ -254,7 +308,7 @@ function play(ui, id, conf, again) {
         if (vs) { const r = (x.bot[id] || (x.bot[id] = {}))[lv] || (x.bot[id][lv] = [0, 0, 0]); r[win === 0 ? 0 : win === 1 ? 1 : 2]++; }
         else { const p = x.dos[pairKey(P[0].name, P[1].name)] || (x.dos[pairKey(P[0].name, P[1].name)] = {}); const r = p[id] || (p[id] = {}); const k = win < 0 ? '=' : n2[win]; r[k] = (r[k] || 0) + 1; }
       });
-      won = earnDuel({ secs: D.secs(opts), rival: vs ? lv : null, name: RIVALES[lv - 1], mine: P[0].score, other: P[1].score });
+      won = earnDuel({ id, secs: D.secs(opts), rival: vs ? lv : null, name: RIVALES[lv - 1], mine: P[0].score, other: P[1].score }); enc = ui.encargo ? ui.encargo(id, won.base > 0) : null; // por si lo había pedido un vecino del pueblo
       g.wait(700).then(() => endSheet(win, text));
     },
   };
@@ -274,17 +328,17 @@ function play(ui, id, conf, again) {
     const title = cut ? 'Partida terminada' : win < 0 ? '¡Empate!' : P[win].bot ? 'Esta vez gana el móvil' : vs ? '¡Has ganado!' : `¡Gana ${P[win].name}!`;
     const re = h('button', { class: 'btn', type: 'button' }, cut ? 'Empezar otra' : 'Revancha');
     const op = h('button', { class: 'btn ghost small', type: 'button' }, 'Opciones');
-    const out = h('button', { class: 'btn ghost small', type: 'button', 'data-back': true }, 'Otros juegos');
+    const out = h('button', { class: 'btn ghost small', type: 'button', 'data-back': true }, ui.pueblo ? 'Volver al pueblo' : 'Otros juegos');
     // La hoja sale sola: durante un momento no atiende toques que iban al tablero
     const t0 = Date.now(), act = (b, f) => tap(b, () => { if (Date.now() - t0 > 500) f(); });
     act(re, () => { hideSheet(); again({ mode: conf.mode, lv, opts, names, theme: theme0, first: 1 - first }); });
     act(op, () => { hideSheet(); ui.options(vs ? 'bot' : 'dos'); });
-    act(out, () => { hideSheet(); ui.go('juegos'); });
+    act(out, () => { hideSheet(); if (ui.pueblo) ui.back(); else ui.go('juegos'); });
     const res = h('div', { class: 'du-res' }, ...P.map((p, i) => h('div', { class: 'p' + i + (i === win ? ' win' : '') }, h('span', {}, p.name), h('b', {}, String(p.score)))));
     const line = cut ? null : historyLine(id, conf.mode, P.map((p) => p.name), lv);
     const box = h('div', { class: 'in du-end' + (good ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' }, h('h3', {}, title), res,
       text ? h('div', { class: 'ex', html: text }) : null, line ? h('p', { class: 'du-hist' }, line) : null,
-      won.n || (vs && !cut) ? h('div', { html: rewardBox(won) }) : null, re, h('div', { class: 'gbar' }, op, out));
+      won.n || (vs && !cut) ? h('div', { html: rewardBox(won) }) : null, enc ? h('div', { html: enc.html }) : null, re, h('div', { class: 'gbar' }, op, out));
     const view = stage.closest('.view');
     stage.style.flex = `0 0 ${stage.offsetHeight}px`;
     openSheet(box, { modal: false });
@@ -293,13 +347,18 @@ function play(ui, id, conf, again) {
     if (good && !cut) { confetti(); if (win >= 0) burst(res.children[win], { n: 18, spread: 90, delay: 200 }); }
   }
 
-  window.__duel = { id, g, spec, get api() { return api; } }; // para las pruebas automáticas
+  window.__duel = { id, g, spec, get api() { return api; }, get left() { return left; }, set left(ms) { left = ms; } }; // para las pruebas automáticas
   api = D.mount(stage, spec, g, sv ? sv.st : null);
   paint();
-  const go = () => { if (!dead) g.turn(cur, vs); };
+  const go = () => {
+    if (dead) return;
+    // Quien ya tenía ocultas las instrucciones no sabe que ahora hay tiempo: se dice una vez
+    if (T && !all().dichoT) { if (hidden(id)) toast(`Ahora ${vs ? 'tu turno' : 'cada turno'} tiene tiempo: aquí, ${dura(opts.tt)}. Se cambia o se quita antes de empezar.`, 5200); change((x) => { x.dichoT = 1; }); }
+    g.turn(cur, vs);
+  };
   if (sv || conf.told || hidden(id)) go(); else duelRules(ui, id, { mode: conf.mode, opts, theme }, go);
 
-  return () => { dead = true; if (api && api.off) api.off(); audioStop(); audioEnd(); clearFx(); };
+  return () => { dead = true; clearInterval(reloj); for (const e of ['pointerup', 'pointercancel']) window.removeEventListener(e, sube, true); if (api && api.off) api.off(); audioStop(); audioEnd(); clearFx(); };
 }
 
 // Quién empieza: la primera vez, a suertes; después, quien no empezó la partida anterior

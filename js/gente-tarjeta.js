@@ -16,9 +16,12 @@ const CASA = {
   joven: ['¡Qué bien te ha quedado!', '¿Pongo un café?', 'Aquí se está de maravilla.', 'Yo pondría ahí una planta.', 'Ponte cómoda, que ya ayudo yo.', '¿Echamos una partida luego?'],
   mayor: ['¡Qué gusto de casa!', 'Un sillón como este quería yo.', 'Siéntate un rato conmigo.', 'Esto me recuerda a la casa de mi madre.', '¿Hacemos un caldito?', 'Aquí no se oye una mosca.'],
 };
-export function frase(p, { n = '', saludo = 'Buenas', casa = false } = {}) {
-  const k = p.edad < 0.35 ? 'nino' : p.edad > 1.6 ? 'mayor' : 'joven', hola = una([`¡Hola${n ? ', ' + n : ''}!`, `¡${saludo}${n ? ', ' + n : ''}!`, n ? `¡${n}!` : '¡Hola!']); return `${hola} ${una((casa ? CASA : CALLE)[k])}`;
+// claves: las grabaciones que lo dicen (js/ambiente.js). El nombre de quien pasea no está grabado, y lo de dentro de casa tampoco
+export const SALUDO = { 'Buenos días': 'dias', 'Buenas tardes': 'tardes', 'Buenas noches': 'noches' };
+export function dicho(p, { n = '', saludo = 'Buenas', casa = false } = {}) {
+  const k = p.edad < 0.35 ? 'nino' : p.edad > 1.6 ? 'mayor' : 'joven', [hola, c] = una([[`¡Hola${n ? ', ' + n : ''}!`, 'hola'], [`¡${saludo}${n ? ', ' + n : ''}!`, SALUDO[saludo]], n ? [`¡${n}!`] : ['¡Hola!', 'hola']]), l = (casa ? CASA : CALLE)[k], i = Math.floor(Math.random() * l.length); return { texto: `${hola} ${l[i]}`, claves: [c, casa ? null : `p:${i}`].filter(Boolean) };
 }
+export const frase = (p, o) => dicho(p, o).texto;
 
 // ---------------- Rótulos ----------------
 export function crearNombres(caja, quieto = false) {

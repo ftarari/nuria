@@ -1,12 +1,14 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v5.0-7c5a27f973';
+const VERSION = 'v5.1-8a126efbd3';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
 // descargar si cambia esta marca, también escrita por tools/sellar.py
 const GENTE = 'nuria-gente-cc3d0b4b80';
+// Los sonidos del pueblo y las voces de los vecinos, 4 MB, igual: en su caja y con su marca
+const AMBIENTE = 'nuria-ambiente-cbe4da1c98';
 const AUDIO = 'nuria-audio'; // no cambia con la versión. Si se rehace un fragmento, hay que darle otro nombre de archivo
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css', 'css/juegos.css', 'css/mio.css',
@@ -14,9 +16,10 @@ const FILES = [
   'js/ex/common.js', 'js/ex/lang.js', 'js/ex/mem.js', 'js/ex/razon.js', 'js/ex/coord.js',
   'js/ex/palabras.js', 'js/ex/vocab.js', 'js/ex/tablero.js', 'js/ex/gemelas.js', 'js/ex/sudoku.js', 'js/ex/nonograma.js', 'js/ex/bloques.js', 'js/ex/grupos.js', 'js/ex/grupos-banco.js', 'js/ex/solitario.js', 'js/ex/hilera.js', 'js/ex/hilera-motor.js', 'js/motivos.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js',
   'js/mio.js', 'js/mio-entrada.js', 'js/mio-sonido.js', 'js/mio-musica.js', 'js/mio-pantalla.js', 'js/zip.js', 'js/laminas.js', 'js/zonas.js', 'js/zonas-taller.js', 'js/ex/diferencias.js', 'js/ex/colorear.js', 'js/ex/puzle.js',
-  'js/pueblo-terreno.js', 'js/pueblo-paisaje.js',
+  'js/pueblo-terreno.js', 'js/pueblo-paisaje.js', 'js/fiestas.js', 'js/pueblo-fiestas.js', 'js/pueblo-navidad.js', 'js/gente-fiestas.js',
   'css/casa.css', 'js/casa.js', 'js/casa-datos.js', 'js/casa-dibujos.js', 'js/casa-luz.js', 'js/casa-medidas.js', 'js/casa-muebles.js', 'js/casa-muebles2.js', 'js/casa-muebles3.js', 'js/casa-reformas.js', 'js/casa-taller.js', 'js/casa-texturas.js', 'js/casa3d.js', 'js/andar.js', 'js/pueblo-pie.js', 'js/pueblo-cerca.js', 'js/paseo.js',
-  'js/calidad.js', 'js/acabado.js',
+  'js/calidad.js', 'js/graficos.js', 'js/acabado.js',
+  'js/ambiente.js', 'js/ambiente-lista.js', 'js/ambiente-mezcla.js', 'js/ambiente-volumen.js',
   'css/personajes.css', 'js/personajes.js', 'js/personajes3d.js', 'js/personajes-datos.js', 'js/gente.js', 'js/gente-andares.js', 'js/gente-casa.js', 'js/gente-cuerpo.js', 'js/gente-dibujo.js', 'js/gente-fichas.js', 'js/gente-lejos.js', 'js/gente-obrero.js', 'js/gente-taller.js', 'js/gente-tarjeta.js', 'js/gente-vecinos.js', 'js/gente-vida.js', 'js/pueblo-animales.js',
   'js/escenas/indice.js', 'js/escenas/base.js', 'js/escenas/guadalcanal.js', 'js/escenas/semanasanta.js', 'js/escenas/betis.js', 'js/escenas/pintura.js', 'js/escenas/cine.js', 'js/escenas/musica.js',
   'js/duelo/nucleo.js', 'js/duelo/juegos.js', 'js/duelo/comun.js', 'js/duelo/mesa-motor.js', 'js/duelo/tablero.js', 'js/duelo/escondida.js', 'js/duelo/letras.js',
@@ -33,13 +36,16 @@ const PERSONAS = [
   'gente/piel2.webp', 'gente/piel3.webp', 'gente/piel4.webp', 'gente/piel5.webp', 'gente/remetida.webp', 'gente/traje_chaq.webp', 'gente/traje_pant.webp', 'gente/vaquero_f.webp', 'gente/vaquero_m.webp',
   'gente/varios.webp', 'gente/volantes.webp',
 ];
+const SONIDOS = [
+  'ambiente/pueblo.bin', 'ambiente/voces.bin',
+];
 // Se descarga entera antes de usarse. La versión en la dirección evita que llegue algún archivo de la anterior, guardado por el
 // camino en los primeros minutos tras publicar.
 const download = async () => {
-  await Promise.all([[SHELL, FILES, VERSION], [GENTE, PERSONAS, GENTE]].map(async ([caja, lista, marca]) => {
+  await Promise.all([[SHELL, FILES, VERSION], [GENTE, PERSONAS, GENTE], [AMBIENTE, SONIDOS, AMBIENTE]].map(async ([caja, lista, marca]) => {
     const c = await caches.open(caja);
     await Promise.all(lista.map(async (f) => {
-      if (caja === GENTE && await c.match(f)) return; // ya estaba, de la versión anterior
+      if (caja !== SHELL && await c.match(f)) return; // ya estaba, de la versión anterior
       const r = await fetch(`${f}?v=${marca}`, { cache: 'reload' });
       if (!r.ok) throw new Error(`${f}: ${r.status}`);
       await c.put(f, new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || '' } })); // sin la dirección con la versión
@@ -53,7 +59,7 @@ self.addEventListener('install', (e) => {
 });
 self.addEventListener('message', (e) => { if (e.data === 'activar') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('nuria-shell-') && k !== SHELL) || (k.startsWith('nuria-gente-') && k !== GENTE)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => (k.startsWith('nuria-shell-') && k !== SHELL) || (k.startsWith('nuria-gente-') && k !== GENTE) || (k.startsWith('nuria-ambiente-') && k !== AMBIENTE)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', (e) => {
   const req = e.request;
@@ -89,7 +95,7 @@ self.addEventListener('fetch', (e) => {
   }
   // El contenido lo gestiona la propia app (js/content.js)
   if (url.pathname.includes('/content/')) return;
-  e.respondWith(caches.open(url.pathname.includes('/gente/') ? GENTE : SHELL).then(async (c) => {
+  e.respondWith(caches.open(url.pathname.includes('/gente/') ? GENTE : url.pathname.includes('/ambiente/') ? AMBIENTE : SHELL).then(async (c) => {
     const hit = await c.match(req, { ignoreSearch: true });
     if (hit) return hit;
     try { return await fetch(req); }

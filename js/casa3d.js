@@ -11,7 +11,7 @@ import { techo } from './casa-reformas.js';
 import { DIBUJO, alfombraGeo, cartelCine, paisaje } from './casa-dibujos.js';
 import { ALTO, OJOS, TABIQUE, MURO, mueble, plano, estilo, huecos, muro, huella, esquinas, tapas, enTapa, salaEn, cabe, arrima, aPared, deObra, hijos } from './casa-datos.js';
 import { crearPaseo } from './andar.js';
-import { NIVELES, regulador, cronometra, puntos } from './calidad.js';
+import { regulador, cronometra, puntos, seCayo, ensaya, ensayado } from './calidad.js';
 import { admiteAcabado, crearAcabado } from './acabado.js';
 import { crearNombres } from './gente-tarjeta.js';
 
@@ -133,7 +133,7 @@ function hazMaqueta(p, corte = 0.92) {
 // ---------------- Vista ----------------
 // opts: { t, h, luz, foto(o, i) → Promise<{ im, ar }>, alElegir, alMover, alSoltar, alTocar, alCambiarSala, alSalir, alVacio, nocivo }
 export async function creaCasa(host, opts) {
-  const reg = regulador('casa', () => nivel()); let Q = NIVELES[reg.n], acabado = null;
+  const caida = seCayo(), reg = regulador('casa', () => nivel()); let Q = reg.q, acabado = null; ensaya(reg);
   const g = await recursos(Q), { renderer } = g, conAcabado = admiteAcabado(renderer), canvas = renderer.domElement; canvas.className = 'cs-lienzo'; host.append(canvas);
   const h = opts.h, escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200), sol = new THREE.DirectionalLight(0xffffff, 2), hemi = new THREE.HemisphereLight(0xFFFDF8, 0xE6D8C2, 0.5), obra = new THREE.Group(), cosas = new THREE.Group(), fuera = new THREE.Group(), marca = new THREE.Group();
   escena.add(sol, sol.target, hemi, obra, cosas, fuera, marca); escena.environment = g.env; sol.castShadow = true; sol.shadow.normalBias = 0.018; sol.shadow.bias = -0.0002; sol.shadow.radius = 2;
@@ -267,9 +267,10 @@ export async function creaCasa(host, opts) {
   const vuela = (ms = 650) => { if (meta.ult && !reducido) trans = { t: performance.now(), ms, de: { ...meta.ult } }; sucio = true; };
   function mide() { const r = host.getBoundingClientRect(); W = Math.max(1, r.width); Hh = Math.max(1, r.height); renderer.setPixelRatio(puntos(Q, W, Hh)); renderer.setSize(W, Hh, false); cam.aspect = W / Hh; lente(); sucio = true; }
   // Pone en marcha el nivel que diga el regulador. Se llama cada vez que sube o baja, también en plena visita
-  function nivel() {
-    Q = NIVELES[reg.n]; const a = Math.min(Q.anis, renderer.capabilities.getMaxAnisotropy()); if (g.tex.anisotropy < a) { g.tex.anisotropy = a; g.tex.needsUpdate = true; }
-    if (habit) habit.calidad(reg.n, Q.vivas); if (!Q.acabado && acabado) { acabado.suelta(); acabado = null; } mide(); ponSol(); sucio = true;
+  // rehaz: se ha elegido a mano, así que las texturas de los personajes también tienen que cambiar
+  function nivel(rehaz) {
+    Q = reg.q; const a = Math.min(Q.anis, renderer.capabilities.getMaxAnisotropy()); if (g.tex.anisotropy < a) { g.tex.anisotropy = a; g.tex.needsUpdate = true; }
+    if (habit) habit.calidad(Q.niv.gente, Q.vivas, rehaz); if (!Q.acabado && acabado) { acabado.suelta(); acabado = null; } mide(); ponSol(); sucio = true;
   }
   // Dibuja lo que se ve, con el acabado de los niveles altos si toca. Toda imagen de la casa sale de aquí
   function pinta() {
@@ -373,7 +374,7 @@ export async function creaCasa(host, opts) {
   }
   // l: lo que devuelve enCasa() (js/personajes-datos.js). Lo que hace falta para dibujarlos solo se carga si hay alguien
   async function gente(l) {
-    const n = ++genteN; if (!habit) { if (!l.length) return; const m = await import('./gente-casa.js'); if (!vivo || n !== genteN) return; if (!habit) habit = m.creaHabitantes({ escena, mundo, lugares, salaEn: (x, z) => salaEn(p, x, z, 0.02), luz: { pre: PRE, luces: LUCES, uni: uni() }, quieto: reducido, avisa: () => { sucio = true; } }); habit.calidad(reg.n, Q.vivas); }
+    const n = ++genteN; if (!habit) { if (!l.length) return; const m = await import('./gente-casa.js'); if (!vivo || n !== genteN) return; if (!habit) habit = m.creaHabitantes({ escena, mundo, lugares, salaEn: (x, z) => salaEn(p, x, z, 0.02), luz: { pre: PRE, luces: LUCES, uni: uni() }, quieto: reducido, avisa: () => { sucio = true; } }); habit.calidad(Q.niv.gente, Q.vivas); }
     muros = null; habit.pon(l); habit.mira(modo); habit.reune(modo === 'casa' ? null : modo === 'andar' ? salaEn(p, cam.position.x, cam.position.z, 0.3) : sala); sucio = true;
   }
   function viven(s) { // un paso de los que hay en casa
@@ -389,7 +390,7 @@ export async function creaCasa(host, opts) {
     for (const q of puertas) { const w = q.quiere; if (Math.abs(q.abre - w) > 0.002) { q.abre += clamp(w - q.abre, -dt * 1.9, dt * 1.9); mov = true; const k = suave(q.abre) * 1.62 * (q.q.eje === 'x' ? -q.lado : -q.lado); q.hojas.forEach((x, i) => { x.rotation.y = x.userData.b + (i ? -k : k); }); renderer.shadowMap.needsUpdate = true; } }
     let an = false; if (!reducido) for (const P of piezas.values()) if (P.anim.length && P.g.visible) for (const a of P.anim) { if (a.si && !a.si()) continue; if (a.cada && s - (a.u || -9) < a.cada) continue; a.u = s; a.f(s, dt); if (!a.cada) an = true; }
     if (habit && habit.hay && !reducido) { if (vistos) an = true; else if (s - hu > 0.1) { viven(s); if (vistos) sucio = true; } } // si no se ve a ninguno, siguen con lo suyo sin dibujar
-    if (!sucio && !mov && !trans) { seguido = false; if (s > 1.2) reg.quieto(!pend.size, () => cronometra(renderer.getContext(), pinta)); if (!sucio && !(an && s - (reloj.p || 0) > (reg.pref === 'ligera' ? 0.06 : 0.03))) { reloj.u = s; return; } }
+    if (!sucio && !mov && !trans) { seguido = false; if (s > 1.2) reg.quieto(!pend.size, () => cronometra(renderer.getContext(), pinta)); if (!sucio && !(an && s - (reloj.p || 0) > (reg.ahorra ? 0.06 : 0.03))) { reloj.u = s; return; } }
     reloj.u = s; reloj.p = s; uT.value = s; const mueve = mov || !!trans || sucio; if (mueve && seguido && !pend.size) reg.cuadro(real); seguido = mueve; sucio = false; ponCam(); criba(); lamparas(s); if (habit) viven(s); pinta(); if (opts.cuadro) opts.cuadro(dt);
   }
 
@@ -420,11 +421,11 @@ export async function creaCasa(host, opts) {
     andar(de) { andar(true, de === 'puerta' ? entrada() : de || (modo === 'sala' && puesto(sala)) || null); ponLuz(opts.luz); }, sienta: (o) => paseo && paseo.sienta(asiento(o)), get paseo() { return paseo; }, salida: () => { const q = puertas.find((k) => k.calle); return q ? Math.hypot(q.cx - cam.position.x, q.cz - cam.position.z) : 99; },
     luz(m) { opts.luz = m; ponLuz(m); }, margen(a, b, c = 0) { margen = { a, b, c }; lente(); sucio = true; },
     pon(o) { pon(o); for (const k in S) sombraSala(k); muros = null; }, quita(u) { if (elegido === u) elige(null); quita(u); for (const k in S) sombraSala(k); muros = null; }, elige,
-    mueve(o) { sitio(o); dibujaMarca(elegido === o.u ? o : null); for (const k in S) sombraSala(k); }, enciende, balancea(o) { const P = piezas.get(o.u); if (P) P.balancea = 7; }, gira(th) { orb.th = th; vuela(420); }, get hora() { return horaDe(opts.luz); }, todoMenos() { for (const u of [...piezas.keys()]) if (!h.m.some((o) => o.u === u)) { if (elegido === u) elige(null); quita(u); } for (const k in S) sombraSala(k); muros = null; }, reviste(id, puertasTambien) { levanta(id); if (puertasTambien) ponPuertas(); renderer.shadowMap.needsUpdate = true; sucio = true; }, arriba(si) { if (arriba === !!si) return; arriba = !!si; if (arriba) { meta.ph = orb.ph; orb.ph = 0.52; trans = null; } else if (meta.ph) orb.ph = meta.ph; lente(); ponLuz(opts.luz); }, todo, miniatura, gente, rotula(si) { rotula = !!si; sucio = true; }, get habit() { return habit; }, mundo, pide() { sucio = true; }, get reg() { return reg; }, calidad() { reg.empieza(); nivel(); }, fijaNivel(n) { reg.cuadro = reg.quieto = () => {}; Object.defineProperty(reg, 'n', { value: n, configurable: true }); nivel(); },
+    mueve(o) { sitio(o); dibujaMarca(elegido === o.u ? o : null); for (const k in S) sombraSala(k); }, enciende, balancea(o) { const P = piezas.get(o.u); if (P) P.balancea = 7; }, gira(th) { orb.th = th; vuela(420); }, get hora() { return horaDe(opts.luz); }, todoMenos() { for (const u of [...piezas.keys()]) if (!h.m.some((o) => o.u === u)) { if (elegido === u) elige(null); quita(u); } for (const k in S) sombraSala(k); muros = null; }, reviste(id, puertasTambien) { levanta(id); if (puertasTambien) ponPuertas(); renderer.shadowMap.needsUpdate = true; sucio = true; }, arriba(si) { if (arriba === !!si) return; arriba = !!si; if (arriba) { meta.ph = orb.ph; orb.ph = 0.52; trans = null; } else if (meta.ph) orb.ph = meta.ph; lente(); ponLuz(opts.luz); }, todo, miniatura, gente, rotula(si) { rotula = !!si; sucio = true; }, get habit() { return habit; }, mundo, pide() { sucio = true; }, get reg() { return reg; }, calidad() { reg.empieza(); nivel(true); ensaya(reg); }, caida, fijaNivel(n) { reg.cuadro = reg.quieto = () => {}; Object.defineProperty(reg, 'n', { value: n, configurable: true }); nivel(); },
     dibuja() { ponCam(); criba(); lamparas((performance.now() - t0) / 1000); renderer.shadowMap.needsUpdate = true; return pinta(); }, foto(w = 480, q = 0.85) { api.dibuja(); const c = document.createElement('canvas'), k = w / W; c.width = w; c.height = Math.round(Hh * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); },
     pantallaDe(u) { const P = piezas.get(u); if (!P) return null; const b = new THREE.Box3().setFromObject(P.g), v = b.getCenter(new V3()).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; }, puntoSuelo(x, z, y = 0) { const v = new V3(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
-    get pendientes() { return pend.size; }, info() { renderer.info.autoReset = true; const r = api.dibuja() || renderer.info.render; return { nivel: reg.n, tri: r.triangles, orden: r.calls, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }, orb, cam,
-    cierra() { vivo = false; cancelAnimationFrame(tick); nombres.suelta(); if (habit) { habit.suelta(); habit = null; } if (acabado) { acabado.suelta(); acabado = null; } ro.disconnect(); if (paseo) paseo.para(); canvas.removeEventListener('pointerdown', baja); canvas.removeEventListener('pointermove', mueve); canvas.removeEventListener('pointerup', sube); canvas.removeEventListener('pointercancel', sube); canvas.removeEventListener('wheel', rueda); for (const u of [...piezas.keys()]) quita(u); for (const k in S) { S[k].m.tx.dispose(); S[k].m.suelo.dispose(); S[k].m.pared.dispose(); } tira(obra); if (cieloTex) cieloTex.dispose(); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } matFuego.dispose(); matTele.dispose(); canvas.remove(); },
+    get pendientes() { return pend.size; }, info() { renderer.info.autoReset = true; const r = api.dibuja() || renderer.info.render; return { nivel: Q.niv.interior, tri: r.triangles, orden: r.calls, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }, orb, cam,
+    cierra() { if (!g.perdido) ensayado(); vivo = false; cancelAnimationFrame(tick); nombres.suelta(); if (habit) { habit.suelta(); habit = null; } if (acabado) { acabado.suelta(); acabado = null; } ro.disconnect(); if (paseo) paseo.para(); canvas.removeEventListener('pointerdown', baja); canvas.removeEventListener('pointermove', mueve); canvas.removeEventListener('pointerup', sube); canvas.removeEventListener('pointercancel', sube); canvas.removeEventListener('wheel', rueda); for (const u of [...piezas.keys()]) quita(u); for (const k in S) { S[k].m.tx.dispose(); S[k].m.suelo.dispose(); S[k].m.pared.dispose(); } tira(obra); if (cieloTex) cieloTex.dispose(); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } matFuego.dispose(); matTele.dispose(); canvas.remove(); },
   };
   function asiento(o) { const d = mueble[o.i], c = cam.position; if (!d.as) return null; let best = null; for (const [x, y, z, g1] of d.as) { const s = Math.sin((o.a || 0) * RAD), k = Math.cos((o.a || 0) * RAD), X = o.x + x * k + z * s, Z = o.z - x * s + z * k, di = Math.hypot(X - c.x, Z - c.z); if (!best || di < best.di) best = { di, x: X, z: Z, y: y + 0.7, giro: ((o.a || 0) + g1) * RAD }; } return best; }
   return api;

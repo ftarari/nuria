@@ -80,6 +80,15 @@ la mesa; se pueden girar, cambiar de color, guardar en el trastero y vender por 
 y cortinas, y se cuelgan pinturas o fotos de «Lo mío». Al mudarse se descuenta lo pagado por la casa anterior y los muebles van detrás. Se
 paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) y va en la copia de seguridad.
 
+### Fiestas
+
+El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),
+elegir una fiesta en cualquier época o ninguna. De momento está la Navidad, del 8 de diciembre al 6 de enero: arcos de luces en
+las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con vecinos, un coro, un puesto de
+castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay plaza, el belén se pone en un
+sitio libre junto a una calle. No se guarda nada en el pueblo ni cuesta monedas: solo la elección (`nuria.puebloFiesta`), que no
+va en la copia de seguridad. Para añadir otra fiesta, `FIESTAS` en `js/fiestas.js` y sus adornos en `js/pueblo-fiestas.js`.
+
 ### Personajes
 
 «Personajes» es un editor de figuras de cuerpo entero: el personaje de Nuria y todos los que se quieran crear. Se eligen edad,
@@ -127,10 +136,13 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
+| `js/fiestas.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y cómo se abriga |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
 | `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |
-| `js/calidad.js`, `js/acabado.js` | Con cuánto detalle se dibujan el pueblo, el paseo y la casa en cada aparato: seis niveles, medida de la fluidez y ajuste «Gráficos»; y el tratamiento de la imagen ya dibujada (sombra de rincón y brillo) en los dos niveles más altos |
+| `js/ambiente*.js` | El sonido del pueblo: `ambiente.js` (reproduce y mezcla), `ambiente-mezcla.js` (qué se oye según lo que se ve, la hora y el mes), `ambiente-volumen.js` (el ajuste) y `ambiente-lista.js` (índice de los paquetes, que se genera) |
+| `ambiente/` | Los sonidos y las voces ya preparados (4 MB). Se hacen con `tools/ambiente/` |
+| `js/calidad.js`, `js/graficos.js`, `js/acabado.js` | Con cuánto detalle se dibujan el pueblo, el paseo y la casa en cada aparato: siete niveles, por partes (edificios, campo, personajes, luz, nitidez e interiores), y la medida de la fluidez; la pantalla para elegirlos; y el tratamiento de la imagen ya dibujada (sombra de rincón y brillo) en los dos niveles más altos |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usan el pueblo y la casa |
 | `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
 | `content/` | Paquetes de contenido (`manifest.json` y `packs/*.json`) |
@@ -143,8 +155,8 @@ El primer número cambia con las novedades grandes (4.0, 5.0) y el segundo, con 
 Para publicar una versión:
 
 1. Poner el número en `js/version.js`. Si necesita contenido nuevo para funcionar, poner su fecha en `NEED` (`js/content.js`).
-2. Añadir los archivos nuevos a la lista `FILES` de `sw.js` (los de `gente/`, a `PERSONAS`: van en una caja aparte y solo se vuelven a
-   descargar cuando cambian).
+2. Añadir los archivos nuevos a la lista `FILES` de `sw.js` (los de `gente/`, a `PERSONAS`, y los de `ambiente/`, a `SONIDOS`: van en
+   cajas aparte y solo se vuelven a descargar cuando cambian).
 3. Lo último, `python3 tools/sellar.py`: comprueba las listas y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
    paso los móviles no se enteran de que hay una versión nueva.**
 
@@ -172,6 +184,9 @@ Las demás son discos de 1905 a 1925, casi todos de [National Jukebox](https://w
 del Congreso de Estados Unidos. Los autores de las obras (también los del libreto, si se canta) murieron hace más de 80 años.
 La lista, con la fuente y la licencia de cada una, está en `tools/data/grabaciones.py`, donde se explica qué grabaciones se pueden añadir.
 Los fragmentos se cortan, se limpian y se igualan de volumen con `tools/make_audio.py`; en la app se leen en Ajustes → Créditos.
+
+Los sonidos del pueblo (`ambiente/`) son grabaciones de campo de dominio público o con licencias CC0, CC BY o CC BY-SA, y las voces de
+los vecinos son sintéticas. Autores y licencias, en `tools/ambiente/CREDITOS.md`; cómo se rehacen, en `tools/ambiente/LEEME.md`.
 
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
 y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Acerca de NurIA → Créditos.

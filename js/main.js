@@ -24,7 +24,8 @@ import { cuantas } from './mio-entrada.js';
 import { GRABACIONES, FUENTES } from './grabaciones.js';
 import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOVIMIENTOS } from './tema.js';
 import { VERSION } from './version.js';
-import { OPCIONES as GRAFICOS, preferencia as grafico, elegir as eligeGrafico, estado as graficoAhora } from './calidad.js';
+import { resumen as calidadElegida } from './calidad.js';
+import { panelGraficos } from './graficos.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 
 const app = $('#app');
@@ -135,10 +136,12 @@ const TAB_IC = {
   inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>',
   juegos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
   estadisticas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>',
+  pueblo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20v-8l4.5-4L14 12v8"/><path d="M14 13V6l3-2.5L20 6v14M8.5 20v-4h2v4"/></svg>',
   ajustes: ICON.gear,
 };
-const TABS = [['inicio', 'Inicio'], ['juegos', 'Juegos'], ['estadisticas', 'Progreso'], ['ajustes', 'Ajustes']];
-const tabOf = (r) => (r === 'favoritos' || r === 'lomio' ? 'juegos' : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r.startsWith('progreso/') ? 'estadisticas' : TABS.some(([t]) => t === r) ? r : null);
+// El pueblo ocupa la pantalla entera, sin esta barra: se entra desde aquí y se sale con su botón de volver
+const TABS = [['inicio', 'Inicio'], ['juegos', 'Juegos'], ['pueblo', 'Pueblo'], ['estadisticas', 'Progreso'], ['ajustes', 'Ajustes']];
+const tabOf = (r) => (r === 'favoritos' || r === 'lomio' ? 'juegos' : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r.startsWith('progreso/') ? 'estadisticas' : r !== 'pueblo' && TABS.some(([t]) => t === r) ? r : null);
 function tabbar(cur) {
   const nav = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' });
   for (const [r, lab] of TABS) {
@@ -770,7 +773,7 @@ function games() {
   };
   const levelCard = (id, desc) => {
     const lv = lvs[id] ? Math.floor(lvs[id].level) : 3, duo = hasDuel(id) ? h('span', { class: 'gduo', html: DUEL_ICON }) : null;
-    return gcard(id, desc, h('span', { class: 'glv' }, `Nivel ${lv}`, duo), `Nivel ${lv}${duo ? '. También para dos' : ''}`, () => go('juego/' + id));
+    return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También para dos' : ''}`, () => { set('nivelVisto', 1); go('juego/' + id); });
   };
   // Los favoritos, los primeros; cada tarjeta conserva el color de su grupo. Sin favoritos no hay pestaña
   const favPage = (page) => {
@@ -798,6 +801,13 @@ function games() {
     }
     page.append(grid);
   }])).concat(duelGames().length ? [['Para dos', duelPage]] : []), fav.length ? 'juegos-fav' : 'juegos');
+  // La primera vez se explica qué es el nivel. Va por encima de las tarjetas, para no quitarles sitio
+  if (!get('nivelVisto', 0)) {
+    const ok = h('button', { class: 'btn small', type: 'button' }, 'Entendido');
+    const tip = h('div', { class: 'lvtip', role: 'note' }, h('p', {}, h('b', {}, 'Tu nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.'), ok);
+    tap(ok, () => { set('nivelVisto', 1); tip.remove(); });
+    w.parentElement.append(tip);
+  }
 }
 const kpi = (v, l) => h('div', { class: 'kpi' }, h('b', {}, String(v)), h('span', {}, l));
 
@@ -898,13 +908,7 @@ function townRow() {
   return r;
 }
 // Calidad de la imagen en el pueblo y la casa. Es de cada aparato: no va en la copia de seguridad
-function graficosRow() {
-  const nombre = () => GRAFICOS.find(([k]) => k === grafico())[1];
-  const r = lrow({ icon: 'graficos', tone: 'night', title: 'Gráficos', value: nombre(), onTap: () => {
-    const v = graficoAhora(); choiceSheet('Gráficos', `Cómo se ven el pueblo, el paseo y la casa en este aparato.${v ? ` La última vez se vieron con calidad ${v.toLowerCase()}.` : ''}`, GRAFICOS, grafico(), (k) => { eligeGrafico(k); r.querySelector('.lv').textContent = nombre(); });
-  } });
-  return r;
-}
+const graficosRow = () => lrow({ icon: 'graficos', tone: 'night', title: 'Gráficos', value: calidadElegida(), onTap: () => go('ajustes/graficos') });
 // Subpantallas de Ajustes
 const subLayout = (title, sub, parent = 'ajustes') => layout({ bar: appbar({ title, sub, back: () => go(parent) }), tab: 'ajustes', cls: 'settings' });
 const SUBSETTINGS = {
@@ -936,6 +940,7 @@ const SUBSETTINGS = {
     w.append(list);
   },
   aspecto: lookScreen,
+  graficos() { const w = subLayout('Gráficos', 'Cómo se ven el pueblo y la casa aquí'); w.append(panelGraficos()); },
   // Qué juegos se quieren ver, con las mismas pestañas que la pantalla «Juegos»
   juegos() {
     const w = layout({ bar: appbar({ title: 'Juegos', sub: 'Elige los que quieres ver', back: () => go('ajustes') }), tab: 'ajustes', cls: 'fill settings' });
@@ -976,7 +981,7 @@ const SUBSETTINGS = {
       wordmark('big'),
       h('p', {}, 'Juegos y retos para la mente, un artículo para leer cada día y un pueblo de la sierra que crece con lo que haces.'),
       ver, look, says));
-    w.append(...group(null, lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, música, diccionario y letras', onTap: () => go('creditos') })));
+    w.append(...group(null, lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, música, sonidos, diccionario y letras', onTap: () => go('creditos') })));
   },
 };
 // Fecha del contenido: «23 de diciembre», con el año si no es este
@@ -1167,6 +1172,11 @@ async function credits() {
         h('p', { class: 'note' }, suyas.map((g) => `${g.titulo ? g.titulo + ', de ' : ''}${g.obra} (${g.autor}): ${g.quien}, ${g.anyo}`).join('. ') + '.'));
     })));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Melodías de ópera'), h('p', { class: 'note' }, 'Son de dominio público. Las partituras vienen de Mutopia Project (Carmen, licencia CC BY-SA), de la colección PDMX (CC BY 4.0) y del corpus de music21.')));
+  const { AUTORES } = await import('./ambiente-lista.js');
+  w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Sonidos del pueblo'),
+    h('p', { class: 'note' }, 'Son grabaciones de campos, pueblos y animales, casi todas hechas en España, tomadas de ', enlace('https://aporee.org/maps/', 'radio aporee'), ' y ', enlace('https://freesound.org', 'Freesound'), '. Están recortadas, limpias de ruido e igualadas de volumen. Cada una conserva la licencia de su original.'),
+    ...AUTORES.map(([quien, lic, l]) => h('details', {}, h('summary', {}, `${quien} (${l.length})`), h('p', { class: 'note' }, 'Licencia: ', cc(lic), '.'), h('p', { class: 'note' }, ...l.flatMap(([n, u], i) => [i ? ', ' : '', enlace(u, n)]), '.'))),
+    h('p', { class: 'note' }, 'Las voces de los vecinos son sintéticas. Se han hecho con ', enlace('https://github.com/rhasspy/piper', 'Piper'), ' (voces davefx, ', cc('CC0'), ', y sharvard, creada con el ', enlace('https://datashare.ed.ac.uk/handle/10283/574', 'Sharvard Corpus'), ' de Vincent Aubanel, María Luisa García Lecumberri y Martin Cooke, ', cc('CC BY 4.0'), ') y con ', enlace('https://huggingface.co/hexgrad/Kokoro-82M', 'Kokoro'), ', de hexgrad (Apache 2.0).')));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Personajes'),
     h('p', { class: 'note' }, 'Los cuerpos, las caras, el pelo y parte de la ropa parten de los modelos de ', enlace('https://github.com/makehumancommunity/makehuman', 'MakeHuman'), ' (', cc('CC0'), '). Los trajes de flamenca y de nazareno, la mantilla y otras prendas son propias de NurIA.'),
     h('p', { class: 'note' }, 'Las formas de andar vienen de ', enlace('https://doi.org/10.5281/zenodo.8127870', '100STYLE'), ', movimientos de una persona real grabados por Ian Mason, Sebastian Starke y Taku Komura (', cc('CC BY 4.0'), '); están resumidos y adaptados a cada cuerpo.'),

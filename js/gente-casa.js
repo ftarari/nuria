@@ -3,7 +3,7 @@
 import * as THREE from './lib/three.min.js';
 import { crearPersona, corto } from './gente-vida.js';
 import { altoCadera } from './gente-andares.js';
-import { crearTaller } from './gente-taller.js';
+import { crearTaller, finura } from './gente-taller.js';
 import { crearManchas } from './gente-lejos.js';
 import { camino } from './andar.js';
 
@@ -33,8 +33,8 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, quieto = f
     cola = cola.then(() => encarna(p)); return p;
   }
   async function encarna(p, veces = 0) {
-    if (!vivo || p.muerto) return; if (!taller) { taller = crearTaller({ nivel, donde: 'casa' }); taller.alCambiar(avisa); mat = taller.deCasa(luz); }
-    try { const { fig, g } = await taller.figura(p.ficha, mat); if (!vivo || p.muerto) { fig.dispose(); return; } fig.malla.material = mat; fig.malla.receiveShadow = true; fig.malla.castShadow = !!vivas; fig.malla.rotation.order = 'YXZ'; fig.malla.visible = false; p.encarna(fig, g); grupo.add(fig.malla); avisa(); } catch (e) { if (veces < 3) { await new Promise((r) => setTimeout(r, 2500 * (veces + 1))); await encarna(p, veces + 1); } }
+    if (!vivo || p.muerto || p.fig) return; if (!taller) { taller = crearTaller({ nivel, donde: 'casa' }); taller.alCambiar(avisa); mat = taller.deCasa(luz); }
+    const suyo = taller; try { const { fig, g } = await taller.figura(p.ficha, mat); if (!vivo || p.muerto || suyo !== taller) { fig.dispose(); return; } fig.malla.material = mat; fig.malla.receiveShadow = true; fig.malla.castShadow = !!vivas; fig.malla.rotation.order = 'YXZ'; fig.malla.visible = false; p.encarna(fig, g); grupo.add(fig.malla); avisa(); } catch (e) { if (veces < 3) { await new Promise((r) => setTimeout(r, 2500 * (veces + 1))); await encarna(p, veces + 1); } }
   }
   function muere(p) { p.muerto = true; suelta(p); p.silla = null; if (p.fig) { grupo.remove(p.fig.malla); p.fig.dispose(); p.fig = null; } }
   // Deja lo que tenía entre manos: la silla, la charla o el camino
@@ -131,7 +131,10 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, quieto = f
     },
     // Quién hay cerca de un punto, para abrirles las puertas
     cerca: (x, z, r) => L.some((p) => p.x < 900 && Math.hypot(p.x - x, p.z - z) < r && p.vel > 0.05),
-    calidad(n, v) { nivel = n; vivas = v; for (const p of L) if (p.fig) p.fig.malla.castShadow = !!v; },
+    calidad(n, v, rehaz) {
+      nivel = n; vivas = v; if (rehaz && taller && taller.finura !== finura(nivel)) { for (const p of ausente ? [...L, ausente] : L) { if (p.fig) { grupo.remove(p.fig.malla); p.fig.dispose(); p.fig = null; } cola = cola.then(() => encarna(p)); } taller.alCambiar(() => {}); taller.deja(); taller = mat = null; }
+      for (const p of L) if (p.fig) p.fig.malla.castShadow = !!v;
+    },
     // El que hay bajo el dedo. o: origen del rayo, d: dirección, tope: hasta dónde
     toca(o, d, tope) { let b = null, bt = tope; for (const p of L) { if (!p.fig || !p.fig.malla.visible) continue; const x = p.x - o.x, z = p.z - o.z, H = p.alto - p.sentado * 0.42; for (const h of [0.2, 0.45, 0.7, 0.92]) { const y = p.y + H * h - o.y, t = x * d.x + y * d.y + z * d.z; if (t > 0.2 && t < bt && Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) < 0.2 + t * 0.004) { bt = t; b = p; } } } return b && { p: b, t: bt }; },
     llama(p) { p.atento = 4; p.visto = 6; p.dicho = 60; if (yo && yo.pie) { p.ve = [yo.x, yo.y, yo.z]; if (!p.silla && !p.con) { p.pts = p.fin = null; p.va = null; p.para = Math.max(p.para, 4); p.quiere = Math.atan2(yo.x - p.x, yo.z - p.z); } } p.saluda(); },

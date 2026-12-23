@@ -5,20 +5,22 @@ import * as THREE from './lib/three.min.js';
 import { N, CELL, byId, dims } from './pueblo-datos.js';
 import { cellX, toCell, hash2 } from './pueblo-terreno.js';
 import { crearPersona, corto } from './gente-vida.js';
-import { crearTaller } from './gente-taller.js';
+import { crearTaller, finura } from './gente-taller.js';
 import { crearLejanos, libra } from './gente-lejos.js';
 import { deLejos } from './gente-fichas.js';
 import { vecino } from './gente-vecinos.js';
+import { abriga } from './gente-fiestas.js';
 
 const U = 10, PI2 = Math.PI * 2, OJOS = 0.93; // metros por unidad · altura de los ojos, sobre la estatura
 // Por nivel de calidad: cuántos vecinos de cuerpo entero, hasta qué distancia (m) con el modelo fino y con el medio, y si llevan luz fina
-const TOPE = [4, 6, 9, 14, 22, 30], CERCA = [0, 0, 1.6, 2.4, 6, 9], MEDIO = [5, 7, 9, 12, 22, 32], FINA = [0, 0, 0, 1, 1, 1];
+const TOPE = [4, 6, 9, 14, 18, 22, 30], CERCA = [0, 0, 1.6, 2.4, 4, 6, 9], MEDIO = [5, 7, 9, 12, 17, 22, 32], FINA = [0, 0, 0, 1, 1, 1, 1];
 const LEJANOS = 150, FIJOS_MAX = 60, MIRA = 5, SALUDA = 3.2, AMBIENTE = 9; // AMBIENTE: cuántos se procura que haya cerca de quien pasea
 const ORILLA = 2.2; // por la carretera van por el borde, a esta distancia del centro (m)
 const lim = (x, a, b) => (x < a ? a : x > b ? b : x), al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)];
 
 // grupo: dónde se cuelgan · quieto: «Reducir animaciones» · avisa(): hay que volver a dibujar
-export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
+// abrigo: si van con ropa de invierno, como en Navidad
+export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = false }) {
   const raiz = new THREE.Group(); raiz.scale.setScalar(1 / U); grupo.add(raiz);
   const lejos = crearLejanos(LEJANOS); raiz.add(lejos.malla, lejos.sombra);
   let W = null, L = [], corros = [], fijos = new Map(), nivel = 3, sombras = 0, taller = null, mat = null, vivo = true, encargos = 0, reparto = 0, repone = 0, cuerpos = 0, yo = null, propios = [], ausente = null, casa = null;
@@ -26,7 +28,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
   // ---------------- Nacer ----------------
   // mio: si es uno de los personajes creados en la app, lo que se sabe de él { id, nombre, yo, casa, f, anda, quieta }
   const nace = (n, q) => {
-    const v = q || vecino(n), p = crearPersona(v.f, { anda: v.anda, quieta: v.quieta, semilla: hash2(n, 7, 11) });
+    const v = q && (q.id || q.fijo) ? q : abrigo ? abriga(q || vecino(n), n) : q || vecino(n), p = crearPersona(v.f, { anda: v.anda, quieta: v.quieta, semilla: hash2(n, 7, 11) });
     return Object.assign(p, { n, nombre: v.nombre, lado: al(1, 1.95), ritmo: al(0.9, 1.06), color: libra(deLejos(v.f)), pts: null, i: 0, fin: null, para: 0, corro: null, puesto: null, visto: 0, dicho: 0, atento: 0, hola: 0, cel: -1, atasco: 0, alza: 0, gordo: 1 + Math.max(-0.12, (v.f.peso || 0) * 0.16), pide1: 0, dx: 0, dz: 0, dist: 1e9, pide2: null, viendo: false, mio: q && q.id ? q : null });
   };
   const muere = (p) => { if (p.fig) { raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } p.muerto = true; if (p.corro) deshace(p.corro); };
@@ -73,11 +75,11 @@ export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
     const ax = dx - dz * ap, az = dz + dx * ap; p.quiere = Math.atan2(ax, az); const g = Math.abs(corto(p.quiere - p.rumbo)); p.pide = v * (g > 1.3 ? 0.12 : g > 0.65 ? 0.55 : 1) * (p.i === u && d < 0.9 ? 0.55 : 1);
     if (p.vel < 0.12) { p.atasco += dt; if (p.atasco > 5) { p.pts = null; p.fin = null; p.para = 0.5; } } else p.atasco = Math.max(0, p.atasco - dt);
   }
-  // Lo que ve: a quien pasea, si está cerca, y a los demás al cruzarse
+  // Lo que ve: a quien pasea, si está cerca, y a los demás al cruzarse. dice: 1 si saluda a quien pasea, 2 si a otro vecino (lo recoge js/ambiente.js)
   function atiende(p, dt) {
     p.visto -= dt; p.dicho -= dt; p.hola -= dt; if (p.atento > 0) p.atento -= dt; else p.ve = null;
-    if (yo && yo.pie && p.dist < MIRA) { const a = Math.abs(corto(Math.atan2(yo.x - p.x, yo.z - p.z) - p.rumbo)); if (a < 1.5 || p.para > 0 && a < 2.2) { if (p.visto < 0) { p.atento = al(1.6, 3.2); p.visto = al(5, 9); } if (p.atento > 0) p.ve = [yo.x, yo.y, yo.z]; if (p.dist < SALUDA && p.dicho < 0 && a < 1.1) { p.dicho = al(35, 70); if (Math.random() < 0.55 && p.k < 2) p.saluda(); } return; } }
-    if (p.hola < 0 && p.vel > 0.3) for (const o of W.cerca(p)) if (o !== p && !o.corro) { const ex = o.x - p.x, ez = o.z - p.z, d = Math.hypot(ex, ez); if (d < 3.2 && d > 0.8 && Math.abs(corto(Math.atan2(ex, ez) - p.rumbo)) < 0.9 && Math.abs(corto(o.rumbo + Math.PI - p.rumbo)) < 1.3) { p.hola = al(9, 20); p.atento = 1.7; p.ve = [o.x, o.y + o.alto * OJOS, o.z]; if (Math.random() < 0.3) p.saluda(); if (o.hola < 0) { o.hola = al(9, 20); o.atento = 1.7; o.ve = [p.x, p.y + p.alto * OJOS, p.z]; } break; } }
+    if (yo && yo.pie && p.dist < MIRA) { const a = Math.abs(corto(Math.atan2(yo.x - p.x, yo.z - p.z) - p.rumbo)); if (a < 1.5 || p.para > 0 && a < 2.2) { if (p.visto < 0) { p.atento = al(1.6, 3.2); p.visto = al(5, 9); } if (p.atento > 0) p.ve = [yo.x, yo.y, yo.z]; if (p.dist < SALUDA && p.dicho < 0 && a < 1.1) { p.dicho = al(35, 70); if (Math.random() < 0.55 && p.k < 2) { p.saluda(); p.dice = 1; } } return; } }
+    if (p.hola < 0 && p.vel > 0.3) for (const o of W.cerca(p)) if (o !== p && !o.corro) { const ex = o.x - p.x, ez = o.z - p.z, d = Math.hypot(ex, ez); if (d < 3.2 && d > 0.8 && Math.abs(corto(Math.atan2(ex, ez) - p.rumbo)) < 0.9 && Math.abs(corto(o.rumbo + Math.PI - p.rumbo)) < 1.3) { p.hola = al(9, 20); p.atento = 1.7; p.ve = [o.x, o.y + o.alto * OJOS, o.z]; if (Math.random() < 0.3) { p.saluda(); p.dice = 2; } if (o.hola < 0) { o.hola = al(9, 20); o.atento = 1.7; o.ve = [p.x, p.y + p.alto * OJOS, p.z]; } break; } }
   }
 
   // ---------------- Corrillos ----------------
@@ -91,7 +93,8 @@ export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
   const HABLA = ['charla_a', 'charla_b', 'charla_a', 'neutra'], OYE = ['cruzados', 'jarras', 'neutra', 'bolsillos', 'orgullosa'];
   function charla(c, dt) {
     c.t += dt; if (!c.M.every((p) => p.llego)) { if (c.t > 45) deshace(c); return; } c.en += dt;
-    if ((c.sig -= dt) < 0) { c.sig = al(3.5, 8); c.habla = c.en < 1 ? 0 : Math.floor(Math.random() * c.M.length); c.oido = al(0.8, 2.5); c.M.forEach((p, i) => { p.postura(i === c.habla ? una(HABLA) : Math.random() < 0.6 ? p.propia : una(OYE)); }); }
+    const G = c.guion; c.guion = null; // [quién, cuántos segundos], si es una charla que se oye (js/ambiente.js)
+    if (G || (c.sig -= dt) < 0) { c.sig = G ? G[1] : al(3.5, 8); c.habla = G ? G[0] : c.en < 1 ? 0 : Math.floor(Math.random() * c.M.length); c.oido = al(0.8, 2.5); c.M.forEach((p, i) => { p.postura(i === c.habla ? una(HABLA) : Math.random() < 0.6 ? p.propia : una(OYE)); }); }
     const h = c.M[c.habla]; c.M.forEach((p, i) => { const o = p === h ? c.M[(i + 1 + (Math.floor(c.en / 3) % (c.M.length - 1))) % c.M.length] : h, si = p !== h && (c.sig * 1.3 + i) % c.oido < 0.75 ? Math.sin(c.en * 9) * 0.06 : 0; p.pide = 0; p.quiere = p.sitio[2]; if (!(p.atento > 0)) p.ve = [o.x, o.y + o.alto * OJOS + si, o.z]; });
     if (c.en > c.dur && !c.siempre) { for (const p of c.M) if (Math.random() < 0.5) p.saluda(); deshace(c); }
   }
@@ -107,16 +110,17 @@ export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
     const r = P.casa >= 0 && P.recs.find((q) => q.k === P.casa); casa = null; if (r) for (const f of W.frentes) { const d = Math.hypot(f.x / U - r.x, f.z / U - r.z); if (f.giro === r.a && d < 2.5 && (!casa || d < casa.d)) casa = { ...f, d }; }
     const M = P.calles.length ? propios.map((q) => { const v = L.find((p) => p.mio && p.mio.id === q.id) || (ausente && q.yo ? ausente : null); if (v) return v; const p = nace(nudo(q.id), q), c = casa && (q.yo || q.casa) ? pisable(casa.x + al(-14, 14), casa.z + al(-14, 14), 6) : -1; coloca(p, c >= 0 ? c : una(P.calles)); return p; }) : [];
     for (const p of L) if (p.mio && !M.includes(p)) muere(p);
-    const cuantos = P.calles.length ? Math.max(0, P.cuantos - M.length) : 0; W.corros = quieto ? 0 : Math.min(7, Math.ceil((cuantos + M.length) / 7)); let vivos = L.filter((p) => !p.puesto && !p.mio);
+    const cuantos = P.calles.length ? Math.max(0, P.cuantos - M.length) : 0; W.corros = quieto ? 0 : Math.min(7, Math.ceil((cuantos + M.length) / 7)); const papeles = (P.fiesta || []).filter((q) => q.n != null), fuera = new Set(papeles.map((q) => q.n)); let vivos = L.filter((p) => { if (p.puesto || p.mio) return false; if (!fuera.has(p.n)) return true; muere(p); return false; }); // quien sale en el belén o en el coro no está además paseando
     for (const p of vivos) if (p.pts && p.pts.some(([x, z]) => !W.va(pisable(x, z, 1)))) { p.pts = null; p.fin = null; } for (const c of corros.slice()) if (pisable(c.x, c.z, 0) < 0) deshace(c);
-    while (vivos.length > cuantos) muere(vivos.pop()); const antes = vivos.length + (L.some((p) => p.mio) ? 1 : 0), usados = new Set(vivos.map((p) => p.n)); for (let n = 0; vivos.length < cuantos; n++) if (!usados.has(n)) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } vivos = [...M.filter((p) => p !== ausente), ...vivos];
+    while (vivos.length > cuantos) muere(vivos.pop()); const antes = vivos.length + (L.some((p) => p.mio) ? 1 : 0), usados = new Set([...vivos.map((p) => p.n), ...fuera]); for (let n = 0; vivos.length < cuantos; n++) if (!usados.has(n)) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } vivos = [...M.filter((p) => p !== ausente), ...vivos];
     if (!antes) for (let i = 0; i + 1 < vivos.length && corros.length < Math.ceil(W.corros * 0.7); i += 2) yaCharlan(vivos.slice(i, i + (i % 3 === 2 && vivos[i + 2] ? 3 : 2)));
     // Los que tienen sitio fijo: en su puerta, en un banco, en el mercado…
     const F = [], pon = (k, q) => { if (F.length < FIJOS_MAX) F.push([k, q]); };
+    for (const q of P.fiesta || []) pon(q.k, { ...q, x: q.x * U, z: q.z * U, giro: q.a, mira: q.mira && q.mira.map((v) => v * U) });
     for (const b of P.bancos) for (const s of [-1, 1]) if (hash2(Math.round(b.x * 50), Math.round(b.z * 50), 5 + s) < 0.34) { const e = b.e || 1, u = s * 0.04 * e, v = 0.012 * e, c = Math.cos(b.a), n = Math.sin(b.a); pon(`b${b.k}${s}`, { x: (b.x + u * c + v * n) * U, z: (b.z - u * n + v * c) * U, y: b.y, giro: b.a, sienta: 1, alto: b.alto }); }
     for (const q of P.puestos) pon(`p${q.k}`, { x: q.x * U, z: q.z * U, y: q.y, giro: q.a, camisa: q.c }); const casas = P.recs.filter((r) => r.o.b.startsWith('cas') && r.o.b !== 'caseta');
     for (const r of casas) if (F.length < FIJOS_MAX && (hash2(r.o.x, r.o.y, 77) < 0.22 || casas.length < 4)) { const [w, d] = dims(byId[r.o.b], 0, !!r.o.m), u = (hash2(r.o.x, r.o.y, 78) - 0.5) * w * CELL * 0.5, v = (d * CELL) / 2 + 0.03, c = Math.cos(r.a), s = Math.sin(r.a); pon(`c${r.o.x},${r.o.y}`, { x: (r.x + u * c + v * s) * U, z: (r.z - u * s + v * c) * U, y: null, giro: r.a }); }
-    const hay = new Map(); let n = 1000; for (const [k, q] of F) { let p = fijos.get(k); if (!p) { const c = Math.floor(hash2(k.length * 7 + n, Math.round(q.x), Math.round(q.z)) * 4000), s = 15 + c, b = vecino(s); p = nace(s, q.camisa == null ? b : { ...b, f: { ...b.f, ropa: b.f.ropa.map((r, i) => (i ? r : [r[0], q.camisa])) } }); } n++; if (q.y == null) q.y = P.suelo(q.x / U, q.z / U); p.puesto = q; p.x = q.x; p.z = q.z; if (!hay.has(k)) p.rumbo = p.quiere = q.giro; if (q.sienta) p.postura(una(['sentada_a', 'sentada_b', 'sentada_c', 'sentada_d']), true); suelo(p); hay.set(k, p); }
+    const hay = new Map(); let n = 1000; for (const [k, q] of F) { let p = fijos.get(k); if (!p) { const c = Math.floor(hash2(k.length * 7 + n, Math.round(q.x), Math.round(q.z)) * 4000), s = 15 + c, b = vecino(s); p = q.v ? nace(q.n, { ...q.v, fijo: 1 }) : nace(s, q.camisa == null ? b : { ...b, f: { ...b.f, ropa: b.f.ropa.map((r, i) => (i ? r : [r[0], q.camisa])) } }); } n++; if (q.y == null) q.y = P.suelo(q.x / U, q.z / U); p.puesto = q; p.x = q.x; p.z = q.z; if (!hay.has(k)) p.rumbo = p.quiere = q.giro; if (q.sienta) p.postura(q.postura || una(['sentada_a', 'sentada_b', 'sentada_c', 'sentada_d']), true); suelo(p); hay.set(k, p); }
     for (const [k, p] of fijos) if (!hay.has(k)) muere(p); fijos = hay; L = [...vivos, ...hay.values()]; reparto = 0;
   }
   function coloca(p, c) { p.x = cx(c) + al(-1.8, 1.8); p.z = cz(c) + al(-1.8, 1.8); if (W.coches(c)) { const v = W.va(c + 1) || W.va(c - 1), s = Math.random() < 0.5 ? ORILLA : -ORILLA; if (v) p.z = cz(c) + s; else p.x = cx(c) + s; } p.rumbo = p.quiere = al(0, PI2); p.vel = 0; p.pts = null; p.fin = null; p.para = al(0, 3); p.pisa = false; p.entra = false; suelo(p); }
@@ -131,8 +135,8 @@ export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
     if (cuerpos > n * 1.6 + 4) { const c = cerca.filter(([, p]) => p.fig && !p.quiso); for (let i = c.length - 1; i >= 0 && cuerpos > n * 1.6 + 4; i--) { const p = c[i][1]; raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } }
   }
   async function encarga(p) {
-    if (!taller) { taller = crearTaller({ nivel, donde: 'pueblo' }); taller.alCambiar(avisa); mat = taller.material(!!FINA[nivel]); } p.encargo = true; encargos++;
-    try { const { fig, g } = await taller.figura(p.ficha, mat); if (!vivo || p.muerto) fig.dispose(); else { fig.malla.material = mat; fig.malla.receiveShadow = nivel > 1; fig.malla.castShadow = !!sombras; fig.malla.visible = false; p.encarna(fig, g); raiz.add(fig.malla); cuerpos++; avisa(); } } catch (e) { p.falla = (p.falla || 0) + 1; await new Promise((r) => setTimeout(r, 4000 * p.falla)); }
+    if (!taller) { taller = crearTaller({ nivel, donde: 'pueblo' }); taller.alCambiar(avisa); mat = taller.material(!!FINA[nivel]); } p.encargo = true; encargos++; const suyo = taller;
+    try { const { fig, g } = await taller.figura(p.ficha, mat); if (!vivo || p.muerto || suyo !== taller) fig.dispose(); else { fig.malla.material = mat; fig.malla.receiveShadow = nivel > 1; fig.malla.castShadow = !!sombras; fig.malla.visible = false; p.encarna(fig, g); raiz.add(fig.malla); cuerpos++; avisa(); } } catch (e) { p.falla = (p.falla || 0) + 1; await new Promise((r) => setTimeout(r, 4000 * p.falla)); }
     p.encargo = false; encargos--;
   }
   // En las calles por las que se pasea siempre hay alguien: los que quedan lejos y no se ven, vuelven a aparecer más cerca
@@ -181,7 +185,13 @@ export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
       }
       lejos.acaba();
     },
-    calidad(o) { nivel = o.nivel; sombras = o.sombras; if (taller) { mat = taller.material(!!FINA[nivel]); for (const p of L) if (p.fig) { p.fig.malla.material = mat; p.fig.malla.castShadow = !!sombras; p.fig.malla.receiveShadow = nivel > 1; } } reparto = 0; },
+    calidad(o) {
+      nivel = o.nivel; sombras = o.sombras;
+      if (o.rehaz && taller && taller.finura !== finura(nivel)) { // otras texturas: se vuelven a vestir todos
+        for (const p of ausente ? [...L, ausente] : L) if (p.fig) { raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } taller.alCambiar(() => {}); taller.deja(); taller = mat = null;
+      }
+      if (taller) { mat = taller.material(!!FINA[nivel]); for (const p of L) if (p.fig) { p.fig.malla.material = mat; p.fig.malla.castShadow = !!sombras; p.fig.malla.receiveShadow = nivel > 1; } } reparto = 0;
+    },
     // El vecino que hay bajo el dedo. o: origen del rayo, d: dirección, tope: hasta dónde. En unidades del pueblo
     toca(o, d, tope) { let v = null, vt = tope; for (const p of L) { const x = p.x / U - o.x, z = p.z / U - o.z; for (const h of [0.35, 0.65, 0.9]) { const y = (p.y + p.alto * h) / U - o.y, t = x * d.x + y * d.y + z * d.z; if (t > 0.03 && t < vt && Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) < 0.032 + t * 0.01) { vt = t; v = p; } } } return v && { p: v, t: vt }; },
     // ¿Hay alguien justo delante? Para que frenen los coches. En unidades del pueblo

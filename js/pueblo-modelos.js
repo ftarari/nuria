@@ -52,6 +52,10 @@ function suaviza(p, VN, t0) {
 
 const mixc = (a, b) => _c.set(a).lerp(_c2.set(b), 0.5).getHex();
 
+// La fiesta que se celebra (js/fiestas.js): sabe qué poner en puertas, balcones, aleros y en la plaza. null: ninguna
+let F = null;
+export function engalana(f) { if (f !== F) { F = f; CACHE.clear(); } }
+
 // Constructor de geometría: junta todas las piezas en una sola malla con colores por vértice.
 // Con lite = 1 hace la versión sencilla (para verla de lejos): se salta rejas, macetas y demás
 // detalles menudos y usa menos caras. Con lite = 2, la mínima (para verla muy lejos): el bulto y las luces. Lo que brilla de noche (cristales, faroles) va marcado en el color.
@@ -178,6 +182,7 @@ export class Builder {
     const stripes = Math.max(3, Math.round((2 * ex) / 0.075));
     for (const sz of [-1, 1]) this.slab([[-ex, top, 0], [ex, top, 0], [ex, ey, sz * ez], [-ex, ey, sz * ez]], t, col, { stripes, col2: o.col2 ?? PAL.teja2, under: PAL.cal2, edge: PAL.teja2 });
     this.cbox(2 * ex + 0.01, 0.03, 0.05, 0, top + 0.004, 0, o.ridge ?? PAL.cumbrera);
+    if (F && F.alero) F.alero(this, ex, ez, ey, top);
     this.pop();
     return this;
   }
@@ -204,6 +209,7 @@ export class Builder {
     else { face(B, C, R2, R1, col); face(D, A, R1, R2, col); this.tri(A, B, R2, col2, ctr); this.tri(C, D, R1, col2, ctr); }
     this.quad(A, B, C, D, PAL.cal2, ctr);
     this.box(2 * ex, 0.025, 2 * ez, 0, ey - 0.025, 0, o.edge ?? PAL.teja2, { noao: true });
+    if (F && F.alero) F.alero(this, ex, ez, ey - 0.012);
     this.pop();
     return this;
   }
@@ -275,13 +281,14 @@ export class Builder {
     if (o.arch && o.frame) this.cyl(w / 2 + 0.025, w / 2 + 0.025, 0.012, 10, 0, h, 0.003, o.frame, { rx: PI / 2, center: true, t0: -PI / 2, tl: PI, noao: true });
     this.cbox(0.012, 0.012, 0.01, w * 0.3, h * 0.5, 0.02, PAL.oro, { noao: true });
     this.box(w + 0.07, 0.022, 0.055, 0, 0, 0.03, PAL.piedra, { noao: true });
+    if (F && F.puerta) F.puerta(this, w, h);
     this.pop();
     return this;
   }
   // Balcón de forja en un muro que mira a +Z
   balcony(x, y, z, w) {
-    if (this.lite) return this.box(w, 0.13, 0.085, x, y, z + 0.045, 0x55565A, { noao: true });
-    this.push(x, y, z);
+    this.push(x, y, z); if (F && F.balcon) F.balcon(this, w);
+    if (this.lite) { this.box(w, 0.13, 0.085, 0, 0, 0.045, 0x55565A, { noao: true }); return this.pop(); }
     this.box(w, 0.02, 0.09, 0, 0, 0.045, PAL.piedra2, { noao: true });
     this.cbox(w, 0.01, 0.01, 0, 0.13, 0.085, PAL.forja, { noao: true });
     const n = Math.max(3, Math.round(w / 0.028));
@@ -645,6 +652,7 @@ MODELS.fuente = (b, c) => {
 };
 
 MODELS.plaza = (b, c) => {
+  if (F && F.plaza) return F.plaza(b);
   b.plate(1, 1, PAL.piedra, { y: 0.02, n: 8, jit: 0.04, col2: 0xC9B893 });
   b.box(0.96, 0.006, 0.96, 0, 0.02, 0, 0xC7B48D, { noao: true });
   b.plate(0.86, 0.86, 0xD9CBAA, { y: 0.03, n: 6, jit: 0.04 });
@@ -913,7 +921,7 @@ export function model(id, v = 0, mini = false, lite = 0) {
   const base = modelKey(id, v, mini), key = base + (lite ? ':l' + +lite : ''); // lite = -1: el fino
   if (CACHE.has(key)) return CACHE.get(key);
   const vv = +base.split(':')[1];
-  const b = new Builder(vv * 7919 + id.length, lite);
+  const b = new Builder(vv * 7919 + id.length, lite); b.id = id; b.mini = mini;
   if (GROW[id] && !mini) b.push(0, 0, id === 'iglesia' ? 0.12 : 0, 0, GROW[id]);
   (MODELS[id] || MODELS.casa)(b, { v: vv });
   let res = b.build(); if (lite > 1 && res.tris < 12) res = model(id, v, mini, 1); // de los más menudos no quedaría nada

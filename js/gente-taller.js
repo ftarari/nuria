@@ -25,11 +25,13 @@ export function malla(ficha) {
 
 let lam = null, tam = '', usa = null, olvido = 0; const mats = new Map();
 // nivel: el de js/calidad.js · donde: quién lo usa. Cada sitio tiene su propio lienzo, y las láminas hay que subirlas a cada uno
+export const finura = (nivel) => (nivel >= 5 ? 2 : nivel >= 3 ? 1 : 0);
 export function crearTaller({ nivel = 3, donde = 'pueblo' } = {}) {
-  clearTimeout(olvido); const t = nivel >= 4 ? [1, 1, 8] : nivel === 3 ? [1, 2, 4] : [2, 2, 2];
+  clearTimeout(olvido); const t = [[2, 2, 2], [1, 2, 4], [1, 1, 8]][finura(nivel)];
   if (!lam || tam !== t.join()) { if (lam) lam.dispose(); lam = crearLaminas(BASE, { piel: t[0], tela: t[1], finas: t[2] }); tam = t.join(); mats.clear(); } else if (usa !== donde) lam.entera(); usa = donde;
   const L = lam;
   return {
+    finura: finura(nivel),
     // Con luces de verdad (fino) solo donde sobra fuerza; bordes del pelo suaves en todos los que tengan suavizado
     material(fino, suave = true) { const k = `${fino ? 1 : 0}${suave ? 1 : 0}`; if (!mats.has(k)) mats.set(k, crearMaterial(L, { fino, suave })); return mats.get(k); },
     // El de la casa, con sus lámparas

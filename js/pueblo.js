@@ -3,14 +3,16 @@
 // Aquí está la pantalla (bandejas y botones). Las reglas y los datos están en pueblo-datos.js y la vista 3D,
 // que solo se carga al entrar, en pueblo3d.js.
 import { h, tap, toast, ICON } from './ui.js';
-import { get, set } from './store.js';
+import { get, set, settings } from './store.js';
 import { dayKey, esc } from './util.js';
 import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, statusOf, addObj, removeObj, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, frontier, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
 import { hogar, edificio, plano, siSeMueve } from './casa-datos.js';
-import { OPCIONES as GRAFICOS, preferencia, elegir } from './calidad.js';
-import { pasear } from './paseo.js';
+import { panelGraficos, enBreve } from './graficos.js';
+import { pasear, saludo } from './paseo.js';
+import { VOLUMENES, volumen, ponVolumen, fuerza } from './ambiente-volumen.js';
 import { enLaCalle, invita, invitado } from './personajes-datos.js';
 import { crearTarjeta, LAPIZ } from './gente-tarjeta.js';
+import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad } from './fiestas.js';
 import { COIN, num, coinsTxt, share, LENGTHS, RESULTS, PER_LEVEL, NEW_LEVEL, NEW_TIME, NEW_RECORD, MORE_WORD, MORE_MAX, HIDDEN, STREAK, MISSION_EACH, MISSION_ALL, DAY_COINS, DAY_MAX, ARTICLE } from './monedas.js';
 
 export { population, townTitle };
@@ -71,6 +73,7 @@ const I = {
 };
 Object.assign(I, {
   walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.500" r="1.800"/><path d="M9 21l2.500-5.500L10 12l1-4 3 2 3 1M11 8l-3 2-1 3M11.500 15.500 15 21"/></svg>',
+  star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 3.500l1.700 3.700 4 .5-3 2.700.8 4-3.500-2-3.500 2 .8-4-3-2.700 4-.5z"/><path d="M9.300 14.200 3.500 20M7.300 11.200 3 14.300M12.700 16.300 9.500 20.500"/></svg>',
   key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg>',
 });
 const LIGHTS = [['auto', 'Según la hora'], ['manana', 'Mañana'], ['tarde', 'Mediodía'], ['atardecer', 'Atardecer'], ['noche', 'Noche']];
@@ -91,15 +94,16 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   const goal = h('button', { class: 'pv-goal', type: 'button', hidden: true });
   // herramientas
   const tool = (icon, label, fn) => { const b = h('button', { class: 'pv-tool', type: 'button', 'aria-label': label, title: label, html: icon }); tap(b, fn, 160); return b; };
-  const tools = h('div', { class: 'pv-tools' },
+  const bFiesta = tool(I.star, 'Ver la fiesta', () => { if (view && view.verFiesta && view.verFiesta()) hint.hidden = true; }); bFiesta.hidden = true;
+  const tools = h('div', { class: 'pv-tools pv-dos' },
     tool(I.plus, 'Acercar', () => view && view.zoom(0.66)),
     tool(I.minus, 'Alejar', () => view && view.zoom(1.5)),
     h('i', { class: 'pv-sep' }),
     tool(I.rotL, 'Girar a la izquierda', () => view && view.rotate(-1)),
     tool(I.rotR, 'Girar a la derecha', () => view && view.rotate(1)),
-    tool(I.home, 'Ver todo el pueblo', () => view && view.home()),
+    tool(I.home, 'Ver todo el pueblo', () => view && view.home()), bFiesta,
     h('i', { class: 'pv-sep' }),
-    tool(I.gear, 'Dificultad, luz y ayuda', () => openOptions()));
+    tool(I.gear, 'Ajustes y ayuda', () => openOptions()));
   // parte de abajo
   const bottom = h('div', { class: 'pv-bottom' });
   const hint = h('div', { class: 'pv-hint', hidden: true });
@@ -117,7 +121,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   root.addEventListener('gesturestart', noGesture);
 
   const gente = irAGente ? enLaCalle() : []; // los personajes creados que andan por la calle
-  let view = null, closed = false, mode = null, lastCat = get('puebloCat', 'casas'), confirmRm = false;
+  let view = null, suena = null, closed = false, mode = null, lastCat = get('puebloCat', 'casas'), confirmRm = false;
   let place = null;   // edificio que se está colocando: { id, x, y, r, v, m?, move?, turned }
   let pen = null;     // trazado de calles: { kind, erase, undo }
   let dig = null;     // terreno: { tool, wide, dry, undo, sel: [parcelas elegidas], path }
@@ -169,10 +173,11 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   trayRO.observe(tray);
   function clearMarks() { if (!view) return; view.select(null); view.preview(null); view.mark([]); view.plots(null); }
   function closeTray() {
-    mode = null; place = null; pen = null; dig = null; spot = null; confirmRm = false;
+    root.classList.remove('pv-afina'); mode = null; place = null; pen = null; dig = null; spot = null; confirmRm = false;
     tray.hidden = true; tray.innerHTML = ''; bar.hidden = false; ir.hidden = !irACasa || !!(view && !view.andar);
     if (view) { clearMarks(); view.showGrid(false); view.setInset(0); }
-    refreshHead();
+    refreshHead(); hayFiesta();
+    if (walk) titleSub.textContent = 'A pie';
   }
   function openTray(m, content) {
     mode = m; confirmRm = false; tarjeta.cierra();
@@ -260,7 +265,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   const homeOf = (t) => edificio(t, hogar(t));
   function startWalk(desde) {
     if (!view || !view.andar || walk) return; if (mode) closeTray(); hint.hidden = true;
-    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), alAcabar: () => { walk = null; tarjeta.cierra(); refreshHead(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '' }); if (walk) tarjeta.cierra();
+    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), afina: () => openGraficos(), alAcabar: () => { if (mode) closeTray(); walk = null; tarjeta.cierra(); refreshHead(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '', habla: (p, claves) => { if (suena) suena.habla(p, claves); } }); if (walk) tarjeta.cierra();
   }
 
   // ---------- colocar un edificio (nuevo o que se mueve) ----------
@@ -520,14 +525,23 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     ]);
   }
 
+  // ---------- fiestas ----------
+  // Cambia lo que celebra el pueblo: la vista se hace de nuevo, con la cámara donde estaba
+  function celebra() {
+    const f = deHoy(); if (!tresD || !view || !view.andar || f === opts.fiesta) return; opts.fiesta = f; opts.light = lightMode;
+    const c = view.camara(); tarjeta.cierra(); view.destroy(); view = tresD.createView(stage, opts); window.__pv = view; view.setTown(town()); view.camara(c); view.setInset(insetNow()); hayFiesta(); snapSoon();
+  }
+  const hayFiesta = () => { bFiesta.hidden = !(view && view.fiestas && view.fiestas.sitio); if (!bFiesta.hidden) { bFiesta.title = verDe(opts.fiesta); bFiesta.setAttribute('aria-label', bFiesta.title); } };
+
   // ---------- dificultad, luz y ayuda ----------
   const levelBtn = (L, on) => h('button', { class: 'pv-level' + (on ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false' }, h('i', { html: on ? ICON.check : '' }), h('span', {}, h('b', {}, L.name), h('small', {}, L.desc)));
   function openOptions() {
     clearMarks();
-    const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' }), fields = h('div', { class: 'pv-lights' }), graf = h('div', { class: 'pv-lights' }), grafTxt = h('p', { class: 'pv-small pv-intro' });
+    const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' }), fields = h('div', { class: 'pv-lights' }), sonidos = h('div', { class: 'pv-lights' }), fies = h('div', { class: 'pv-lights' }), fiesTxt = h('p', { class: 'pv-small pv-intro' });
     const draw = () => {
-      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = ''; graf.innerHTML = '';
-      for (const [id, name, desc] of GRAFICOS) { const on = id === preferencia(), b = h('button', { class: 'pv-tab' + (on ? ' on' : ''), type: 'button' }, name); if (on) grafTxt.textContent = desc; tap(b, () => { elegir(id); if (view) view.calidad(); draw(); }, 200); graf.append(b); }
+      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = ''; sonidos.innerHTML = ''; fies.innerHTML = ''; fiesTxt.textContent = explica();
+      for (const [id, name] of [['auto', 'Según el calendario'], ...FIESTAS.map((f) => [f.id, f.nombre]), ['no', 'Ninguna']]) { const b = h('button', { class: 'pv-tab' + (id === elegida() ? ' on' : ''), type: 'button' }, name); tap(b, () => { elige(id); draw(); celebra(); }, 300); fies.append(b); }
+      for (const [id, name] of VOLUMENES) { const b = h('button', { class: 'pv-tab' + (id === volumen() ? ' on' : ''), type: 'button' }, name); tap(b, () => { ponVolumen(id); if (suena) suena.cambia(); draw(); }, 120); sonidos.append(b); }
       for (const f of FIELDS) { const b = h('button', { class: 'pv-tab' + (f.id === fieldOf(town()).id ? ' on' : ''), type: 'button' }, f.name); tap(b, () => { const x = town(); setField(x, f.id); if (view) view.setTown(x); draw(); snapSoon(); }, 300); fields.append(b); }
       for (const L of LEVELS) {
         const b = levelBtn(L, L.id === cur);
@@ -536,8 +550,17 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       for (const [id, name] of LIGHTS) { const b = h('button', { class: 'pv-tab' + (id === lightMode ? ' on' : ''), type: 'button' }, name); tap(b, () => { lightMode = id; set('puebloLuz', id); if (view) view.setLight(id); draw(); }, 120); lights.append(b); }
     };
     draw();
+    const oye = settings().sound !== false, sonTxt = h('p', { class: 'pv-small pv-intro' }, oye ? 'El río, los pájaros y la vida del pueblo, según lo que se ve. Al pasear, también se oye hablar a los vecinos.' : 'Ahora no suena nada, porque has quitado «Sonido» en los ajustes de la app.');
     const help = h('button', { class: 'btn sec small', type: 'button' }, 'Cómo funciona'), money = h('button', { class: 'btn sec small', type: 'button' }, 'Las monedas'); tap(help, openHelp); tap(money, openCoins);
-    openTray('opts', [head('Ajustes del pueblo'), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Dificultad'), h('p', { class: 'pv-small pv-intro' }, `Solo cambia ${towns().length > 1 ? `«${t.name}»` : 'este pueblo'}: los precios, lo que pide para crecer y las monedas que da cada resultado.`), list, h('h4', {}, 'Luz'), lights, h('h4', {}, 'Gráficos'), grafTxt, graf, h('h4', {}, 'Campo de alrededor'), h('p', { class: 'pv-small pv-intro' }, 'Solo cambia lo que todavía no es del pueblo. Toca otra vez el mismo para ver otro distinto.'), fields), h('div', { class: 'pv-place' }, help, money)]);
+    openTray('opts', [head('Ajustes del pueblo'), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Fiestas'), fiesTxt, fies, h('h4', {}, 'Dificultad'), h('p', { class: 'pv-small pv-intro' }, `Solo cambia ${towns().length > 1 ? `«${t.name}»` : 'este pueblo'}: los precios, lo que pide para crecer y las monedas que da cada resultado.`), list, h('h4', {}, 'Luz'), lights, ...(view && view.oye ? [h('h4', {}, 'Sonido'), sonTxt, oye ? sonidos : null] : []), ...grafBloque(), h('h4', {}, 'Campo de alrededor'), h('p', { class: 'pv-small pv-intro' }, 'Solo cambia lo que todavía no es del pueblo. Toca otra vez el mismo para ver otro distinto.'), fields), h('div', { class: 'pv-place' }, help, money)]);
+  }
+  // Gráficos: aquí, a qué nivel van; al tocar, el nivel de cada parte. Sin 3D no hay nada que elegir
+  function grafBloque() {
+    if (!view || !view.reg) return []; const b = h('button', { class: 'btn sec small gr-ir', type: 'button' }, 'Elegir la calidad'); tap(b, openGraficos);
+    return [h('h4', {}, 'Gráficos'), h('p', { class: 'pv-small pv-intro' }, enBreve(view.reg)), b];
+  }
+  function openGraficos() { // también en pleno paseo, que es donde más se nota
+    clearMarks(); root.classList.toggle('pv-afina', !!walk); openTray('graf', [head('Gráficos', 'Lo verás según lo cambias', null, walk ? null : openOptions), h('div', { class: 'pv-scroll' }, panelGraficos({ reg: () => view && view.reg, alCambiar: () => { if (view && view.calidad) view.calidad(); } }))]);
   }
   function openHelp() {
     clearMarks();
@@ -550,8 +573,10 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
         h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y traza la calle con el dedo. Los vecinos pasean por ellas.'),
         h('p', {}, h('b', {}, 'Terreno: '), 'toca el campo de alrededor para ampliar el pueblo hacia donde quieras. En «Construir», «Terreno», también puedes hacer cerros y ríos. Las calles cruzan el agua con puentes.'),
         h('p', {}, h('b', {}, 'Pasear: '), 'bajas a la calle y ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar.'),
+        h('p', {}, h('b', {}, 'Sonido: '), 'desde arriba se oyen el río, los pájaros, las campanas y lo que has construido, según la hora y lo que tengas a la vista. Al pasear, acércate a un corrillo y oirás de qué hablan. El volumen está en los ajustes del pueblo.'),
         h('p', {}, h('b', {}, 'Mi casa: '), 'entras en tu casa para amueblarla a tu gusto o mudarte a otra mayor. Si en el pueblo hay varias como la tuya, toca la que prefieras y elige «Vivir en esta».'),
         h('p', {}, h('b', {}, 'Personajes: '), 'haz el tuyo y todos los que quieras: su cara, su peinado, su ropa y su forma de andar. Pasean por el pueblo con su nombre encima. Tócalos para que te saluden, acompañarlos o invitarlos a casa.'),
+        h('p', {}, h('b', {}, 'Fiestas: '), 'el pueblo celebra las de verdad en sus fechas. Si te apetece otra, o ninguna, elígela en los ajustes del pueblo. La estrella te lleva a lo que hay que ver.'),
         h('p', {}, h('b', {}, 'Monedas: '), 'sirven para el pueblo y para tu casa. Se ganan jugando y leyendo el artículo del día. En «Las monedas» está de dónde sale cada una.'),
         h('p', {}, h('b', {}, 'Cosecha: '), `el campo da monedas una vez al día, después de ganar ${coinsTxt(level(town()).work)} jugando.`),
         h('p', {}, h('b', {}, 'Varios pueblos: '), 'toca el nombre de arriba para empezar otro o cambiar de uno a otro. Cada uno guarda sus monedas y su dificultad.'),
@@ -647,7 +672,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     if (mode === 'place') { if (x < 0) return; const [w, d] = dims(byId[place.id], place.r, !!place.m); movePlace(x - ((w - 1) >> 1), y - ((d - 1) >> 1), true); return; }
     const mine = x >= 0 && terrain(town()).mine(x, y);
     if (mode === 'catalog') { if (x < 0 || (!mine && k < 0)) { closeTray(); return; } if (k < 0) { spot = [x, y]; if (view) view.select({ x, y, w: 1, d: 1 }); return; } }
-    if (['opts', 'help', 'coins', 'towns'].includes(mode)) { closeTray(); return; }
+    if (['opts', 'graf', 'help', 'coins', 'towns'].includes(mode)) { closeTray(); return; }
     if (k >= 0) { openInfo(k); return; }
     if (x < 0) { closeTray(); return; }
     if (cells(town())[y * N + x] < 0) { openStreet(x, y); return; }
@@ -657,15 +682,17 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   }
 
   // ---------- foto del pueblo para la pantalla de inicio ----------
-  let snapT = 0;
+  let snapT = 0, tresD = null;
   function snapNow() { clearTimeout(snapT); snapT = 0; if (!view) return; try { const u = view.snapshot(); if (u && u.length < 400000) { set('puebloFoto', u); keepSmall(town().id, u); } } catch (e) { /* sin foto, se usa el dibujo */ } }
   function snapSoon() { clearTimeout(snapT); snapT = setTimeout(() => { if (mode === 'place' || mode === 'paint' || mode === 'land') snapSoon(); else snapNow(); }, 2500); }
-  const onHide = () => { if (document.hidden && snapT) snapNow(); };
+  const onHide = () => { if (document.hidden && snapT) snapNow(); if (!document.hidden && !mode && !walk) celebra(); }; // y al volver, por si ya es otra fiesta
   document.addEventListener('visibilitychange', onHide);
 
   // ---------- primera vez ----------
   function showHint() {
-    const seen = get('puebloVisto', 0); if (seen === 3) return;
+    const seen = get('puebloVisto', 0), f = seen === 3 && !bFiesta.hidden && novedad();
+    if (f) { hint.innerHTML = `<b>${f.aviso}</b><br>Toca la estrella de la derecha para ver ${f.ver}`; hint.hidden = false; f.visto(); }
+    if (seen === 3) return;
     hint.innerHTML = seen === 2 ? '<b>El pueblo ya puede crecer</b><br>Toca el campo de alrededor para ampliarlo hacia donde quieras' : 'Un dedo mueve el terreno · Dos dedos acercan y giran<br><b>Toca «Construir» para empezar</b>';
     hint.hidden = false;
   }
@@ -673,15 +700,17 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   refreshHead();
   const reduce = document.documentElement.classList.contains('rm');
   const opts = {
-    reduceMotion: reduce, light: lightMode,
+    reduceMotion: reduce, light: lightMode, fiesta: deHoy(),
     population: () => population(town()), onTap, propios: () => gente, casa: () => homeOf(town()), onGente: (p) => { if (mode === 'info') closeTray(); if (!mode) tocaMio(p); }, onGhost: (x, y) => { if (place) movePlace(x, y, false); }, paint,
     onInteract: () => { if (!hint.hidden) { hint.hidden = true; set('puebloVisto', 3); } },
   };
   import('./pueblo3d.js').then((m) => {
     if (closed) return;
     if (!m.webglOK()) throw new Error('sin WebGL');
-    view = m.createView(stage, opts);
-    window.__pv = view;
+    tresD = m; view = m.createView(stage, opts);
+    window.__pv = view; if (view.caida) toast('La última vez, la app se cerró con la calidad que habías elegido. La he puesto en automático.', 6000);
+    // El sonido va por su cuenta: si no se puede, el pueblo sigue igual, en silencio
+    import('./ambiente.js').then((a) => { if (closed || !view) return; suena = window.__am = a.crearAmbiente({ vista: () => view && view.oye(), saludo }); if (fuerza() && !get('puebloOido', 0)) setTimeout(() => { if (closed) return; set('puebloOido', 1); toast('El pueblo ya tiene sonido. El volumen está en los ajustes del pueblo.', 5000); }, 2500); }).catch((e) => console.warn('Pueblo sin sonido:', e && e.message));
   }).catch((e) => {
     if (closed) return;
     root.classList.add('pv-flatmode');
@@ -689,7 +718,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     console.warn('Pueblo sin 3D:', e && e.message);
   }).then(() => {
     if (closed) return;
-    view.setTown(town()); view.setInset(insetNow());
+    view.setTown(town()); view.setInset(insetNow()); hayFiesta();
     loading.remove(); if (view.andar && aPie) { ir.hidden = false; startWalk('casa'); } else { showHint(); if (sigue && view.sigue) view.sigue(sigue); } if (!view.andar) bPaseo.hidden = true;
     if (!get('puebloFoto', null) || get('puebloFotoV', 0) !== 4) { set('puebloFotoV', 4); snapSoon(); }
   });
@@ -701,6 +730,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     trayRO.disconnect();
     if (thumbRaf) cancelAnimationFrame(thumbRaf);
     root.removeEventListener('gesturestart', noGesture);
+    if (suena) { suena.suelta(); suena = null; window.__am = null; }
     if (view) { view.destroy(); view = null; window.__pv = null; }
     root.remove();
     document.documentElement.classList.remove('pv-open');

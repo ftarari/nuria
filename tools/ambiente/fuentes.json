@@ -1,0 +1,728 @@
+{
+ "_": "Qué trozo se usa de cada grabación. «de»: segundos del original. Lo lee cortes.py; autor, licencia y dirección salen en CREDITOS.md.",
+ "sonidos": {
+  "rio": {
+   "f": "aporee_54219_61987.mp3",
+   "autor": "Sanndry",
+   "titulo": "C. Segunda, Real Sitio de San Ildefonso, Segovia, España - Cascada del Arroyo de la Chorranca",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_54219_61987",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    5,
+    25.5
+   ],
+   "cruce": 1.5,
+   "bajo": 120,
+   "kbps": 56
+  },
+  "arroyo": {
+   "f": "aporee_54056_61788.mp3",
+   "autor": "Sandriita",
+   "titulo": "Unnamed Road, 05440 Piedralaves, Ávila, España - El fluir del Río Escorial o Garganta de Valdetejo",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_54056_61788",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    8,
+    28.5
+   ],
+   "cruce": 1.5,
+   "bajo": 150,
+   "kbps": 56
+  },
+  "fuente": {
+   "f": "aporee_74272_86915.mp3",
+   "autor": "molinasaladofatima",
+   "titulo": "Córdoba, Andalucía, España - Agua_Fuente_del_caño_gordo",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_74272_86915",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    9,
+    25.5
+   ],
+   "cruce": 1.5,
+   "bajo": 180,
+   "kbps": 56,
+   "lufs": -23
+  },
+  "amanecer": {
+   "f": "aporee_48482_55170.mp3",
+   "autor": "Sandriita",
+   "titulo": "Plaza del Azulejo, 1, 28970 Humanes de Madrid, Madrid, España - Festín sonoro de aves",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_48482_55170",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    21,
+    53
+   ],
+   "cruce": 2,
+   "bajo": 700,
+   "limpia": -8,
+   "kbps": 56
+  },
+  "dia": {
+   "f": "aporee_27260_31411.mp3",
+   "autor": "aporee@greg...",
+   "titulo": "29788 Frigiliana, Málaga, Spanien - Easter Sunday morning in small village in Analucia",
+   "lic": "CC BY-SA 3.0",
+   "url": "https://archive.org/details/aporee_27260_31411",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    5,
+    45
+   ],
+   "cruce": 2.5,
+   "bajo": 420,
+   "limpia": -9,
+   "kbps": 48
+  },
+  "grillos": {
+   "f": "20127.wav",
+   "autor": "dobroide",
+   "titulo": "20060622.crickets.thing.flac",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/20127/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "fondo",
+   "de": [
+    1,
+    15.5
+   ],
+   "cruce": 1.5,
+   "bajo": 1000,
+   "kbps": 40,
+   "sr": 24000
+  },
+  "grillo": {
+   "f": "aporee_33773_38853.mp3",
+   "autor": "Frank Schulte",
+   "titulo": "Sevilla, Provinz Sevilla, Spanien - Sevilla - Calle Relator, cicades in the morning",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_33773_38853",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    27,
+    42
+   ],
+   "cruce": 1.5,
+   "bajo": 3400,
+   "alto": 6500,
+   "orden": 5,
+   "kbps": 40,
+   "sr": 24000
+  },
+  "ranas": {
+   "f": "32852.wav",
+   "autor": "dobroide",
+   "titulo": "20070325.croak.01.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/32852/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "fondo",
+   "de": [
+    3,
+    17.2
+   ],
+   "cruce": 1.5,
+   "bajo": 500,
+   "limpia": -12,
+   "kbps": 48
+  },
+  "chicharras": {
+   "f": "58498.wav",
+   "autor": "Satoration",
+   "titulo": "Cicada solo close.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/58498/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "fondo",
+   "de": [
+    0.6,
+    17.6
+   ],
+   "cruce": 2,
+   "bajo": 1900,
+   "orden": 4,
+   "kbps": 56
+  },
+  "viento": {
+   "f": "5997.wav",
+   "autor": "dobroide",
+   "titulo": "wind.poplar.02.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/5997/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "fondo",
+   "de": [
+    0.5,
+    15
+   ],
+   "cruce": 2.5,
+   "bajo": 140,
+   "kbps": 48
+  },
+  "coche": {
+   "f": "411841.wav",
+   "autor": "SamuelGremaud",
+   "titulo": "CAR PASSAGE - 1",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/411841/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "fondo",
+   "de": [
+    4.2,
+    5.8
+   ],
+   "textura": 5,
+   "bajo": 70,
+   "alto": 5000,
+   "kbps": 40,
+   "sr": 24000
+  },
+  "gente": {
+   "f": "aporee_33782_38862.mp3",
+   "autor": "Frank Schulte",
+   "titulo": "Sevilla, Provinz Sevilla, Spanien - Sevilla - Plaza de San Andres - street bars",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_33782_38862",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    55.5,
+    90
+   ],
+   "cruce": 2,
+   "bajo": 130,
+   "alto": 7000,
+   "kbps": 40,
+   "sr": 24000
+  },
+  "mercado": {
+   "f": "aporee_58931_67630.mp3",
+   "autor": "Jean-François Cavro",
+   "titulo": "Pl. Llanete, sn, 18211 Cogollos de la Vega, Granada, Espagne - Cogollos Vega - Place du marché - Ambiance",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_58931_67630",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    8.5,
+    40
+   ],
+   "cruce": 2,
+   "bajo": 140,
+   "alto": 8000,
+   "kbps": 40,
+   "sr": 24000
+  },
+  "ninos": {
+   "f": "aporee_55871_63844.mp3",
+   "autor": "Jean-François Cavro",
+   "titulo": "C. Morales, 9, 18211 Cogollos de la Vega, Granada, Espagne - Cogollos Vega - Andalousie - été 2015",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_55871_63844",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    193,
+    224
+   ],
+   "cruce": 2,
+   "bajo": 250,
+   "alto": 9000,
+   "limpia": -5,
+   "kbps": 40,
+   "sr": 24000
+  },
+  "rebano": {
+   "f": "aporee_11629_13682.mp3",
+   "autor": "Pablo Sanz",
+   "titulo": "SBG, Font de la Teula - rebaño",
+   "lic": "CC BY-SA 3.0",
+   "url": "https://archive.org/details/aporee_11629_13682",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "de": [
+    5,
+    31
+   ],
+   "cruce": 2,
+   "bajo": 160,
+   "kbps": 56
+  },
+  "gallinas": {
+   "f": "12646.wav",
+   "autor": "dobroide",
+   "titulo": "20051206.thoughtful.hen.flac",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/12646/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "fondo",
+   "de": [
+    1,
+    19.6
+   ],
+   "cruce": 1.2,
+   "bajo": 350,
+   "limpia": -14,
+   "kbps": 40,
+   "sr": 24000
+  },
+  "mirlo1": {
+   "f": "34074.wav",
+   "autor": "dobroide",
+   "titulo": "20070415.funny.blackbird.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/34074/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0,
+    5.2
+   ],
+   "bajo": 1000,
+   "limpia": -20
+  },
+  "mirlo2": {
+   "f": "34370.wav",
+   "autor": "dobroide",
+   "titulo": "blackbird.mix.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/34370/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.02,
+    3.75
+   ],
+   "bajo": 1100,
+   "limpia": -18
+  },
+  "mirlo3": {
+   "f": "4250.wav",
+   "autor": "dobroide",
+   "titulo": "thrush_city.mp3",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/4250/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.3,
+    4.1
+   ],
+   "bajo": 1200,
+   "limpia": -20
+  },
+  "ruisenor": {
+   "f": "18232.wav",
+   "autor": "dobroide",
+   "titulo": "20060419.nightingale.whistle.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/18232/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.1,
+    6.1
+   ],
+   "bajo": 1200,
+   "limpia": -18
+  },
+  "verdecillo1": {
+   "f": "429691.wav",
+   "autor": "ginerantoni1",
+   "titulo": "serinusserinus.mp3",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/429691/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.2,
+    2.3
+   ],
+   "bajo": 2500,
+   "limpia": -15,
+   "orla": [
+    0.05,
+    0.3
+   ]
+  },
+  "verdecillo2": {
+   "f": "429691.wav",
+   "autor": "ginerantoni1",
+   "titulo": "serinusserinus.mp3",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/429691/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    9.7,
+    11.6
+   ],
+   "bajo": 2500,
+   "limpia": -15,
+   "orla": [
+    0.05,
+    0.3
+   ]
+  },
+  "vencejo1": {
+   "f": "395629.wav",
+   "autor": "BeeProductive",
+   "titulo": "swifts.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/395629/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    2.3,
+    6.9
+   ],
+   "bajo": 2600,
+   "limpia": -20,
+   "orla": [
+    0.2,
+    0.6
+   ]
+  },
+  "vencejo2": {
+   "f": "395629.wav",
+   "autor": "BeeProductive",
+   "titulo": "swifts.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/395629/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    10.9,
+    15
+   ],
+   "bajo": 2600,
+   "limpia": -20,
+   "orla": [
+    0.2,
+    0.6
+   ]
+  },
+  "golondrina1": {
+   "f": "4222.wav",
+   "autor": "dobroide",
+   "titulo": "swallow.at.nest.mp3",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/4222/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.2,
+    9.4
+   ],
+   "bajo": 1300,
+   "limpia": -16,
+   "orla": [
+    0.2,
+    0.6
+   ]
+  },
+  "golondrina2": {
+   "f": "74317.wav",
+   "autor": "dobroide",
+   "titulo": "20090531.swallow.00.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/74317/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    1.2,
+    6
+   ],
+   "bajo": 1500,
+   "limpia": -16,
+   "orla": [
+    0.05,
+    0.6
+   ]
+  },
+  "gorriones": {
+   "f": "4221.wav",
+   "autor": "dobroide",
+   "titulo": "sparrows.in.the.open.mp3",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/4221/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.1,
+    7.4
+   ],
+   "bajo": 1300,
+   "limpia": -18,
+   "orla": [
+    0.2,
+    0.6
+   ]
+  },
+  "tortola": {
+   "f": "18049.wav",
+   "autor": "dobroide",
+   "titulo": "20060402.pigeon.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/18049/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.2,
+    8.2
+   ],
+   "bajo": 300,
+   "alto": 1300,
+   "orden": 5,
+   "limpia": -18,
+   "orla": [
+    0.3,
+    0.6
+   ],
+   "sr": 24000,
+   "kbps": 32
+  },
+  "ciguena": {
+   "f": "20578.wav",
+   "autor": "dobroide",
+   "titulo": "20060706.night.storks.flac",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/20578/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    1.5,
+    12
+   ],
+   "bajo": 500,
+   "alto": 3900,
+   "orden": 6,
+   "limpia": -12,
+   "orla": [
+    0.2,
+    1.2
+   ],
+   "sr": 24000,
+   "kbps": 40
+  },
+  "carabo": {
+   "f": "42917.wav",
+   "autor": "inchadney",
+   "titulo": "Owl.WAV",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/42917/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.02,
+    7.6
+   ],
+   "bajo": 300,
+   "alto": 5000,
+   "limpia": -8,
+   "orla": [
+    0.1,
+    0.5
+   ],
+   "sr": 24000,
+   "kbps": 40,
+   "lufs": -20
+  },
+  "gallo1": {
+   "f": "351142.wav",
+   "autor": "dobroide",
+   "titulo": "20160721_cock-a-doodle.60.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/351142/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.1,
+    2.4
+   ],
+   "bajo": 350,
+   "limpia": -15
+  },
+  "gallo2": {
+   "f": "392636.wav",
+   "autor": "dobroide",
+   "titulo": "20170507_rooster.crowing.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/392636/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.72,
+    2.95
+   ],
+   "bajo": 350,
+   "limpia": -15
+  },
+  "gallo3": {
+   "f": "18053.wav",
+   "autor": "dobroide",
+   "titulo": "20060412.kikiriki.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/18053/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.2,
+    2.7
+   ],
+   "bajo": 350,
+   "limpia": -15
+  },
+  "gallina": {
+   "f": "120585.wav",
+   "autor": "dobroide",
+   "titulo": "20110503_clucking.03.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/120585/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.05,
+    3.7
+   ],
+   "bajo": 250,
+   "limpia": -15
+  },
+  "perro1": {
+   "f": "7913.wav",
+   "autor": "dobroide",
+   "titulo": "dog.bark.01.flac",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/7913/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.3,
+    1.5
+   ],
+   "bajo": 200,
+   "limpia": -18
+  },
+  "perro2": {
+   "f": "33641.wav",
+   "autor": "dobroide",
+   "titulo": "20070408.dog.bark.WAV",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/33641/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    5.3,
+    7.4
+   ],
+   "bajo": 250,
+   "limpia": -15,
+   "orla": [
+    0.02,
+    0.3
+   ]
+  },
+  "oveja1": {
+   "f": "57795.wav",
+   "autor": "reinsamba",
+   "titulo": "1202_sheep_and_goats.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/57795/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0.5,
+    3.0
+   ],
+   "bajo": 250,
+   "limpia": -15,
+   "orla": [
+    0.05,
+    0.4
+   ]
+  },
+  "oveja2": {
+   "f": "119161.wav",
+   "autor": "reinsamba",
+   "titulo": "110419-000_sheep_bleating.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/119161/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    1.1,
+    2.1
+   ],
+   "bajo": 250,
+   "limpia": -15,
+   "orla": [
+    0.03,
+    0.2
+   ]
+  },
+  "oveja3": {
+   "f": "119161.wav",
+   "autor": "reinsamba",
+   "titulo": "110419-000_sheep_bleating.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/119161/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    5.0,
+    6.6
+   ],
+   "bajo": 250,
+   "limpia": -15,
+   "orla": [
+    0.03,
+    0.25
+   ]
+  },
+  "cabra": {
+   "f": "321507.wav",
+   "autor": "dobroide",
+   "titulo": "20150906_01.goat.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/321507/",
+   "via": "Freesound (FSD50K)",
+   "tipo": "suelto",
+   "de": [
+    0,
+    1.88
+   ],
+   "bajo": 250,
+   "limpia": -12
+  },
+  "campana": {
+   "f": "aporee_65047_75136.mp3",
+   "autor": "Jean-François Cavro",
+   "titulo": "C. Torre, 3D, 18680 Salobreña, Granada, Espagne - clocher de l'église de Salobreña",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_65047_75136",
+   "via": "radio aporee",
+   "tipo": "suelto",
+   "de": [
+    35.2,
+    42.2
+   ],
+   "bajo": 90,
+   "orla": [
+    0.005,
+    3
+   ],
+   "lufs": -16
+  }
+ }
+}

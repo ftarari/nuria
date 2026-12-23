@@ -425,10 +425,10 @@ export function createLandscape(scene, { cityMat, landMat }) {
   const tiles = Array.from({ length: NT * NT }, (_, i) => ({ x: (i % NT) * TILE - FAR_TREES, z: Math.floor(i / NT) * TILE - FAR_TREES, sig: '', L: null, y: 0 }));
   const sets = {}; for (const k of KIND) for (const lod of ['fina', 'media', 'lejana', 'near', 'far']) if (TREES[k][lod === 'lejana' ? 'far' : lod] || (['fina', 'media'].includes(lod) && k !== 'flor')) sets[k + lod] = { geo: null, k, lod, im: null, n: 0, cap: 0 };
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
-  let extra = null; // casillas que ocupará lo que se está colocando
+  let extra = null, tapado = null; // casillas que ocupará lo que se está colocando, y las de las fiestas
   function tileSig(tl) {
     const x0 = Math.max(0, Math.round((tl.x + HALF) / CELL) - 1), y0 = Math.max(0, Math.round((tl.z + HALF) / CELL) - 1), x1 = Math.min(N, x0 + 14), y1 = Math.min(N, y0 + 14); let a = seed;
-    if (x1 > 0 && y1 > 0 && x0 < N && y0 < N) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * N + x; a = (Math.imul(a, 31) + (map[i] ? 1 : 0) + (g.wet[i] ? 2 : 0) + (g.mine(x, y) ? 4 : 0) + (via.has(i) ? 8 : 0) + (extra && extra.has(i) ? 16 : 0) + (x % 2 || y % 2 ? 0 : H[(y / 2) * K + x / 2] * 32)) | 0; }
+    if (x1 > 0 && y1 > 0 && x0 < N && y0 < N) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * N + x; a = (Math.imul(a, 31) + (map[i] || (tapado && tapado(i)) ? 1 : 0) + (g.wet[i] ? 2 : 0) + (g.mine(x, y) ? 4 : 0) + (via.has(i) ? 8 : 0) + (extra && extra.has(i) ? 16 : 0) + (x % 2 || y % 2 ? 0 : H[(y / 2) * K + x / 2] * 32)) | 0; }
     return a + farSig.length;
   }
   function fillTile(tl) {
@@ -445,7 +445,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     // dentro: monte bajo en lo que está sin construir. Solo adorna
     const x0 = Math.round((tl.x + HALF) / CELL), y0 = Math.round((tl.z + HALF) / CELL);
     for (let y = Math.max(0, y0); y < Math.min(N, y0 + TILE / CELL); y++) for (let x = Math.max(0, x0); x < Math.min(N, x0 + TILE / CELL); x++) {
-      const i = y * N + x; if (!g.mine(x, y) || map[i] || g.wet[i] || (extra && extra.has(i)) || hash2(x, y, 501) > 0.21) continue;
+      const i = y * N + x; if (!g.mine(x, y) || map[i] || g.wet[i] || (extra && extra.has(i)) || (tapado && tapado(i)) || hash2(x, y, 501) > 0.21) continue;
       const q = fbm(x * 0.13, y * 0.13, 505), k = hash2(x, y, 503); if (q < 0.4 && k < 0.75) continue;
       const X = cellX(x) + (hash2(x, y, 4) - 0.5) * 0.2, Z = cellX(y) + (hash2(x, y, 5) - 0.5) * 0.2, a = hash2(x, y, 7) * 6.28, s = 0.85 + hash2(x, y, 6) * 0.5;
       add(bankOf(x, y) && k < 0.5 ? 'adelfa' : k < 0.12 ? 'oak' : k < 0.5 ? 'bush' : k < 0.62 ? 'rock' : 'flor', X, Z, k < 0.12 ? s * 0.72 : s, a);
@@ -515,6 +515,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     // t: pueblo · m: mapa de casillas · b: altura de cada edificio. Rehace solo lo que cambia; true si ha cambiado algo
     update(t, m, b) { T = t; map = m; base = b; g = terrain(t); H = g.H; seed = (t.campo && t.campo.s) | 0; via = new Set(t.via || []); updateFar(); updateVia(); const n = updateChunks(); extra = null; return updateTiles() + n > 0; },
     // Alturas y agua de prueba mientras se da forma al terreno (sin guardar)
+    tapa(f) { tapado = f; return updateTiles() > 0; },
     clear(ex) { extra = ex && ex.size ? ex : null; return updateTiles() > 0; },
     place(x, y, z, r) { skyM.position.set(x, y, z); skyM.scale.setScalar(r); skyM.updateMatrix(); },
     destroy() { waterMat.dispose(); sombraHojas.dispose(); plotMat.dispose(); for (const k in sets) if (sets[k].im) sets[k].im.dispose(); },

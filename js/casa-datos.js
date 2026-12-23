@@ -62,63 +62,154 @@ export const COLORES = {
   nogal: ['Nogal', '#7A4A2B'], castano: ['Castaño', '#9C683E'], roble: ['Roble', '#B98550'], pino: ['Pino', '#DCB077'], caoba: ['Caoba', '#8A3E26'], oscura: ['Muy oscura', '#4E3122'], vieja: ['Envejecida', '#8E7355'], blanca: ['Blanca', '#F1ECE0'], crema: ['Crema', '#E9DDC2'], verde: ['Verde', '#4A7560'], azul: ['Azul', '#6F95AD'], negra: ['Negra', '#2A2523'], almagra: ['Almagra', '#A5483A'], albero: ['Albero', '#DDA73E'],
   granate: ['Granate', '#9B3F3F'], oliva: ['Oliva', '#7C8C5C'], marino: ['Azul marino', '#4C6484'], mostaza: ['Mostaza', '#D9A646'], crudo: ['Crudo', '#EADFC8'], teja: ['Teja', '#C4714E'], rosa: ['Rosa', '#D9A0A0'], gris: ['Gris', '#A9A69E'], blanco: ['Blanco', '#F8F4EA'],
   flores: ['Flores', 'radial-gradient(circle at 35% 35%,#D98A7E 0 22%,transparent 24%),radial-gradient(circle at 70% 70%,#B8485A 0 20%,transparent 22%),#F1E8D8'], rayas: ['Rayas verdes', 'repeating-linear-gradient(90deg,#DCE3D0 0 5px,#8FA081 5px 9px)'], rayasr: ['Rayas teja', 'repeating-linear-gradient(90deg,#F0D3C4 0 5px,#B9806A 5px 9px)'], vichy: ['Cuadros rojos', 'repeating-conic-gradient(#E8A79B 0 25%,#fff 0 50%) 0 0/10px 10px'], vichyv: ['Cuadros verdes', 'repeating-conic-gradient(#A9C296 0 25%,#fff 0 50%) 0 0/10px 10px'], betis: ['Verdiblanco', 'repeating-linear-gradient(90deg,#0E8A54 0 5px,#fff 5px 10px)'],
+  cerezo: ['Cerezo', '#A95F38'], lavada: ['Lavada', '#B9B0A0'], burdeos: ['Burdeos', '#6A2A2B'], celeste: ['Celeste', '#A9C3D3'], lila: ['Lila', '#B9A7C2'], choco: ['Chocolate', '#74503C'], rayasa: ['Rayas azules', 'repeating-linear-gradient(90deg,#DCE6F0 0 5px,#8FA3B8 5px 9px)'], vichya: ['Cuadros azules', 'repeating-conic-gradient(#A3BCDB 0 25%,#fff 0 50%) 0 0/12px 12px'],
   dorado: ['Dorado', '#D8AC52'], piedra: ['Piedra', '#B49C7E'], cal: ['Encalada', '#F6F2E8'], cuero: ['Cuero', '#7C4529'], miel: ['Miel', '#A9672E'], rojo: ['Rojo', '#C9333C'], limon: ['Limonero', '#F2D23C'], naranjo: ['Naranjo', '#EE8A24'], buganvilla: ['Buganvilla', '#C0367E'], jazmin: ['Jazmín', '#FDFBF3'], canela: ['Canela', '#B98550'], naranja: ['Naranja', '#D08A4A'], negro: ['Negro', '#2A2624'],
 };
-const MA = ['nogal', 'castano', 'pino', 'caoba', 'oscura', 'blanca', 'verde', 'azul'], TE = ['granate', 'oliva', 'marino', 'mostaza', 'teja', 'rosa', 'crudo', 'gris', 'flores', 'rayas', 'rayasr', 'vichy', 'vichyv'], SI = ['verde', 'azul', 'almagra', 'nogal', 'pino', 'negra', 'blanca'], MC = ['dorado', 'nogal', 'negra', 'blanca'];
+const MA = ['nogal', 'castano', 'roble', 'pino', 'cerezo', 'caoba', 'oscura', 'vieja', 'lavada', 'blanca', 'crema', 'verde', 'azul', 'negra'], TE = ['granate', 'teja', 'rosa', 'mostaza', 'crudo', 'blanco', 'oliva', 'celeste', 'marino', 'lila', 'choco', 'gris', 'flores', 'rayas', 'rayasr', 'rayasa', 'vichy', 'vichyv', 'vichya'], SI = ['verde', 'azul', 'almagra', 'albero', 'nogal', 'castano', 'pino', 'oscura', 'negra', 'blanca', 'crema'], MC = ['dorado', 'nogal', 'negra', 'blanca'];
+const PI2 = ['azul', 'verde', 'almagra', 'albero', 'crema', 'blanca', 'negra'], HI = ['negra', 'blanca', 'verde', 'azul'], CU = ['cuero', 'miel', 'burdeos', 'verde', 'negro']; // pintados con flores, hierro y cuero
 const con = (a, l) => [a, ...l.filter((x) => x !== a)];
 
 // ---------------- Catálogo ----------------
 // t: suelo · pared · techo · sobre (encima de otro mueble, o en el suelo) · alfombra
 // tapa: [alto, ancho, fondo, z?] superficies donde poner cosas · y: altura a la que se cuelga · aq: estancias donde pega
-// as: asientos [x, alto, z, giro] y le: sitios para tumbarse (para los personajes que vengan después) · met: cabe bajo una mesa
+// as: asientos [x, alto, z, giro] y le: sitios para tumbarse [x, alto, z, giro], con la cabeza hacia -z si no hay giro (para los personajes que vengan después)
+// met: cabe bajo una mesa · hue: mesa con sitio debajo · mur: mesa que va arrimada a la pared · mes: mesilla, va junto a la cama
+// col: colores · col2: segundo color (madera o tela) · l1, l2: cómo se llama cada uno
 export const CATS_CASA = [
-  { id: 'asientos', n: 'Sillas y sillones' }, { id: 'mesas', n: 'Mesas' }, { id: 'dormitorio', n: 'Dormitorio' }, { id: 'guardar', n: 'Armarios' }, { id: 'cocina', n: 'Cocina' }, { id: 'bano', n: 'Baño' }, { id: 'luz', n: 'Luces' }, { id: 'pared', n: 'Paredes' }, { id: 'alfombras', n: 'Alfombras' }, { id: 'plantas', n: 'Plantas' }, { id: 'ocio', n: 'Música y ocio' }, { id: 'patio', n: 'Patio' }, { id: 'compania', n: 'Animales' },
+  { id: 'sillas', n: 'Sillas' }, { id: 'sillones', n: 'Sillones y sofás' }, { id: 'mesas', n: 'Mesas' }, { id: 'camas', n: 'Camas' }, { id: 'armarios', n: 'Armarios' }, { id: 'dormitorio', n: 'Dormitorio' }, { id: 'guardar', n: 'Aparadores y vitrinas' }, { id: 'cocina', n: 'Cocina' }, { id: 'bano', n: 'Baño' }, { id: 'luz', n: 'Luces' }, { id: 'pared', n: 'Paredes' }, { id: 'alfombras', n: 'Alfombras' }, { id: 'plantas', n: 'Plantas' }, { id: 'ocio', n: 'Música y ocio' }, { id: 'patio', n: 'Patio' }, { id: 'compania', n: 'Animales' },
 ];
 const D = []; let cat = '';
 const m = (id, n, c, d, o = {}) => D.push({ id, cat, n, c, d, t: 'suelo', ...o });
-cat = 'asientos';
-m('silla_enea', 'Silla de enea', 30, 'Pintada a mano, como las de los patios.', { col: SI, as: [[0, 0.45, 0, 0]], met: 1 });
-m('sillon_enea', 'Sillón de enea', 60, 'Con brazos, para la vera de la lumbre.', { col: con('nogal', SI), as: [[0, 0.45, 0, 0]], met: 1 });
+cat = 'sillas';
+const S1 = [[0, 0.45, 0, 0]], MAD = { l2: 'Madera', col2: MA }, mad = (k, ...o) => ({ l1: 'Tapizado', l2: 'Madera', col2: con(k, [...o, ...MA]) }), ropaC = (k) => ({ l1: 'Madera', l2: 'Colcha', col2: con(k, TE) });
+m('silla_enea', 'Silla de enea', 30, 'Pintada a mano, como las de los patios.', { col: SI, as: S1, met: 1 });
+m('silla_sev', 'Silla de feria', 45, 'Torneada, de enea y con flores pintadas.', { col: con('almagra', SI), as: S1, met: 1 });
+m('silla_rust', 'Silla de campo', 35, 'De tabla, con un corazón calado.', { col: con('pino', MA), as: S1, met: 1 });
+m('silla_pal', 'Silla de palillos', 50, 'Con el respaldo en arco.', { col: con('castano', MA), as: [[0, 0.46, 0, 0]], met: 1 });
+m('silla_thonet', 'Silla de café', 60, 'De madera curvada y rejilla.', { col: con('negra', MA), as: S1, met: 1 });
+m('silla_rej', 'Silla de rejilla', 75, 'De respaldo ovalado.', { col: MA, as: S1, met: 1, aq: 'comedor sala dorm' });
+m('silla_com', 'Silla isabelina', 80, 'De comedor, con patas curvas.', { col: TE, ...mad('caoba', 'dorado'), as: [[0, 0.5, 0, 0]], met: 1, aq: 'comedor sala' });
+m('silla_tapi', 'Silla tapizada', 85, 'Entera de tela, con clavos dorados.', { col: con('oliva', TE), ...mad('nogal'), as: [[0, 0.49, 0, 0]], met: 1, aq: 'comedor sala' });
+m('silla_cast', 'Silla castellana', 90, 'De cuero, con clavos y chambrana tallada.', { col: CU, ...mad('oscura'), l1: 'Cuero', as: [[0, 0.5, 0, 0]], met: 1, aq: 'comedor sala estudio' });
+m('silla_torn', 'Silla salomónica', 100, 'De respaldo alto y columnas retorcidas.', { col: TE, ...mad('oscura'), as: [[0, 0.5, 0, 0]], met: 1, aq: 'comedor sala' });
+m('silla_tij', 'Silla de tijera', 25, 'De listones, se pliega.', { col: con('verde', [...SI, 'pino']), as: [[0, 0.46, 0, 0]], met: 1, aq: 'patio cocina' });
 m('banqueta', 'Banqueta', 20, 'Pequeña y para todo.', { col: con('pino', SI), as: [[0, 0.46, 0, 0]], met: 1, tapa: [[0.465, 0.3, 0.3]] });
-m('mecedora', 'Mecedora', 110, 'De rejilla. Tócala y se mece.', { col: MA, as: [[0, 0.44, 0, 0]] });
-m('banco', 'Escaño de madera', 120, 'Banco largo con respaldo.', { col: con('castano', MA), as: [[-0.33, 0.45, 0, 0], [0.33, 0.45, 0, 0]] });
-m('orejero', 'Sillón orejero', 160, 'Para leer el artículo del día.', { col: con('oliva', TE), as: [[0, 0.5, 0.05, 0]], aq: 'sala dorm estudio' });
-m('sofa', 'Tresillo clásico', 260, 'Tapizado y con la madera tallada.', { col: TE, as: [[-0.5, 0.45, 0.05, 0], [0, 0.45, 0.05, 0], [0.5, 0.45, 0.05, 0]], aq: 'sala' });
+m('taburete', 'Taburete alto', 40, 'De enea, para la mesa tocinera.', { col: con('castano', SI), as: [[0, 0.68, 0, 0]], aq: 'cocina bodega' });
+cat = 'sillones';
+m('sillon_enea', 'Sillón de enea', 60, 'Con brazos, para la vera de la lumbre.', { col: con('nogal', SI), as: S1, met: 1 });
+m('mecedora', 'Mecedora', 110, 'De asiento de enea. Tócala y se mece.', { col: MA, as: [[0, 0.44, 0, 0]] });
+m('mec_curva', 'Mecedora de Viena', 140, 'De madera curvada y rejilla. Tócala y se mece.', { col: con('negra', MA), as: [[0, 0.43, 0, 0]] });
+m('mec_tap', 'Mecedora tapizada', 130, 'Mullida, para la siesta. Tócala y se mece.', { col: con('oliva', TE), ...mad('nogal'), as: [[0, 0.52, 0, 0]] });
+m('orejero', 'Sillón orejero', 160, 'Para leer el artículo del día.', { col: con('oliva', TE), ...mad('nogal'), as: [[0, 0.5, 0.05, 0]], aq: 'sala dorm estudio' });
+m('butacon', 'Butacón', 150, 'De brazos redondos y faldón.', { col: con('rayas', TE), as: [[0, 0.5, 0.08, 0]], aq: 'sala dorm' });
+m('isabelino', 'Sillón isabelino', 190, 'De medallón, con la madera tallada.', { col: TE, ...mad('caoba', 'dorado'), as: [[0, 0.5, 0, 0]], aq: 'sala dorm' });
+m('frailero', 'Sillón frailero', 170, 'Castellano, de cuero o de terciopelo.', { col: [...CU, 'granate', 'oliva', 'marino', 'mostaza'], ...mad('oscura'), as: [[0, 0.5, 0, 0]], aq: 'sala estudio' });
+m('capitone', 'Sillón de cuero', 200, 'Abotonado, de club inglés.', { col: CU, as: [[0, 0.47, 0.1, 0]], aq: 'sala estudio' });
 m('mimbre', 'Butaca de mimbre', 90, 'Con sus cojines.', { col: ['castano', 'blanca', 'oscura'], as: [[0, 0.46, 0.04, 0]], aq: 'patio sala' });
-m('silla_com', 'Silla isabelina', 80, 'De comedor, con patas curvas.', { col: TE, as: [[0, 0.5, 0, 0]], met: 1, aq: 'comedor sala' });
-m('puf', 'Puf de cuero', 50, 'Cosido a mano.', { col: ['cuero', 'verde'], as: [[0, 0.36, 0, 0]] });
 m('butaca_cine', 'Butaca de cine', 130, 'Rescatada de un cine de verano.', { col: con('granate', TE), as: [[0, 0.5, 0.07, 0]], aq: 'sala' });
+m('descalzadora', 'Descalzadora', 90, 'Butaquita baja para el dormitorio.', { col: con('rosa', TE), ...mad('nogal'), as: [[0, 0.4, 0, 0]], aq: 'dorm' });
+m('puf', 'Puf de cuero', 50, 'Cosido a mano.', { col: ['cuero', 'verde'], as: [[0, 0.36, 0, 0]] });
+m('sofa', 'Tresillo clásico', 260, 'Tapizado y con la madera tallada.', { col: TE, ...mad('nogal', 'dorado'), as: [[-0.5, 0.45, 0.05, 0], [0, 0.45, 0.05, 0], [0.5, 0.45, 0.05, 0]], aq: 'sala' });
+m('sofa_faldon', 'Sofá de faldón', 250, 'De brazos redondos y con dos cojines.', { col: con('flores', TE), l1: 'Tapizado', l2: 'Cojines', col2: con('rosa', TE), as: [[-0.34, 0.5, 0.09, 0], [0.34, 0.5, 0.09, 0]], aq: 'sala' });
+m('chester', 'Sofá de cuero', 360, 'Abotonado, de tres plazas.', { col: CU, as: [[-0.52, 0.47, 0.1, 0], [0, 0.47, 0.1, 0], [0.52, 0.47, 0.1, 0]], aq: 'sala estudio' });
+m('canape', 'Canapé de rejilla', 230, 'De madera y rejilla, con dos rulos.', { col: con('crudo', TE), ...mad('nogal'), as: [[-0.5, 0.52, 0.03, 0], [0, 0.52, 0.03, 0], [0.5, 0.52, 0.03, 0]], aq: 'sala paso' });
+m('sofa_rayas', 'Sofá de patas altas', 220, 'De los años cincuenta.', { col: con('rayasa', TE), ...mad('castano'), as: [[-0.42, 0.46, 0.05, 0], [0.42, 0.46, 0.05, 0]], aq: 'sala' });
 m('sofa_mod', 'Sofá moderno', 240, 'Mullido y sencillo.', { col: con('gris', TE), as: [[-0.5, 0.48, 0.08, 0], [0.5, 0.48, 0.08, 0]], aq: 'sala' });
+m('sofa_mim', 'Sofá de mimbre', 170, 'De dos plazas, para el patio.', { col: ['castano', 'blanca', 'oscura'], l1: 'Mimbre', l2: 'Cojines', col2: con('vichyv', TE), as: [[-0.32, 0.52, 0.06, 0], [0.32, 0.52, 0.06, 0]], aq: 'patio sala' });
+m('divan', 'Diván', 240, 'Para tumbarse a leer.', { col: con('marino', TE), ...mad('nogal'), as: [[0.3, 0.46, 0.05, 0]], le: [[0, 0.46, 0.03, 90]], aq: 'sala dorm' });
+m('poyo', 'Poyo con cojines', 130, 'De obra, encalado, con su azulejo.', { col: con('rayasr', TE), as: [[-0.5, 0.52, 0.03, 0], [0, 0.52, 0.03, 0], [0.5, 0.52, 0.03, 0]], aq: 'patio cocina paso' });
+m('banco', 'Escaño de madera', 120, 'Banco largo con respaldo.', { col: con('castano', MA), as: [[-0.33, 0.45, 0, 0], [0.33, 0.45, 0, 0]] });
 cat = 'mesas';
 m('camilla', 'Mesa camilla', 120, 'Con faldas hasta el suelo y tapete de ganchillo.', { col: con('flores', TE), tapa: [[0.755, 0.8, 0.8]], cen: 1, aq: 'sala comedor' });
 m('comedor', 'Mesa de comedor', 180, 'Maciza y con patas torneadas. Para seis.', { col: con('castano', MA), tapa: [[0.752, 1.7, 0.76]], hue: 1, aq: 'comedor cocina sala' });
+m('mesa_cast', 'Mesa castellana', 240, 'De patas de lira y fiadores de hierro.', { col: con('oscura', MA), tapa: [[0, 1.7, 0.76]], hue: 1, aq: 'comedor sala' });
+m('mesa_larga', 'Mesa de cortijo', 280, 'Larguísima, para diez.', { col: con('vieja', MA), tapa: [[0, 2.4, 0.84]], hue: 1, aq: 'comedor cocina' });
+m('mesa_oval', 'Mesa ovalada', 230, 'De dos pies, elegante.', { col: con('caoba', MA), tapa: [[0, 1.3, 0.7]], hue: 1, aq: 'comedor sala' });
 m('redonda', 'Mesa redonda', 140, 'De un solo pie.', { col: con('caoba', MA), tapa: [[0.746, 0.85, 0.85]], hue: 1, aq: 'comedor sala' });
+m('mesa_alas', 'Mesa de alas', 160, 'Las alas se abren cuando viene gente.', { col: con('castano', MA), tapa: [[0, 0.95, 0.6]], hue: 1, aq: 'comedor sala cocina' });
+m('mesa_cuad', 'Mesa cuadrada', 90, 'Para cuatro, con cajón.', { col: con('verde', MA), tapa: [[0, 0.76, 0.76]], hue: 1, aq: 'cocina comedor' });
 m('mesa_cocina', 'Mesa de cocina', 90, 'Con hule de cuadros y cajón.', { col: con('blanca', MA), tapa: [[0.736, 1.1, 0.68]], hue: 1, aq: 'cocina' });
-m('auxiliar', 'Mesita auxiliar', 50, 'Redonda, para una lámpara.', { col: MA, tapa: [[0.578, 0.34, 0.34]] });
-m('baja', 'Mesa baja', 80, 'Para delante del sofá.', { col: con('castano', MA), tapa: [[0.41, 1.0, 0.5]], aq: 'sala' });
-m('consola', 'Consola', 150, 'De entrada, con tapa de mármol.', { col: con('caoba', MA), tapa: [[0.826, 1.0, 0.32]], aq: 'paso sala' });
+m('tocinera', 'Mesa tocinera', 210, 'Alta, de mármol, para guisar.', { col: con('castano', MA), tapa: [[0, 1.28, 0.6]], aq: 'cocina', cen: 1 });
+m('mesa_juego', 'Mesa de juego', 170, 'De tapete verde, con la partida a medias.', { col: con('caoba', MA), hue: 1, aq: 'sala estudio' });
 m('velador', 'Velador', 100, 'Mármol y pie de forja, como en los cafés.', { tapa: [[0.733, 0.46, 0.46]], hue: 1, aq: 'patio sala' });
-m('escritorio', 'Escritorio', 260, 'Con siete cajones y tapa de cuero verde.', { col: con('caoba', MA), tapa: [[0.738, 1.24, 0.6]], hue: 1, aq: 'estudio sala' });
+m('baja', 'Mesa baja', 80, 'Para delante del sofá.', { col: con('castano', MA), tapa: [[0.41, 1.0, 0.5]], aq: 'sala', cen: 1 });
+m('baja_red', 'Mesa baja redonda', 95, 'Con balda de rejilla.', { col: MA, tapa: [[0, 0.6, 0.6]], aq: 'sala', cen: 1 });
+m('baja_marm', 'Mesa baja de mármol', 150, 'De patas curvas y doradas.', { col: ['dorado', ...MA], tapa: [[0, 0.96, 0.48]], aq: 'sala', cen: 1 });
+m('auxiliar', 'Mesita auxiliar', 50, 'Redonda, para una lámpara.', { col: MA, tapa: [[0.578, 0.34, 0.34]] });
+m('nido', 'Mesas nido', 90, 'Tres, una dentro de otra.', { col: con('caoba', MA), tapa: [[0, 0.5, 0.32, -0.1]], aq: 'sala dorm' });
+m('consola', 'Consola', 150, 'De entrada, con tapa de mármol.', { col: con('caoba', MA), tapa: [[0.826, 1.0, 0.32]], aq: 'paso sala' });
+m('cons_forja', 'Consola de forja', 120, 'De hierro, con la tapa de madera.', { col: con('castano', MA), tapa: [[0, 1.08, 0.3]], aq: 'paso sala patio' });
+m('mesa_est', 'Mesa de estudio', 110, 'Con dos cajones.', { col: con('pino', MA), tapa: [[0.741, 1.0, 0.48, 0.02]], hue: 1, mur: 1, aq: 'estudio dorm sala' });
+m('escritorio', 'Escritorio', 260, 'Con siete cajones y tapa de cuero verde.', { col: con('caoba', MA), tapa: [[0.738, 1.24, 0.6]], hue: 1, mur: 1, aq: 'estudio sala' });
+m('secreter', 'Secreter', 280, 'Con la tapa abierta y una carta a medias.', { col: MA, tapa: [[0, 0.7, 0.3]], aq: 'estudio sala dorm' });
 m('buro', 'Buró', 240, 'La tapa se cierra con llave.', { col: MA, tapa: [[1.07, 0.88, 0.24, -0.11]], aq: 'estudio sala' });
-cat = 'dormitorio';
-m('cama_forja', 'Cama de forja', 260, 'Con bolas doradas y colcha.', { col: con('flores', TE), le: [[-0.35, 0.58, 0], [0.35, 0.58, 0]], aq: 'dorm' });
-m('cama_madera', 'Cama de matrimonio', 280, 'Cabecero de madera tallada.', { col: MA, le: [[-0.35, 0.58, 0], [0.35, 0.58, 0]], aq: 'dorm' });
-m('cama_dosel', 'Cama con dosel', 520, 'Con cortinas, digna de una casa señorial.', { col: con('crudo', TE), le: [[-0.35, 0.58, 0], [0.35, 0.58, 0]], aq: 'dorm' });
-m('cama_ind', 'Cama pequeña', 140, 'De una persona, con barrotes.', { col: con('blanca', MA), le: [[0, 0.58, 0]], aq: 'dorm' });
-m('mesilla', 'Mesilla de noche', 70, 'Con tapa de mármol.', { col: MA, tapa: [[0.583, 0.42, 0.34]], aq: 'dorm' });
-m('armario', 'Ropero de luna', 320, 'Armario grande con espejo.', { col: con('caoba', MA), aq: 'dorm' });
-m('comoda', 'Cómoda', 200, 'Cuatro cajones y tapa de mármol rosa.', { col: MA, tapa: [[0.909, 1.06, 0.44]], aq: 'dorm sala' });
-m('tocador', 'Tocador', 220, 'Con espejo ovalado y cajoncitos.', { col: con('blanca', MA), tapa: [[0.755, 0.5, 0.2, 0.08]], aq: 'dorm' });
-m('descalzadora', 'Descalzadora', 90, 'Butaquita baja para el dormitorio.', { col: con('rosa', TE), as: [[0, 0.4, 0, 0]], aq: 'dorm' });
-m('baul', 'Baúl', 120, 'De los de viaje, con herrajes.', { col: ['vieja', 'nogal', 'castano', 'oscura', 'verde'], aq: 'dorm' });
-m('perchero', 'Perchero de pie', 70, 'Con un sombrero olvidado.', { col: MA, aq: 'paso dorm', cj: [-0.24, 0.24, -0.24, 0.24] });
+cat = 'camas';
+const L2 = [[-0.35, 0.58, 0], [0.35, 0.58, 0]], hierro = { l1: 'Colcha', l2: 'Hierro', col2: HI };
+m('cama_forja', 'Cama de forja', 260, 'Con bolas doradas y colcha.', { col: con('flores', TE), ...hierro, le: L2, aq: 'dorm' });
+m('cama_isab', 'Cama isabelina', 330, 'De hierro, con el medallón pintado.', { col: con('crudo', TE), ...hierro, le: L2, aq: 'dorm' });
+m('cama_laton', 'Cama de latón', 340, 'Con bolitas de porcelana.', { col: con('celeste', TE), l1: 'Colcha', le: L2, aq: 'dorm' });
+m('cama_madera', 'Cama de matrimonio', 280, 'Cabecero de madera tallada.', { col: MA, ...ropaC('crudo'), le: L2, aq: 'dorm' });
+m('cama_salom', 'Cama salomónica', 380, 'De columnas retorcidas, como las de antes.', { col: con('oscura', MA), ...ropaC('granate'), le: L2, aq: 'dorm' });
+m('cama_barco', 'Cama de góndola', 350, 'De caoba, con los dos testeros curvos.', { col: con('caoba', MA), ...ropaC('crudo'), le: L2, aq: 'dorm' });
+m('cama_pint', 'Cama pintada', 300, 'Con flores en el cabecero.', { col: PI2, ...ropaC('flores'), le: L2, aq: 'dorm' });
+m('cama_campo', 'Cama de tablas', 230, 'Rústica y recia.', { col: con('vieja', MA), ...ropaC('rayasa'), le: L2, aq: 'dorm' });
+m('cama_rej', 'Cama de rejilla', 270, 'Ligera, de madera y rejilla.', { col: con('castano', MA), ...ropaC('crudo'), le: L2, aq: 'dorm' });
+m('cama_tapi', 'Cama tapizada', 320, 'De cabecero abotonado.', { col: con('gris', TE), l1: 'Tapizado', l2: 'Colcha', col2: con('crudo', TE), le: L2, aq: 'dorm' });
+m('cama_dosel', 'Cama con dosel', 520, 'Con cortinas, digna de una casa señorial.', { col: con('crudo', TE), l1: 'Telas', ...MAD, le: L2, aq: 'dorm' });
+m('cama_ind', 'Cama pequeña', 140, 'De una persona, con barrotes.', { col: con('blanca', MA), ...ropaC('vichyv'), le: [[0, 0.58, 0]], aq: 'dorm' });
+m('cama_hierro', 'Cama pequeña de hierro', 130, 'De una persona, pintada.', { col: con('blanca', [...HI, 'almagra', 'crema']), l1: 'Hierro', l2: 'Colcha', col2: con('rayasr', TE), le: [[0, 0.58, 0]], aq: 'dorm' });
+m('cama_gem', 'Camas gemelas', 300, 'Dos, con la mesilla en medio.', { col: MA, ...ropaC('vichya'), le: [[-0.76, 0.58, 0], [0.76, 0.58, 0]], aq: 'dorm' });
+m('litera', 'Litera', 260, 'Para cuando vienen los nietos.', { col: con('pino', MA), ...ropaC('rayasa'), le: [[0, 0.54, 0]], aq: 'dorm' });
+m('cama_turca', 'Cama turca', 210, 'De día, sofá; de noche, cama.', { col: con('rayasr', TE), ...mad('blanca'), as: [[-0.5, 0.52, 0.1, 0], [0.5, 0.52, 0.1, 0]], le: [[0, 0.52, 0.06, 90]], aq: 'dorm sala estudio' });
 m('cuna', 'Cuna mecedora', 130, 'De barrotes. Tócala y se mece.', { col: con('pino', MA), aq: 'dorm' });
-cat = 'guardar';
-m('chinero', 'Platero', 280, 'Con la loza a la vista.', { col: con('castano', MA), aq: 'cocina comedor sala' });
-m('aparador', 'Aparador', 220, 'Tres puertas y tres cajones.', { col: con('castano', MA), tapa: [[0.886, 1.5, 0.42]], aq: 'comedor sala' });
-m('vitrina', 'Vitrina', 300, 'Copas, tazas y recuerdos tras el cristal.', { col: con('caoba', MA), aq: 'comedor sala' });
-m('estanteria', 'Estantería con libros', 200, 'Cinco baldas llenas.', { col: MA, aq: 'estudio sala' });
+m('moises', 'Moisés', 100, 'De mimbre, con su capota.', { col: con('blanco', TE), aq: 'dorm' });
+cat = 'armarios';
+m('armario', 'Ropero de luna', 320, 'Armario grande con espejo.', { col: con('caoba', MA), aq: 'dorm' });
+m('arm_dos', 'Armario de dos puertas', 260, 'De cuarterones, con un cajón abajo.', { col: con('castano', MA), aq: 'dorm paso' });
+m('arm_tres', 'Armario de tres cuerpos', 460, 'Con dos lunas y la madera tallada.', { col: MA, aq: 'dorm' });
+m('arm_est', 'Armario estrecho', 210, 'De una puerta, con su espejo.', { col: con('caoba', MA), aq: 'dorm paso' });
+m('arm_cast', 'Armario castellano', 380, 'De cuarterones en punta de diamante.', { col: con('oscura', MA), aq: 'dorm sala paso' });
+m('arm_pint', 'Armario pintado', 330, 'Con ramos de flores en las puertas.', { col: PI2, aq: 'dorm' });
+m('arm_rust', 'Armario de tablas', 220, 'De campo, con herrajes de hierro.', { col: con('vieja', MA), aq: 'dorm cocina bodega' });
+m('arm_pers', 'Armario de persianas', 280, 'De lamas, fresco para la ropa.', { col: con('verde', MA), aq: 'dorm bano' });
+m('arm_prov', 'Armario de arco', 340, 'Con tela fruncida tras la malla.', { col: con('crema', MA), l1: 'Madera', l2: 'Tela', col2: con('vichyv', TE), aq: 'dorm cocina' });
+m('arm_deco', 'Armario redondeado', 300, 'De los años treinta, con luna redonda.', { col: con('cerezo', MA), aq: 'dorm' });
+m('fresquera', 'Alacena de tela metálica', 190, 'La fresquera de la cocina.', { col: con('blanca', MA), aq: 'cocina' });
+m('alacena', 'Alacena de obra', 260, 'Con arco, baldas y la loza a la vista.', { col: con('verde', MA), aq: 'cocina comedor' });
+m('rinconera', 'Rinconera', 200, 'Para el rincón. Gírala si va en el otro.', { col: con('castano', MA), aq: 'comedor sala cocina' });
+cat = 'dormitorio';
+m('mesilla', 'Mesilla de noche', 70, 'Con tapa de mármol.', { col: MA, tapa: [[0.583, 0.42, 0.34]], aq: 'dorm', mes: 1 });
+m('mesilla_alta', 'Mesilla antigua', 90, 'Alta, con puerta y copete.', { col: con('caoba', MA), tapa: [[0.733, 0.36, 0.28, 0.03]], aq: 'dorm', mes: 1 });
+m('mesilla_red', 'Mesilla redonda', 80, 'Con cajón y pañito.', { col: MA, tapa: [[0, 0.28, 0.28]], aq: 'dorm sala', mes: 1 });
+m('mesilla_rust', 'Mesilla de campo', 55, 'Con cajón y una balda para los libros.', { col: con('pino', MA), tapa: [[0, 0.42, 0.36]], aq: 'dorm', mes: 1 });
+m('mesilla_pint', 'Mesilla pintada', 75, 'Con flores, a juego con la cama.', { col: PI2, tapa: [[0, 0.4, 0.34]], aq: 'dorm', mes: 1 });
+m('comoda', 'Cómoda', 200, 'Cuatro cajones y tapa de mármol rosa.', { col: MA, tapa: [[0.909, 1.06, 0.44]], aq: 'dorm sala' });
+m('com_bombe', 'Cómoda panzuda', 320, 'De frente curvo y herrajes dorados.', { col: con('cerezo', MA), tapa: [[0, 1.08, 0.44]], aq: 'dorm sala' });
+m('com_cast', 'Cómoda castellana', 230, 'Seis cajones y tiradores de hierro.', { col: con('oscura', MA), tapa: [[0, 1.16, 0.44]], aq: 'dorm sala paso' });
+m('com_pint', 'Cómoda pintada', 210, 'Con flores y tiradores de loza.', { col: con('crema', PI2), tapa: [[0, 0.94, 0.4]], aq: 'dorm' });
+m('chifonier', 'Chifonier', 190, 'Alto y estrecho, de seis cajones.', { col: MA, tapa: [[0, 0.58, 0.36]], aq: 'dorm' });
+m('tocador', 'Tocador', 220, 'Con espejo ovalado y cajoncitos.', { col: con('blanca', MA), tapa: [[0.755, 0.5, 0.2, 0.08]], aq: 'dorm' });
+m('toc_fald', 'Tocador de faldas', 170, 'Con espejo de tres hojas.', { col: con('flores', TE), aq: 'dorm' });
+m('espejo_pie', 'Espejo de pie', 150, 'De cuerpo entero.', { col: con('caoba', MA), aq: 'dorm paso' });
+m('banco_cama', 'Banqueta larga', 100, 'Para los pies de la cama.', { col: con('celeste', TE), ...mad('nogal', 'dorado'), as: [[-0.3, 0.5, 0, 0], [0.3, 0.5, 0, 0]], aq: 'dorm paso', cen: 1 });
+m('baul', 'Baúl', 120, 'De los de viaje, con herrajes.', { col: con('vieja', MA), aq: 'dorm' });
 m('arcon', 'Arcón castellano', 180, 'Roble tallado para la ropa blanca.', { col: con('oscura', MA), tapa: [[0.6, 1.1, 0.42]], as: [[0, 0.6, 0, 0]], aq: 'paso sala dorm' });
+m('biombo', 'Biombo', 110, 'De tres hojas, de madera y tela.', { col: con('flores', TE), l1: 'Tela', l2: 'Madera', col2: con('negra', MA), aq: 'dorm' });
+m('galan', 'Galán de noche', 70, 'Con la chaqueta y los zapatos.', { col: con('castano', MA), aq: 'dorm' });
+m('perchero', 'Perchero de pie', 70, 'Con un sombrero olvidado.', { col: MA, aq: 'paso dorm', cj: [-0.24, 0.24, -0.24, 0.24] });
+cat = 'guardar';
+m('aparador', 'Aparador', 220, 'Tres puertas y tres cajones.', { col: con('castano', MA), tapa: [[0.886, 1.5, 0.42]], aq: 'comedor sala' });
+m('ap_cast', 'Aparador castellano', 300, 'De puntas de diamante.', { col: con('oscura', MA), tapa: [[0, 1.7, 0.44]], aq: 'comedor sala' });
+m('trinchero', 'Trinchero', 340, 'Con mármol, espejo y copete tallado.', { col: MA, tapa: [[0.911, 1.3, 0.26, 0.1]], aq: 'comedor sala' });
+m('taquillon', 'Taquillón', 160, 'Estrecho, para la entrada.', { col: con('castano', MA), tapa: [[0, 1.1, 0.32]], aq: 'paso sala' });
+m('chinero', 'Platero', 280, 'Con la loza a la vista.', { col: con('castano', MA), aq: 'cocina comedor sala' });
+m('vitrina', 'Vitrina', 300, 'Copas, tazas y recuerdos tras el cristal.', { col: con('caoba', MA), aq: 'comedor sala' });
+m('vit_red', 'Vitrina redonda', 260, 'De cristal curvo.', { col: con('caoba', MA), aq: 'comedor sala' });
+m('estanteria', 'Estantería con libros', 200, 'Cinco baldas llenas.', { col: MA, aq: 'estudio sala' });
+m('libreria', 'Librería grande', 420, 'De pared, con puertas abajo.', { col: MA, aq: 'estudio sala' });
+m('bib_crist', 'Librería con cristales', 340, 'Para los libros buenos.', { col: con('caoba', MA), aq: 'estudio sala' });
+m('bargueno', 'Bargueño', 400, 'Catorce cajoncitos dorados.', { col: con('oscura', MA), tapa: [[0, 0.94, 0.36]], aq: 'sala estudio paso' });
+m('entrada', 'Perchero de entrada', 240, 'Con espejo, mármol y paragüero.', { col: MA, aq: 'paso sala' });
 m('botellero', 'Botellero', 110, 'Vino de la sierra.', { col: con('castano', MA), tapa: [[0.87, 0.64, 0.26]], aq: 'bodega cocina' });
 cat = 'cocina';
 m('chimenea', 'Chimenea', 420, 'De obra, con su campana. Tócala para encender la lumbre.', { col: ['cal', 'piedra'], aq: 'cocina sala', luz: 1 });
@@ -222,36 +313,77 @@ m('gato', 'Gato', 80, 'Duerme casi todo el día.', { col: ['naranja', 'gris', 'n
 m('perro', 'Perro', 80, 'Siempre contento de verte.', { col: ['canela', 'negro', 'blanco'] });
 m('jaula', 'Canario', 50, 'Canta por las mañanas.', { t: 'pared', y: 1.75, aq: 'patio cocina' });
 m('pecera', 'Pecera', 45, 'Con un pez rojo.', { t: 'sobre' });
+for (const d of D) if (d.tapa && MEDIDAS[d.id]) for (const q of d.tapa) if (!q[0] && d.t === 'suelo') q[0] = Math.round((MEDIDAS[d.id][5] + 0.001) * 1000) / 1000; // alto 0: el del mueble
 export const MUEBLE = D;
 export const mueble = Object.fromEntries(D.map((x) => [x.id, x]));
 // Huella en el suelo sin girar [x0, x1, z0, z1] y alto
 export function huella(d) { if (d.al) return [-d.al[0] / 2, d.al[0] / 2, -d.al[1] / 2, d.al[1] / 2]; return d.cj || MEDIDAS[d.id].slice(0, 4); }
 export const altoDe = (d) => (d.al ? 0.01 : MEDIDAS[d.id][5]);
 
-// ---------------- Suelos y paredes ----------------
-// c: precio por metro cuadrado (suelos) o por pared de la estancia (cada 10 m²)
+// ---------------- Reformas: suelos, paredes, techos, zócalos, cortinas y carpintería ----------------
+// c: precio por metro cuadrado (por ventana en las cortinas y por hueco en la carpintería) · l: textura · k: tinte · g: grupo dentro de su pestaña
+const liso = (g, l, c, L) => L.map(([id, n, k]) => ({ id, n, c, l, k, g }));
 export const SUELOS = [
-  { id: 'barro', n: 'Barro cocido', c: 2, l: 'barro' }, { id: 'hidra', n: 'Hidráulico de estrellas', c: 4, l: 'hidra' }, { id: 'hidra2', n: 'Hidráulico de hojas', c: 4, l: 'hidra2' }, { id: 'tarima', n: 'Tarima de roble', c: 4, l: 'tarima', k: 0xC79A66 }, { id: 'tarimao', n: 'Tarima oscura', c: 4, l: 'tarima', k: 0x84553A }, { id: 'damero', n: 'Mármol a cuadros', c: 6, l: 'damero' }, { id: 'marmol', n: 'Mármol blanco', c: 6, l: 'marmol', k: 0xF4F0E8 }, { id: 'empedrado', n: 'Empedrado de chinos', c: 3, l: 'empedrado' }, { id: 'cemento', n: 'Pintado de almagra', c: 1, l: 'cal', k: 0xAD604A },
+  { id: 'barro', n: 'Barro cocido', c: 2, l: 'barro' }, { id: 'ladrillo', n: 'Ladrillo de canto', c: 2, l: 'ladrillo' }, { id: 'empedrado', n: 'Empedrado de chinos', c: 3, l: 'empedrado' },
+  { id: 'hidra', n: 'Hidráulico de estrellas', c: 4, l: 'hidra' }, { id: 'hidra2', n: 'Hidráulico de hojas', c: 4, l: 'hidra2' }, { id: 'hidra3', n: 'Hidráulico de cubos', c: 4, l: 'hidra3' },
+  { id: 'tarima', n: 'Tarima de roble', c: 4, l: 'tarima', k: 0xC79A66 }, { id: 'tarimao', n: 'Tarima oscura', c: 4, l: 'tarima', k: 0x84553A }, { id: 'tarimar', n: 'Tarima rojiza', c: 4, l: 'tarima', k: 0xA9603E }, { id: 'tarimac', n: 'Tarima lavada', c: 4, l: 'tarima', k: 0xD8CDB8 }, { id: 'tarimag', n: 'Tarima gris', c: 4, l: 'tarima', k: 0xA39C90 },
+  { id: 'espiga', n: 'Roble en espiga', c: 5, l: 'espiga', k: 0xCFA26C }, { id: 'espigao', n: 'Nogal en espiga', c: 5, l: 'espiga', k: 0x8F5F40 },
+  { id: 'damero', n: 'Mármol a cuadros', c: 6, l: 'damero' }, { id: 'marmol', n: 'Mármol blanco', c: 6, l: 'marmol', k: 0xF4F0E8 }, { id: 'marmolc', n: 'Mármol crema', c: 6, l: 'marmol', k: 0xEAD6B4 }, { id: 'marmolr', n: 'Mármol rosa', c: 6, l: 'marmol', k: 0xDDB0A0 }, { id: 'marmolv', n: 'Mármol verde', c: 6, l: 'marmol', k: 0x7F9C88 }, { id: 'marmoln', n: 'Mármol negro', c: 6, l: 'marmol', k: 0x4A4848 },
+  { id: 'losab', n: 'Baldosa blanca', c: 2, l: 'losa', k: 0xF1EDE2 }, { id: 'losag', n: 'Baldosa gris', c: 2, l: 'losa', k: 0xA8A69E }, { id: 'losaz', n: 'Pizarra', c: 3, l: 'losa', k: 0x59605F }, { id: 'losav', n: 'Baldosa verde', c: 2, l: 'losa', k: 0x86A08A },
+  { id: 'cemento', n: 'Pintado de almagra', c: 1, l: 'cal', k: 0xAD604A }, { id: 'cementog', n: 'Cemento pulido', c: 1, l: 'estuco', k: 0xAFABA1 },
 ];
 export const PAREDES = [
-  { id: 'cal', n: 'Cal blanca', c: 1, l: 'cal', k: 0xFBF8F0 }, { id: 'albero', n: 'Albero', c: 2, l: 'cal', k: 0xEBCB88 }, { id: 'salvia', n: 'Verde salvia', c: 2, l: 'cal', k: 0xBECBB0 }, { id: 'anil', n: 'Añil claro', c: 2, l: 'cal', k: 0xB5CBDA }, { id: 'rosa', n: 'Rosa viejo', c: 2, l: 'cal', k: 0xEACBBF }, { id: 'teja', n: 'Teja', c: 2, l: 'cal', k: 0xD9A07E }, { id: 'papelv', n: 'Papel verde', c: 4, l: 'papel', k: 0xC2D1B4 }, { id: 'papela', n: 'Papel azul', c: 4, l: 'papel', k: 0xBFD0DC }, { id: 'papelc', n: 'Papel crema', c: 4, l: 'papel', k: 0xF3E6C8 }, { id: 'papelr', n: 'Papel granate', c: 4, l: 'papel', k: 0xC98A80 }, { id: 'piedra', n: 'Piedra vista', c: 4, l: 'piedra' },
+  ...liso('Colores', 'cal', 2, [['cal', 'Cal blanca', 0xFBF8F0], ['marfil', 'Marfil', 0xF4EAD2], ['vainilla', 'Vainilla', 0xF3DFA9], ['albero', 'Albero', 0xEBCB88], ['ocre', 'Ocre', 0xD9A652], ['melocoton', 'Melocotón', 0xF2C9A4], ['rosa', 'Rosa viejo', 0xEACBBF], ['rosap', 'Rosa palo', 0xF0D6D2], ['salmon', 'Salmón', 0xE3A48F], ['teja', 'Teja', 0xD9A07E], ['terracota', 'Terracota', 0xC27A5A], ['almagra', 'Almagra', 0xA85545], ['vino', 'Vino', 0x84414A], ['lila', 'Lila', 0xD3C6DC], ['malva', 'Malva', 0xA88DA6], ['cielo', 'Azul cielo', 0xD3E2EA], ['anil', 'Añil claro', 0xB5CBDA], ['anilf', 'Añil', 0x6E95B8], ['noche', 'Azul noche', 0x3F526B], ['agua', 'Verde agua', 0xC4DDD3], ['salvia', 'Verde salvia', 0xBECBB0], ['oliva', 'Verde oliva', 0x98A074], ['botella', 'Verde botella', 0x456B57], ['perla', 'Gris perla', 0xDDDAD2], ['topo', 'Topo', 0xBCAE9C], ['plomo', 'Gris plomo', 0x85878A]]),
+  ...liso('Estucos', 'estuco', 3, [['estucoc', 'Estuco crema', 0xF3E6C9], ['estucoo', 'Estuco ocre', 0xE0B26A], ['estucor', 'Estuco rosado', 0xE6BBA8], ['estucot', 'Estuco rojo', 0xB5614A], ['estucov', 'Estuco verde', 0xAFC0A0], ['estucoa', 'Estuco azul', 0xA9C1D0], ['estucog', 'Estuco gris', 0xC6C2B8]]),
+  ...liso('Papeles', 'papel', 4, [['papelc', 'Damasco crema', 0xF3E6C8], ['papelv', 'Damasco verde', 0xC2D1B4], ['papela', 'Damasco azul', 0xBFD0DC], ['papelr', 'Damasco granate', 0xC98A80], ['papelg', 'Damasco gris', 0xD6D2C8]]),
+  ...liso('Papeles', 'papel2', 4, [['ramac', 'Ramas crema', 0xF7ECD2], ['ramav', 'Ramas verde', 0xC4D8BC], ['ramaa', 'Ramas azul', 0xBCD2E2], ['ramar', 'Ramas rosa', 0xF0CFC8], ['ramam', 'Ramas mostaza', 0xEBCB84]]),
+  { id: 'florecillas', n: 'Florecillas', c: 4, l: 'flores', g: 'Papeles' }, ...[['rayasg', 'Rayas crema', 0xF6ECD6], ['rayasv', 'Rayas verdes', 0xC6D6B6], ['rayasz', 'Rayas azules', 0xBCD0E2], ['rayasr', 'Rayas rosas', 0xF0CDC2]].map(([id, n, k]) => ({ id, n, c: 4, l: 'rayas', k, e: 2.4, g: 'Papeles' })),
+  { id: 'piedra', n: 'Piedra vista', c: 4, l: 'piedra', g: 'De obra' }, { id: 'ladrillo', n: 'Ladrillo visto', c: 4, l: 'ladrillo', g: 'De obra' },
+  { id: 'azul_alto', n: 'Azulejo sevillano', c: 6, l: 'azulejo', g: 'De obra' }, { id: 'azul2_alto', n: 'Azulejo azul', c: 6, l: 'azulejo2', g: 'De obra' }, ...liso('De obra', 'losa', 4, [['losab', 'Azulejo blanco', 0xF7F5EE], ['losav', 'Azulejo verde', 0x9DB8A4], ['losaa', 'Azulejo celeste', 0xAFCBD8]]),
+  { id: 'tabla', n: 'Tablas de madera', c: 5, l: 'tarima', k: 0xB07E50, g: 'De obra' }, { id: 'tablab', n: 'Tablas lavadas', c: 5, l: 'tarima', k: 0xF3EEE2, g: 'De obra' },
+];
+PAREDES[0].c = 1;
+// f: cómo se construye (casa-reformas.js)
+export const TECHOS = [
+  { id: 'vigas', n: 'Vigas oscuras', c: 3, f: 'vigas', k: 0x5C3C28 }, { id: 'vigasc', n: 'Vigas de castaño', c: 3, f: 'vigas', k: 0xA8744A }, { id: 'vigasb', n: 'Vigas blancas', c: 3, f: 'vigas', k: 0xF3EEE2 },
+  { id: 'bovedilla', n: 'Bovedillas', c: 4, f: 'bovedilla', k: 0x5C3C28 }, { id: 'bovedillal', n: 'Bovedillas de ladrillo', c: 5, f: 'bovedilla', k: 0x5C3C28, l: 'ladrillo' },
+  { id: 'tablas', n: 'Tablas de madera', c: 4, f: 'tablas', k: 0xB9845A, v: 0x7E5233 }, { id: 'tablasb', n: 'Tablas blancas', c: 4, f: 'tablas', k: 0xF3EEE2, v: 0xF3EEE2 }, { id: 'canizo', n: 'Cañizo y palos', c: 2, f: 'canizo' },
+  { id: 'artesonado', n: 'Artesonado', c: 8, f: 'artesonado', k: 0x7A4C2E }, { id: 'alfarje', n: 'Alfarje pintado', c: 8, f: 'alfarje' }, { id: 'boveda', n: 'Bóveda', c: 7, f: 'boveda' },
+  { id: 'moldura', n: 'Moldura de escayola', c: 3, f: 'moldura' }, { id: 'floron', n: 'Escayola con florón', c: 5, f: 'floron' }, { id: 'casetones', n: 'Casetones blancos', c: 6, f: 'artesonado', k: 0xFBF8F0, l: 'cal' },
+  { id: 'liso', n: 'Liso, encalado', c: 1, f: 'liso' }, ...[['lisoc', 'Liso, crema', 0xF3E3BC], ['lisoa', 'Liso, celeste', 0xC9DDE8], ['lisov', 'Liso, verde agua', 0xC8DDD0], ['lisor', 'Liso, rosado', 0xF0D3CA], ['lisot', 'Liso, teja', 0xD9A07E]].map(([id, n, k]) => ({ id, n, c: 2, f: 'liso', k })),
 ];
 export const ZOCALOS = [
-  { id: '', n: 'Sin zócalo', c: 0 }, { id: 'azulejo', n: 'Azulejo sevillano', c: 5, l: 'azulejo', h: 1.05 }, { id: 'almagra', n: 'Almagra', c: 1, l: 'cal', k: 0xB3674F, h: 0.85 }, { id: 'anil', n: 'Añil', c: 1, l: 'cal', k: 0x6F96B5, h: 0.85 }, { id: 'albero', n: 'Albero', c: 1, l: 'cal', k: 0xDDA94A, h: 0.85 }, { id: 'gris', n: 'Gris', c: 1, l: 'cal', k: 0x9A9890, h: 0.85 }, { id: 'verde', n: 'Verde', c: 1, l: 'cal', k: 0x5D8068, h: 0.85 }, { id: 'madera', n: 'Friso de madera', c: 4, l: 'veta', k: 0x9A683F, h: 0.95 }, { id: 'maderab', n: 'Friso blanco', c: 4, l: 'veta', k: 0xF3EEE2, h: 0.95 },
+  { id: '', n: 'Sin zócalo', c: 0 }, { id: 'azulejo', n: 'Azulejo sevillano', c: 5, l: 'azulejo', h: 1.05 }, { id: 'azulejo2', n: 'Azulejo azul', c: 5, l: 'azulejo2', h: 1.05 }, { id: 'losab', n: 'Azulejo blanco', c: 3, l: 'losa', k: 0xF7F5EE, h: 1.2 }, { id: 'losav', n: 'Azulejo verde', c: 3, l: 'losa', k: 0x86A890, h: 1.2 },
+  ...[['madera', 'Friso de madera', 0x9A683F, 1], ['maderao', 'Friso oscuro', 0x5E3B26, 1], ['maderab', 'Friso blanco', 0xF3EEE2], ['maderav', 'Friso verde', 0x7E9C86], ['maderaa', 'Friso azul', 0x8AA6BA]].map(([id, n, k, v]) => ({ id, n, c: 4, l: v ? 'veta' : 'liso', k, h: 0.95, fr: 1 })), // fr: friso de tablero, con junquillos
+  ...[['almagra', 'Almagra', 0xB3674F], ['anil', 'Añil', 0x6F96B5], ['albero', 'Albero', 0xDDA94A], ['gris', 'Gris', 0x9A9890], ['verde', 'Verde', 0x5D8068], ['vino', 'Vino', 0x84414A], ['negro', 'Negro', 0x4B4A4C]].map(([id, n, k]) => ({ id, n, c: 1, l: 'cal', k, h: 0.85 })), { id: 'piedra', n: 'Piedra', c: 3, l: 'piedra', h: 0.9 },
 ];
-export const CORTINAS = [{ id: '', n: 'Sin cortinas', c: 0 }, ...['crudo', 'rosa', 'oliva', 'marino', 'teja', 'granate', 'mostaza', 'gris'].map((k) => ({ id: k, n: COLORES[k][0], c: 30, css: COLORES[k][1] }))];
+export const CORTINAS = [{ id: '', n: 'Sin cortinas', c: 0 }, ...['crudo', 'blanco', 'rosa', 'oliva', 'celeste', 'marino', 'teja', 'granate', 'mostaza', 'lila', 'choco', 'gris'].map((k) => ({ id: k, n: COLORES[k][0], c: 30, css: COLORES[k][1] }))];
+// Puertas y ventanas van a juego en toda la casa. p: puertas, v: ventanas, r: puerta de la calle; b: pintadas
+export const CARPINTERIA = [
+  { id: '', n: 'Nogal y verde', c: 12, p: 0x7E5233, v: 0x3F6A55, r: 0x5E3B26, css: 'linear-gradient(90deg,#7E5233 60%,#3F6A55 60%)' }, ...[['castano', 'Castaño', 0xA0703F], ['oscura', 'Madera oscura', 0x4E3222], ['pino', 'Pino', 0xD2A56C]].map(([id, n, k]) => ({ id, n, c: 12, p: k, v: k, r: k })),
+  ...[['blanca', 'Blanco', 0xF3EEE2], ['crema', 'Crema', 0xEADBB8], ['verde', 'Verde carruaje', 0x3F6A55], ['salvia', 'Verde salvia', 0x9DB196], ['azul', 'Azul', 0x4F7898], ['almagra', 'Almagra', 0x9C4B3A], ['gris', 'Gris', 0x8B8D8A]].map(([id, n, k]) => ({ id, n, c: 12, p: k, v: k, r: k, b: 1 })),
+];
+for (const d of CARPINTERIA) if (!d.css) d.css = '#' + d.p.toString(16).padStart(6, '0');
 const porId = (l) => Object.fromEntries(l.map((x) => [x.id, x]));
-export const sueloDe = porId(SUELOS), paredDe = porId(PAREDES), zocaloDe = porId(ZOCALOS), cortinaDe = porId(CORTINAS);
+export const OBRAS = [{ id: 's', n: 'Suelo', L: SUELOS }, { id: 'p', n: 'Paredes', L: PAREDES, libre: 1 }, { id: 't', n: 'Techo', L: TECHOS, libre: 1 }, { id: 'z', n: 'Zócalo', L: ZOCALOS, libre: 1 }, { id: 'c', n: 'Cortinas', L: CORTINAS }, { id: 'm', n: 'Puertas y ventanas', L: CARPINTERIA }];
+const DE = Object.fromEntries(OBRAS.map((o) => [o.id, porId(o.L)])), PROPIO = { p: { c: 2, l: 'cal' }, t: { c: 2, f: 'liso' }, z: { c: 1, l: 'cal', h: 0.85 } }, BASE = { s: 'barro', p: 'cal', t: 'vigas', z: '', c: '', m: '' };
+// Lo que hay detrás de un nombre guardado. Los colores a su gusto se guardan como «#rrggbb»
+export const deObra = (que, id) => DE[que][id || ''] || (PROPIO[que] && /^#[0-9a-f]{6}$/i.test(id || '') ? { id, n: 'A tu gusto', ...PROPIO[que], k: parseInt(id.slice(1), 16) } : DE[que][BASE[que]]);
 
 // ---------------- Precios ----------------
 export const precio = (d, t = town()) => Math.max(1, Math.round((d.c * level(t).price) / 5) * 5);
 export const precioCasa = (p, t = town()) => Math.round((p.cost * level(t).price) / 10) * 10;
-export function precioObra(sala, que, id, t = town(), p = null) { if (que === 'c') { const n = p ? p.fuera.filter((f) => f[0] === sala.id && f[6] === 'ventana').length : 1; return Math.round((cortinaDe[id].c * n * level(t).price) / 5) * 5; } const q = sala.q, m2 = (q[2] - q[0]) * (q[3] - q[1]), d = (que === 's' ? sueloDe : que === 'p' ? paredDe : zocaloDe)[id]; return d ? Math.round((d.c * m2 * level(t).price) / 5) * 5 : 0; }
+export function precioObra(sala, que, id, t = town(), p = null) {
+  const d = deObra(que, id), q = sala.q, n = que === 'c' ? (p ? p.fuera.filter((f) => f[0] === sala.id && f[6] === 'ventana').length : 1) : que === 'm' ? (p ? p.fuera.length + p.puertas.filter((f) => f[5] === 'puerta').length : 1) : (q[2] - q[0]) * (q[3] - q[1]);
+  return Math.round((d.c * n * level(t).price) / 5) * 5;
+}
+// Qué se puede reformar en una estancia: los patios no tienen techo, y sin ventanas no hay cortinas
+export const reformable = (p, sala, que) => (que === 't' ? !sala.cielo : que === 'c' ? !sala.cielo && p.fuera.some((f) => f[0] === sala.id && f[6] === 'ventana') : true);
 
 // ---------------- Guardado ----------------
 // t.hogar = { v:1, c: plano, ed: [x, y] edificio del pueblo donde se vive, pag: lo pagado por la casa,
-//   m: [muebles colocados], g: [guardados en el trastero], e: { plano: { sala: { s, p, z } } }, u: último número usado }
-// mueble: { u, i: id, k: color, x, z, y (pared y sobre), a: giro en grados, c: lo que costó, f: fotos o pinturas, n: 1 si está encendido, en: número del mueble que tiene debajo }
+//   m: [muebles colocados], g: [guardados en el trastero], e: { plano: { sala: { s, p, t, z, c }, '*': { m } } } (reformas), u: último número usado }
+// mueble: { u, i: id, k: color, q: segundo color, x, z, y (pared y sobre), a: giro en grados, c: lo que costó, f: fotos o pinturas, n: 1 si está encendido, en: número del mueble que tiene debajo }
 const num = (x, d = 0) => (typeof x === 'number' && isFinite(x) ? x : d);
 const r2 = (x) => Math.round(x * 100) / 100;
 export function hogar(t = town()) {
@@ -263,8 +395,9 @@ export function hogar(t = town()) {
   return h;
 }
 export const plano = (h) => planoDe[h.c];
-export const estilo = (h, sala) => ({ ...sala.e, ...((h.e[h.c] || {})[sala.id] || {}) });
-export function ponEstilo(h, sala, que, id) { const e = h.e[h.c] || (h.e[h.c] = {}); e[sala.id] = { ...(e[sala.id] || {}), [que]: id }; }
+const techoDe = (p, sala) => (sala.tipo === 'bano' || (p.alto || ALTO) > 3.25 ? 'moldura' : 'vigas'); // el que trae la casa
+export const estilo = (h, sala) => { const e = h.e[h.c] || {}; return { t: techoDe(plano(h), sala), ...sala.e, ...(e[sala.id] || {}), m: (e['*'] || {}).m || '' }; };
+export function ponEstilo(h, sala, que, id) { const e = h.e[h.c] || (h.e[h.c] = {}), k = que === 'm' ? '*' : sala.id; e[k] = { ...(e[k] || {}), [que]: id }; }
 
 // ---------------- Colocación ----------------
 const RAD = Math.PI / 180;
@@ -368,13 +501,13 @@ export function muda(t, h, id) {
 // Coloca solo todo lo guardado que quepa, primero lo grande
 export function coloca(h) {
   const orden = { alfombra: 0, suelo: 1, techo: 2, pared: 3, sobre: 4 }, tam = (o) => { const b = mueble[o.i].t === 'pared' ? [0, 1, 0, 1] : huella(mueble[o.i]); return (b[1] - b[0]) * (b[3] - b[2]); }, L = [...h.g].sort((a, b) => orden[mueble[a.i].t] - orden[mueble[b.i].t] || (mueble[a.i].met || 0) - (mueble[b.i].met || 0) || tam(b) - tam(a)); let n = 0;
-  for (const o of L) { let r = null; const d = mueble[o.i]; if (d.met) r = juntoAMesa(h, o); else if (d.id === 'mesilla') r = juntoACama(h, o); r = r || busca(h, { ...o }); if (!r) continue; h.g.splice(h.g.indexOf(o), 1); h.m.push(limpia(r)); n++; }
+  for (const o of L) { let r = null; const d = mueble[o.i]; if (d.met) r = juntoAMesa(h, o); else if (d.mes) r = juntoACama(h, o); r = r || busca(h, { ...o }); if (!r) continue; h.g.splice(h.g.indexOf(o), 1); h.m.push(limpia(r)); n++; }
   return n;
 }
 // La mesilla, al lado de la cabecera
 function juntoACama(h, o) { const M2 = huella(mueble[o.i]); for (const v of h.m) { const d = mueble[v.i]; if (!d.le) continue; const B = huella(d), s1 = Math.sin(v.a * RAD), c1 = Math.cos(v.a * RAD), z = B[2] - M2[2]; for (const x of [B[1] - M2[0] + 0.04, B[0] - M2[1] - 0.04]) { const r = { ...o, x: r2(v.x + x * c1 + z * s1), z: r2(v.z - x * s1 + z * c1), a: v.a }; if (cabe(h, r).ok) return r; } } return null; }
-const enMedio = (d) => d.cen || (d.hue && d.id !== 'escritorio'); // mesas que van en medio, con sillas alrededor
-function juntoAMesa(h, o) { for (const v of h.m) { const d = mueble[v.i]; if ((!d.hue && !d.cen) || d.id === 'escritorio' && h.m.some((q) => q.mesa === v.u)) continue; const B = huella(d), L = [[0, B[3], 180], [0, B[2], 0], [B[1], 0, 270], [B[0], 0, 90]]; if (B[1] > 0.8) L.unshift([-0.45, B[3], 180], [0.45, B[3], 180], [-0.45, B[2], 0], [0.45, B[2], 0]); for (const k of d.cen ? [0.26, 0.34, 0.44] : [0.12, 0.24]) for (const [x, z, a] of L) { const s1 = Math.sin(v.a * RAD), c1 = Math.cos(v.a * RAD), X = x + Math.sign(x && !z ? x : 0) * k, Z = z + Math.sign(z) * k, r = { ...o, x: r2(v.x + X * c1 + Z * s1), z: r2(v.z - X * s1 + Z * c1), a: (a + v.a) % 360 }; if (cabe(h, r).ok) return r; } } return null; }
+const enMedio = (d) => d.cen || (d.hue && !d.mur); // mesas que van en medio, con sillas alrededor
+function juntoAMesa(h, o) { for (const v of h.m) { const d = mueble[v.i]; if ((!d.hue && !d.cen) || d.mur && h.m.some((q) => q.mesa === v.u)) continue; const B = huella(d), L = [[0, B[3], 180], [0, B[2], 0], [B[1], 0, 270], [B[0], 0, 90]]; if (B[1] > 0.8) L.unshift([-0.45, B[3], 180], [0.45, B[3], 180], [-0.45, B[2], 0], [0.45, B[2], 0]); for (const k of d.cen ? [0.26, 0.34, 0.44] : [0.12, 0.24]) for (const [x, z, a] of L) { const s1 = Math.sin(v.a * RAD), c1 = Math.cos(v.a * RAD), X = x + Math.sign(x && !z ? x : 0) * k, Z = z + Math.sign(z) * k, r = { ...o, x: r2(v.x + X * c1 + Z * s1), z: r2(v.z - X * s1 + Z * c1), a: (a + v.a) % 360 }; if (cabe(h, r).ok) return r; } } return null; }
 
 // La primera casa viene con lo justo, ya colocado
 const DE_SERIE = [['cama_forja', 'flores', 7.55, 3.95, 270], ['mesilla', 'nogal', 8.38, 2.9, 270], ['quinque', null, 8.4, 2.9, 270, 0.583, 1], ['camilla', 'flores', 2.6, 2.75, 0], ['silla_enea', 'verde', 2.6, 3.6, 180], ['silla_enea', 'verde', 1.72, 2.75, 90], ['silla_enea', 'verde', 3.5, 2.75, 270], ['cocina_lena', null, 1.3, 0.35, 0], ['fregadero', 'vichy', 2.4, 0.305, 0], ['cantarera', 'castano', 0.18, 1.6, 90], ['techo', 'crudo', 2.6, 2.75, 0], ['techo', 'crudo', 6.9, 3.4, 0], ['lavabo', null, 6.7, 0.25, 0], ['inodoro', null, 7.8, 0.29, 0], ['jarron', 'rojo', 2.6, 2.75, 0, 0.755, 3], ['calendario', null, 0, 3.0, 90, 1.55]];

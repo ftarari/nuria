@@ -9,7 +9,9 @@ import { N, CELL, STREETS, byId, dims, cells, groundOf, floorOf, terrain } from 
 import { HALF, PS, NP, K, cellX, toCell, hash2, smooth, heightAt } from './pueblo-terreno.js';
 import { crearPaseo } from './andar.js';
 import { calzada } from './pueblo-pie.js';
-import { cerca, CERCA_PUEBLO, preparaDetalle, crearHierba, uPie, uNube, uSoplo } from './pueblo-cerca.js';
+import { cerca, CERCA_PUEBLO, CRISTAL, preparaDetalle, detalleListo, preparaHojas, sombraDeHojas, crearHierba, uPie, uNube, uSoplo, uLejosDet, uViento, uCielo, uSol, uSolCol, uNoche } from './pueblo-cerca.js';
+import { NIVELES, regulador, cronometra, puntos } from './calidad.js';
+import { crearAcabado, admiteAcabado } from './acabado.js';
 import { createLandscape, makeLandMat, streetMesh, uGrid, uGridCol, uDim, uTime } from './pueblo-paisaje.js';
 
 const DEG = Math.PI / 180, PI2 = Math.PI * 2;
@@ -73,9 +75,9 @@ const uGlow = { value: new THREE.Color(0x3E4A53) }, uTint = { value: new THREE.C
 function cityShader(mat, tint) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uGlow = uGlow; if (tint) sh.uniforms.uTint = uTint;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGlow, vCapa;').replace('#include <color_vertex>', '#include <color_vertex>\n\tvGlow = color.a < 0.1 ? 1.0 : 0.0; vCapa = ( 1.0 - vGlow ) * ( 1.0 - color.a ) * 31.875; vColor.rgb *= vColor.rgb; vColor.a = 1.0;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uGlow; varying float vGlow, vCapa;' + (tint ? ' uniform vec3 uTint;' : '')).replace('#include <opaque_fragment>', 'outgoingLight = mix( outgoingLight, uGlow, vGlow );' + (tint ? ' outgoingLight *= uTint;' : '') + '\n\t#include <opaque_fragment>');
-    cerca(sh, CERCA_PUEBLO);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGlow, vCapa; varying vec3 vVid;').replace('#include <color_vertex>', '#include <color_vertex>\n\tvVid = vec3( color.rg, 0.0 );\n\t#ifdef USE_INSTANCING\n\tvVid.z = fract( dot( instanceMatrix[ 3 ].xz, vec2( 0.731, 0.417 ) ) );\n\t#endif\n\tvGlow = color.a < 0.1 ? 1.0 : 0.0; vCapa = ( 1.0 - vGlow ) * ( 1.0 - color.a ) * 31.875; vColor.rgb *= vColor.rgb; vColor.a = 1.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uGlow; varying float vGlow, vCapa; varying vec3 vVid;' + (tint ? ' uniform vec3 uTint;' : '')).replace('#include <opaque_fragment>', CRISTAL + (tint ? '\n\toutgoingLight *= uTint;' : '') + '\n\t#include <opaque_fragment>\n\t#ifdef HIERBA\n\tgl_FragColor.a = 0.4;\n\t#endif');
+    cerca(sh, CERCA_PUEBLO, true);
   };
   mat.customProgramCacheKey = () => (tint ? 'pueblo-ghost' : 'pueblo');
   return mat;
@@ -85,6 +87,7 @@ function makeMaterials() {
   ghostMat = cityShader(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: true }), true);
   landMat = makeLandMat();
   smokeMat = new THREE.MeshLambertMaterial({ color: 0xF4F2EE, transparent: true, opacity: 0.6, depthWrite: false });
+  smokeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#ifdef FINO\n\tdiffuseColor.a *= pow( max( dot( normalize( vNormal ), normalize( vViewPosition ) ), 0.0 ), 3.2 ) * 0.85;\n\t#ifdef USE_FOG\n\toutgoingLight = mix( outgoingLight, fogColor * 1.35, 0.6 );\n\t#endif\n\t#endif\n\t#include <opaque_fragment>'); }; // en los niveles altos, el humo se deshace por los bordes
 }
 
 // Figuras pequeñas: vecinos, cigüeñas, nubes, pájaros
@@ -157,10 +160,6 @@ function cloudGeo(seed) {
 // =====================================================================
 const thumbCache = new Map(); // miniaturas del catálogo (se guardan entre visitas)
 let R3 = null; // renderizador compartido entre visitas (se vuelve a crear si el móvil pierde el contexto)
-// Escalones de calidad: resolución máxima, triángulos con detalle por imagen y tamaño del mapa de sombras
-// (tr: hasta dónde llegan los árboles detallados · ts: de cada cuántos árboles lejanos se dibuja uno)
-const QUALITY = [{ pr: 2, hi: 230000, lo: 120000, sm: 2048, tr: 1, ts: 1 }, { pr: 1.6, hi: 130000, lo: 90000, sm: 2048, tr: 0.8, ts: 1 }, { pr: 1.25, hi: 70000, lo: 60000, sm: 1024, tr: 0.55, ts: 2 }, { pr: 1, hi: 25000, lo: 30000, sm: 1024, tr: 0.3, ts: 2 }];
-
 export function webglOK() {
   try { const c = document.createElement('canvas'); return !!c.getContext('webgl2'); } catch (e) { return false; }
 }
@@ -172,10 +171,13 @@ export function createView(host, opts = {}) {
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
     renderer.setClearColor(0x000000, 0);
-    R3 = { renderer, lost: false, q: clamp(opts.quality | 0, 0, QUALITY.length - 1), tiny: new THREE.WebGLRenderTarget(2, 2) };
+    R3 = { renderer, lost: false, acabado: null, tiny: new THREE.WebGLRenderTarget(2, 2) };
     renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); R3.lost = true; }, false);
   }
   const renderer = R3.renderer, canvas = renderer.domElement;
+  // Calidad: un regulador para la vista de arriba y otro para pasear, que cuesta distinto (js/calidad.js)
+  const regs = { pueblo: regulador('pueblo', applyQuality), pie: regulador('pie', applyQuality) }; let reg = regs.pueblo, Q = NIVELES[reg.n];
+  const conAcabado = admiteAcabado(renderer), gente = null; // gente: las figuras, cuando tengan archivo propio
   canvas.className = 'pv-canvas';
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'Tu pueblo en 3D. Un dedo mueve el terreno; dos dedos acercan y giran.');
@@ -219,19 +221,18 @@ export function createView(host, opts = {}) {
   // depende de lo que se mira (sombras, humo, modelos detallados) siga funcionando igual.
   let pie = null; // { paseo, vista: cómo estaba la cámara, puerta }
   const LEJOS = 2.2;
-  function ojear() { const e = pie.paseo.e; Object.assign(cur, { x: e.x - Math.sin(e.giro) * LEJOS, z: e.z - Math.cos(e.giro) * LEJOS, y: e.y - 0.15, az: e.giro, el: 0.1, dist: LEJOS }); scene.fog.near = 12; scene.fog.far = 210; land.place(camera.position.x, camera.position.y, camera.position.z, 700); const R = [1.55, 1.35, 1, 0][R3.q]; hierba.g.visible = R > 0; if (R) hierba.pon(e.x - Math.sin(e.giro) * R * 0.55, e.z - Math.cos(e.giro) * R * 0.55, R, matojo); }
+  function ojear() { const e = pie.paseo.e; Object.assign(cur, { x: e.x - Math.sin(e.giro) * LEJOS, z: e.z - Math.cos(e.giro) * LEJOS, y: e.y - 0.15, az: e.giro, el: 0.1, dist: LEJOS }); scene.fog.near = 12; scene.fog.far = Q.fino ? 290 : 210; land.place(camera.position.x, camera.position.y, camera.position.z, 700); const R = Q.hierba; hierba.g.visible = R > 0; if (R) hierba.pon(e.x - Math.sin(e.giro) * R * 0.55, e.z - Math.cos(e.giro) * R * 0.55, R, matojo); }
   let hierba = null; const matojo = (x, z) => { if (!pie.limpio(x, z)) return null; const c = land.verde(x, z); return c && { c, y: G.at(x, z) }; };
   function andar(o = {}) {
-    if (!o) { if (!pie) return; pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, 11) }); pie = null; uPie.value = 0; hierba.g.visible = false; vecinosFinos(false); setLightValues(L, false); clouds.forEach((c) => { c.visible = true; }); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
+    if (!o) { if (!pie) return; pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, 11) }); pie = null; hierba.g.visible = false; vecinosFinos(false); cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
     const v = calzada({ recs, map, suelo: G.at, agua: G.wet, area, tronco: land.tronco, modelo: (r) => r.lo.geo }), cb = o;
     const casa = o.k >= 0 ? recs.find((r) => r.k === o.k) : null; let en = o.en || null;
     if (!en && casa) { const q = v.puerta(casa); if (q) en = o.desde === 'casa' ? { x: q.x, z: q.z } : enLaCalle(v.mundo, q.x, q.z) || { x: q.x, z: q.z }; if (en) en.giro = despejado(v.mundo, en.x, en.z, o.desde === 'casa' ? q.giro + Math.PI : null); }
     if (!en) { const st = walk.length ? walk : [toCell(HOME.z) * N + toCell(HOME.x)]; let m = null, mv = 1e9; for (const i of st) { const x = cellX(i % N), z = cellX(Math.floor(i / N)), d = Math.hypot(x - HOME.x, z - HOME.z); if (d < mv && v.mundo.libre(x, z)) { mv = d; m = { x, z }; } } if (!m) for (let r = 0; r < 8 && !m; r += 0.2) for (let g = 0; g < 16 && !m; g++) { const x = HOME.x + Math.sin(g * 0.3927) * r, z = HOME.z + Math.cos(g * 0.3927) * r; if (v.mundo.libre(x, z)) m = { x, z }; } if (!m) return false; en = { ...m, giro: despejado(v.mundo, m.x, m.z, null) }; }
     select(null); preview(null); showGrid(false); uDim.value = 0; inset = insetGoal = 0;
     const paseo = crearPaseo({ cam: camera, canvas, mundo: v.mundo, tocar: tocarPie, cambia: () => { dirty = true; }, quieto: reduce });
-    preparaDetalle(Math.min(4, renderer.capabilities.getMaxAnisotropy())); uPie.value = 1; vecinosFinos(true); clouds.forEach((c) => { c.visible = false; });
-    if (!hierba) { hierba = crearHierba(cityMat); fx.add(hierba.g); } hierba.olvida();
-    pie = { paseo, vista: { ...goal }, puerta: v.puerta, limpio: v.limpio, mundo: v.mundo, cb, casa }; applyProjection(); setLightValues(L, false); paseo.empieza(en); ojear(); shadowsDirty = binDirty = dirty = true; return true;
+    vecinosFinos(true);
+    pie = { paseo, vista: { ...goal }, puerta: v.puerta, limpio: v.limpio, mundo: v.mundo, cb, casa }; cambiaReg('pie'); hierba.olvida(); applyProjection(); setLightValues(L, false); paseo.empieza(en); ojear(); shadowsDirty = binDirty = dirty = true; return true;
   }
   // Hacia dónde se ve más lejos; con giro, solo entre las direcciones que no se aparten mucho de él
   function despejado(m, x, z, giro) { let b = 0, bv = -1; for (let i = 0; i < 32; i++) { const g = (i / 32) * PI2, dx = -Math.sin(g), dz = -Math.cos(g); let l = 0; while (l < 7 && m.libre(x + dx * (l + 0.08), z + dz * (l + 0.08))) l += 0.08; let c = 0; for (let t = 0.5; t <= l; t += 0.5) { const k = toCell(z + dz * t) * N + toCell(x + dx * t); if (map[k] < 0) c++; } const v = Math.min(l, 5) + c * 0.45 - (giro == null ? 0 : (1 - Math.cos(g - giro)) * 1.4); if (v > bv) { bv = v; b = g; } } return b; }
@@ -333,7 +334,8 @@ export function createView(host, opts = {}) {
   const recKey = (o) => `${o.b}:${o.x},${o.y}:${o.r}:${o.v || 0}:${o.m || 0}`;
   // Los modelos detallados se construyen poco a poco, cuando hacen falta; mientras, se ve el sencillo
   const fine = new Map(); let want = [];
-  const hiOf = (r) => { let m = fine.get(r.id); if (!m) { m = model(r.o.b, r.o.v || 0, !!r.o.m); fine.set(r.id, m); } return m; };
+  // Al cambiar entre fino y normal se siguen viendo los de antes hasta que están los nuevos
+  const alDia = (m) => !!m && m.fino === !!Q.fino, hiOf = (r) => { let m = fine.get(r.id); if (!alDia(m)) { m = model(r.o.b, r.o.v || 0, !!r.o.m, Q.fino ? -1 : 0); m.fino = !!Q.fino; fine.set(r.id, m); const b = batches.get(r.id + ':0'); if (b) { if (b.im) { town.remove(b.im); b.im.dispose(); } b.m.geo.dispose(); batches.delete(r.id + ':0'); } } return m; };
   function refine(ms) {
     if (!want.length) return false;
     const t = performance.now(); do hiOf(want.shift()); while (want.length && performance.now() - t < ms);
@@ -381,13 +383,13 @@ export function createView(host, opts = {}) {
   // Un lote por modelo y nivel de detalle. bin() reparte los edificios: descarta los que no se ven,
   // da el modelo detallado a los más cercanos hasta gastar el presupuesto, el sencillo a los siguientes
   // hasta gastar el suyo y el mínimo a los demás.
-  const batches = new Map();
-  function put(rec, lite) { // lite: 0 detallado, 1 sencillo, 2 mínimo
+  const batches = new Map(), sombraHojas = sombraDeHojas();
+  function put(rec, lite) { // lite: 0 detallado (o fino, en los niveles altos), 1 sencillo, 2 mínimo
     const key = rec.id + ':' + lite; let b = batches.get(key);
     if (!b) { b = { m: lite > 1 ? model(rec.o.b, rec.o.v || 0, !!rec.o.m, 2) : lite ? rec.lo : hiOf(rec), im: null, cap: 0, n: 0 }; batches.set(key, b); }
     if (b.n >= b.cap) {
       const cap = Math.max(4, b.cap * 2), im = new THREE.InstancedMesh(b.m.geo, cityMat, cap);
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.matrixAutoUpdate = false;
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.matrixAutoUpdate = false; if (b.m.geo.attributes.hoja) im.customDepthMaterial = sombraHojas;
       if (b.im) { im.instanceMatrix.array.set(b.im.instanceMatrix.array); town.remove(b.im); b.im.dispose(); }
       b.im = im; b.cap = cap; town.add(im);
     }
@@ -397,7 +399,7 @@ export function createView(host, opts = {}) {
   const endBins = () => { for (const b of batches.values()) if (b.im) { b.im.count = b.n; b.im.visible = b.n > 0; b.im.instanceMatrix.needsUpdate = true; } };
   const binned = { x: 1e9, z: 0, az: 0, el: 0, dist: 1, inset: 0 };
   let binStats = { hi: 0, lo: 0, hidden: 0 };
-  function bin(cam, budget = QUALITY[R3.q].hi, margin = 0.35) {
+  function bin(cam, budget = Q.hi, margin = 0.35) {
     const V = cam.matrixWorldInverse.elements, tv = Math.tan((cam.fov * DEG) / 2) * (cam.view && cam.view.enabled ? cam.view.height / cam.view.fullHeight : 1), off = cam.view && cam.view.enabled ? cam.view.offsetY / cam.view.fullHeight : 0;
     const TV = Math.tan((cam.fov * DEG) / 2), th = TV * cam.aspect, kh = Math.hypot(1, th), kv = Math.hypot(1, TV), top = TV * (1 - 2 * off), px = size.h / (2 * tv); // px: píxeles por unidad a distancia 1
     const vis = [];
@@ -412,12 +414,12 @@ export function createView(host, opts = {}) {
     }
     vis.sort((a, b) => a[0] - b[0]);
     const seen = (tx, ty, tz, R0) => { const x = V[0] * tx + V[4] * ty + V[8] * tz + V[12], y = V[1] * tx + V[5] * ty + V[9] * tz + V[13], z = -(V[2] * tx + V[6] * ty + V[10] * tz + V[14]), R = R0 + margin * (1 + z * 0.12); return z < -R || Math.abs(x) - z * th > R * kh || y - z * top > R * kv || -y - z * TV > R * kv ? -1 : Math.max(0, z); };
-    const q = QUALITY[R3.q]; land.plant(seen, clamp(px * 0.03, 9, 26) * q.tr, q.ts, clamp(px * 0.05, 12, 40)); land.streetsLod(cam.position.x, cam.position.z, cam.position.y * 0.5);
-    let left = budget, left2 = q.lo; const far = clamp(px * 0.02, 12, 30), far2 = far * 2.2; // más lejos, los detalles miden menos de un píxel
+    const q = Q; land.plant(seen, clamp(px * 0.03, 9, 26) * q.tr, q.ts, clamp(px * 0.05, 12, 40) * Math.max(1, q.tr), q.fino ? px * (q.fino > 1 ? 0.021 : 0.011) : 0); land.streetsLod(cam.position.x, cam.position.z, cam.position.y * 0.5);
+    let left = budget, left2 = q.lo; const far = q.fino ? clamp(px * 0.04, 24, 90) : clamp(px * 0.02, 12, 30), far2 = far * 2.2; // más lejos, los detalles miden menos de un píxel
     binStats = { hi: 0, lo: 0, min: 0, hidden: recs.length - vis.length };
     want = []; const asked = new Set();
     for (const [d, r] of vis) {
-      const m = d < far && left > 0 ? fine.get(r.id) : null, hi = m && left > m.tris;
+      const m = d < far && left > 0 ? fine.get(r.id) : null, hi = m && left > m.tris; if (m && !alDia(m) && !asked.has(r.id)) { asked.add(r.id); want.push(r); }
       let lv = 0;
       if (hi) { left -= m.tris; binStats.hi++; } else { if (d < far2 && left2 > 0) { lv = 1; left2 -= r.lo.tris; binStats.lo++; } else { lv = 2; binStats.min++; } if (!m && d < far && left > 0) { left -= r.lo.tris * 3; if (!asked.has(r.id)) { asked.add(r.id); want.push(r); } } }
       put(r, lv);
@@ -433,27 +435,45 @@ export function createView(host, opts = {}) {
   // El mapa de sombras cubre lo que se mira (más nítido de cerca) y solo se rehace cuando algo cambia
   const sky = new THREE.PerspectiveCamera(10, 1, 0.1, 1); sky.position.set(0, 400, 0); sky.lookAt(0, 800, 1); sky.updateMatrixWorld();
   const sh = { x: 1e9, z: 0, r: 1 };
-  function shadowSpot(s, view) { if (pie) return { x: s.x + Math.sin(s.az) * 0.9, y: s.y || 0, z: s.z + Math.cos(s.az) * 0.9, r: 6 }; const r = clamp(s.dist * 1.15, 6.5, 34), f = Math.min(r * 0.45, 14) * Math.cos(s.el); return { x: s.x - Math.sin(s.az) * f, y: s.y || 0, z: s.z - Math.cos(s.az) * f, r }; }
+  function shadowSpot(s, view) { if (pie) { const k = Q.fino ? -1.8 : 0.9; return { x: s.x + Math.sin(s.az) * k, y: s.y || 0, z: s.z + Math.cos(s.az) * k, r: Q.fino ? 9 : 6 }; } const r = clamp(s.dist * 1.15, 6.5, 34), f = Math.min(r * 0.45, 14) * Math.cos(s.el); return { x: s.x - Math.sin(s.az) * f, y: s.y || 0, z: s.z - Math.cos(s.az) * f, r }; }
   let sunDir = new THREE.Vector3(0, 1, 0);
   function drawShadows(s = cur) {
     const q = shadowSpot(s); Object.assign(sh, q);
     sun.target.position.set(q.x, q.y, q.z); sun.position.copy(sunDir).multiplyScalar(60).add(sun.target.position);
     Object.assign(sun.shadow.camera, { left: -q.r, right: q.r, top: q.r, bottom: -q.r, near: 1, far: 125 }); sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.normalBias = 0.012 + q.r * 0.0011;
-    startBins(); for (const r of recs) if (!r.hide && !r.mesh && Math.hypot(r.x - q.x, r.z - q.z) < q.r * 1.5 + r.rad + r.h * 3) { const m = q.r > 9 ? null : fine.get(r.id); put(r, q.r > 20 ? 2 : !m || m.tris > 2500 ? 1 : 0); }; endBins();
-    land.plant((x, y, z, R) => (Math.hypot(x - q.x, z - q.z) < q.r * 1.25 + R ? 1e3 : -1), 0, QUALITY[R3.q].ts);
+    startBins(); for (const r of recs) if (!r.hide && !r.mesh && Math.hypot(r.x - q.x, r.z - q.z) < q.r * 1.5 + r.rad + r.h * 3) { const m = q.r > 9 ? null : fine.get(r.id); put(r, q.r > 20 ? 2 : !m || m.tris > (Q.fino ? 1e9 : 2500) ? 1 : 0); }; endBins();
+    land.plant((x, y, z, R) => { const d = Math.hypot(x - q.x, z - q.z); return d < q.r * 1.25 + R ? (Q.fino && pie ? d : 1e3) : -1; }, Q.fino && pie ? 9 : 0, Q.ts, 0, Q.fino && pie ? 9 : 0);
     renderer.shadowMap.needsUpdate = true;
     const rt = renderer.getRenderTarget();
     renderer.setRenderTarget(R3.tiny); renderer.render(scene, sky); renderer.setRenderTarget(rt);
     shadowsDirty = false; binDirty = true;
   }
   function needShadows() { if (shadowsDirty) return true; const q = shadowSpot(cur); return Math.hypot(q.x - sh.x, q.z - sh.z) > sh.r * 0.22 || q.r / sh.r > 1.22 || q.r / sh.r < 0.75; }
+  // Pone en marcha el nivel del regulador en uso. Se llama al empezar, al cambiar de tamaño, al entrar o salir de paseo y cada vez que sube o baja
+  let finoAhora = -1, mHierba = null;
+  const matHierba = () => { if (!mHierba) { mHierba = cityShader(new THREE.MeshLambertMaterial({ vertexColors: true }), false); mHierba.defines = { FINO: 1, HIERBA: 1 }; } return mHierba; }; // como la de los edificios, pero avisa al acabado de que no lleve sombra de rincón
   function applyQuality() {
-    const Q = QUALITY[R3.q];
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.pr)); renderer.setSize(size.w, size.h, false);
+    if (!reg) return; Q = NIVELES[reg.n]; const f = Q.fino ? 1 : 0, anis = Math.min(Q.anis, renderer.capabilities.getMaxAnisotropy());
+    renderer.setPixelRatio(puntos(Q, size.w, size.h)); renderer.setSize(size.w, size.h, false);
     const sm = Math.min(Q.sm, renderer.capabilities.maxTextureSize || 2048);
     if (sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    if (f !== finoAhora) { // con hojas, reflejos y suelo suave, o sin ellos
+      finoAhora = f; if (f) preparaHojas(anis); smokeM.geometry = f ? smokeFine : smokeGeo; for (const m of [cityMat, ghostMat, land.skyMat, land.waterMat, landMat, smokeMat]) { if (f) m.defines = { ...m.defines, FINO: 1 }; else if (m.defines) delete m.defines.FINO; if (m === cityMat) m.shadowSide = f ? THREE.DoubleSide : null; if (m === cityMat || m === ghostMat) m.alphaToCoverage = !!f && m === cityMat; m.needsUpdate = true; }
+      if (land.fino(f) && T) land.update(T, map, G.base);
+    }
+    if (f || pie) preparaDetalle(anis, Q.det, () => { dirty = true; });
+    uPie.value = pie || f ? 1 : 0; if (pie) uLejosDet.value.set(5, f ? 22 : 13); else uLejosDet.value.set(70, 160); clouds.forEach((c) => { c.visible = !pie && !f; });
+    if (pie) { const mas = Math.max(1, (Q.hierba / 1.55) ** 2 * 1.35); if (!hierba || hierba.mas !== mas) { if (hierba) { fx.remove(hierba.g); hierba.suelta(); } hierba = crearHierba(f ? matHierba() : cityMat, mas); fx.add(hierba.g); } }
+    if (Q.acabado && conAcabado) { if (!R3.acabado) R3.acabado = crearAcabado(renderer); } else if (R3.acabado) { R3.acabado.suelta(); R3.acabado = null; }
+    if (gente) gente.calidad({ nivel: reg.n, sombras: Q.vivas }); if (L) setLightValues(L, false); if (pie && ready) ojear();
     shadowsDirty = binDirty = dirty = true;
+  }
+  function cambiaReg(k) { reg = regs[k]; reg.empieza(); applyQuality(); }
+  // Dibuja lo que se ve, con el acabado de los niveles altos si toca
+  function pinta() {
+    if (!R3.acabado || !Q.acabado) { renderer.render(scene, camera); return null; } const d = pie ? 0 : cur.dist;
+    return R3.acabado.pinta(scene, camera, Q.acabado, pie ? { radio: 0.12, fuerza: 0.85, lejos: [9, 26], brillo: 0.5, umbral: 1.05, contraste: 0.16, color: 0.96, opaco: 1, luz: 1.12, tono: THREE.NeutralToneMapping } : { radio: clamp(d * 0.014, 0.12, 0.5), fuerza: 1.1, lejos: [d * 1.6 + 14, d * 3 + 40], brillo: 0.45, umbral: 1.05, contraste: 0.16, color: 0.96, opaco: 1, luz: 1.14, tono: THREE.NeutralToneMapping });
   }
 
   // ---------- adornos animados ----------
@@ -461,7 +481,7 @@ export function createView(host, opts = {}) {
   const haloT = haloTex(), coin = coinTex();
   const haloMat = new THREE.MeshBasicMaterial({ map: haloT, color: 0xFFD08A, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, fog: false });
   const haloGeo = new THREE.PlaneGeometry(1, 1); let haloM = null;
-  const smokeGeo = new THREE.IcosahedronGeometry(0.035, 0), NS = 12;
+  const smokeGeo = new THREE.IcosahedronGeometry(0.035, 0), smokeFine = new THREE.SphereGeometry(0.06, 14, 10), NS = 12;
   const smokeM = new THREE.InstancedMesh(smokeGeo, smokeMat, NS * 4); smokeM.instanceMatrix.setUsage(THREE.DynamicDrawUsage); smokeM.frustumCulled = false; smokeM.count = 0; fx.add(smokeM);
   let smokeNear = [];
   const storkG = storkGeo(), wingG = wingGeo(), storkMs = [], waterMs = [];
@@ -652,9 +672,9 @@ export function createView(host, opts = {}) {
     sun.color.set(V.sun); sun.intensity = V.sunI;
     const az = V.az * DEG, el = V.el * DEG;
     sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
-    scene.fog.color.set(V.fog); uGlow.value.set(V.glow);
+    scene.fog.color.set(V.fog); if (Q.fino) scene.fog.color.lerp(_blanco.set(V.mid), 0.6).multiplyScalar(0.9); _blanco.set(0xFFFFFF); uGlow.value.set(V.glow);
     haloMat.opacity = V.lamp; if (haloM) haloM.visible = V.lamp > 0.03; haloDirty = true;
-    cloudMat.emissive.set(V.lamp > 0.8 ? 0x10182E : 0x6E6A64); uGridCol.value.set(V.lamp > 0.8 ? 0xBFD0F5 : 0xFFFFFF); land.paintSky(V.fog, V.mid, V.top); uNube.value.set(...new THREE.Color(V.lamp > 0.8 ? 0x4A5B86 : V.lamp > 0.3 ? 0xFFDCC8 : 0xFFFFFF).toArray(), V.lamp > 0.8 ? 0.45 : 0.85);
+    cloudMat.emissive.set(V.lamp > 0.8 ? 0x10182E : 0x6E6A64); uGridCol.value.set(V.lamp > 0.8 ? 0xBFD0F5 : 0xFFFFFF); land.paintSky(V.fog, V.mid, V.top); uCielo.value[0].set(V.fog); uCielo.value[1].set(V.mid); uCielo.value[2].set(V.top); uSol.value.copy(sunDir); uSolCol.value.set(V.sun).multiplyScalar(V.sunI * (V.lamp > 0.8 ? 0.12 : 0.4)); uNoche.value = smooth(0.3, 0.9, V.lamp); uNube.value.set(...new THREE.Color(V.lamp > 0.8 ? 0x4A5B86 : V.lamp > 0.3 ? 0xFFDCC8 : 0xFFFFFF).toArray(), V.lamp > 0.8 ? 0.45 : 0.85);
     if (toHost) { host.style.background = `linear-gradient(180deg, ${V.bg[0]} 0%, ${V.bg[1]} 100%)`; host.classList.toggle('pv-night', V.lamp > 0.8); }
     shadowsDirty = dirty = true;
   }
@@ -815,7 +835,7 @@ export function createView(host, opts = {}) {
     return anims.length > 0;
   }
   function stepAmbient(dt) {
-    time += dt; uTime.value = time; uSoplo.value = time * 0.004;
+    time += dt; uTime.value = time; uSoplo.value = time * 0.004; uViento.value = time;
     let n = 0;
     for (const s of smokeNear) for (let k = 0; k < 4; k++) {
       const t = (time * 0.16 + s.ph + k / 4) % 1, sc = Math.sin(t * Math.PI) * (0.45 + t * 1.3);
@@ -846,24 +866,11 @@ export function createView(host, opts = {}) {
     p.x += dx * k; p.z += dz * k; p.y += dy * k; ghost.rotation.y += da * k;
     return Math.abs(dx) + Math.abs(dz) + Math.abs(da) > 0.004;
   }
-  // Si el móvil va justo se baja un escalón de calidad; si no se nota mejora (por ejemplo, porque el móvil limita
-  // a 30 imágenes por segundo para ahorrar batería), se vuelve al anterior y no se toca más.
-  const fps = { n: 0, sum: 0, last: 0, lock: false };
-  function watchSpeed(dt, busy) {
-    if (!busy || fps.lock || document.hidden || dt > 0.25) { return; }
-    fps.sum += dt; if (++fps.n < 50) return;
-    const ms = (fps.sum / fps.n) * 1000; fps.n = fps.sum = 0;
-    if (fps.last && ms > fps.last * 0.9) { R3.q--; fps.lock = true; fps.last = 0; applyQuality(); }
-    else if (ms > 30 && R3.q < QUALITY.length - 1) { fps.last = ms; R3.q++; applyQuality(); }
-    else fps.last = 0;
-    if (opts.onQuality) opts.onQuality(R3.q);
-  }
   function paint(now) {
-    if (needShadows() && (!anims.length || now - lastShadow > 90 || sh.x > 1e8)) { drawShadows(); lastShadow = now; }
+    if ((needShadows() || (pie && Q.vivas && gente)) && (!anims.length || now - lastShadow > 90 || sh.x > 1e8)) { drawShadows(); lastShadow = now; }
     if (needBin()) { bin(camera); Object.assign(binned, cur, { inset }); binDirty = false; nearProps(); }
     if (haloM && haloM.visible) placeHalos();
-    renderer.render(scene, camera);
-    dirty = false;
+    pinta(); dirty = false;
   }
   function loop(now) {
     raf = requestAnimationFrame(loop);
@@ -873,14 +880,17 @@ export function createView(host, opts = {}) {
     const gd = gridOn - uDim.value; if (Math.abs(gd) > 0.004) { uDim.value += reduce ? gd : gd * Math.min(1, dt * 7); dirty = true; } uGrid.value = uDim.value * 0.46;
     const busy = camMoving || animating || interacting || gm;
     // en reposo basta con 30 imágenes por segundo para los adornos; con «reducir movimiento», solo cuando cambia algo
-    if (!busy) { if (reduce && !dirty) return; if (!reduce && now - lastDraw < 31) return; }
+    if (!busy) { if (reduce && !dirty) return; if (!reduce && now - lastDraw < (reg.pref === 'ligera' ? 65 : 31)) return; }
     const ddt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
     if (!reduce) stepAmbient(ddt); else if (sel.visible) selMat.opacity = 0.9;
     const min = new Date().getMinutes();
     if (lightMode === 'auto' && min !== lastLightMin) { lastLightMin = min; applyLight(); }
+    // antes de dibujar: si cambia el nivel, el lienzo se vacía y hay que rellenarlo en esta misma imagen
+    if (busy) { if (camMoving && !refined && !wasRefined && !document.hidden) reg.cuadro(real); } else if (!document.hidden && !anims.length && ready) reg.quieto(!refined && !want.length && detalleListo2(), () => cronometra(renderer.getContext(), pinta));
     paint(now);
-    watchSpeed(real, busy && camMoving && !refined && !wasRefined); wasRefined = refined;
+    wasRefined = refined;
   }
+  const detalleListo2 = () => !(Q.fino || pie) || detalleListo();
   const ro = new ResizeObserver(() => resize());
   ro.observe(host);
   const onVis = () => { if (document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (running && !raf) { lastT = performance.now(); raf = requestAnimationFrame(loop); } };
@@ -957,17 +967,18 @@ export function createView(host, opts = {}) {
     zoom(f) { goal.dist *= f; clampGoal(); syncCur(); dirty = true; },
     rotate(dir) { goal.az += (dir * Math.PI) / 4; syncCur(); dirty = true; },
     home() { frameTown(); Object.assign(goal, { x: HOME.x, z: HOME.z, az: Math.round((goal.az - HOME.az) / PI2) * PI2 + HOME.az, el: HOME.el, dist: HOME.dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },
+    calidad() { for (const k in regs) regs[k].empieza(); applyQuality(); }, // al cambiar el ajuste «Gráficos»
     setLight(m) { lightMode = m; applyLight(); return LIGHT_NAMES[m] || ''; },
     get light() { return lightMode; },
     // casilla que queda en el centro de lo que se ve
     center() { const h = size.h - inset, g = terrain(T), c = cellAt(rect.left + size.w / 2, rect.top + h * 0.52, goal); if (c && g.mine(c[0], c[1])) return c;
       const E = 0.3; return [toCell(clamp(goal.x, area.x0 + E, area.x1 - E)), toCell(clamp(goal.z, area.z0 + E, area.z1 - E))]; },
     // para pruebas automáticas
-    stats() { renderer.info.autoReset = true; renderer.render(scene, camera); const i = renderer.info.render; return { trees: land.stats, tris: i.triangles, calls: i.calls, q: R3.q, objs: recs.length, agents: agents.length, ...binStats }; },
+    stats() { renderer.info.autoReset = true; const i = pinta() || renderer.info.render; return { trees: land.stats, tris: i.triangles, calls: i.calls, q: reg.n, objs: recs.length, agents: agents.length, ...binStats }; },
     screenOf(x, y) { camera.updateMatrixWorld(); const v = new THREE.Vector3(cellX(x), height(cellX(x), cellX(y)), cellX(y)).project(camera), r = canvas.getBoundingClientRect(); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; },
-    dbg: { cur, goal, get agents() { return agents; }, get walkSet() { return walkSet; }, paint, camera, limits: () => [MIN_DIST, maxDist()], lockQuality() { fps.lock = true; }, step: stepAmbient, edgePan, stop() { cancelAnimationFrame(raf); raf = 0; running = false; }, tick(dt) { refine(1e9); stepCamera(dt); stepAnims(dt); stepGhost(dt); stepAmbient(dt); paint(performance.now()); } },
+    dbg: { cur, goal, get agents() { return agents; }, get walkSet() { return walkSet; }, paint, camera, limits: () => [MIN_DIST, maxDist()], lockQuality(n = reg.n) { for (const r of [regs.pueblo, regs.pie]) { r.cuadro = r.quieto = () => {}; Object.defineProperty(r, 'n', { value: n, configurable: true }); r.empieza = () => n; } applyQuality(); }, get reg() { return reg; }, step: stepAmbient, edgePan, stop() { cancelAnimationFrame(raf); raf = 0; running = false; }, tick(dt) { refine(1e9); stepCamera(dt); stepAnims(dt); stepGhost(dt); stepAmbient(dt); paint(performance.now()); } },
     destroy() {
-      if (pie) { pie.paseo.para(); pie = null; uPie.value = 0; } running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect();
+      if (pie) { pie.paseo.para(); pie = null; } uPie.value = 0; running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('contextmenu', ctxMenu);
@@ -977,7 +988,7 @@ export function createView(host, opts = {}) {
       for (const b of batches.values()) b.m.geo.dispose(); // se libera la memoria de la gráfica; se vuelve a subir al entrar
       land.destroy(); scene.traverse((o) => { if (o.isInstancedMesh) o.dispose(); if (o.geometry && !seen.has(o.geometry)) o.geometry.dispose(); if (o.material && !shared.has(o.material)) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
       if (sun.shadow.map) sun.shadow.map.dispose(); if (tSun.shadow.map) tSun.shadow.map.dispose();
-      haloT.dispose(); coin.dispose(); renderer.renderLists.dispose(); canvas.remove();
+      haloT.dispose(); coin.dispose(); sombraHojas.dispose(); if (hierba) hierba.suelta(); if (mHierba) mHierba.dispose(); if (R3.acabado) { R3.acabado.suelta(); R3.acabado = null; } renderer.renderLists.dispose(); canvas.remove();
     },
   };
 }

@@ -3,7 +3,7 @@
 // El mundo se dibuja por trozos de 24 × 24 casillas: al construir solo se rehace el trozo que cambia.
 import * as THREE from './lib/three.min.js';
 import { Builder, olive, oak, pine, bush, model } from './pueblo-modelos.js';
-import { cerca, cieloDeCerca, CERCA_SUELO, CAPA } from './pueblo-cerca.js';
+import { cerca, cieloDeCerca, sombraDeHojas, CERCA_SUELO, CAPA, REFLEJO, uCielo, uSol, uSolCol } from './pueblo-cerca.js';
 import { N, CELL, HALF, PS, NP, K, WATER_Y, BED_Y, heightAt, cornerH, cellX, parcelOf, parcelXY, hash2, vnoise, fbm, smooth, terrain } from './pueblo-terreno.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -39,17 +39,29 @@ export function makeLandMat() {
 function makeWaterMat() {
   const mat = new THREE.MeshLambertMaterial({ color: 0x6CA3B8 });
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = uTime; sh.uniforms.uDim = uDim;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLand;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLand = (modelMatrix * vec4(position, 1.0)).xz;');
+    Object.assign(sh.uniforms, { uTime, uDim, uCielo, uSol, uSolCol });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vLand; varying vec3 vPw;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvPw = (modelMatrix * vec4(position, 1.0)).xyz; vLand = vPw.xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec2 vLand; uniform float uTime;
+varying vec2 vLand; varying vec3 vPw; uniform float uTime;
+#ifdef FINO
+${REFLEJO}
+#endif
 float h21(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
 	float w = fwidth(vLand.x) + fwidth(vLand.y), k = clamp(0.35 / (w + 0.01), 0.0, 1.0);
 	float a = vn(vec2(vLand.x * 2.6 + vn(vLand * 1.3) * 1.5, vLand.y * 1.15 - uTime * 0.55)), b = vn(vec2(vLand.x * 7.0, vLand.y * 2.6 - uTime * 0.9));
 	diffuseColor.rgb *= 0.86 + 0.26 * a;
-	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.92, 0.95), smoothstep(0.66, 0.86, a * 0.55 + b * 0.5) * 0.55 * k);`);
+	diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.82, 0.92, 0.95), smoothstep(0.66, 0.86, a * 0.55 + b * 0.5) * 0.55 * k);`)
+      // en los niveles altos, el agua refleja el cielo y brilla al sol
+      .replace('#include <opaque_fragment>', `#ifdef FINO
+	{ float luz = dot(outgoingLight, vec3(0.333)) / max(dot(diffuseColor.rgb, vec3(0.333)), 0.01), q = clamp(0.05 / (w + 0.0001), 0.0, 1.0); vec2 p = vec2(vLand.x * 4.2 + vn(vLand * 2.1) * 1.2, vLand.y * 3.1 - uTime * 0.6), p2 = vec2(vLand.x * 13.0 + uTime * 0.25, vLand.y * 11.0 - uTime * 1.1), e = vec2(0.14, 0.0);
+	vec2 g = vec2(vn(p + e.xy) - vn(p - e.xy), vn(p + e.yx) - vn(p - e.yx)) * 0.42 + vec2(vn(p2 + e.xy) - vn(p2 - e.xy), vn(p2 + e.yx) - vn(p2 - e.yx)) * 0.3 * q;
+	vec3 n = normalize(vec3(-g.x, 1.0, -g.y)), ve = normalize(cameraPosition - vPw), r = reflect(-ve, n); r.y = abs(r.y); float f = 0.05 + 0.95 * pow(1.0 - max(dot(ve, n), 0.0), 4.0);
+	vec3 fondo = mix(vec3(0.035, 0.115, 0.12), vec3(0.09, 0.24, 0.235), a) * luz, espuma = diffuseColor.rgb * luz * smoothstep(0.7, 0.92, a * 0.55 + b * 0.5) * 0.35 * k;
+	outgoingLight = mix(fondo, reflejo(r), min(1.0, f + 0.1)) + espuma + uSolCol * pow(max(dot(r, uSol), 0.0), 180.0) * 2.2 * min(1.0, luz); }
+	#endif
+	#include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => 'pueblo-agua';
   return mat;
@@ -58,14 +70,19 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 // ---------------- Mallas de color plano ----------------
 const _c = new THREE.Color();
 class Soup { // triángulos sueltos con color
-  constructor() { this.P = []; this.C = []; this.capa = 0; } // capa: detalle con el que se ve de cerca (pueblo-cerca.js)
+  constructor(suave = false) { this.P = []; this.C = []; this.N = suave ? [] : null; this.capa = 0; } // capa: detalle con el que se ve de cerca (pueblo-cerca.js)
   v(p, c, f, own) { this.P.push(p[0], p[1], p[2]); this.C.push(c.r * f, c.g * f, c.b * f, own + 2 * this.capa); }
-  tri(a, b, c, col, f = 1, own = 1) { this.v(a, col, f, own); this.v(b, col, f, own); this.v(c, col, f, own); }
+  tri(a, b, c, col, f = 1, own = 1) {
+    this.v(a, col, f, own); this.v(b, col, f, own); this.v(c, col, f, own); if (!this.N) return;
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1; for (let i = 0; i < 3; i++) this.N.push(x / l, y / l, z / l);
+  }
+  // Triángulo suave: cada esquina con su color y su inclinación, [r, g, b, nx, ny, nz]
+  suave(p, q, own) { for (let i = 0; i < 3; i++) { this.P.push(...p[i]); this.C.push(q[i][0], q[i][1], q[i][2], own + 2 * this.capa); this.N.push(q[i][3], q[i][4], q[i][5]); } }
   quad(a, b, c, d, col, f = 1, own = 1) { this.tri(a, b, c, col, f, own); this.tri(a, c, d, col, f, own); }
   mesh(mat) {
     if (!this.P.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 4));
-    g.computeVertexNormals(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; return m;
+    if (this.N) g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3)); else g.computeVertexNormals(); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.matrixAutoUpdate = false; return m;
   }
 }
 
@@ -117,18 +134,18 @@ function farRaw(x, z, s) {
   return Math.max(0, h);
 }
 
-const treeGeo = (fn, s, seed = 11) => { const b = new Builder(seed, true); fn(b, 0, 0, s); return b.build().geo; };
-const blob = (parts) => { const b = new Builder(3, true); for (const [r, x, y, z, c, sy] of parts) b.ico(r, x, y, z, c, { sy, wob: r * 0.25, jit: 0.05, noao: true, keep: true }); return b.build().geo; };
-// Cada árbol, de cerca y de lejos
+const treeGeo = (fn, s, seed = 11, l = true) => { const b = new Builder(seed, l); fn(b, 0, 0, s); return b.build().geo; };
+const blob = (parts, l = true) => { const b = new Builder(3, l); for (const [r, x, y, z, c, sy] of parts) b.ico(r, x, y, z, c, { sy, wob: r * 0.25, jit: 0.05, noao: true, keep: true }); return b.build().geo; };
+// Cada árbol, de cerca y de lejos. near(-1): el fino, con hojas (js/pueblo-modelos.js)
 const TREES = {
-  olive: { near: () => treeGeo(olive, 1.25), far: () => blob([[0.15, 0, 0.23, 0, 0x7F8D66, 0.8]]) },
-  oak: { near: () => treeGeo(oak, 1.35), far: () => blob([[0.29, 0, 0.36, 0, 0x55743F, 0.72]]) },
-  pine: { near: () => treeGeo(pine, 1.5), far: () => blob([[0.21, 0, 0.5, 0, 0x4D6B3E, 0.5]]) },
-  alamo: { near: () => { const b = new Builder(7, true); b.cyl(0.018, 0.026, 0.16, 5, 0, 0, 0, 0x8B7A62, { noao: true, keep: true }); b.ico(0.13, 0, 0.32, 0, 0x7E9A55, { sy: 1.7, wob: 0.03, jit: 0.07, noao: true }); b.ico(0.1, 0.01, 0.55, 0, 0x8AA65E, { sy: 1.9, wob: 0.03, jit: 0.07, noao: true }); return b.build().geo; }, far: () => blob([[0.14, 0, 0.42, 0, 0x84A05A, 2.4]]) },
-  bush: { near: () => treeGeo((b, x, z, s) => bush(b, x, z, s * 2, 0x63804B), 1), far: null },
-  adelfa: { near: () => { const b = new Builder(5, true); b.ico(0.085, 0, 0.05, 0, 0x5F7F4A, { sy: 0.8, wob: 0.02, jit: 0.08, noao: true, keep: true }); for (const [x, y, z] of [[0.05, 0.1, 0.03], [-0.04, 0.11, 0.02], [0.01, 0.12, -0.05]]) b.ico(0.02, x, y, z, 0xD98AA0, { noao: true, keep: true }); return b.build().geo; }, far: null },
-  rock: { near: () => { const b = new Builder(4, true); b.ico(0.07, 0, 0.03, 0, 0xA9A08F, { sy: 0.6, jit: 0.1, keep: true }); b.ico(0.045, 0.08, 0.02, 0.04, 0x9C9483, { sy: 0.7, keep: true }); return b.build().geo; }, far: null },
-  flor: { near: () => { const b = new Builder(4, true); [[0, 0, 0xE0B03C], [0.09, 0.04, 0xF4EFE6], [-0.05, 0.09, 0xC9333C], [0.03, -0.09, 0xE0B03C]].forEach(([x, z, c]) => { b.cone(0.035, 0.05, 4, x, 0, z, 0x7F9A52, { noao: true, keep: true }); b.ico(0.017, x, 0.06, z, c, { noao: true, keep: true }); }); return b.build().geo; }, far: null },
+  olive: { near: (l) => treeGeo(olive, 1.25, 11, l), far: (l) => blob([[0.15, 0, 0.23, 0, 0x7F8D66, 0.8]], l) },
+  oak: { near: (l) => treeGeo(oak, 1.35, 11, l), far: (l) => blob([[0.29, 0, 0.36, 0, 0x55743F, 0.72]], l) },
+  pine: { near: (l) => treeGeo(pine, 1.5, 11, l), far: (l) => blob([[0.21, 0, 0.5, 0, 0x4D6B3E, 0.5]], l) },
+  alamo: { near: (l = true) => { const b = new Builder(7, l); b.cyl(0.018, 0.026, 0.16, 5, 0, 0, 0, 0x8B7A62, { noao: true, keep: true }); b.ico(0.13, 0, 0.32, 0, 0x7E9A55, { sy: 1.7, wob: 0.03, jit: 0.07, noao: true }); b.ico(0.1, 0.01, 0.55, 0, 0x8AA65E, { sy: 1.9, wob: 0.03, jit: 0.07, noao: true }); return b.build().geo; }, far: (l) => blob([[0.14, 0, 0.42, 0, 0x84A05A, 2.4]], l) },
+  bush: { near: (l) => treeGeo((b, x, z, s) => bush(b, x, z, s * 2, 0x63804B), 1, 11, l), far: null },
+  adelfa: { near: (l = true) => { const b = new Builder(5, l); b.ico(0.085, 0, 0.05, 0, 0x5F7F4A, { sy: 0.8, wob: 0.02, jit: 0.08, noao: true, keep: true }); for (const [x, y, z] of [[0.05, 0.1, 0.03], [-0.04, 0.11, 0.02], [0.01, 0.12, -0.05]]) b.ico(0.02, x, y, z, 0xD98AA0, { noao: true, keep: true }); return b.build().geo; }, far: null },
+  rock: { near: (l = true) => { const b = new Builder(4, l); b.ico(0.07, 0, 0.03, 0, 0xA9A08F, { sy: 0.6, jit: 0.1, keep: true }); b.ico(0.045, 0.08, 0.02, 0.04, 0x9C9483, { sy: 0.7, keep: true }); return b.build().geo; }, far: null },
+  flor: { near: (l = true) => { const b = new Builder(4, l); [[0, 0, 0xE0B03C], [0.09, 0.04, 0xF4EFE6], [-0.05, 0.09, 0xC9333C], [0.03, -0.09, 0xE0B03C]].forEach(([x, z, c]) => { b.cone(0.035, 0.05, 4, x, 0, z, 0x7F9A52, { noao: true, keep: true }); b.ico(0.017, x, 0.06, z, c, { noao: true, keep: true }); }); return b.build().geo; }, far: null },
 };
 const KIND = Object.keys(TREES);
 
@@ -137,7 +154,7 @@ const KIND = Object.keys(TREES);
 const GORDO = { olive: 0.035, oak: 0.03, pine: 0.025, alamo: 0.02, rock: 0.06, adelfa: 0.05 }; // radio con el que se tropieza a pie
 export function createLandscape(scene, { cityMat, landMat }) {
   const group = new THREE.Group(); scene.add(group);
-  const waterMat = makeWaterMat(), stoneMat = landMat;
+  const waterMat = makeWaterMat(), stoneMat = landMat, sombraHojas = sombraDeHojas(); let fino = 0; // fino: suelo suave (niveles altos de calidad)
   let g = null, map = null, base = [], T = null, seed = 1, H = null, via = new Set();
   let exits = []; // por dónde siguen, fuera del mundo, el río y los caminos: { x, z, dx, dz, w, water }
 
@@ -160,9 +177,10 @@ export function createLandscape(scene, { cityMat, landMat }) {
   }
   function outColor(col, x, y, z, slope, wetNear) {
     if (wetNear) return col.set(fbm(x, z, 33) > 0.5 ? 0x83975A : 0x7A8F54);
-    const d = Math.max(Math.abs(x), Math.abs(z)) - HALF; if (d > 9) { const k = 9 / d; if (y < 13) { const n = fbm(x * 0.6 * k, z * 0.6 * k, 41); if (y * 0.2 + slope + (fbm(x * 0.06, z * 0.06, seed + 81) - 0.5) * 2.2 > 0.55) return col.set(n > 0.58 ? 0x7D9160 : n > 0.44 ? 0x708555 : 0x64794B); } }
+    // la roca asoma a manchas en lo alto y en lo más empinado; lo demás es monte
+    if (y > 5 && y * 0.03 + slope * 0.5 + (fbm(x * 0.09, z * 0.09, seed + 83) - 0.5) * 2.4 > 1.05) return col.set(fbm(x * 0.3, z * 0.3, 31) > 0.5 ? 0x9A937F : 0x878170);
+    const d = Math.max(Math.abs(x), Math.abs(z)) - HALF; if (d > 9) { const k = 9 / d; const n = fbm(x * 0.6 * k, z * 0.6 * k, 41); if (y * 0.2 + slope + (fbm(x * 0.06, z * 0.06, seed + 81) - 0.5) * 2.2 > 0.55) return col.set(n > 0.58 ? 0x7D9160 : n > 0.44 ? 0x708555 : 0x64794B); }
     const wildness = y * 0.32 + slope * 1.5 + (fbm(x * 0.2, z * 0.2, seed + 81) - 0.5) * 0.9;
-    if (y > 13 || (slope > 0.75 && y > 5)) return col.set(fbm(x * 0.3, z * 0.3, 31) > 0.5 ? 0x9E9787 : 0x918A7B);
     if (wildness > 0.75) { const n = fbm(x * 0.6, z * 0.6, 41); return col.set(n > 0.58 ? 0x7D9160 : n > 0.44 ? 0x708555 : 0x64794B); }
     const c = cropAt(x, z, seed); return col.set(c.c[fbm(x * 1.1, z * 1.1, 51) > 0.5 ? 0 : 1]);
   }
@@ -178,13 +196,22 @@ export function createLandscape(scene, { cityMat, landMat }) {
     return false;
   };
   const bankOf = (x, y) => { for (let b = y - 1; b <= y + 1; b++) for (let a = x - 1; a <= x + 1; a++) if (isWet(a, b)) return true; return false; };
+  // Orilla suave: la esquina se arrima a la media de las que la siguen por el borde del agua, hasta dos a cada lado
+  const enBorde = (x, y, dx, dy) => (dx ? isWet(dx > 0 ? x : x - 1, y - 1) !== isWet(dx > 0 ? x : x - 1, y) : isWet(x - 1, dy > 0 ? y : y - 1) !== isWet(x, dy > 0 ? y : y - 1));
+  function bordea(x, y) {
+    const D = [[1, 0], [-1, 0], [0, 1], [0, -1]], ini = D.filter(([a, b]) => enBorde(x, y, a, b)); if (ini.length !== 2) return null; let sx = x * 3, sy = y * 3, w = 3;
+    for (let [a, b] of ini) { let cx = x + a, cy = y + b; for (let n = 2; n > 0; n--) { sx += cx * n; sy += cy * n; w += n; const q = D.filter(([c, d]) => !(c === -a && d === -b) && enBorde(cx, cy, c, d)); if (n < 2 || q.length !== 1) break; [a, b] = q[0]; cx += a; cy += b; } }
+    return [(sx / w) * CELL - HALF, (sy / w) * CELL - HALF];
+  }
   // Vértice de la esquina (x, y) de la retícula
   const vcache = new Map();
   function vert(x, y) {
     const key = y * (N + 1) + x; let v = vcache.get(key); if (v) return v;
     const X = x * CELL - HALF, Z = y * CELL - HALF, four = [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]];
     const wet = four.filter(([a, b]) => isWet(a, b)), free = four.every(([a, b]) => !cellOf(a, b)), edge = x === 0 || y === 0 || x === N || y === N;
-    if (wet.length === 4) v = [X, BED_Y + (hash2(x, y, 7) - 0.5) * 0.04, Z];
+    const orilla = fino && wet.length && wet.length < 4 && free && !edge ? bordea(x, y) : null;
+    if (orilla) v = [orilla[0], 0, orilla[1]];
+    else if (wet.length === 4) v = [X, BED_Y + (hash2(x, y, 7) - 0.5) * 0.04, Z];
     else if (wet.length) {
       let dx = 0, dz = 0; if (free && !edge) {
         if (wet.length === 1) { dx = (wet[0][0] < x ? -1 : 1) * 0.17; dz = (wet[0][1] < y ? -1 : 1) * 0.17; }
@@ -203,7 +230,17 @@ export function createLandscape(scene, { cityMat, landMat }) {
     vcache.set(key, v); return v;
   }
   const e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), nn = new THREE.Vector3();
+  // Color e inclinación del suelo en un punto, para el suelo suave. Se guarda, porque cada esquina la comparten seis triángulos
+  const esq = new Map(), _o = new THREE.Color();
+  const humedo = (x, z) => { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL); if (a < -2 || b < -2 || a > N + 1 || b > N + 1) return 0; let m = 9; for (let j = b - 2; j <= b + 2; j++) for (let i = a - 2; i <= a + 2; i++) if (isWet(i, j)) m = Math.min(m, Math.hypot(cellX(i) - x, cellX(j) - z)); return 1 - smooth(0.45, 1.05, m); };
+  function esquina(p, own) {
+    const key = (Math.round((p[0] + 700) * 40) * 65536 + Math.round((p[2] + 700) * 40)) * 2 + (own ? 1 : 0); let v = esq.get(key); if (v) return v;
+    const e = Math.max(0.28, (Math.max(Math.abs(p[0]), Math.abs(p[2])) - HALF) * 0.05), dx = (height(p[0] + e, p[2]) - height(p[0] - e, p[2])) / (2 * e), dz = (height(p[0], p[2] + e) - height(p[0], p[2] - e)) / (2 * e), l = Math.hypot(dx, 1, dz);
+    const hu = humedo(p[0], p[2]), pinta = (c, w) => (own ? ownColor(c, p[0], p[2], Math.hypot(dx, dz), w) : outColor(c, p[0], p[1], p[2], Math.hypot(dx, dz), w)); pinta(_c, false); if (hu > 0) _c.lerp(pinta(_o, true), hu); const k = 1 + (fbm(p[0] * 0.9, p[2] * 0.9, 77) - 0.5) * 0.14;
+    v = [_c.r * k, _c.g * k, _c.b * k, -dx / l, 1 / l, -dz / l]; esq.set(key, v); return v;
+  }
   function groundTri(S, a, b, c, own, bank) {
+    if (fino && Math.min(a[1], b[1], c[1]) > -0.03) { S.suave([a, b, c], [esquina(a, own), esquina(b, own), esquina(c, own)], own ? 1 : 0); return; }
     e1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); e2.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]); nn.crossVectors(e1, e2).normalize();
     const x = (a[0] + b[0] + c[0]) / 3, y = (a[1] + b[1] + c[1]) / 3, z = (a[2] + b[2] + c[2]) / 3, slope = Math.sqrt(Math.max(0, 1 - nn.y * nn.y)) / Math.max(0.05, nn.y);
     if (y < -0.03) _c.set(0x8C8A62); else if (own) ownColor(_c, x, z, slope, bank); else outColor(_c, x, y, z, slope, bank);
@@ -232,7 +269,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     face(v(0, h), v(3, h), v(2, h), v(1, h), 1.04); face(v(1, h), v(2, h), v(2, -0.05), v(1, -0.05), 0.9); face(v(3, h), v(0, h), v(0, -0.05), v(3, -0.05), 0.9); S.capa = 0;
   }
   function buildGround(ch) {
-    const S = new Soup(), x0 = ch.cx * CH, y0 = ch.cy * CH;
+    const S = new Soup(fino), x0 = ch.cx * CH, y0 = ch.cy * CH;
     for (let by = y0 / 2; by < (y0 + CH) / 2; by++) for (let bx = x0 / 2; bx < (x0 + CH) / 2; bx++) {
       const x = bx * 2, y = by * 2, own = g.mine(x, y);
       if (!fineBlock(bx, by)) { const a = vert(x, y), b = vert(x + 2, y), c = vert(x, y + 2), d = vert(x + 2, y + 2); groundTri(S, a, c, d, false, false); groundTri(S, a, d, b, false, false); continue; }
@@ -257,7 +294,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     return S.mesh(landMat);
   }
   function buildWater(ch) {
-    const P = []; const x0 = ch.cx * CH, y0 = ch.cy * CH, m = 0.16;
+    const P = []; const x0 = ch.cx * CH, y0 = ch.cy * CH, m = fino ? 0.3 : 0.16;
     for (let y = y0; y < y0 + CH; y++) for (let x = x0; x < x0 + CH; x++) {
       if (!g.wet[y * N + x]) continue; const X = x * CELL - HALF, Z = y * CELL - HALF;
       const a = X - (isWet(x - 1, y) || x === 0 ? 0 : m), b = X + CELL + (isWet(x + 1, y) || x === N - 1 ? 0 : m), c = Z - (isWet(x, y - 1) || y === 0 ? 0 : m), d = Z + CELL + (isWet(x, y + 1) || y === N - 1 ? 0 : m);
@@ -312,12 +349,12 @@ export function createLandscape(scene, { cityMat, landMat }) {
       for (const k of ['ground', 'water', 'st', 'stLite', 'bridge']) if (ch[k]) group.add(ch[k]);
       if (ch.bridge) ch.bridge.castShadow = true;
     }
-    vcache.clear(); return n;
+    vcache.clear(); esq.clear(); return n;
   }
 
   // ---------- lejanía ----------
   let farM = null, farW = null, farSig = '';
-  const RINGS = [0, 1.2, 2.8, 4.8, 7.4, 10.6, 14.6, 20, 27, 36, 48, 64, 86, 116, 160, 225, 330, 520];
+  const RINGS = [0, 1.2, 2.8, 4.8, 7.4, 10.6, 14.6, 20, 27, 36, 48, 64, 86, 116, 160, 225, 330, 520], RINGS2 = RINGS.flatMap((d, i) => (i > 3 && i < 17 ? [d, (d + RINGS[i + 1]) / 2] : [d]));
   function findExits() {
     exits = []; const scan = (get, put) => { let a = -1; for (let i = 0; i <= N; i++) { const on = i < N && get(i); if (on && a < 0) a = i; if (!on && a >= 0) { put((a + i) / 2 * CELL - HALF, (i - a) * CELL / 2); a = -1; } } };
     for (const water of [true, false]) {
@@ -328,10 +365,10 @@ export function createLandscape(scene, { cityMat, landMat }) {
   function updateFar() {
     findExits(); let sig = `${seed}|${exits.map((e) => [e.x, e.z, e.w, e.water].join()).join(';')}|`; for (let i = 0; i < K; i++) sig += H[i] + ',' + H[(K - 1) * K + i] + ',' + H[i * K] + ',' + H[i * K + K - 1] + ' ';
     if (sig === farSig) return; farSig = sig; drop(farM); drop(farW);
-    const S = new Soup(), M = K - 1, per = []; // perímetro del mundo, punto a punto
+    const S = new Soup(fino), M = K - 1, per = [], AN = fino ? RINGS2 : RINGS; // perímetro del mundo, punto a punto
     for (let i = 0; i < M; i++) per.push([i - HALF, -HALF]); for (let i = 0; i < M; i++) per.push([HALF, i - HALF]); for (let i = 0; i < M; i++) per.push([HALF - i, HALF]); for (let i = 0; i < M; i++) per.push([-HALF, HALF - i]);
     // cada cierto trecho se deja un punto de cada dos, para que los triángulos no salgan alargados
-    const gap = (r) => (r < 5 ? 1 : r < 8 ? 2 : r < 11 ? 4 : 8), rows = RINGS.map((d, r) => per.filter((_, k) => k % gap(r) === 0).map(([x, z], k) => { const s = 1 + d / HALF, j = r > 1 ? 0.25 * (RINGS[r] - RINGS[r - 1]) : 0, X = x * s + (hash2(r, k, 5) - 0.5) * j, Z = z * s + (hash2(r, k, 6) - 0.5) * j; return [X, r ? farH(X, Z) : heightAt(H, x, z), Z]; }));
+    const gap = (r) => (fino ? (AN[r] < 15 ? 1 : AN[r] < 70 ? 2 : 4) : r < 5 ? 1 : r < 8 ? 2 : r < 11 ? 4 : 8), rows = AN.map((d, r) => per.filter((_, k) => k % gap(r) === 0).map(([x, z], k) => { const s = 1 + d / HALF, j = r > 1 ? 0.25 * (AN[r] - AN[r - 1]) : 0, X = x * s + (hash2(r, k, 5) - 0.5) * j, Z = z * s + (hash2(r, k, 6) - 0.5) * j; return [X, r ? farH(X, Z) : heightAt(H, x, z), Z]; }));
     for (let r = 0; r < rows.length - 1; r++) {
       const A = rows[r], B = rows[r + 1], t3 = (a, b, c) => groundTri(S, a, b, c, false, false);
       if (A.length === B.length) for (let k = 0; k < A.length; k++) { const q = (k + 1) % A.length; if ((r + k) % 2) { t3(A[k], B[q], B[k]); t3(A[k], A[q], B[q]); } else { t3(A[k], A[q], B[k]); t3(A[q], B[q], B[k]); } }
@@ -386,7 +423,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
   // ---------- arboleda ----------
   // Por teselas: cada una guarda las matrices de sus árboles. plant() elige las que se ven, con el modelo sencillo de lejos
   const tiles = Array.from({ length: NT * NT }, (_, i) => ({ x: (i % NT) * TILE - FAR_TREES, z: Math.floor(i / NT) * TILE - FAR_TREES, sig: '', L: null, y: 0 }));
-  const sets = {}; for (const k of KIND) for (const lod of ['near', 'far']) if (TREES[k][lod]) sets[k + lod] = { geo: null, k, lod, im: null, n: 0, cap: 0 };
+  const sets = {}; for (const k of KIND) for (const lod of ['fina', 'media', 'lejana', 'near', 'far']) if (TREES[k][lod === 'lejana' ? 'far' : lod] || (['fina', 'media'].includes(lod) && k !== 'flor')) sets[k + lod] = { geo: null, k, lod, im: null, n: 0, cap: 0 };
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p3 = new THREE.Vector3(), s3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   let extra = null; // casillas que ocupará lo que se está colocando
   function tileSig(tl) {
@@ -419,8 +456,8 @@ export function createLandscape(scene, { cityMat, landMat }) {
   function putSet(key, arr, step) {
     const s = sets[key], cnt = arr.length / 16, need = s.n + cnt;
     if (need > s.cap) {
-      const cap = Math.max(64, need, s.cap * 2); if (!s.geo) s.geo = TREES[s.k][s.lod]();
-      const im = new THREE.InstancedMesh(s.geo, cityMat, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = s.lod === 'near'; im.castShadow = !['bush', 'rock', 'flor', 'adelfa'].includes(s.k);
+      const cap = Math.max(64, need, s.cap * 2); if (!s.geo) s.geo = s.lod === 'fina' ? TREES[s.k].near(-1) : s.lod === 'media' ? TREES[s.k].near(-2) : s.lod === 'lejana' ? TREES[s.k].far(-2) : TREES[s.k][s.lod]();
+      const im = new THREE.InstancedMesh(s.geo, cityMat, cap); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.frustumCulled = false; im.matrixAutoUpdate = false; im.receiveShadow = !['far', 'lejana'].includes(s.lod); im.castShadow = s.geo.attributes.hoja || !['bush', 'rock', 'flor', 'adelfa'].includes(s.k); if (s.geo.attributes.hoja) im.customDepthMaterial = sombraHojas;
       if (s.im) { im.instanceMatrix.array.set(s.im.instanceMatrix.array.subarray(0, s.n * 16)); group.remove(s.im); s.im.dispose(); } s.im = im; s.cap = cap; group.add(im);
     }
     const dst = s.im.instanceMatrix.array;
@@ -428,11 +465,12 @@ export function createLandscape(scene, { cityMat, landMat }) {
   }
   // test(x, y, z, r): distancia a la cámara si se ve, o -1 · near: hasta dónde va el modelo bueno · step: de cada cuántos se pone uno
   let treeStats = {};
-  function plant(test, near, step = 1, small = 1e9) {
-    for (const k in sets) sets[k].n = 0;
+  // fina: hasta dónde van los que llevan hojas (0: ninguno)
+  function plant(test, near, step = 1, small = 1e9, fina = 0) {
+    for (const k in sets) sets[k].n = 0; const cerca = (k) => (fino && sets[k + 'media'] ? k + 'media' : k + 'near');
     for (const tl of tiles) {
       if (!tl.L) continue; const d = test(tl.x + TILE / 2, tl.y + 0.3, tl.z + TILE / 2, TILE * 0.75); if (d < 0) continue;
-      for (const k in tl.L) { if (d < near) putSet(k + 'near', tl.L[k], 1); else if (sets[k + 'far']) putSet(k + 'far', tl.L[k], step); else if (d < small && k !== 'flor') putSet(k + 'near', tl.L[k], step); }
+      for (const k in tl.L) { if (d < fina && sets[k + 'fina']) putSet(k + 'fina', tl.L[k], 1); else if (d < near) putSet(cerca(k), tl.L[k], 1); else if (sets[k + 'far']) putSet(k + (fino ? 'lejana' : 'far'), tl.L[k], step); else if (d < small && k !== 'flor') putSet(cerca(k), tl.L[k], step); }
     }
     treeStats = {}; for (const k in sets) { const s = sets[k]; if (!s.im) continue; s.im.count = s.n; s.im.visible = s.n > 0; if (s.n) { s.im.instanceMatrix.clearUpdateRanges?.(); s.im.instanceMatrix.addUpdateRange?.(0, s.n * 16); s.im.instanceMatrix.needsUpdate = true; treeStats[k] = s.n; } }
   }
@@ -466,7 +504,9 @@ export function createLandscape(scene, { cityMat, landMat }) {
   }
 
   return {
-    height, plant, plots, paintSky, streetsLod, sky: skyM, group,
+    height, plant, plots, paintSky, streetsLod, sky: skyM, group, skyMat: skyM.material, waterMat,
+    // Suelo suave o de caras planas. Devuelve si hay que rehacerlo (con update)
+    fino(f) { if (f === fino) return false; fino = f; farSig = ''; for (const ch of chunks) ch.sig = ''; return true; },
     get stats() { return treeStats; },
     // Color de la hierba que hay en (x, z), o null si ahí no crece (para pueblo-cerca.js)
     verde(x, z) { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL), i = b * N + a; if (a < 0 || b < 0 || a >= N || b >= N || g.wet[i] || via.has(i) || map[i] < 0) return null; if (g.mine(a, b)) ownColor(_c, x, z, 0, false); else outColor(_c, x, height(x, z), z, Math.hypot(height(x + 0.4, z) - height(x - 0.4, z), height(x, z + 0.4) - height(x, z - 0.4)) / 0.8, false); return _c.g > _c.r * 0.97 ? [_c.r, _c.g, _c.b] : null; },
@@ -477,6 +517,6 @@ export function createLandscape(scene, { cityMat, landMat }) {
     // Alturas y agua de prueba mientras se da forma al terreno (sin guardar)
     clear(ex) { extra = ex && ex.size ? ex : null; return updateTiles() > 0; },
     place(x, y, z, r) { skyM.position.set(x, y, z); skyM.scale.setScalar(r); skyM.updateMatrix(); },
-    destroy() { waterMat.dispose(); plotMat.dispose(); for (const k in sets) if (sets[k].im) sets[k].im.dispose(); },
+    destroy() { waterMat.dispose(); sombraHojas.dispose(); plotMat.dispose(); for (const k in sets) if (sets[k].im) sets[k].im.dispose(); },
   };
 }

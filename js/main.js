@@ -23,6 +23,7 @@ import { cuantas } from './mio-entrada.js';
 import { GRABACIONES, FUENTES } from './grabaciones.js';
 import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOVIMIENTOS } from './tema.js';
 import { VERSION } from './version.js';
+import { OPCIONES as GRAFICOS, preferencia as grafico, elegir as eligeGrafico, estado as graficoAhora } from './calidad.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 
 const app = $('#app');
@@ -820,6 +821,7 @@ const SET_IC = {
   aspecto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-1.1-.9-1.5-.9-2.5 0-.9.8-1.5 1.9-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.2-3.9-7.6-8.5-7.6z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/><circle cx="11" cy="7.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="8.5" r=".9" fill="currentColor"/></svg>',
   juegos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>',
   cero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.5 3.5v3.6h3.6"/></svg>',
+  graficos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M9 20h6M12 16.5V20M7 13l3-3.5 2.3 2.4 1.7-1.7L17 13"/></svg>',
   pueblo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20v-8l4.5-4L14 12v8"/><path d="M14 13V6l3-2.5L20 6v14M8.5 20v-4h2v4"/></svg>',
   acerca: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></svg>',
 };
@@ -866,7 +868,7 @@ const hayMio = () => mio.lasFotos().length + mio.lasCanciones().length > 0;
 const temas = () => Object.keys(THEMES).filter((k) => k !== 'mio' || hayMio());
 function settingsScreen() {
   const s = settings();
-  const w = layout({ bar: appbar({ title: 'Ajustes', right: installButton((x) => go(x)) }), tab: 'ajustes', cls: 'settings' });
+  const w = layout({ bar: appbar({ title: 'Ajustes', right: installButton((x) => go(x)) }), tab: 'ajustes', cls: 'settings raiz' });
   const nOn = (o) => Object.values(o).filter((v) => v > 0).length;
   const last = get('lastBackup', null);
   w.append(
@@ -874,7 +876,7 @@ function settingsScreen() {
       lrow({ icon: 'aspecto', title: 'Personalizar', sub: 'Colores, letra y más', value: (PALETAS.find(([k]) => k === s.palette) || PALETAS[0])[1], onTap: () => go('ajustes/aspecto') }),
       lrow({ icon: 'sonido', tone: 'plum', title: 'Sonido', sub: s.sound !== false ? 'Con juegos de música' : 'Sin juegos de música', toggle: { on: s.sound !== false, change: (v) => { upd((x) => (x.sound = v)); const sb = app.querySelector('.lrow[role=switch] small'); if (sb) sb.textContent = v ? 'Con juegos de música' : 'Sin juegos de música'; } } }),
       lrow({ icon: 'opciones', tone: 'night', title: 'Cómo se juega', sub: 'Misión, memorizar, tiempo…', onTap: () => go('ajustes/opciones') }),
-      townRow()),
+      townRow(), graficosRow()),
     ...group('Qué sale',
       lrow({ icon: 'temas', tone: 'gold', title: 'Temas', value: `${temas().filter((k) => s.themes[k] > 0).length} de ${temas().length}`, onTap: () => go('ajustes/temas') }),
       lrow({ icon: 'ejercicios', title: 'Tipos de ejercicio', value: `${nOn(s.fams)} de ${Object.keys(FAMS).length}`, onTap: () => go('ajustes/ejercicios') }),
@@ -890,6 +892,14 @@ function townRow() {
   const r = lrow({ icon: 'pueblo', tone: 'gold', title: 'Dificultad del pueblo', value: townLevel(town()).name, onTap: () => {
     const t = town(), note = `${towns().length > 1 ? `Es la de «${t.name}», el pueblo abierto. ` : ''}Cambia los precios y las monedas que da cada resultado.`;
     choiceSheet('Dificultad del pueblo', note, TOWN_LEVELS.map((L) => [L.id, L.name, L.desc]), townLevel(t).id, (id) => { setDif(id); r.querySelector('.lv').textContent = townLevel(town()).name; });
+  } });
+  return r;
+}
+// Calidad de la imagen en el pueblo y la casa. Es de cada aparato: no va en la copia de seguridad
+function graficosRow() {
+  const nombre = () => GRAFICOS.find(([k]) => k === grafico())[1];
+  const r = lrow({ icon: 'graficos', tone: 'night', title: 'Gráficos', value: nombre(), onTap: () => {
+    const v = graficoAhora(); choiceSheet('Gráficos', `Cómo se ven el pueblo, el paseo y la casa en este aparato.${v ? ` La última vez se vieron con calidad ${v.toLowerCase()}.` : ''}`, GRAFICOS, grafico(), (k) => { eligeGrafico(k); r.querySelector('.lv').textContent = nombre(); });
   } });
   return r;
 }

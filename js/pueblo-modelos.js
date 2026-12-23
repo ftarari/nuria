@@ -1,7 +1,7 @@
 // Modelos 3D del pueblo: casas encaladas, olivares, iglesia... hechos con piezas sencillas.
 // Cada modelo se construye en el espacio de su solar (1 × 1, centro en el origen, fachada hacia +Z).
 import * as THREE from './lib/three.min.js';
-import { capaDe } from './pueblo-cerca.js';
+import { capaDe, CAPA } from './pueblo-cerca.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
@@ -37,13 +37,28 @@ function flat(g) { const n = g.index ? g.toNonIndexed() : g, p = n.attributes.po
 const SHAPES = new Map(), shape = (k, make) => { let p = SHAPES.get(k); if (!p) { p = flat(make()); SHAPES.set(k, p); } return p; };
 const boxP = (w, h, d) => { const u = shape('b', () => new THREE.BoxGeometry(1, 1, 1)), p = new Float32Array(u.length); for (let i = 0; i < u.length; i += 3) { p[i] = u[i] * w; p[i + 1] = u[i + 1] * h; p[i + 2] = u[i + 2] * d; } return p; };
 
+const NOAO = { noao: true }, esHoja = (c) => { _c.set(c); return capaDe(_c.r, _c.g, _c.b, 0, 1) === CAPA.hoja; }, oscuro = (c, k) => _c.set(c).multiplyScalar(k).getHex();
+// Qué hoja lleva cada copa, por su color: 0 ancha, 1 de olivo, 2 de pino o ciprés, 3 redonda (álamo)
+const HOJAS = { [PAL.olivo]: 1, [PAL.olivo2]: 1, 0x4D6B3E: 2, 0x587647: 2, 0x3F5A36: 2, 0x7E9A55: 3, 0x8AA65E: 3 };
+// Inclinación de cada vértice como media de las caras que se juntan en él, menos donde hay esquina. t0: primer triángulo
+function suaviza(p, VN, t0) {
+  const L = new Map(), F = [], nt = p.length / 9, k5 = (i) => `${Math.round(p[i] * 5000)},${Math.round(p[i + 1] * 5000)},${Math.round(p[i + 2] * 5000)}`, K = [];
+  for (let t = 0; t < nt; t++) {
+    const i = t * 9, ax = p[i + 3] - p[i], ay = p[i + 4] - p[i + 1], az = p[i + 5] - p[i + 2], bx = p[i + 6] - p[i], by = p[i + 7] - p[i + 1], bz = p[i + 8] - p[i + 2], n = [ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx], l = Math.hypot(...n);
+    F.push([...n, l]); for (let v = 0; v < 3; v++) { const k = k5(i + v * 3); K.push(k); if (l > 1e-10) { const q = L.get(k); if (q) q.push(t); else L.set(k, [t]); } }
+  }
+  for (let t = 0; t < nt; t++) { const f = F[t], o = []; if (f[3] < 1e-10) continue; for (let v = 0; v < 3; v++) { let x = 0, y = 0, z = 0; for (const u of L.get(K[t * 3 + v])) { const g = F[u]; if (f[0] * g[0] + f[1] * g[1] + f[2] * g[2] > 0.62 * f[3] * g[3]) { x += g[0]; y += g[1]; z += g[2]; } } const l = Math.hypot(x, y, z) || 1; o.push(x / l, y / l, z / l); } VN[t0 + t] = o; }
+}
+
 const mixc = (a, b) => _c.set(a).lerp(_c2.set(b), 0.5).getHex();
 
 // Constructor de geometría: junta todas las piezas en una sola malla con colores por vértice.
 // Con lite = 1 hace la versión sencilla (para verla de lejos): se salta rejas, macetas y demás
 // detalles menudos y usa menos caras. Con lite = 2, la mínima (para verla muy lejos): el bulto y las luces. Lo que brilla de noche (cristales, faroles) va marcado en el color.
+// Con lite = -1, la fina (solo en los niveles altos de js/calidad.js): lo redondo es redondo y las copas llevan hojas de verdad (ver follaje).
 export class Builder {
-  constructor(seed = 1, lite = 0) { this.P = []; this.C = []; this.m = new THREE.Matrix4(); this.st = []; this.props = []; this.rand = rng(seed); this.jr = rng(seed * 31 + 7); this.ao = 0.22; this.lite = lite; }
+  constructor(seed = 1, lite = 0) { this.P = []; this.C = []; this.m = new THREE.Matrix4(); this.st = []; this.props = []; this.rand = rng(seed); this.jr = rng(seed * 31 + 7); this.ao = 0.22; this.fino = lite < 0; this.ralo = lite < -1; // -2: fina con menos hojas y más grandes, para media distancia
+    this.lite = Math.max(0, lite); this.VN = []; this.HJ = []; }
   push(x = 0, y = 0, z = 0, ry = 0, s = 1) {
     this.st.push(this.m.clone());
     this.m.multiply(new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, ry), new V3(s, s, s)));
@@ -76,11 +91,30 @@ export class Builder {
       const s = [x1 - x0, y1 - y0, z1 - z0].sort((a, b) => a - b);
       if (this.lite > 1 ? s[2] < 0.17 || s[1] < 0.07 : !o.glow && (s[2] < 0.062 || s[1] < 0.027)) return this;
     }
-    if (o.glow) { for (let i = 0; i < p.length; i += 3) { this.P.push(p[i], p[i + 1], p[i + 2]); this.C.push(0.5, 0.5, 0.5, 0); } return this; }
-    const j = o.jit || 0;
+    if (o.glow) { for (let i = 0; i < p.length; i += 3) { this.P.push(p[i], p[i + 1], p[i + 2]); this.C.push(o.vid || 0.5, o.vid ? 1 : 0, 0.5, 0); } return this; }
+    const j = o.jit || 0, sua = this.fino && o.sua; if (sua) suaviza(p, this.VN, this.P.length / 9);
     for (let i = 0; i < p.length; i += 9) {
       const f = j ? 1 + (this.jr() - 0.5) * 2 * j : 1;
-      for (let k = 0; k < 9; k += 3) { this.P.push(p[i + k], p[i + k + 1], p[i + k + 2]); this._col(color, p[i + k + 1], o, f); }
+      for (let k = 0; k < 9; k += 3) { this.P.push(p[i + k], p[i + k + 1], p[i + k + 2]); this._col(color, p[i + k + 1], o, sua && j ? 1 + (hash3(p[i + k], p[i + k + 1], p[i + k + 2]) - 0.5) * 2 * j : f); }
+    }
+    return this;
+  }
+  // Hojas de una copa: ramilletes sueltos repartidos por la superficie de una bola (o de un cono, con alto). Se dibujan con un
+  // recorte (hojas() en pueblo-cerca.js) y toman la luz como si fueran la copa entera, sin que se noten los planos.
+  follaje(r, x, y, z, col, o, alto = 0) {
+    const M = _mm.multiplyMatrices(this.m, this._tr(x, y, z, o)).clone(), e = M.elements, R = r * Math.cbrt(Math.abs(M.determinant())), tipo = HOJAS[col] || 0;
+    const h = Math.min(0.075, Math.max(0.026, R * (alto ? 0.75 : 0.62))) * (tipo === 2 ? 1.1 : 1) * (this.ralo ? 1.75 : 1), n = Math.min(this.ralo ? 34 : 170, Math.round(((alto ? PI * r * alto * (R / r) ** 2 : 4 * PI * R * R) * (this.ralo ? 2.1 : 4)) / (h * h))), v = [0, 0, 0], c = [0, 0, 0], q = this.jr;
+    const pt = (a, b, d, w) => [e[0] * a + e[4] * b + e[8] * d + w * e[12], e[1] * a + e[5] * b + e[9] * d + w * e[13], e[2] * a + e[6] * b + e[10] * d + w * e[14]];
+    for (let i = 0; i < n; i++) {
+      const g = i * 2.39996 + q() * 0.7, k = (i + 0.5) / n, den = !this.ralo && i % 5 < 2 ? 0.76 : 1; let s, u; // den: las de dentro, más oscuras, para que no se vea el hueco
+      if (alto) { s = 1 - Math.sqrt(1 - k * 0.985); const w = r * (1 - s) * den; v[0] = Math.cos(g) * w; v[1] = (s - 0.5) * alto; v[2] = Math.sin(g) * w; u = [Math.cos(g), r / alto + s * 0.8, Math.sin(g)]; }
+      else { s = 1 - 2 * k; const w = Math.sqrt(1 - s * s), t = r * (0.86 + q() * 0.16) * den; v[0] = Math.cos(g) * w * t; v[1] = s * t; v[2] = Math.sin(g) * w * t; u = [Math.cos(g) * w, s, Math.sin(g) * w]; }
+      c.splice(0, 3, ...pt(v[0], v[1], v[2], 1)); const N = pt(u[0], u[1], u[2], 0), l = Math.hypot(...N) || 1; N[0] /= l; N[1] /= l; N[2] /= l;
+      // el plano del ramillete: mira hacia fuera, bastante torcido
+      _n.set(N[0] + (q() - 0.5) * 1.15, N[1] + (q() - 0.5) * 1.15 + 0.12, N[2] + (q() - 0.5) * 1.15).normalize(); _a.set(q() - 0.5, q() - 0.5, q() - 0.5).cross(_n).normalize(); _b.crossVectors(_n, _a);
+      const w = h * (0.75 + q() * 0.5) * 0.5, tono = (0.6 + 0.3 * (N[1] * 0.5 + 0.5)) * (0.82 + q() * 0.42) * (den < 1 ? 0.72 : 1), K = [[-1, -1], [1, -1], [1, 1], [-1, 1]], men = Math.round(90 + 120 * Math.min(1, Math.max(0, c[1] * 2)));
+      N[1] += 0.25; const L = Math.hypot(...N);
+      for (const T of [[0, 1, 2], [0, 2, 3]]) { const t = this.P.length / 9, vn = [], hj = []; for (const j of T) { const [a, b] = K[j]; this.P.push(c[0] + (_a.x * a + _b.x * b) * w, c[1] + (_a.y * a + _b.y * b) * w, c[2] + (_a.z * a + _b.z * b) * w); vn.push(N[0] / L, N[1] / L, N[2] / L); hj.push((a + 1) / 2, (b + 1) / 2); this._col(col, 1, NOAO, tono * 1.35); } this.VN[t] = vn; this.HJ[t] = [tipo, men, ...hj]; }
     }
     return this;
   }
@@ -93,10 +127,16 @@ export class Builder {
   box(w, h, d, x, y, z, col, o = {}) { return this.geo(boxP(w, h, d), col, this._tr(x, y + h / 2, z, o), o); }
   // Caja centrada
   cbox(w, h, d, x, y, z, col, o = {}) { return this.geo(boxP(w, h, d), col, this._tr(x, y, z, o), o); }
-  cyl(rt, rb, h, seg, x, y, z, col, o = {}) { if (this.lite) seg = Math.min(seg, 6); return this.geo(shape(`c${rt},${rb},${h},${seg},${o.open ? 1 : 0},${o.t0 || 0},${o.tl || 0}`, () => new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!o.open, o.t0 || 0, o.tl || PI * 2)), col, this._tr(x, y + (o.center ? 0 : h / 2), z, o), o); }
-  cone(r, h, seg, x, y, z, col, o = {}) { if (this.lite) seg = Math.min(seg, 5); return this.geo(shape(`k${r},${h},${seg}`, () => new THREE.ConeGeometry(r, h, seg)), col, this._tr(x, y + h / 2, z, o), o); }
-  ico(r, x, y, z, col, o = {}) { const det = this.lite ? 0 : o.det || 0; return this.geo(det ? new THREE.IcosahedronGeometry(r, det) : shape('i', () => new THREE.IcosahedronGeometry(1, 0)).map((v) => v * r), col, this._tr(x, y, z, o), o); }
-  sph(r, ws, hs, x, y, z, col, o = {}) { if (this.lite) { ws = 6; hs = 3; } return this.geo(new THREE.SphereGeometry(r, ws, hs, 0, PI * 2, 0, o.half ? PI / 2 : PI), col, this._tr(x, y, z, o), o); }
+  cyl(rt, rb, h, seg, x, y, z, col, o = {}) { if (this.lite) seg = Math.min(seg, 6); else if (this.fino && seg > 4) { seg = Math.min(28, seg * 2); o = { ...o, sua: 1 }; } return this.geo(shape(`c${rt},${rb},${h},${seg},${o.open ? 1 : 0},${o.t0 || 0},${o.tl || 0}`, () => new THREE.CylinderGeometry(rt, rb, h, seg, 1, !!o.open, o.t0 || 0, o.tl || PI * 2)), col, this._tr(x, y + (o.center ? 0 : h / 2), z, o), o); }
+  cone(r, h, seg, x, y, z, col, o = {}) {
+    if (this.lite) seg = Math.min(seg, 5); else if (this.fino && seg > 4) { const verde = r > 0.03 && esHoja(col); seg = Math.min(24, seg * 2); o = { ...o, sua: 1 }; if (verde) { this.follaje(r, x, y + h / 2, z, col, o, h); r *= 0.86; h *= 0.96; col = oscuro(col, 0.6); } }
+    return this.geo(shape(`k${r},${h},${seg}`, () => new THREE.ConeGeometry(r, h, seg)), col, this._tr(x, y + h / 2, z, o), o);
+  }
+  ico(r, x, y, z, col, o = {}) {
+    let det = this.lite ? 0 : o.det || 0; if (this.fino) { det = Math.min(3, det + (r > 0.03 ? 2 : 1)); o = { ...o, sua: 1 }; if (r > 0.024 && esHoja(col)) { this.follaje(r, x, y, z, col, o); r *= this.ralo ? 0.76 : 0.64; det = this.ralo ? 0 : 1; col = oscuro(col, 0.6); o.wob = (o.wob || 0) * 0.6; } }
+    return this.geo(det ? new THREE.IcosahedronGeometry(r, det) : shape('i', () => new THREE.IcosahedronGeometry(1, 0)).map((v) => v * r), col, this._tr(x, y, z, o), o);
+  }
+  sph(r, ws, hs, x, y, z, col, o = {}) { if (this.lite) { ws = 6; hs = 3; } else if (this.fino) { ws = Math.max(ws, 16); hs = Math.max(hs, 10); o = { ...o, sua: 1 }; } return this.geo(new THREE.SphereGeometry(r, ws, hs, 0, PI * 2, 0, o.half ? PI / 2 : PI), col, this._tr(x, y, z, o), o); }
   // Triángulo en coordenadas locales; si se da un centro, se orienta hacia fuera
   tri(a, b, c, col, ctr, o = {}) {
     _a.set(a[0], a[1], a[2]).applyMatrix4(this.m); _b.set(b[0], b[1], b[2]).applyMatrix4(this.m); _d.set(c[0], c[1], c[2]).applyMatrix4(this.m);
@@ -196,7 +236,11 @@ export class Builder {
       this.pop(); return this;
     }
     if (o.frame) this.cbox(w + 0.045, h + 0.045, 0.01, 0, 0, 0.004, o.frame, { noao: true });
-    this.cbox(w, h, 0.012, 0, 0, 0.008, 0, { glow: true });
+    this.cbox(w, h, 0.012, 0, 0, 0.008, 0, { glow: true, vid: this.fino ? 0.05 + this.jr() * 0.9 : 0 });
+    if (this.fino) { // marco y cruceta de madera
+      const c = o.shut || 0xEDE6D8, m = Math.min(0.009, w * 0.09); for (const s of [-1, 1]) { this.cbox(m, h, 0.008, s * (w - m) / 2, 0, 0.0155, c, NOAO); this.cbox(w, m, 0.008, 0, s * (h - m) / 2, 0.0155, c, NOAO); }
+      this.cbox(m * 0.8, h, 0.007, 0, 0, 0.0155, c, NOAO); if (h > 0.07) this.cbox(w, m * 0.6, 0.006, 0, h * 0.16, 0.0155, c, NOAO);
+    }
     if (o.reja !== false) {
       const n = Math.max(2, Math.round(w / 0.035));
       for (let i = 1; i < n; i++) this.cbox(0.008, h + 0.012, 0.008, -w / 2 + (w * i) / n, 0, 0.022, PAL.forja, { noao: true });
@@ -301,22 +345,24 @@ export class Builder {
       if (ny < -0.9 && (this.lite || Math.max(P[i + 1], P[i + 4], P[i + 7]) < 0.05)) continue;
       N[t * 3] = nx; N[t * 3 + 1] = ny; N[t * 3 + 2] = nz; keep.push(t);
     }
-    const n = keep.length * 3, pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4);
+    const n = keep.length * 3, pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), col = new Uint8Array(n * 4), hoj = this.HJ.length ? new Uint8Array(n * 4) : null;
     let hgt = 0, r2 = 0;
     keep.forEach((t, k) => {
-      const q0 = t * 9, c0 = t * 12, capa = this.liso ? 0 : capaDe(C[c0], C[c0 + 1], C[c0 + 2], N[t * 3 + 1], Math.max(P[q0 + 1], P[q0 + 4], P[q0 + 7])); // de qué está hecha la cara, para verla de cerca
+      const q0 = t * 9, c0 = t * 12, vn = this.VN[t], hj = this.HJ[t], capa = this.liso || hj ? 0 : capaDe(C[c0], C[c0 + 1], C[c0 + 2], N[t * 3 + 1], Math.max(P[q0 + 1], P[q0 + 4], P[q0 + 7])); // de qué está hecha la cara, para verla de cerca
       for (let v = 0; v < 3; v++) {
         const o = k * 3 + v, i = t * 9 + v * 3, c = (t * 3 + v) * 4;
         pos[o * 3] = P[i]; pos[o * 3 + 1] = P[i + 1]; pos[o * 3 + 2] = P[i + 2];
         hgt = Math.max(hgt, P[i + 1]); r2 = Math.max(r2, P[i] * P[i] + P[i + 2] * P[i + 2]);
-        for (let q = 0; q < 3; q++) { nor[o * 4 + q] = Math.round(N[t * 3 + q] * 127); col[o * 4 + q] = Math.round(Math.sqrt(Math.max(0, Math.min(1, C[c + q]))) * 255); }
+        for (let q = 0; q < 3; q++) { nor[o * 4 + q] = Math.round((vn ? vn[v * 3 + q] : N[t * 3 + q]) * 127); col[o * 4 + q] = Math.round(Math.sqrt(Math.max(0, Math.min(1, C[c + q]))) * 255); }
         col[o * 4 + 3] = C[c + 3] ? 255 - 8 * capa : 0;
+        if (hj) { hoj[o * 4] = hj[2 + v * 2] * 255; hoj[o * 4 + 1] = hj[3 + v * 2] * 255; hoj[o * 4 + 2] = 1 + hj[0]; hoj[o * 4 + 3] = hj[1]; }
       }
     });
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
     g.setAttribute('color', new THREE.BufferAttribute(col, 4, true)); // raíz cuadrada del color lineal; alfa: 0 = brilla y, si no, 255 menos 8 por la capa de detalle
+    if (hoj) g.setAttribute('hoja', new THREE.BufferAttribute(hoj, 4)); // sitio en el dibujo del ramillete, tipo de hoja (0 = no es hoja) y cuánto la mueve el viento
     g.computeBoundingSphere(); g.computeBoundingBox();
     return { geo: g, tris: keep.length, props: this.props, h: hgt, r: Math.sqrt(r2) };
   }
@@ -863,7 +909,7 @@ const VARIANTS = { casa: 18, casa2: 4, casona: 2, olivar: 3, naranjo: 3, encina:
 const CACHE = new Map();
 export const modelKey = (id, v = 0, mini = false) => { const n = VARIANTS[id] || 1; return id + ':' + (((v % n) + n) % n) + (mini && GROW[id] ? ':m' : ''); };
 export function model(id, v = 0, mini = false, lite = 0) {
-  const base = modelKey(id, v, mini), key = base + (lite ? ':l' + +lite : '');
+  const base = modelKey(id, v, mini), key = base + (lite ? ':l' + +lite : ''); // lite = -1: el fino
   if (CACHE.has(key)) return CACHE.get(key);
   const vv = +base.split(':')[1];
   const b = new Builder(vv * 7919 + id.length, lite);

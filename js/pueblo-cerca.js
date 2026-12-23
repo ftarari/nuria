@@ -1,13 +1,14 @@
 // Detalle del pueblo visto de cerca, para pasear: empedrado, cal, tejas, madera, sillares, hojas, hierba y tierra.
 // Los colores siguen siendo los de cada modelo; aquí se les añade grano y relieve con una textura en capas que se
-// dibuja sola la primera vez que se sale a la calle. Visto desde arriba no se usa (uPie = 0) y no cuesta nada.
+// dibuja sola la primera vez que se sale a la calle. Visto desde arriba no se usa (uPie = 0) y no cuesta nada, salvo en los
+// niveles altos de calidad (js/calidad.js), que la usan también desde arriba y añaden hojas, reflejos y agua viva (#ifdef FINO).
 import * as THREE from './lib/three.min.js';
 
-const S = 256;
+let S = 256; // lado de cada textura, en puntos
 export const CAPAS = ['nada', 'cal', 'teja', 'madera', 'sillar', 'losa', 'hoja', 'hierba', 'tierra', 'empedrado', 'asfalto', 'mamposteria', 'paseo'];
 export const CAPA = Object.fromEntries(CAPAS.map((k, i) => [k, i]));
 const LADO = [1.7, 0.45, 0.176, 0.105, 0.26, 0.2, 0.16, 0.2, 0.32, 0.15, 0.22, 0.2, 0.3]; // lo que mide cada textura, en unidades del pueblo (0,1 = 1 m)
-export const uPie = { value: 0 }, uDet = { value: null };
+export const uPie = { value: 0 }, uDet = { value: null }, uLejosDet = { value: new THREE.Vector2(5, 13) }; // entre qué distancias se va el relieve
 { const t = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; uDet.value = t; }
 
 // ---- De qué es cada cara, por su color y hacia dónde mira ----
@@ -44,40 +45,113 @@ const DIB = {
   paseo() { const a = nubes(8, 5, 65), b = ruido(120, 67); return (u, v) => { const y = v * 6, j = Math.floor(y), x = mod(u + H1(j, 4, 9), 1) * 4, i = Math.floor(x), fx = (x - i) / 4, fy = (y - j) / 6, d = Math.min(fx, 0.25 - fx, fy, 1 / 6 - fy), k = paso(0.0015, 0.006, d), t = a(u, v); return [k * 1.1 + t * 0.7 + b(u, v) * 0.2, 0.7 + k * 0.24 + (H1(i, j, 8) - 0.5) * 0.16 + (t - 0.5) * 0.24]; }; },
   mamposteria() { const a = piedras(6, 9, 0.8, 121), b = nubes(12, 4, 123); return (u, v) => { const [d, e, id] = a(u, v), k = paso(0.05, 0.2, e), n = b(u, v); return [k * 2.4 * (1.1 - d * 0.4) + n * 1.2, 0.72 + k * 0.2 + (id - 0.5) * 0.34 * k + (n - 0.5) * 0.36]; }; },
 };
-let hecha = false;
-// Rojo y verde, la inclinación; azul, el tono (0,5 = el color tal cual); alfa, sin usar
-export function preparaDetalle(anis = 4) {
-  if (hecha) return; hecha = true; const D = new Uint8Array(S * S * 4 * CAPAS.length), Hh = new Float32Array(S * S);
-  CAPAS.forEach((k, c) => { const f = DIB[k](), o = c * S * S * 4; for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const [h, t] = f((i + 0.5) / S, (j + 0.5) / S); Hh[j * S + i] = h; D[o + (j * S + i) * 4 + 2] = Math.round(cl(t / 2) * 255); } for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const q = o + (j * S + i) * 4, dx = Hh[j * S + ((i + 1) % S)] - Hh[j * S + ((i + S - 1) % S)], dy = Hh[((j + 1) % S) * S + i] - Hh[((j + S - 1) % S) * S + i]; D[q] = Math.round(cl(0.5 - dx * 0.42) * 255); D[q + 1] = Math.round(cl(0.5 - dy * 0.42) * 255); D[q + 3] = 255; } });
-  const t = new THREE.DataArrayTexture(D, S, S, CAPAS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.needsUpdate = true; uDet.value.dispose(); uDet.value = t;
+let hecha = 0, haciendo = 0;
+const hueco = () => new Promise((ok) => setTimeout(ok, 0));
+// Rojo y verde, la inclinación; azul, el tono (0,5 = el color tal cual); alfa, sin usar.
+// La primera vez, a 256 y del tirón. A 512 se hace a ratos mientras se sigue viendo la de antes, y se cambia al acabar
+function* capas(lado) {
+  S = lado; const D = new Uint8Array(S * S * 4 * CAPAS.length), Hh = new Float32Array(S * S), fza = 0.42 * (S / 256);
+  for (let c = 0; c < CAPAS.length; c++) {
+    S = lado; const f = DIB[CAPAS[c]](), o = c * S * S * 4;
+    for (let j = 0; j < S; j++) { for (let i = 0; i < S; i++) { const [h, t] = f((i + 0.5) / S, (j + 0.5) / S); Hh[j * S + i] = h; D[o + (j * S + i) * 4 + 2] = Math.round(cl(t / 2) * 255); } if (j % 16 === 15) yield; }
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) { const q = o + (j * S + i) * 4, dx = Hh[j * S + ((i + 1) % S)] - Hh[j * S + ((i + S - 1) % S)], dy = Hh[((j + 1) % S) * S + i] - Hh[((j + S - 1) % S) * S + i]; D[q] = Math.round(cl(0.5 - dx * fza) * 255); D[q + 1] = Math.round(cl(0.5 - dy * fza) * 255); D[q + 3] = 255; }
+    yield;
+  }
+  return D;
 }
-export const detalleListo = () => hecha;
+export function preparaDetalle(anis = 4, lado = 256, alAcabar = null) {
+  if (uDet.value.image.width > 1) { uDet.value.anisotropy = Math.max(uDet.value.anisotropy, anis); }
+  if (hecha >= lado || haciendo >= lado) return; const pon = (D, l) => { const t = new THREE.DataArrayTexture(D, l, l, CAPAS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.needsUpdate = true; const v = uDet.value; uDet.value = t; v.dispose(); hecha = l; if (alAcabar) alAcabar(); };
+  if (!hecha) { const g = capas(256); let r; do r = g.next(); while (!r.done); pon(r.value, 256); if (lado <= 256) return; } const g = capas(lado);
+  haciendo = lado; (async () => { let r = { done: false }; while (!r.done) { const t = performance.now(); do r = g.next(); while (!r.done && performance.now() - t < 6); if (!r.done) await hueco(); } haciendo = 0; if (hecha < lado) pon(r.value, lado); })();
+}
+export const detalleListo = () => hecha > 0 && !haciendo;
+
+// ---- Hojas ----
+// Cuatro ramilletes en un cuadro de 2 × 2: hoja ancha, de olivo, de pino y redonda. Rojo: claridad de cada hoja · alfa: recorte
+const uHojas = { value: null };
+export const uViento = { value: 0 };
+export function preparaHojas(anis = 8) {
+  if (uHojas.value) return; const L = 512, q = L / 2, hace = (fondo) => { const c = document.createElement('canvas'); c.width = c.height = L; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = fondo; g.fillRect(0, 0, L, L); return g; }, A = hace('#000'), T = hace('#8a8a8a');
+  const hoja = (x, y, a, l, w, k, tono) => { for (const g of [A, T]) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = g === A ? '#fff' : `rgb(${tono},${tono},${tono})`; g.beginPath(); if (k === 3) g.ellipse(l * 0.55, 0, l * 0.48, w, 0, 0, 7); else { g.moveTo(0, 0); g.quadraticCurveTo(l * 0.45, -w, l, 0); g.quadraticCurveTo(l * 0.45, w, 0, 0); } g.fill(); if (g === T && k !== 2) { g.strokeStyle = `rgba(255,255,255,.28)`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(l * 0.1, 0); g.lineTo(l * 0.9, 0); g.stroke(); } g.restore(); } };
+  for (let k = 0; k < 4; k++) {
+    const ox = (k % 2) * q, oy = (k >> 1) * q; for (const g of [A, T]) { g.save(); g.beginPath(); g.rect(ox + 3, oy + 3, q - 6, q - 6); g.clip(); }
+    const n = [92, 120, 150, 70][k]; for (let i = 0; i < n; i++) { const a = H1(i, k, 41) * 6.283, d = Math.sqrt(H1(i, k, 42)) * q * [0.36, 0.36, 0.32, 0.37][k], l = q * [0.17, 0.2, 0.24, 0.12][k] * (0.75 + H1(i, k, 43) * 0.5), w = q * [0.1, 0.042, 0.015, 0.05][k], x = ox + q / 2 + Math.cos(a) * d, y = oy + q / 2 + Math.sin(a) * d; hoja(x, y, a + (H1(i, k, 44) - 0.5) * 2.2, l, w, k, Math.round(70 + (i / n) * 120 + H1(i, k, 45) * 50)); }
+    for (const g of [A, T]) g.restore();
+  }
+  const a = A.getImageData(0, 0, L, L).data, t = T.getImageData(0, 0, L, L).data, D = new Uint8Array(L * L * 4); for (let i = 0; i < D.length; i += 4) { D[i] = D[i + 1] = D[i + 2] = t[i]; D[i + 3] = a[i]; }
+  const x = new THREE.DataTexture(D, L, L); x.format = THREE.RGBAFormat; x.magFilter = THREE.LinearFilter; x.minFilter = THREE.LinearMipmapLinearFilter; x.generateMipmaps = true; x.anisotropy = anis; x.needsUpdate = true; uHojas.value = x;
+}
+const HOJA_V = `#ifdef FINO
+	vHoja = vec3( hoja.xy / 255.0, hoja.z ); if ( hoja.z > 0.5 ) { vec3 o = transformed;
+	#ifdef USE_INSTANCING
+		o = ( instanceMatrix * vec4( o, 1.0 ) ).xyz;
+	#endif
+	float f = uViento * 1.4 + dot( o.xz, vec2( 0.9, 1.3 ) ), r = sin( f ) * 0.6 + sin( f * 2.7 + o.y * 11.0 ) * 0.3; transformed.xz += vec2( r, sin( f * 1.9 + o.x * 9.0 ) * 0.4 ) * hoja.w * 0.00003; }
+	#endif`;
+const HOJA_F = `#ifdef FINO
+	vec2 qH = clamp( vHoja.xy, 0.01, 0.99 ) * 0.5 + vec2( mod( vHoja.z - 1.0, 2.0 ), floor( ( vHoja.z - 0.5 ) * 0.5 ) ) * 0.5, dH = fwidth( vHoja.xy ) * 256.0; vec4 tH = texture2D( uHojas, qH );
+	float aH = tH.a * ( 1.0 + log2( max( max( dH.x, dH.y ), 1.0 ) ) * 0.3 ), wH = max( fwidth( aH ), 0.001 );
+	if ( vHoja.z > 0.5 ) { diffuseColor.a = clamp( ( aH - 0.45 ) / wH + 0.5, 0.0, 1.0 ); if ( diffuseColor.a < 0.1 ) discard; diffuseColor.rgb *= mix( vec3( 0.52, 0.56, 0.62 ), vec3( 1.42, 1.36, 1.0 ), tH.r ); }
+	#endif`;
+// Sombra de las hojas: con el mismo recorte, para que no la hagan los cuadros enteros
+export function sombraDeHojas() {
+  const m = new THREE.MeshDepthMaterial(); m.side = THREE.DoubleSide; m.onBeforeCompile = (sh) => {
+    sh.uniforms.uHojas = uHojas; sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 hoja; varying vec3 vHoja;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvHoja = vec3( hoja.xy / 255.0, hoja.z );');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vHoja; uniform sampler2D uHojas;').replace('#include <map_fragment>', '#include <map_fragment>\n\tif ( vHoja.z > 0.5 && texture2D( uHojas, clamp( vHoja.xy, 0.01, 0.99 ) * 0.5 + vec2( mod( vHoja.z - 1.0, 2.0 ), floor( ( vHoja.z - 0.5 ) * 0.5 ) ) * 0.5 ).a < 0.4 ) discard;');
+  }; m.customProgramCacheKey = () => 'pueblo-sombra-hojas'; return m;
+}
+
+// ---- Cielo que se refleja en cristales y agua ----
+export const uCielo = { value: [0, 1, 2].map(() => new THREE.Color()) }, uSol = { value: new THREE.Vector3(0, 1, 0) }, uSolCol = { value: new THREE.Color() };
+export const REFLEJO = `uniform vec3 uCielo[ 3 ], uSol, uSolCol;
+vec3 reflejo( vec3 d ) { vec3 c = mix( mix( uCielo[ 0 ], uCielo[ 1 ], smoothstep( 0.0, 0.2, d.y ) ), uCielo[ 2 ], smoothstep( 0.12, 0.8, d.y ) ); return mix( uCielo[ 0 ] * vec3( 0.52, 0.5, 0.4 ), c, smoothstep( -0.05, 0.05, d.y ) ); }`;
+// Cristal: refleja el cielo, más cuanto más de lado se mira, y cada uno está un poco torcido. De noche no están todos encendidos
+export const CRISTAL = `#ifdef FINO
+	if ( vGlow > 0.5 && vVid.y > 0.5 ) {
+		float h = fract( vVid.x * 7.31 + vVid.z ); vec3 ve = normalize( cameraPosition - vPw ), n = normalize( normalize( vNw ) + vec3( h - 0.5, fract( h * 13.0 ) - 0.5, fract( h * 29.0 ) - 0.5 ) * 0.07 + sin( vPw.yzx * 37.0 + h * 6.0 ) * 0.006 ), r = reflect( - ve, n );
+		float f = 0.16 + 0.84 * pow( 1.0 - max( dot( ve, n ), 0.0 ), 3.0 ), e = step( h, 0.62 ); vec3 dentro = mix( vec3( 0.045, 0.055, 0.065 ), uGlow * ( 0.75 + h * 0.6 ), max( uNoche * e, 0.12 * ( 1.0 - uNoche ) ) );
+		outgoingLight = dentro + reflejo( r ) * f * mix( 0.85, 0.5, uNoche ) + uSolCol * pow( max( dot( r, uSol ), 0.0 ), 400.0 ) * 2.5;
+	} else outgoingLight = mix( outgoingLight, uGlow * ( 1.0 + uNoche * 1.2 ), vGlow );
+	#else
+	outgoingLight = mix( outgoingLight, uGlow, vGlow );
+	#endif`;
+export const uNoche = { value: 0 };
+export const finos = () => ({ uHojas, uViento, uCielo, uSol, uSolCol, uNoche });
 
 // ---- Lo que se añade a los materiales del pueblo ----
-const VERT_A = '#include <common>\nvarying vec3 vPw, vNw; varying float vAlt;';
+const VERT_A = '#include <common>\nvarying vec3 vPw, vNw; varying float vAlt;', HOJA_A = '\n#ifdef FINO\nattribute vec4 hoja; varying vec3 vHoja; uniform float uViento;\n#endif';
 const VERT_B = `#include <begin_vertex>
+	__HOJA__
 	{ vec4 pw = vec4( transformed, 1.0 ); vNw = normal; vAlt = transformed.y;
 	#ifdef USE_INSTANCING
 		pw = instanceMatrix * pw; vNw = mat3( instanceMatrix ) * vNw;
 	#endif
 	vPw = ( modelMatrix * pw ).xyz; vNw = mat3( modelMatrix ) * vNw; }`;
 const FRAG_A = `#include <common>
-varying vec3 vPw, vNw; varying float vAlt; uniform float uPie; uniform mediump sampler2DArray uDet;
+varying vec3 vPw, vNw; varying float vAlt; uniform float uPie; uniform vec2 uLejosDet; uniform mediump sampler2DArray uDet;
 const float LADO[ ${LADO.length} ] = float[ ${LADO.length} ]( ${LADO.map((v) => (1 / v).toFixed(4)).join(', ')} );
 vec3 relieve = vec3( 0.0 );
+// Desde qué inclinación se pone la textura en planta: en el suelo, casi siempre, para que no haga remolinos en las lomas
+const float TUMBADA = __TUMBADA__;
 // El detalle de una capa sobre la cara: devuelve el tono y deja apuntada la inclinación. «alto» es la altura desde el suelo del edificio
 float deCerca( float capa, float alto, float fuerza ) {
-	vec3 n = normalize( vNw ); vec3 T = abs( n.y ) > 0.985 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( n.z, 0.0, - n.x ) ), B = cross( n, T ), p = vec3( vPw.x, alto, vPw.z );
-	int c = int( capa + 0.5 ); vec2 q = vec2( dot( p, T ), dot( p, B ) ) * LADO[ c ]; vec4 d = texture( uDet, vec3( q, float( c ) ) );
-	float lejos = 1.0 - smoothstep( 5.0, 13.0, distance( vPw, cameraPosition ) ), m = texture( uDet, vec3( q / LADO[ c ] * 0.55, 0.0 ) ).b * 2.0 - 1.0;
+	vec3 n = normalize( vNw ); bool llano = n.y > TUMBADA; vec3 T = llano || n.y < - 0.985 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( n.z, 0.0, - n.x ) ), B = llano ? vec3( 0.0, 0.0, - 1.0 ) : cross( n, T ), p = vec3( vPw.x, alto, vPw.z );
+	int c = int( capa + 0.5 ); vec2 q = vec2( dot( p, T ), dot( p, B ) ) * LADO[ c ]; vec4 d = texture( uDet, vec3( q, float( c ) ) ); float lej = distance( vPw, cameraPosition );
+	#ifdef FINO
+	if ( llano && ( c == 7 || c == 8 ) ) d = mix( d, texture( uDet, vec3( mat2( 0.8, 0.6, - 0.6, 0.8 ) * q * 0.37, float( c ) ) ), 0.5 ); // dos tamaños a la vez: así no se nota que se repite
+	#endif
+
+	float lejos = 1.0 - smoothstep( uLejosDet.x, uLejosDet.y, lej ), m = ( texture( uDet, vec3( q / LADO[ c ] * 0.55, 0.0 ) ).b * 2.0 - 1.0 ) * ( 1.0 - smoothstep( uLejosDet.y, uLejosDet.y * 3.0, lej ) );
 	relieve += ( viewMatrix * vec4( T * ( d.x - 0.5 ) + B * ( d.y - 0.5 ), 0.0 ) ).xyz * 2.2 * lejos * fuerza;
 	return mix( 1.0, d.b * 2.0, 0.35 + 0.65 * lejos ) * ( 1.0 + m * 0.22 );
 }`;
 const FRAG_N = '#include <normal_fragment_maps>\n\tif ( uPie > 0.5 ) normal = normalize( normal + relieve );';
-export function cerca(sh, cuerpo) {
-  sh.uniforms.uPie = uPie; sh.uniforms.uDet = uDet;
-  sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_A).replace('#include <begin_vertex>', VERT_B);
-  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_A).replace('#include <color_fragment>', `#include <color_fragment>\n\tif ( uPie > 0.5 ) {\n${cuerpo}\n\t}`).replace('#include <normal_fragment_maps>', FRAG_N);
+// hojas: si el material puede llevar ramilletes (los edificios y los árboles, no el suelo)
+export function cerca(sh, cuerpo, hojas = false) {
+  sh.uniforms.uPie = uPie; sh.uniforms.uDet = uDet; sh.uniforms.uLejosDet = uLejosDet; Object.assign(sh.uniforms, finos());
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', VERT_A + (hojas ? HOJA_A : '')).replace('#include <begin_vertex>', VERT_B.replace('__HOJA__', hojas ? HOJA_V : ''));
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', FRAG_A.replace('__TUMBADA__', hojas ? '0.985' : '0.5') + `\n#ifdef FINO\n${hojas ? 'varying vec3 vHoja; uniform sampler2D uHojas;' : ''} uniform float uNoche; ${REFLEJO}\n#endif`).replace('#include <color_fragment>', `#include <color_fragment>\n\t${hojas ? HOJA_F : ''}\n\tif ( uPie > 0.5 ) {\n${cuerpo}\n\t}`).replace('#include <normal_fragment_maps>', FRAG_N);
 }
 const LIN = (h) => new THREE.Color(h).toArray().map((v) => v.toFixed(4)).join(', ');
 // Edificios, árboles y mobiliario: la capa viene en el alfa del color. La cal, un poco gastada junto al suelo
@@ -91,25 +165,29 @@ export const CERCA_SUELO = `		float capa = floor( vCapa + 0.5 ); if ( capa > 0.5
 // Cielo: unas nubes blandas por encima del degradado
 export function cieloDeCerca(mat) {
   mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uPie = uPie; sh.uniforms.uDet = uDet; sh.uniforms.uNube = uNube; sh.uniforms.uSoplo = uSoplo;
+    sh.uniforms.uPie = uPie; sh.uniforms.uDet = uDet; sh.uniforms.uNube = uNube; sh.uniforms.uSoplo = uSoplo; sh.uniforms.uSol = uSol; sh.uniforms.uSolCol = uSolCol;
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir;').replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvDir = position;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir; uniform float uPie, uSoplo; uniform vec4 uNube; uniform mediump sampler2DArray uDet;').replace('#include <color_fragment>', `#include <color_fragment>
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDir; uniform float uPie, uSoplo; uniform vec4 uNube; uniform vec3 uSol, uSolCol; uniform mediump sampler2DArray uDet;').replace('#include <color_fragment>', `#include <color_fragment>
 	if ( uPie > 0.5 && vDir.y > 0.01 ) { vec3 d = normalize( vDir ); vec2 q = d.xz / ( d.y + 0.16 ); q.x += uSoplo;
 		float a = textureLod( uDet, vec3( q * 0.11, 0.0 ), 0.0 ).b, b = textureLod( uDet, vec3( q * 0.37 + 0.3, 0.0 ), 0.0 ).b, c = textureLod( uDet, vec3( q * 1.3 - 0.2, 0.0 ), 0.0 ).b, n = a * 0.58 + b * 0.3 + c * 0.12;
-		float k = smoothstep( 0.49, 0.6, n ) * smoothstep( 0.02, 0.2, d.y ); diffuseColor.rgb = mix( diffuseColor.rgb, uNube.rgb * ( 0.86 + 0.2 * smoothstep( 0.5, 0.8, b ) ), k * uNube.a ); }`);
+		float k = smoothstep( 0.49, 0.6, n ) * smoothstep( 0.02, 0.2, d.y ); diffuseColor.rgb = mix( diffuseColor.rgb, uNube.rgb * ( 0.86 + 0.2 * smoothstep( 0.5, 0.8, b ) ), k * uNube.a ); }
+	#ifdef FINO
+	{ float s = max( dot( normalize( vDir ), uSol ), 0.0 ); diffuseColor.rgb += uSolCol * ( pow( s, 900.0 ) * 1.6 + pow( s, 40.0 ) * 0.09 + pow( s, 6.0 ) * 0.035 ); }
+	#endif`);
   }; mat.customProgramCacheKey = () => 'pueblo-cielo'; return mat;
 }
 export const uNube = { value: new THREE.Vector4(1, 1, 1, 0.85) }, uSoplo = { value: 0 };
 
 // ---- Hierba y flores alrededor de quien pasea ----
 // donde(x, z): null, o { y, c: color del suelo } si ahí hay hierba. Se guarda lo calculado de cada mata
-export function crearHierba(mat) {
+// mas: cuántas veces más matas que en un móvil
+export function crearHierba(mat, mas = 1) {
   const mata = (n, alto, flor) => { const P = [], C = [], N = [], v = (x, y, z, k, col) => { P.push(x, y, z); N.push(0, 1, 0); C.push(...(col || [k, k, k * 0.92]), 1); }; for (let i = 0; i < n; i++) { const g = H1(i, 1, flor ? 9 : 5) * 6.283, r = H1(i, 2, 5) * 0.017, x = Math.cos(g * 3.1) * r, z = Math.sin(g * 3.1) * r, a = alto * (0.55 + H1(i, 3, 5) * 0.75), w = 0.0019, d = alto * (0.15 + H1(i, 4, 5) * 0.5), dx = Math.cos(g), dz = Math.sin(g), t = 0.9 + H1(i, 6, 5) * 0.3; v(x - dz * w, 0, z + dx * w, 0.72); v(x + dz * w, 0, z - dx * w, 0.72); v(x + dx * d, a, z + dz * d, t); }
     if (flor) for (let i = 0; i < 3; i++) { const x = (H1(i, 7, 5) - 0.5) * 0.03, z = (H1(i, 8, 5) - 0.5) * 0.03, y = alto * (1 + H1(i, 9, 5) * 0.4), R = 0.0052; for (let k = 0; k < 6; k++) { const a = (k / 6) * 6.283, b = ((k + 1) / 6) * 6.283; v(x, y - 0.001, z, 1, [flor[0] * 0.8, flor[1] * 0.7, flor[2] * 0.7]); v(x + Math.cos(b) * R, y + 0.0015, z + Math.sin(b) * R, 1, flor); v(x + Math.cos(a) * R, y + 0.0015, z + Math.sin(a) * R, 1, flor); } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); return g; };
-  const TIPOS = [mata(9, 0.014), mata(6, 0.022, [1.35, 0.35, 0.25]), mata(6, 0.019, [1.45, 1.4, 1.3]), mata(6, 0.02, [1.45, 1.15, 0.3])], MAX = [2600, 160, 160, 160], g = new THREE.Group(), im = TIPOS.map((q, i) => { const m = new THREE.InstancedMesh(q, mat, MAX[i]); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX[i] * 3).fill(1), 3); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); return m; });
+  const TIPOS = [mata(9, 0.014), mata(6, 0.022, [1.35, 0.35, 0.25]), mata(6, 0.019, [1.45, 1.4, 1.3]), mata(6, 0.02, [1.45, 1.15, 0.3])], MAX = [2600, 160, 160, 160].map((v) => Math.round(v * mas)), g = new THREE.Group(), im = TIPOS.map((q, i) => { const m = new THREE.InstancedMesh(q, mat, MAX[i]); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX[i] * 3).fill(1), 3); m.frustumCulled = false; m.receiveShadow = true; m.castShadow = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); return m; });
   g.visible = false; const Q = 0.056, visto = new Map(), M = new THREE.Matrix4(); let ux = 1e9, uz = 1e9;
-  return { g, olvida() { visto.clear(); ux = 1e9; }, pon(cx, cz, R, donde) {
+  return { g, mas, suelta() { im.forEach((m) => { m.geometry.dispose(); m.dispose(); }); }, olvida() { visto.clear(); ux = 1e9; }, pon(cx, cz, R, donde) {
     if (Math.hypot(cx - ux, cz - uz) < 0.1) return; ux = cx; uz = cz; if (visto.size > 40000) visto.clear(); const n = [0, 0, 0, 0], i0 = Math.floor((cx - R) / Q), i1 = Math.ceil((cx + R) / Q), k0 = Math.floor((cz - R) / Q), k1 = Math.ceil((cz + R) / Q);
     for (let i = i0; i <= i1; i++) for (let k = k0; k <= k1; k++) { const x = (i + H1(i, k, 21)) * Q, z = (k + H1(i, k, 22)) * Q, d = Math.hypot(x - cx, z - cz); if (d > R) continue; const key = i * 65536 + k; let o = visto.get(key); if (o === undefined) { const w = donde(x, z); if (w) { const r = H1(i, k, 23), cl1 = H1(i >> 4, k >> 4, 25); o = { x, z, y: w.y, c: w.c.map((v) => Math.sqrt(v)), t: r > 0.955 && cl1 > 0.35 ? 1 + (Math.floor(cl1 * 97 + (r > 0.985 ? 1 : 0)) % 3) : 0, a: r * 40, s: 0.75 + H1(i, k, 24) * 0.7 }; } else o = null; visto.set(key, o); }
       if (!o || n[o.t] >= MAX[o.t]) continue; const s = o.s * cl((R - d) / (R * 0.35)), a = Math.cos(o.a) * s, b = Math.sin(o.a) * s; M.set(a, 0, b, o.x, 0, s, 0, o.y, -b, 0, a, o.z, 0, 0, 0, 1); im[o.t].setMatrixAt(n[o.t], M); im[o.t].instanceColor.array.set(o.c, n[o.t] * 3); n[o.t]++; }

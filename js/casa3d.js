@@ -4,12 +4,15 @@
 import * as THREE from './lib/three.min.js';
 import { texturas, LADO } from './casa-texturas.js';
 import { Taller, M, mat, madera, pintada, tela, materialMuebles, uLuz } from './casa-taller.js';
-import { MUEBLES } from './casa-muebles2.js';
+import { MUEBLES } from './casa-muebles3.js';
 import { cortinon } from './casa-muebles.js';
 import { entorno } from './casa-luz.js';
+import { techo } from './casa-reformas.js';
 import { DIBUJO, alfombraGeo, cartelCine, paisaje } from './casa-dibujos.js';
-import { ALTO, OJOS, TABIQUE, MURO, mueble, plano, estilo, huecos, muro, huella, esquinas, tapas, enTapa, salaEn, cabe, arrima, aPared, sueloDe, paredDe, zocaloDe, hijos } from './casa-datos.js';
+import { ALTO, OJOS, TABIQUE, MURO, mueble, plano, estilo, huecos, muro, huella, esquinas, tapas, enTapa, salaEn, cabe, arrima, aPared, deObra, hijos } from './casa-datos.js';
 import { crearPaseo } from './andar.js';
+import { NIVELES, regulador, cronometra, puntos } from './calidad.js';
+import { admiteAcabado, crearAcabado } from './acabado.js';
 
 const PI = Math.PI, RAD = PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, suave = (t) => t * t * (3 - 2 * t);
 const V3 = THREE.Vector3;
@@ -34,11 +37,11 @@ const PRE = ` uniform int uNL; uniform vec4 uLamP[${NL}]; uniform vec3 uLamC[${N
 const LUCES = `{ vec3 nW = inverseTransformDirection( geometryNormal, viewMatrix ); vec3 lam = vec3( 0. ); for ( int i = 0; i < ${NL}; i ++ ) { if ( i >= uNL ) break; vec3 d = uLamP[i].xyz - vPosW; float R = uLamP[i].w, d2 = dot( d, d ); if ( d2 > R * R ) continue; vec4 q = uLamQ[i]; vec2 o = max( max( q.xy - vPosW.xz, vPosW.xz - q.zw ), vec2( 0. ) ); float a = 1. - d2 / ( R * R ), nl = max( 0., dot( nW, d ) / sqrt( d2 + 1e-4 ) * .82 + .18 ); lam += uLamC[i] * ( a * a / ( 1. + d2 * .75 ) * nl * ( 1. - smoothstep( 0., .9, length( o ) ) ) ); } reflectedLight.directDiffuse += lam * BRDF_Lambert( material.diffuseColor ); }`;
 const uni = (o = {}) => ({ ...uL, uTinte: { value: new THREE.Vector4(0, 0, 0, 0) }, ...o });
 let G = null;
-async function recursos(calidad) {
+async function recursos(q) { // q: el nivel de calidad con el que se empieza (js/calidad.js)
   if (G && !G.perdido) return G;
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.NeutralToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false; renderer.setClearColor(0, 0);
-  const tex = await texturas(calidad > 1 ? 256 : 512); tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  const tex = await texturas(q.tex); tex.anisotropy = Math.min(q.anis, renderer.capabilities.getMaxAnisotropy());
   const g = { renderer, tex, env: entorno(renderer), geos: new Map(), mapas: new Map(), minis: new Map(), perdido: false };
   const hace = (on, tinte, extra) => { const m = materialMuebles(tex, { on, extra }); m.userData.pre = PRE; m.userData.luces = LUCES; m.userData.col = ' diffuseColor.rgb *= .8 + .2 * smoothstep( 0., .45, vPosW.y );'; m.userData.fin = ' outgoingLight = mix( outgoingLight, uTinte.rgb, uTinte.a );'; m.userData.uni = uni(); m.userData.clave = 'm'; if (tinte) m.userData.uni.uTinte.value.set(...tinte); return m; };
   g.off = hace(false); g.on = hace(true); g.selOff = hace(false, [0.36, 0.62, 0.5, 0.16]); g.selOn = hace(true, [0.36, 0.62, 0.5, 0.16]); g.hace = hace;
@@ -55,10 +58,10 @@ const SOMBRA = ' diffuseColor.rgb *= texture( uSombra, ( vPosW.xz - uSala.xy ) /
 const RINCON = ` { vec3 n = abs( inverseTransformDirection( normalize( vNormal ), viewMatrix ) ); vec2 a = min( vPosW.xz - uSala.xy, uSala.zw - vPosW.xz ); a = max( a, vec2( 0. ) ); float f = ( 1. - .3 * exp( - a.x / .22 ) * ( 1. - n.x ) ) * ( 1. - .3 * exp( - a.y / .22 ) * ( 1. - n.z ) ) * ( 1. - .26 * exp( - max( vPosW.y, 0. ) / .2 ) * ( 1. - n.y ) ) * ( 1. - uTecho * .26 * exp( - max( uAlto - vPosW.y, 0. ) / .3 ) * ( 1. - n.y ) ); diffuseColor.rgb *= f; }`;
 
 // ---------------- Obra: suelos, paredes, puertas y ventanas ----------------
-const MAT_L = { cal: 0.94, papel: 0.9, piedra: 0.95, azulejo: 0.2, veta: 0.5, barro: 0.6, hidra: 0.42, hidra2: 0.42, tarima: 0.42, damero: 0.2, marmol: 0.2, empedrado: 0.85 };
-const mt = (d) => mat(d.k || 0xFFFFFF, d.l, MAT_L[d.l] || 0.9);
-const CARP = madera(0x7E5233, 0.5), CAL = mat(0xFBF8F0, 'cal', 0.94);
-const paño = (t, m, u0, u1, y0, y1, z = 0) => { if (u1 - u0 < 1e-4 || y1 - y0 < 1e-4) return; const L = LADO[m.l], P = [u0, y0, z, u1, y0, z, u1, y1, z, u0, y0, z, u1, y1, z, u0, y1, z], U = []; for (let i = 0; i < 18; i += 3) U.push(P[i] / L, -P[i + 1] / L); t.add(m, P, [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], U); };
+const MAT_L = { cal: 0.94, papel: 0.9, piedra: 0.95, azulejo: 0.2, veta: 0.5, barro: 0.6, hidra: 0.42, hidra2: 0.42, tarima: 0.42, damero: 0.2, marmol: 0.2, empedrado: 0.85, ladrillo: 0.92, espiga: 0.42, hidra3: 0.42, losa: 0.22, estuco: 0.55, papel2: 0.9, azulejo2: 0.2, flores: 0.92, rayas: 0.92 };
+const mt = (d) => { const m = mat(d.k || 0xFFFFFF, d.l, d.fr ? 0.5 : MAT_L[d.l] || 0.9); return d.e ? { ...m, e: d.e } : m; }; // e: dibujo más grande que en las telas
+const TARIMA = mat(0, 'tarima').l, ESPIGA = mat(0, 'espiga').l, carp = (d, q) => (d.b ? pintada(d[q], 0.5) : madera(d[q], 0.5)), CAL = mat(0xFBF8F0, 'cal', 0.94);
+const paño = (t, m, u0, u1, y0, y1, z = 0) => { if (u1 - u0 < 1e-4 || y1 - y0 < 1e-4) return; const L = LADO[m.l] * (m.e || 1), P = [u0, y0, z, u1, y0, z, u1, y1, z, u0, y0, z, u1, y1, z, u0, y1, z], U = []; for (let i = 0; i < 18; i += 3) U.push(...(m.l === TARIMA ? [-P[i + 1] / L, P[i] / L] : [P[i] / L, -P[i + 1] / L])); t.add(m, P, [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], U); };
 const lados = ['N', 'O', 'S', 'E'];
 const localDe = (w) => ({ x: w.eje === 'x' ? w.en : 0, z: w.eje === 'x' ? 0 : w.en, ry: w.a * RAD, a: (u) => (w.lado === 'N' || w.lado === 'E' ? u : -u) });
 // Hoja de puerta con cuarterones, con el gozne en x = 0
@@ -66,29 +69,29 @@ function hoja(t, m, w, h, o = {}) { const f = 0.095, g = 0.036; t.box(m, w - 0.0
 const arcoY = (q, w, y1, u, c) => { const r = Math.min(w / 2, 0.55), v = clamp((u - c) / (w / 2), -1, 1); return y1 - r + r * Math.sqrt(1 - v * v); };
 
 function hazSala(p, sala, est) {
-  const H = p.alto || ALTO, S = { sala, H, muros: {}, techo: null }, zo = zocaloDe[est.z] || zocaloDe[''], mp = mt(paredDe[est.p] || paredDe.cal), mz = zo.l ? mt(zo) : null, ms = mt(sueloDe[est.s] || sueloDe.barro), q = sala.q, hz = zo.h || 0;
+  const H = p.alto || ALTO, S = { sala, H, muros: {}, techo: null }, zo = deObra('z', est.z), mp = mt(deObra('p', est.p)), mz = zo.l ? mt(zo) : null, ms = mt(deObra('s', est.s)), dc = deObra('m', est.m), CARP = carp(dc, 'p'), CALLE = carp(dc, 'r'), VENT = dc.id && !dc.b ? madera(dc.v, 0.5) : pintada(dc.v, 0.5), q = sala.q, hz = zo.h || 0;
   // suelo, con los umbrales de las puertas
   const f = new Taller(), tile = (x0, z0, x1, z1, y = 0, giro = 0) => { const L = LADO[ms.l], P = [x0, y, z0, x0, y, z1, x1, y, z1, x0, y, z0, x1, y, z1, x1, y, z0], U = []; for (let i = 0; i < 18; i += 3) U.push(...(giro ? [P[i + 2] / L, P[i] / L] : [P[i] / L, P[i + 2] / L])); f.add(ms, P, Array(6).fill([0, 1, 0]).flat(), U); };
-  const giro = ms.l === mat(0, 'tarima').l && q[3] - q[1] > q[2] - q[0]; tile(...q, 0, giro);
+  const giro = ms.l === TARIMA && q[3] - q[1] > q[2] - q[0]; tile(...q, 0, giro);
   for (const lado of lados) {
     const w = muro(sala, lado), L = localDe(w), t = new Taller(), b = new Taller(), v = new Taller(), c = new Taller(), fo = new Taller(); let a0 = L.a(w.d0), a1 = L.a(w.d1); if (a0 > a1) [a0, a1] = [a1, a0];
     for (const x of [t, b, v, c, fo]) x.push(L.x, 0, L.z, L.ry);
     const hs = huecos(p).filter((h) => (h.a === sala.id || h.b === sala.id) && h.eje === w.eje && Math.min(Math.abs((h.eje === 'x' ? h.x0 : h.z0) - w.en), Math.abs((h.eje === 'x' ? h.x1 : h.z1) - w.en)) < 0.02 && (h.b ? true : h.lado === lado)).filter((h) => { const m1 = h.eje === 'x' ? (h.x0 + h.x1) / 2 : (h.z0 + h.z1) / 2; return (w.n > 0 ? m1 < w.en : m1 > w.en); })
       .map((h) => { const k = h.eje === 'x' ? [h.z0, h.z1] : [h.x0, h.x1], u = [L.a(k[0]), L.a(k[1])].sort((x, y) => x - y); return { ...h, u0: u[0], u1: u[1], g: h.b ? TABIQUE / 2 : MURO, h }; }).sort((x, y) => x.u0 - y.u0);
     const alto = (u0, u1, y0, y1) => { if (mz && y0 < hz) { paño(t, mz, u0, u1, y0, Math.min(y1, hz)); y0 = Math.min(y1, hz); } if (y1 > y0) paño(t, mp, u0, u1, y0, y1); };
-    let u = a0; const tramos = []; // tramos de pared entre huecos, para zócalos y rodapiés
+    let u = a0 - 0.004; const tramos = []; // tramos de pared entre huecos, para zócalos y rodapiés
     for (const h of hs) {
       alto(u, h.u0, 0, H); alto(h.u0, h.u1, 0, h.y0); tramos.push([u, h.u0]); if (h.y0 > hz) tramos.push([h.u0, h.u1]); else if (h.y0 > 0) tramos.push([h.u0, h.u1, 1]); u = h.u1;
       const W = h.u1 - h.u0, cx = (h.u0 + h.u1) / 2, arc = h.tipo === 'arco', ys = arc ? h.y1 - Math.min(W / 2, 0.55) : h.y1;
       alto(h.u0, h.u1, h.y1, H);
-      const mj = h.tipo === 'puerta' ? CARP : h.tipo === 'calle' ? madera(0x5E3B26, 0.5) : CAL, jamba = (x, s) => { const P = [], z0 = 0, z1 = -h.g, A = [x, h.y0, z0], B = [x, h.y0, z1], C = [x, ys, z1], D = [x, ys, z0]; for (const k of s < 0 ? [A, C, B, A, D, C] : [A, B, C, A, C, D]) P.push(...k); t.add(mj, P, Array(6).fill([s, 0, 0]).flat(), P.flatMap((_, i) => (i % 3 ? [] : [P[i + 2] / 1.6, -P[i + 1] / 1.6]))); };
+      const mj = h.tipo === 'puerta' ? CARP : h.tipo === 'calle' ? CALLE : CAL, jamba = (x, s) => { const P = [], z0 = 0, z1 = -h.g, A = [x, h.y0, z0], B = [x, h.y0, z1], C = [x, ys, z1], D = [x, ys, z0]; for (const k of s < 0 ? [A, C, B, A, D, C] : [A, B, C, A, C, D]) P.push(...k); t.add(mj, P, Array(6).fill([s, 0, 0]).flat(), P.flatMap((_, i) => (i % 3 ? [] : [P[i + 2] / 1.6, -P[i + 1] / 1.6]))); };
       jamba(h.u0, 1); jamba(h.u1, -1);
-      const n = arc ? 16 : 1; for (let i = 0; i < n; i++) { const x0 = h.u0 + (i / n) * W, x1 = h.u0 + ((i + 1) / n) * W, y0 = arc ? arcoY(0, W, h.y1, x0, cx) : h.y1, y1 = arc ? arcoY(0, W, h.y1, x1, cx) : h.y1; if (arc) { const L2 = LADO[mp.l], P = [x0, y0, 0, x1, y1, 0, x1, h.y1, 0, x0, y0, 0, x1, h.y1, 0, x0, h.y1, 0], U = []; for (let j = 0; j < 18; j += 3) U.push(P[j] / L2, -P[j + 1] / L2); t.add(mp, P, Array(6).fill([0, 0, 1]).flat(), U); } const nx = -(y1 - y0), ny = x1 - x0, l = Math.hypot(nx, ny), N = [-nx / l, -ny / l, 0], P = [x0, y0, 0, x0, y0, -h.g, x1, y1, -h.g, x0, y0, 0, x1, y1, -h.g, x1, y1, 0]; t.add(CAL, P, Array(6).fill(N).flat(), [0, 0, 0, 0.1, 0.1, 0.1, 0, 0, 0.1, 0.1, 0.1, 0]); }
+      const n = arc ? 16 : 1; for (let i = 0; i < n; i++) { const x0 = h.u0 + (i / n) * W, x1 = h.u0 + ((i + 1) / n) * W, y0 = arc ? arcoY(0, W, h.y1, x0, cx) : h.y1, y1 = arc ? arcoY(0, W, h.y1, x1, cx) : h.y1; if (arc) { const L2 = LADO[mp.l] * (mp.e || 1), P = [x0, y0, 0, x1, y1, 0, x1, h.y1, 0, x0, y0, 0, x1, h.y1, 0, x0, h.y1, 0], U = []; for (let j = 0; j < 18; j += 3) U.push(P[j] / L2, -P[j + 1] / L2); t.add(mp, P, Array(6).fill([0, 0, 1]).flat(), U); } const nx = -(y1 - y0), ny = x1 - x0, l = Math.hypot(nx, ny), N = [-nx / l, -ny / l, 0], P = [x0, y0, 0, x0, y0, -h.g, x1, y1, -h.g, x0, y0, 0, x1, y1, -h.g, x1, y1, 0]; t.add(CAL, P, Array(6).fill(N).flat(), [0, 0, 0, 0.1, 0.1, 0.1, 0, 0, 0.1, 0.1, 0.1, 0]); }
       if (h.y0 === 0) { const wz = [L.x, L.z], P = [[h.u0, 0], [h.u1, 0], [h.u1, -h.g], [h.u0, -h.g]].map(([x, z]) => [wz[0] + x * Math.cos(L.ry) + z * Math.sin(L.ry), wz[1] - x * Math.sin(L.ry) + z * Math.cos(L.ry)]), X = P.map((k) => k[0]), Z = P.map((k) => k[1]); tile(Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z), 0, giro); }
-      if (h.tipo === 'puerta' || h.tipo === 'calle') { const f1 = 0.075, m = h.tipo === 'calle' ? madera(0x5E3B26, 0.5) : CARP; for (const s of [-1, 1]) t.box(m, f1, h.y1 + f1, 0.022, cx + s * (W / 2 + f1 / 2 - 0.012), 0, 0.011); t.box(m, W + 2 * f1 - 0.024, f1, 0.022, cx, h.y1 - 0.012, 0.0115, { g: 0 }); }
+      if (h.tipo === 'puerta' || h.tipo === 'calle') { const f1 = 0.075, m = h.tipo === 'calle' ? CALLE : CARP; for (const s of [-1, 1]) t.box(m, f1, h.y1 + f1, 0.022, cx + s * (W / 2 + f1 / 2 - 0.012), 0, 0.011); t.box(m, W + 2 * f1 - 0.024, f1, 0.022, cx, h.y1 - 0.012, 0.0115, { g: 0 }); }
       if (h.tipo === 'arco') { const A = [0xB9AA90, 0x8E7E68]; for (let i = 0; i < 24; i++) paño(fo, mat(new THREE.Color(A[1]).lerp(new THREE.Color(A[0]), i / 23).getHex(), 'liso', 1), h.u0, h.u1, (h.y1 * i) / 24, (h.y1 * (i + 1)) / 24, -h.g - 0.001); }
       if (h.tipo === 'ventana') {
-        const m = pintada(0x3F6A55, 0.5), zf = -0.2, a = h.y1 - h.y0; t.box(mat(0xC67A50, 'cal', 0.7), W + 0.14, 0.035, 0.26, cx, h.y0 - 0.02, -0.07, { b: 0.01 });
+        const m = VENT, zf = -0.2, a = h.y1 - h.y0; t.box(mat(0xC67A50, 'cal', 0.7), W + 0.14, 0.035, 0.26, cx, h.y0 - 0.02, -0.07, { b: 0.01 });
         for (const s of [-1, 1]) { t.box(m, 0.05, a, 0.05, cx + s * (W / 2 - 0.025), h.y0, zf); t.box(m, 0.04, a - 0.1, 0.035, cx + s * 0.022, h.y0 + 0.05, zf); for (const y of [0.05, a - 0.09]) t.box(m, W / 2 - 0.07, 0.045, 0.035, cx + s * (W / 4), h.y0 + y, zf, { g: 0 }); const nb = a > 1.2 ? 3 : 2; for (let i = 1; i < nb; i++) t.box(m, W / 2 - 0.07, 0.018, 0.022, cx + s * (W / 4), h.y0 + (a * i) / nb, zf, { g: 0 }); } t.box(m, W, 0.05, 0.05, cx, h.y0, zf, { g: 0 }); t.box(m, W, 0.05, 0.05, cx, h.y1 - 0.05, zf, { g: 0 });
         v.cara(M.loza, W - 0.08, a - 0.08, cx, h.y0 + a / 2, zf);
         const zr = -MURO + 0.05, nr = Math.max(3, Math.round(W / 0.115)); for (let i = 0; i <= nr; i++) t.cil(M.forja, 0.007, 0.007, a, h.u0 + 0.01 + (i / nr) * (W - 0.02), h.y0, zr, { seg: 6 }); for (const y of [0.14, 0.86]) t.box(M.forja, W, 0.022, 0.009, cx, h.y0 + a * y, zr, { b: 0 });
@@ -96,26 +99,22 @@ function hazSala(p, sala, est) {
         if (est.c && !sala.cielo) { const mc = est.c === 'crudo' ? mat(0xF4EBD8, 'tela', 0.95) : tela(colorTela(est.c)), hy = Math.min(H - 0.12, h.y1 + 0.2), y0 = Math.max(0.03, h.y0 > 0.8 ? h.y0 - 0.32 : 0.05); t.cil(M.laton, 0.011, 0.011, W + 0.56, cx - W / 2 - 0.28, hy, 0.075, { rz: -PI / 2, seg: 8 }); for (const s of [-1, 1]) { t.esf(M.laton, 0.022, cx + s * (W / 2 + 0.29), hy, 0.075); cortinon(t, mc, 0.34, hy - y0, cx + s * (W / 2 + 0.07), y0, 0.075, 0, { am: 0.02 }); } }
       }
     }
-    alto(u, a1, 0, H); tramos.push([u, a1]);
-    for (const [x0, x1, corto] of tramos) { if (x1 - x0 < 0.02) continue; const W = x1 - x0, cx = (x0 + x1) / 2; if (mz && !corto) { if (zo.l === 'azulejo') { t.box(mat(0x2F5F9A, 'liso', 0.2), W, 0.03, 0.014, cx, hz - 0.004, 0.006, { b: 0.005 }); t.box(mat(0xE9D9A8, 'liso', 0.2), W, 0.022, 0.012, cx, hz + 0.026, 0.005, { b: 0.004 }); } else if (zo.l === 'veta') { t.box(mz, W, 0.045, 0.03, cx, hz - 0.01, 0.014, { g: 0 }); t.box(mz, W, 0.12, 0.018, cx, 0, 0.009, { g: 0 }); const n = Math.max(1, Math.round(W / 0.42)); for (let i = 0; i <= n; i++) t.box(mz, 0.06, hz - 0.12, 0.014, x0 + 0.03 + (i / n) * (W - 0.06), 0.11, 0.007, { b: 0.003 }); } else t.box(mat(new THREE.Color(zo.k).multiplyScalar(0.72).getHex(), 'liso', 0.8), W, 0.018, 0.003, cx, hz - 0.004, 0.001, { b: 0 }); } else if (!mz && !sala.cielo) t.box(ms.l === mat(0, 'tarima').l ? CARP : mat(0xB9694A, 'cal', 0.6), W, 0.085, 0.012, cx, 0, 0.006, { b: 0.003, g: 0 }); }
+    alto(u, a1 + 0.004, 0, H); tramos.push([u, a1]); // 4 mm de más: en el rincón no asoma lo de detrás
+    for (const [x0, x1, corto] of tramos) { if (x1 - x0 < 0.02) continue; const W = x1 - x0, cx = (x0 + x1) / 2; if (mz && !corto) { if (zo.l.startsWith('azulejo') || zo.l === 'losa') { const az = zo.l === 'losa'; t.box(mat(az ? oscuro(zo.k, 0.62) : 0x2F5F9A, 'liso', 0.2), W, 0.03, 0.014, cx, hz - 0.004, 0.006, { b: 0.005 }); t.box(mat(az ? zo.k : zo.l === 'azulejo' ? 0xE9D9A8 : 0xF1EEE4, 'liso', 0.2), W, 0.022, 0.012, cx, hz + 0.026, 0.005, { b: 0.004 }); } else if (zo.fr) { t.box(mz, W, 0.045, 0.03, cx, hz - 0.01, 0.014, { g: 0 }); t.box(mz, W, 0.12, 0.018, cx, 0, 0.009, { g: 0 }); const n = Math.max(1, Math.round(W / 0.42)); for (let i = 0; i <= n; i++) t.box(mz, 0.06, hz - 0.12, 0.014, x0 + 0.03 + (i / n) * (W - 0.06), 0.11, 0.007, { b: 0.003 }); } else if (zo.l === 'piedra') t.box(mat(0xCFC4AE, 'cal', 0.9), W, 0.05, 0.03, cx, hz - 0.01, 0.014, { b: 0.006 }); else t.box(mat(oscuro(zo.k, 0.8), 'liso', 0.8), W, 0.018, 0.003, cx, hz - 0.004, 0.001, { b: 0 }); } else if (!mz && !sala.cielo) t.box(ms.l === TARIMA || ms.l === ESPIGA ? CARP : mat(0xB9694A, 'cal', 0.6), W, 0.085, 0.012, cx, 0, 0.006, { b: 0.003, g: 0 }); }
     if (sala.cielo) { const n = Math.ceil((a1 - a0) / 0.19), T = [0xC17A52, 0xB36A45, 0xCB8A61, 0xA9603E]; for (let i = 0; i < n; i++) { const x = a0 + ((i + 0.5) / n) * (a1 - a0); t.push(x, H - 0.03, 0.26, 0, 1, -PI / 2 + 0.32); t.torno(mat(T[(i * 7) % 4], 'cal', 0.9), [[0.075, 0], [0.095, 0], [0.085, 0.46]], 0, 0, 0, { arc: PI, seg: 8, ry: -PI / 2 }); t.pop(); } t.box(CAL, a1 - a0, 0.09, 0.12, (a0 + a1) / 2, H - 0.12, 0.05); }
     // canto de la pared, para la vista de casa de muñecas
-    const g = 0.15, cn = mat(0xFFFDF6, 'liso', 0.95), P = (x0, x1, z0, z1) => { b.add(cn, [x0, H, z1, x1, H, z1, x1, H, z0, x0, H, z1, x1, H, z0, x0, H, z0], Array(6).fill([0, 1, 0]).flat()); }; P(a0 - g, a1 + g, -g, 0); for (const [x, s] of [[a0, -1], [a1, 1]]) { const X = x + s * g; paño(b, CAL, Math.min(x, X), Math.max(x, X), -0.12, H, 0); const A = [X, -0.12, 0], B = [X, -0.12, -g], C = [X, H, -g], D = [X, H, 0], Q = []; for (const k of s > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) Q.push(...k); b.add(CAL, Q, Array(6).fill([s, 0, 0]).flat()); }
+    const g = 0.15, cn = mat(0xFFFDF6, 'liso', 0.95), P = (x0, x1, z0, z1) => { b.add(cn, [x0, H, z1, x1, H, z1, x1, H, z0, x0, H, z1, x1, H, z0, x0, H, z0], Array(6).fill([0, 1, 0]).flat()); }; P(a0 - g, a1 + g, -g, 0); for (const [x, s] of [[a0, -1], [a1, 1]]) { const X = x + s * g; paño(b, CAL, Math.min(x + s * 0.004, X), Math.max(x + s * 0.004, X), -0.12, H, 0); const A = [X, -0.12, 0], B = [X, -0.12, -g], C = [X, H, -g], D = [X, H, 0], Q = []; for (const k of s > 0 ? [A, B, C, A, C, D] : [A, C, B, A, D, C]) Q.push(...k); b.add(CAL, Q, Array(6).fill([s, 0, 0]).flat()); }
     S.muros[lado] = { w, L, hs, pared: t.build(), borde: b.build(), vidrio: v.P.length ? v.build() : null, claro: c.P.length ? c.build() : null, fondo: fo.P.length ? fo.build() : null };
   }
   S.suelo = f.build();
   // peana de la maqueta
   const e = new Taller(), g = 0.15, x0 = q[0] - g, x1 = q[2] + g, z0 = q[1] - g, z1 = q[3] + g; e.box(mat(0xE9DFCB, 'liso', 0.95), x1 - x0, 0.14, z1 - z0, (x0 + x1) / 2, -0.145, (z0 + z1) / 2, { b: 0.004 }); S.peana = e.build();
-  // techo, solo a pie de calle
-  if (!sala.cielo) {
-    const t = new Taller(), w = q[2] - q[0], d = q[3] - q[1], cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2, L = 1.6, X = [q[0], q[2], q[1], q[3]], P = [X[0], H, X[2], X[1], H, X[2], X[1], H, X[3], X[0], H, X[2], X[1], H, X[3], X[0], H, X[3]], U = []; for (let i = 0; i < 18; i += 3) U.push(P[i] / L, P[i + 2] / L); t.add(CAL, P, Array(6).fill([0, -1, 0]).flat(), U);
-    if (sala.tipo === 'bano' || H > 3.25) { for (const [W, x, z, ry] of [[w, cx, q[1] + 0.04, 0], [w, cx, q[3] - 0.04, 0], [d, q[0] + 0.04, cz, PI / 2], [d, q[2] - 0.04, cz, PI / 2]]) { t.box(CAL, W, 0.09, 0.08, x, H - 0.09, z, { ry }); t.box(CAL, W, 0.04, 0.13, x, H - 0.04, z, { ry }); } if (sala.tipo !== 'bano') t.torno(CAL, [[0, -0.05], [0.12, -0.05], [0.2, -0.03], [0.3, -0.035], [0.34, 0]], cx, H, cz, { seg: 28 }); }
-    else { const a = w <= d, lg = a ? w : d, n = Math.max(2, Math.round((a ? d : w) / 0.58)), m = madera(0x5C3C28, 0.75); for (let i = 0; i < n; i++) { const k = (a ? q[1] : q[0]) + ((i + 0.5) / n) * (a ? d : w); t.box(m, a ? lg : 0.105, 0.15, a ? 0.105 : lg, a ? cx : k, H - 0.15, a ? k : cz, { b: 0.012, g: a ? 0 : 2 }); } }
-    S.techo = t.build();
-  }
+  // techo: se ve paseando y al elegirlo
+  if (!sala.cielo) S.techo = techo(new Taller(), sala, H, deObra('t', est.t)).build();
   return S;
 }
-const TELAS = { granate: 0x9B3F3F, oliva: 0x7C8C5C, marino: 0x4C6484, mostaza: 0xD9A646, teja: 0xC4714E, rosa: 0xD9A0A0, gris: 0xA9A69E };
+const oscuro = (k, f) => new THREE.Color(k).multiplyScalar(f).getHex();
+const TELAS = { blanco: 0xF8F4EA, celeste: 0xA9C3D3, lila: 0xB9A7C2, choco: 0x74503C, granate: 0x9B3F3F, oliva: 0x7C8C5C, marino: 0x4C6484, mostaza: 0xD9A646, teja: 0xC4714E, rosa: 0xD9A0A0, gris: 0xA9A69E };
 const colorTela = (k) => TELAS[k] || 0xF4EBD8;
 
 // Maqueta de la casa entera: muros cortados a media altura
@@ -131,12 +130,13 @@ function hazMaqueta(p, corte = 0.92) {
 }
 
 // ---------------- Vista ----------------
-// opts: { t, h, luz, calidad, foto(o, i) → Promise<{ im, ar }>, alElegir, alMover, alSoltar, alTocar, alCambiarSala, alSalir, alVacio, nocivo }
+// opts: { t, h, luz, foto(o, i) → Promise<{ im, ar }>, alElegir, alMover, alSoltar, alTocar, alCambiarSala, alSalir, alVacio, nocivo }
 export async function creaCasa(host, opts) {
-  const g = await recursos(opts.calidad || 0), { renderer } = g, canvas = renderer.domElement; canvas.className = 'cs-lienzo'; host.append(canvas);
+  const reg = regulador('casa', () => nivel()); let Q = NIVELES[reg.n], acabado = null;
+  const g = await recursos(Q), { renderer } = g, conAcabado = admiteAcabado(renderer), canvas = renderer.domElement; canvas.className = 'cs-lienzo'; host.append(canvas);
   const h = opts.h, escena = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 200), sol = new THREE.DirectionalLight(0xffffff, 2), hemi = new THREE.HemisphereLight(0xFFFDF8, 0xE6D8C2, 0.5), obra = new THREE.Group(), cosas = new THREE.Group(), fuera = new THREE.Group(), marca = new THREE.Group();
   escena.add(sol, sol.target, hemi, obra, cosas, fuera, marca); escena.environment = g.env; sol.castShadow = true; sol.shadow.normalBias = 0.018; sol.shadow.bias = -0.0002; sol.shadow.radius = 2;
-  let p = plano(h), modo = 'sala', sala = p.salas[0], hora = HORAS.tarde, W = 1, Hh = 1, vivo = true, sucio = true, elegido = null, S = {}, puertas = [], margen = { a: 0, b: 0, c: 0 }, t0 = performance.now(), paseo = null, tick = 0; const reducido = !!opts.quieto, piezas = new Map(), pend = new Set();
+  let p = plano(h), modo = 'sala', sala = p.salas[0], hora = HORAS.tarde, W = 1, Hh = 1, vivo = true, sucio = true, elegido = null, S = {}, puertas = [], margen = { a: 0, b: 0, c: 0 }, t0 = performance.now(), paseo = null, tick = 0, arriba = false; const reducido = !!opts.quieto, piezas = new Map(), pend = new Set();
   const orb = { th: 0.5, ph: 0.62, d: 12, x: 0, y: 0.9, z: 0, zoom: 1, px: 0, pz: 0 }, meta = {}; let trans = null;
   const M_S = { on: g.on, off: g.off };
 
@@ -156,7 +156,8 @@ export async function creaCasa(host, opts) {
     }
   }
   function ponPuertas() {
-    puertas = huecos(p).filter((q) => q.tipo === 'puerta' || q.tipo === 'calle').map((q) => { const calle = q.tipo === 'calle', t = new Taller(), w = q.eje === 'x' ? q.z1 - q.z0 : q.x1 - q.x0, m = calle ? madera(0x5E3B26, 0.5) : CARP; const gr = new THREE.Group(), hojas = [];
+    for (const q of puertas) { tira(q.g); obra.remove(q.g); } const dc = deObra('m', estilo(h, sala).m), CARP = carp(dc, 'p'), CALLE = carp(dc, 'r');
+    puertas = huecos(p).filter((q) => q.tipo === 'puerta' || q.tipo === 'calle').map((q) => { const calle = q.tipo === 'calle', t = new Taller(), w = q.eje === 'x' ? q.z1 - q.z0 : q.x1 - q.x0, m = calle ? CALLE : CARP; const gr = new THREE.Group(), hojas = [];
       if (calle) { for (const s of [0, 1]) { const u = new Taller(), W2 = w / 2; hoja(u, m, W2, q.y1, { ys: [0, 0.32, q.y1 * 0.62, q.y1 - 0.095] }); for (const y of [0.19, 0.44, q.y1 * 0.55, q.y1 * 0.7, q.y1 - 0.17]) for (let i = 0; i < 4; i++) for (const z of [-1, 1]) u.esf(M.laton, 0.011, 0.05 + (i / 3) * (W2 - 0.1), y, z * 0.02, { n: 3, seg: 7 }); hojas.push(u.build()); void s; } } else { hoja(t, m, w, q.y1); hojas.push(t.build()); }
       const cx = (q.x0 + q.x1) / 2, cz = (q.z0 + q.z1) / 2; gr.rotation.y = q.eje === 'x' ? PI / 2 : 0; gr.position.set(cx, 0, cz); if (calle) gr.position.z = q.z0 + 0.045; const ms = hojas.map((x, i) => { const a = new THREE.Mesh(x, g.off), k = new THREE.Group(); a.castShadow = a.receiveShadow = true; k.add(a); k.position.x = i ? w / 2 : -w / 2; if (calle) k.scale.x = 1.016; if (i) k.rotation.y = PI; k.userData.b = i ? PI : 0; gr.add(k); return k; }); obra.add(gr);
       return { q, g: gr, hojas: ms, calle, abre: 0, quiere: 0, lado: 1, cx, cz }; });
@@ -169,7 +170,7 @@ export async function creaCasa(host, opts) {
   }
 
   // ---- Muebles ----
-  function forma(o) { const k = `${o.i}|${o.k || ''}|${o.ar ? o.ar.toFixed(2) : ''}`; let f = g.geos.get(k); if (!f) { const d = mueble[o.i]; if (d.al) f = { geo: alfombraGeo(o.i, d.al[0], d.al[1]), r: {} }; else { const t = new Taller(), r = MUEBLES[o.i](t, o.k, o.ar) || {}; f = { geo: t.P.length ? t.build() : null, r }; } g.geos.set(k, f); } return f; }
+  function forma(o) { const k = `${o.i}|${o.k || ''}|${o.ar ? o.ar.toFixed(2) : ''}|${o.q || ''}`; let f = g.geos.get(k); if (!f) { const d = mueble[o.i]; if (d.al) f = { geo: alfombraGeo(o.i, d.al[0], d.al[1]), r: {} }; else { const t = new Taller(), r = MUEBLES[o.i](t, o.k, o.ar, o.q) || {}; f = { geo: t.P.length ? t.build() : null, r }; } g.geos.set(k, f); } return f; }
   const dibujo = (k, f) => { let t = g.mapas.get(k); if (!t) { t = lamina(f()); g.mapas.set(k, t); } return t; };
   const plana = (w, hh, u = [0, 0, 1, 1]) => { const t = new Taller(); t.cara(mat(0xFFFFFF, 'liso', 0.55), w, hh, 0, 0, 0, { u }); return t.build(); };
   const ovalo = (w, hh) => { const t = new Taller(), n = 36, P = [], N = [], U = []; for (let i = 0; i < n; i++) for (const j of [null, i, i + 1]) { const a = j == null ? 0 : (j / n) * 2 * PI, c = j == null ? 0 : Math.cos(a), s = j == null ? 0 : Math.sin(a); P.push((c * w) / 2, (s * hh) / 2, 0); N.push(0, 0, 1); U.push(0.5 + c / 2, 0.5 - s / 2); } t.add(mat(0xFFFFFF, 'liso', 0.5), P, N, U); return t.build(); };
@@ -217,12 +218,12 @@ export async function creaCasa(host, opts) {
   function lamparas(s) {
     const L = [], c = new THREE.Color(), cx = cam.position, visible = (id) => modo !== 'sala' || id === sala.id;
     for (const P of piezas.values()) { const o = P.o; if (!P.r.luces || !luzDe(o)) continue; const sl = salaEn(p, o.x, o.z, 0.2); if (!sl || !visible(sl.id)) continue; const sn = Math.sin((o.a || 0) * RAD), cs = Math.cos((o.a || 0) * RAD); for (const l of P.r.luces) { const x = P.g.position.x + l.p[0] * cs + l.p[2] * sn, y = P.g.position.y + l.p[1], z = P.g.position.z - l.p[0] * sn + l.p[2] * cs; L.push({ x, y, z, R: l.d, c: l.c, i: l.i * hora.lamp * (l.f && !reducido ? 1 + l.f * 0.22 * (Math.sin(s * 11 + o.u) * 0.5 + Math.sin(s * 23.7 + o.u * 3) * 0.5) : 1), q: sl.q }); } }
-    if (modo === 'andar' && hora.ventI) for (const q of huecos(p)) if (q.tipo === 'ventana') { const sl = p.salas.find((k) => k.id === q.a), n = q.lado === 'N' ? [0, 1] : q.lado === 'S' ? [0, -1] : q.lado === 'O' ? [1, 0] : [-1, 0]; L.push({ x: (q.x0 + q.x1) / 2 + n[0] * 0.75, y: (q.y0 + q.y1) / 2 + 0.1, z: (q.z0 + q.z1) / 2 + n[1] * 0.75, R: 4.2, c: hora.vent, i: hora.ventI * 0.55 * (q.y1 - q.y0) * Math.max(q.x1 - q.x0, q.z1 - q.z0), q: sl.q }); }
+    if ((modo === 'andar' || arriba) && hora.ventI) for (const q of huecos(p)) if (q.tipo === 'ventana') { const sl = p.salas.find((k) => k.id === q.a), n = q.lado === 'N' ? [0, 1] : q.lado === 'S' ? [0, -1] : q.lado === 'O' ? [1, 0] : [-1, 0]; L.push({ x: (q.x0 + q.x1) / 2 + n[0] * 0.75, y: (q.y0 + q.y1) / 2 + 0.1, z: (q.z0 + q.z1) / 2 + n[1] * 0.75, R: 4.2, c: hora.vent, i: hora.ventI * 0.55 * (q.y1 - q.y0) * Math.max(q.x1 - q.x0, q.z1 - q.z0), q: sl.q }); }
     if (L.length > NL) { const f = modo === 'andar' ? cx : { x: orb.x, y: 1, z: orb.z }; L.sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z)); L.length = NL; }
     uL.uNL.value = L.length; L.forEach((l, i) => { uL.uLamP.value[i].set(l.x, l.y, l.z, l.R); c.set(l.c); uL.uLamC.value[i].set(c.r * l.i, c.g * l.i, c.b * l.i); uL.uLamQ.value[i].set(...l.q); });
   }
   function ponLuz(m) {
-    hora = HORAS[horaDe(m)] || HORAS.tarde; const an = modo === 'andar'; sol.color.set(hora.sol); sol.intensity = hora.solI * (an ? 1.25 : 0.95); hemi.intensity = hora.hemi * (an ? 2 : 1.9); escena.environmentIntensity = an ? hora.ambP : hora.amb * 0.8; renderer.toneMappingExposure = hora.exp; uLuz.value = hora.oscuro ? 1.15 : 0.85;
+    hora = HORAS[horaDe(m)] || HORAS.tarde; const an = modo === 'andar' || arriba; sol.color.set(hora.sol); sol.intensity = hora.solI * (an ? 1.25 : 0.95); hemi.intensity = hora.hemi * (an ? 2 : 1.9); escena.environmentIntensity = an ? hora.ambP : hora.amb * 0.8; renderer.toneMappingExposure = hora.exp; uLuz.value = hora.oscuro ? 1.15 : 0.85;
     const cie = new THREE.CanvasTexture(paisajeDe(m)); cie.colorSpace = THREE.SRGBColorSpace; cie.flipY = false; if (cieloTex) cieloTex.dispose(); cieloTex = cie;
     if (!cieloMat) cieloMat = new THREE.ShaderMaterial({ uniforms: { uA: { value: new THREE.Color() }, uB: { value: new THREE.Color() } }, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }', fragmentShader: 'varying vec2 v; uniform vec3 uA, uB; void main(){ gl_FragColor = vec4( mix( uA, uB, v.y ), 1. );\n#include <colorspace_fragment>\n}' });
     cieloMat.uniforms.uA.value.set(hora.cielo[0]); cieloMat.uniforms.uB.value.set(hora.cielo[1]); if (hora.noche) cieloMat.uniforms.uB.value.set('#2A3A63');
@@ -233,17 +234,17 @@ export async function creaCasa(host, opts) {
   const paisajeDe = (m) => { const k = horaDe(m); if (!g.pais) g.pais = {}; return g.pais[k] || (g.pais[k] = paisaje(HORAS[k])); };
   function ponSol() {
     let x0, x1, z0, z1; if (modo === 'sala') [x0, z0, x1, z1] = sala.q; else { x0 = z0 = 1e9; x1 = z1 = -1e9; for (const s of p.salas) { x0 = Math.min(x0, s.q[0]); z0 = Math.min(z0, s.q[1]); x1 = Math.max(x1, s.q[2]); z1 = Math.max(z1, s.q[3]); } }
-    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 0.7, an = modo === 'andar', el = (an ? hora.el : clamp(hora.el, 40, 44)) * RAD, az = (an ? hora.az : hora.az * 0.5 + 24) * RAD; sol.target.position.set(cx, 0.6, cz); sol.position.set(cx + Math.sin(az) * Math.cos(el) * 26, 0.6 + Math.sin(el) * 26, cz + Math.cos(az) * Math.cos(el) * 26); const c = sol.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.near = 26 - r - 4; c.far = 26 + r + 4; c.updateProjectionMatrix(); const n = (opts.calidad || 0) > 1 ? 1024 : 2048; if (sol.shadow.mapSize.x !== n) { sol.shadow.mapSize.set(n, n); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } } renderer.shadowMap.needsUpdate = true;
+    const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, r = Math.hypot(x1 - x0, z1 - z0) / 2 + 0.7, an = modo === 'andar' || arriba, el = (an ? hora.el : clamp(hora.el, 40, 44)) * RAD, az = (an ? hora.az : hora.az * 0.5 + 24) * RAD; sol.target.position.set(cx, 0.6, cz); sol.position.set(cx + Math.sin(az) * Math.cos(el) * 26, 0.6 + Math.sin(el) * 26, cz + Math.cos(az) * Math.cos(el) * 26); const c = sol.shadow.camera; c.left = c.bottom = -r; c.right = c.top = r; c.near = 26 - r - 4; c.far = 26 + r + 4; c.updateProjectionMatrix(); const n = Math.min(Q.sm, renderer.capabilities.maxTextureSize || 2048); if (sol.shadow.mapSize.x !== n) { sol.shadow.mapSize.set(n, n); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } } renderer.shadowMap.needsUpdate = true;
   }
 
   // ---- Qué se ve ----
   function criba() {
     const an = modo === 'andar', cp = cam.position;
-    for (const k in S) { const r = S[k], ve = an || modo === 'casa' || r.sala === sala; r.g.visible = ve; if (!ve) continue; if (r.oTecho) r.oTecho.visible = an; r.oPeana.visible = modo === 'sala'; r.m.U.uTecho.value = an && !r.sala.cielo ? 1 : 0;
-      for (const l of lados) { const L = r.lados[l], w = L.w, v = an || ((w.eje === 'x' ? cp.x : cp.z) - w.en) * w.n > 0; L.ve = modo !== 'casa' && v; L.g.visible = L.ve; L.borde.visible = !an; if (L.claro) L.claro.visible = !an; if (L.fondo) L.fondo.visible = !an; L.pared.castShadow = an; } }
+    for (const k in S) { const r = S[k], ve = an || modo === 'casa' || r.sala === sala; r.g.visible = ve; if (!ve) continue; const de = an || arriba; if (r.oTecho) r.oTecho.visible = de; r.oPeana.visible = modo === 'sala'; r.m.U.uTecho.value = de && !r.sala.cielo ? 1 : 0;
+      for (const l of lados) { const L = r.lados[l], w = L.w, v = de || ((w.eje === 'x' ? cp.x : cp.z) - w.en) * w.n > 0; L.ve = modo !== 'casa' && v; L.g.visible = L.ve; L.borde.visible = !an; if (L.claro) L.claro.visible = !an; if (L.fondo) L.fondo.visible = !an; L.pared.castShadow = de; } }
     if (modo === 'casa' && !maqueta) { maqueta = malla(hazMaqueta(p), S[p.salas[0].id].m.pared.clone ? g.off : g.off); obra.add(maqueta); } if (maqueta) maqueta.visible = modo === 'casa';
     for (const q of puertas) { let v = an; if (modo === 'sala') { const l = [q.q.a, q.q.b].includes(sala.id) && lados.find((k) => S[sala.id].muros[k].hs.some((x) => x.h === q.q)); v = !!l && S[sala.id].lados[l].ve; } q.g.visible = v; }
-    for (const P of piezas.values()) { let v = true; const o = P.o; if (!an) { const s = salaEn(p, o.x, o.z, 0.05); if (modo === 'sala') v = s === sala || elegido === o.u; if (v && P.d.t === 'pared') { const l = lados[Math.round((((o.a || 0) % 360) + 360) % 360 / 90)]; v = modo !== 'casa' && !!S[sala.id].lados[l].ve; } if (P.d.t === 'techo' && modo === 'casa') v = false; } P.g.visible = v; }
+    for (const P of piezas.values()) { let v = true; const o = P.o; if (!an) { const s = salaEn(p, o.x, o.z, 0.05); if (modo === 'sala') v = s === sala || elegido === o.u; if (v && P.d.t === 'pared') { const l = lados[Math.round((((o.a || 0) % 360) + 360) % 360 / 90)]; v = modo !== 'casa' && !!S[sala.id].lados[l].ve; } if (P.d.t === 'techo' && modo === 'casa') v = false; if (v && arriba && P.d.t !== 'techo') { const b = huella(P.d); v = Math.hypot(o.x - cp.x, o.z - cp.z) > Math.max(-b[0], b[1], -b[2], b[3]) + 0.35; } } P.g.visible = v; }
     fuera.visible = an; marca.visible = !an;
   }
 
@@ -253,16 +254,28 @@ export async function creaCasa(host, opts) {
     return { x: (q[0] + q[2]) / 2, z: (q[1] + q[3]) / 2, y: H * 0.4, q, H };
   }
   function distancia(e, th, ph) { const libre = Math.max(120, Hh - margen.a - margen.b), ty = Math.tan((cam.fov * RAD) / 2) * (libre / Hh) * 0.97, tx = Math.tan((cam.fov * RAD) / 2) * ((W - margen.c) / Hh) * 0.97, f = new V3(Math.sin(th) * Math.cos(ph), Math.sin(ph), Math.cos(th) * Math.cos(ph)), r = new V3(Math.cos(th), 0, -Math.sin(th)), u = new V3().crossVectors(f, r); let d = 1; for (const x of [e.q[0] - 0.15, e.q[2] + 0.15]) for (const z of [e.q[1] - 0.15, e.q[3] + 0.15]) for (const y of [-0.1, e.H]) { const v = new V3(x - e.x, y - e.y, z - e.z), k = v.dot(f); d = Math.max(d, k + Math.abs(v.dot(r)) / tx, k + Math.abs(v.dot(u)) / ty); } return d; }
+  // Para elegir techo: desde dentro, de espaldas a una pared y mirando hacia arriba
+  function miraArriba() { const q = sala.q, s = Math.sin(orb.th), c = Math.cos(orb.th), cx = (q[0] + q[2]) / 2, cz = (q[1] + q[3]) / 2, R = Math.min(Math.abs(s) > 1e-3 ? ((q[2] - q[0]) / 2 - 0.3) / Math.abs(s) : 99, Math.abs(c) > 1e-3 ? ((q[3] - q[1]) / 2 - 0.3) / Math.abs(c) : 99), x = cx + s * R, z = cz + c * R; orb.ph = clamp(orb.ph, 0.05, 1.35); cam.position.set(x, 1.2, z); cam.lookAt(x - s * Math.cos(orb.ph), 1.2 + Math.sin(orb.ph), z - c * Math.cos(orb.ph)); }
   function ponCam() {
-    if (modo === 'andar') return; const e = encuadre(); orb.ph = clamp(orb.ph, 0.16, 1.35); orb.zoom = clamp(orb.zoom, 0.3, 1.25); orb.px = clamp(orb.px, e.q[0] - e.x, e.q[2] - e.x); orb.pz = clamp(orb.pz, e.q[1] - e.z, e.q[3] - e.z);
+    if (modo === 'andar') return; if (arriba) { miraArriba(); return; } const e = encuadre(); orb.ph = clamp(orb.ph, 0.16, 1.35); orb.zoom = clamp(orb.zoom, 0.3, 1.25); orb.px = clamp(orb.px, e.q[0] - e.x, e.q[2] - e.x); orb.pz = clamp(orb.pz, e.q[1] - e.z, e.q[3] - e.z);
     const d = distancia(e, orb.th, orb.ph) * orb.zoom, x = e.x + orb.px, z = e.z + orb.pz, y = e.y; let P = { x, y, z, d, th: orb.th, ph: orb.ph }; if (trans) { const k = suave(clamp((performance.now() - trans.t) / trans.ms, 0, 1)), a = trans.de; P = { x: lerp(a.x, x, k), y: lerp(a.y, y, k), z: lerp(a.z, z, k), d: lerp(a.d, d, k), th: a.th + (((orb.th - a.th + PI) % (2 * PI) + 2 * PI) % (2 * PI) - PI) * k, ph: lerp(a.ph, orb.ph, k) }; if (k >= 1) trans = null; sucio = true; }
     Object.assign(orb, { x: P.x, y: P.y, z: P.z, d: P.d }); meta.ult = P; cam.position.set(P.x + Math.sin(P.th) * Math.cos(P.ph) * P.d, P.y + Math.sin(P.ph) * P.d, P.z + Math.cos(P.th) * Math.cos(P.ph) * P.d); cam.lookAt(P.x, P.y, P.z); cam.near = Math.max(0.1, P.d * 0.2); cam.far = P.d * 3 + 20; cam.updateProjectionMatrix();
   }
   // En vertical se mira más desde arriba y más de cerca, para aprovechar el alto
   const encara = () => { const v = W / Math.max(120, Hh - margen.a - margen.b); orb.ph = v < 0.9 ? 0.84 : 0.6; orb.zoom = v < 0.9 ? 0.88 : 1; };
   const vuela = (ms = 650) => { if (meta.ult && !reducido) trans = { t: performance.now(), ms, de: { ...meta.ult } }; sucio = true; };
-  function mide() { const r = host.getBoundingClientRect(); W = Math.max(1, r.width); Hh = Math.max(1, r.height); const pr = [2, 1.6, 1.25, 1][opts.calidad || 0] || 1; renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pr)); renderer.setSize(W, Hh, false); cam.aspect = W / Hh; lente(); sucio = true; }
-  function lente() { if (modo === 'andar') { cam.clearViewOffset(); cam.fov = clamp(2 * Math.atan(Math.tan(33 * RAD) / cam.aspect) / RAD, 52, 84); cam.near = 0.04; cam.far = 160; } else { cam.fov = 26; cam.setViewOffset(W, Hh, margen.c / 2, (margen.b - margen.a) / 2, W, Hh); } cam.updateProjectionMatrix(); }
+  function mide() { const r = host.getBoundingClientRect(); W = Math.max(1, r.width); Hh = Math.max(1, r.height); renderer.setPixelRatio(puntos(Q, W, Hh)); renderer.setSize(W, Hh, false); cam.aspect = W / Hh; lente(); sucio = true; }
+  // Pone en marcha el nivel que diga el regulador. Se llama cada vez que sube o baja, también en plena visita
+  function nivel() {
+    Q = NIVELES[reg.n]; const a = Math.min(Q.anis, renderer.capabilities.getMaxAnisotropy()); if (g.tex.anisotropy < a) { g.tex.anisotropy = a; g.tex.needsUpdate = true; }
+    if (!Q.acabado && acabado) { acabado.suelta(); acabado = null; } mide(); ponSol(); sucio = true;
+  }
+  // Dibuja lo que se ve, con el acabado de los niveles altos si toca. Toda imagen de la casa sale de aquí
+  function pinta() {
+    if (!Q.acabado || !conAcabado) { renderer.render(escena, cam); return null; } if (!acabado) acabado = crearAcabado(renderer); const an = modo === 'andar' || arriba, d = orb.d;
+    return acabado.pinta(escena, cam, Q.acabado, { radio: an ? 0.3 : 0.34, fuerza: an ? 0.75 : 0.9, lejos: an ? [12, 30] : [d * 2, d * 3], brillo: 0.4, umbral: 1.15, contraste: 0.08, color: 1, opaco: an, tono: THREE.NeutralToneMapping });
+  }
+  function lente() { if (modo === 'andar') { cam.clearViewOffset(); cam.fov = clamp(2 * Math.atan(Math.tan(33 * RAD) / cam.aspect) / RAD, 52, 84); cam.near = 0.04; cam.far = 160; } else if (arriba) { const libre = Math.max(120, Hh - margen.a - margen.b); cam.fov = 2 * Math.atan(Math.tan(33 * RAD) * Math.max(1, libre / Math.max(120, W - margen.c)) * (Hh / libre)) / RAD; cam.near = 0.04; cam.far = 60; cam.setViewOffset(W, Hh, margen.c / 2, (margen.b - margen.a) / 2, W, Hh); } else { cam.fov = 26; cam.setViewOffset(W, Hh, margen.c / 2, (margen.b - margen.a) / 2, W, Hh); } cam.updateProjectionMatrix(); }
 
   // ---- Marca del mueble elegido y de las superficies donde cabe ----
   const matMarca = new THREE.MeshBasicMaterial({ color: 0x2F7D5B, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false }), matMal = new THREE.MeshBasicMaterial({ color: 0xB8483C, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false });
@@ -339,23 +352,29 @@ export async function creaCasa(host, opts) {
   const puesto = (s) => { const [x0, z0, x1, z1] = s.q, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; let m = null, mv = -1; for (let x = x0 + 0.45; x <= x1 - 0.44; x += 0.2) for (let z = z0 + 0.45; z <= z1 - 0.44; z += 0.2) { if (!mundo.libre(x, z)) continue; let l = 0; for (let g = 0; g < 8; g++) if (mundo.libre(x + Math.sin(g * PI / 4) * 0.32, z + Math.cos(g * PI / 4) * 0.32)) l++; const v = Math.hypot(x - cx, z - cz) + l * 0.12 + (z > cz ? 0.3 : 0); if (v > mv) { mv = v; m = { x, z, giro: Math.atan2(x - cx, z - cz) }; } } return m; };
 
   // ---- Bucle ----
-  const reloj = { u: 0 }; let sl = null;
+  const reloj = { u: 0 }; let sl = null, seguido = false; // seguido: la imagen de antes también se movía
   function cuadro(now) {
-    if (!vivo) return; tick = requestAnimationFrame(cuadro); const s = (now - t0) / 1000, dt = Math.min(0.06, s - reloj.u); if (document.hidden || opts.parado && opts.parado()) { reloj.u = s; return; }
+    if (!vivo) return; tick = requestAnimationFrame(cuadro); const s = (now - t0) / 1000, real = s - reloj.u, dt = Math.min(0.06, real); if (document.hidden || opts.parado && opts.parado()) { reloj.u = s; return; }
     let mov = false; if (modo === 'andar') { if (paseo.paso(dt)) mov = true; const c = cam.position; for (const q of puertas) { const di = Math.hypot(q.cx - c.x, q.cz - c.z); if (!q.calle) { if (di < 1.25 && !q.quiere) { q.lado = q.q.eje === 'x' ? Math.sign(q.cx - c.x) || 1 : Math.sign(q.cz - c.z) || 1; q.quiere = 1; } else if (di > 1.9) q.quiere = 0; } } const k = salaEn(p, c.x, c.z, 0.02); if (k && k !== sl) { sl = k; if (opts.alEntrar) opts.alEntrar(k); } }
     for (const q of puertas) { const w = modo === 'andar' ? q.quiere : 0; if (Math.abs(q.abre - w) > 0.002) { q.abre += clamp(w - q.abre, -dt * 1.9, dt * 1.9); mov = true; const k = suave(q.abre) * 1.62 * (q.q.eje === 'x' ? -q.lado : -q.lado); q.hojas.forEach((x, i) => { x.rotation.y = x.userData.b + (i ? -k : k); }); renderer.shadowMap.needsUpdate = true; } }
     let an = false; if (!reducido) for (const P of piezas.values()) if (P.anim.length && P.g.visible) for (const a of P.anim) { if (a.si && !a.si()) continue; if (a.cada && s - (a.u || -9) < a.cada) continue; a.u = s; a.f(s, dt); if (!a.cada) an = true; }
-    if (!sucio && !mov && !trans && !(an && s - (reloj.p || 0) > 0.03)) { reloj.u = s; return; }
-    reloj.u = s; reloj.p = s; uT.value = s; sucio = false; ponCam(); criba(); lamparas(s); renderer.render(escena, cam); if (opts.cuadro) opts.cuadro(dt);
+    if (!sucio && !mov && !trans) { seguido = false; if (s > 1.2) reg.quieto(!pend.size, () => cronometra(renderer.getContext(), pinta)); if (!sucio && !(an && s - (reloj.p || 0) > (reg.pref === 'ligera' ? 0.06 : 0.03))) { reloj.u = s; return; } }
+    reloj.u = s; reloj.p = s; uT.value = s; const mueve = mov || !!trans || sucio; if (mueve && seguido && !pend.size) reg.cuadro(real); seguido = mueve; sucio = false; ponCam(); criba(); lamparas(s); pinta(); if (opts.cuadro) opts.cuadro(dt);
   }
 
   // ---- Miniaturas para el catálogo ----
-  function miniatura(id, k, px = 176) {
-    const cl = `${id}|${k || ''}`; if (g.minis.has(cl)) return g.minis.get(cl); if (g.perdido) return null; const d = mueble[id], o = { i: id, k, u: -1, n: 0 }; const f = forma(o), sc = new THREE.Scene(), gr = new THREE.Group(); sc.environment = g.env; sc.environmentIntensity = 0.85; const l = new THREE.DirectionalLight(0xFFF3E2, 2.3); sc.add(gr, l, new THREE.HemisphereLight(0xFFFFFF, 0xCDB79A, 0.6));
+  // Recorta lo que ve la cámara a lo que ocupa el dibujo, con un pequeño margen, para que ninguna pieza se salga
+  function encaja(ca, gr) {
+    ca.updateMatrixWorld(); gr.updateMatrixWorld(true); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; const v = new V3();
+    gr.traverse((m) => { const a = m.geometry && m.geometry.attributes.position; if (a) for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).project(ca); if (v.x < x0) x0 = v.x; if (v.x > x1) x1 = v.x; if (v.y < y0) y0 = v.y; if (v.y > y1) y1 = v.y; } });
+    if (x1 <= x0) return; const s = Math.max(x1 - x0, y1 - y0) / 2 / 0.95; ca.setViewOffset(1, 1, (x0 + x1) / 4 + 0.5 - s / 2, 0.5 - (y0 + y1) / 4 - s / 2, s, s);
+  }
+  function miniatura(id, k, tinte, px = 176) {
+    const cl = `${id}|${k || ''}|${tinte || ''}`; if (g.minis.has(cl)) return g.minis.get(cl); if (g.perdido) return null; const d = mueble[id], o = { i: id, k, q: tinte, u: -1, n: 0 }; const f = forma(o), sc = new THREE.Scene(), gr = new THREE.Group(); sc.environment = g.env; sc.environmentIntensity = 0.85; const l = new THREE.DirectionalLight(0xFFF3E2, 2.3); sc.add(gr, l, new THREE.HemisphereLight(0xFFFFFF, 0xCDB79A, 0.6));
     if (d.al) { const m = new THREE.Mesh(f.geo, conMapa(dibujo(`${id}|${k || ''}`, () => DIBUJO[id](d.al[0], d.al[1], k)))); gr.add(m); } else { if (f.geo) gr.add(new THREE.Mesh(f.geo, g.off)); const r = f.r; for (const q of r.cuadros || (r.cuadro ? [r.cuadro] : [])) { const m = new THREE.Mesh(q[3] === 'ov' ? ovalo(q[0], q[1]) : plana(q[0], q[1]), conMapa(dibujo('paisajito', () => { const P = paisajeDe('tarde'), c = document.createElement('canvas'); c.width = 320; c.height = 240; c.getContext('2d').drawImage(P, 760, 110, 300, 225, 0, 0, 320, 240); return c; }))); if (q[3] === 'cab') { m.position.set(q[4], q[5], q[6]); m.rotation.x = q[7]; } else m.position.set(q[4] || 0, q[5] || 0, q[2] + 0.001); gr.add(m); } if (r.cartel) { const m = new THREE.Mesh(plana(r.cartel[0], r.cartel[1]), conMapa(dibujo('cartel' + r.cartel[3], () => cartelCine(r.cartel[3])))); m.position.z = 0.013; gr.add(m); } if (r.alfombra) gr.add(new THREE.Mesh(alfombraGeo('persa', r.alfombra[0], r.alfombra[1], 1), conMapa(dibujo('tapiz' + r.alfombra[3], () => DIBUJO.persa(1.3, 1, k))))); if (r.tubos) for (const [x, y, z, pf] of r.tubos) { const v = new THREE.Mesh(new THREE.LatheGeometry(pf.map(([a, b]) => new THREE.Vector2(a, b)), 20), g.vidrio); v.position.set(x, y, z); gr.add(v); } }
-    const b = new THREE.Box3().setFromObject(gr), c = b.getCenter(new V3()), R = b.getSize(new V3()).length() / 2, ca = new THREE.PerspectiveCamera(24, 1, 0.05, 60), par = d.t === 'pared', a = par ? 0.32 : 0.55, e = d.al ? 0.75 : par ? 0.1 : d.t === 'techo' ? -0.05 : 0.33, D = (R / Math.sin(12 * RAD)) * 0.86; ca.position.set(c.x + D * Math.sin(a) * Math.cos(e), c.y + D * Math.sin(e), c.z + D * Math.cos(a) * Math.cos(e)); ca.lookAt(c); l.position.set(c.x + 2, c.y + 5, c.z + 4); l.target.position.copy(c); sc.add(l.target);
+    const b = new THREE.Box3().setFromObject(gr), c = b.getCenter(new V3()), R = b.getSize(new V3()).length() / 2, ca = new THREE.PerspectiveCamera(24, 1, 0.05, 60), par = d.t === 'pared', a = par ? 0.32 : 0.55, e = d.al ? 0.75 : par ? 0.1 : d.t === 'techo' ? -0.05 : 0.33, D = R / Math.sin(12 * RAD); ca.position.set(c.x + D * Math.sin(a) * Math.cos(e), c.y + D * Math.sin(e), c.z + D * Math.cos(a) * Math.cos(e)); ca.lookAt(c); encaja(ca, gr); l.position.set(c.x + 2, c.y + 5, c.z + 4); l.target.position.copy(c); sc.add(l.target);
     const pr = renderer.getPixelRatio(), n0 = uL.uNL.value; uL.uNL.value = 0; const sm = renderer.shadowMap.enabled; renderer.shadowMap.needsUpdate = false; renderer.setPixelRatio(1); renderer.setSize(px, px, false); renderer.toneMappingExposure = 1; renderer.render(sc, ca); const q = document.createElement('canvas'); q.width = q.height = px; q.getContext('2d').drawImage(canvas, 0, 0); void sm;
-    renderer.setPixelRatio(pr); renderer.setSize(W, Hh, false); renderer.toneMappingExposure = hora.exp; uL.uNL.value = n0; renderer.shadowMap.needsUpdate = true; gr.children.forEach((m) => { if (m.geometry !== f.geo) m.geometry.dispose(); }); sucio = true; if (modo !== 'andar') { ponCam(); criba(); } renderer.render(escena, cam); g.minis.set(cl, q); return q;
+    renderer.setPixelRatio(pr); renderer.setSize(W, Hh, false); renderer.toneMappingExposure = hora.exp; uL.uNL.value = n0; renderer.shadowMap.needsUpdate = true; gr.children.forEach((m) => { if (m.geometry !== f.geo) m.geometry.dispose(); }); sucio = true; if (modo !== 'andar') { ponCam(); criba(); } pinta(); g.minis.set(cl, q); return q;
   }
 
   // ---- Empezar ----
@@ -364,17 +383,17 @@ export async function creaCasa(host, opts) {
   mide(); { const c = opts.luz; cieloMat = null; hora = HORAS[horaDe(c)]; } ponLuz(opts.luz); todo(); ponLuz(opts.luz);
   const ro = new ResizeObserver(() => { mide(); }); ro.observe(host); tick = requestAnimationFrame(cuadro);
   const api = {
-    get modo() { return modo; }, get sala() { return sala; }, get elegido() { return elegido; },
+    get modo() { return modo; }, get sala() { return sala; }, hogar: h, get elegido() { return elegido; },
     verSala(id, giro) { const s = p.salas.find((k) => k.id === id); if (!s) return; if (modo === 'andar') andar(false); const nuevo = modo !== 'sala' || s !== sala; modo = 'sala'; sala = s; elige(null); if (nuevo) { orb.px = orb.pz = 0; if (giro != null) orb.th = giro; else orb.th = 0.42; encara(); vuela(); } lente(); ponLuz(opts.luz); },
     verCasa() { if (modo === 'andar') andar(false); modo = 'casa'; elige(null); orb.px = orb.pz = 0; orb.zoom = W < Hh ? 1.08 : 1; orb.th = 0.0; orb.ph = 1.02; vuela(); lente(); ponLuz(opts.luz); },
     andar(de) { andar(true, de === 'puerta' ? entrada() : de || (modo === 'sala' && puesto(sala)) || null); ponLuz(opts.luz); }, sienta: (o) => paseo && paseo.sienta(asiento(o)), get paseo() { return paseo; }, salida: () => { const q = puertas.find((k) => k.calle); return q ? Math.hypot(q.cx - cam.position.x, q.cz - cam.position.z) : 99; },
     luz(m) { opts.luz = m; ponLuz(m); }, margen(a, b, c = 0) { margen = { a, b, c }; lente(); sucio = true; },
     pon(o) { pon(o); for (const k in S) sombraSala(k); muros = null; }, quita(u) { if (elegido === u) elige(null); quita(u); for (const k in S) sombraSala(k); muros = null; }, elige,
-    mueve(o) { sitio(o); dibujaMarca(elegido === o.u ? o : null); for (const k in S) sombraSala(k); }, enciende, balancea(o) { const P = piezas.get(o.u); if (P) P.balancea = 7; }, gira(th) { orb.th = th; vuela(420); }, get hora() { return horaDe(opts.luz); }, todoMenos() { for (const u of [...piezas.keys()]) if (!h.m.some((o) => o.u === u)) { if (elegido === u) elige(null); quita(u); } for (const k in S) sombraSala(k); muros = null; }, reviste(id) { levanta(id); sucio = true; }, todo, miniatura, pide() { sucio = true; },
-    dibuja() { ponCam(); criba(); lamparas((performance.now() - t0) / 1000); renderer.shadowMap.needsUpdate = true; renderer.render(escena, cam); }, foto(w = 480, q = 0.85) { api.dibuja(); const c = document.createElement('canvas'), k = w / W; c.width = w; c.height = Math.round(Hh * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); },
+    mueve(o) { sitio(o); dibujaMarca(elegido === o.u ? o : null); for (const k in S) sombraSala(k); }, enciende, balancea(o) { const P = piezas.get(o.u); if (P) P.balancea = 7; }, gira(th) { orb.th = th; vuela(420); }, get hora() { return horaDe(opts.luz); }, todoMenos() { for (const u of [...piezas.keys()]) if (!h.m.some((o) => o.u === u)) { if (elegido === u) elige(null); quita(u); } for (const k in S) sombraSala(k); muros = null; }, reviste(id, puertasTambien) { levanta(id); if (puertasTambien) ponPuertas(); renderer.shadowMap.needsUpdate = true; sucio = true; }, arriba(si) { if (arriba === !!si) return; arriba = !!si; if (arriba) { meta.ph = orb.ph; orb.ph = 0.52; trans = null; } else if (meta.ph) orb.ph = meta.ph; lente(); ponLuz(opts.luz); }, todo, miniatura, pide() { sucio = true; }, get reg() { return reg; }, calidad() { reg.empieza(); nivel(); }, fijaNivel(n) { reg.cuadro = reg.quieto = () => {}; Object.defineProperty(reg, 'n', { value: n, configurable: true }); nivel(); },
+    dibuja() { ponCam(); criba(); lamparas((performance.now() - t0) / 1000); renderer.shadowMap.needsUpdate = true; return pinta(); }, foto(w = 480, q = 0.85) { api.dibuja(); const c = document.createElement('canvas'), k = w / W; c.width = w; c.height = Math.round(Hh * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); },
     pantallaDe(u) { const P = piezas.get(u); if (!P) return null; const b = new THREE.Box3().setFromObject(P.g), v = b.getCenter(new V3()).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; }, puntoSuelo(x, z, y = 0) { const v = new V3(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
-    get pendientes() { return pend.size; }, info() { renderer.info.autoReset = true; api.dibuja(); return { tri: renderer.info.render.triangles, orden: renderer.info.render.calls, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }, orb, cam,
-    cierra() { vivo = false; cancelAnimationFrame(tick); ro.disconnect(); if (paseo) paseo.para(); canvas.removeEventListener('pointerdown', baja); canvas.removeEventListener('pointermove', mueve); canvas.removeEventListener('pointerup', sube); canvas.removeEventListener('pointercancel', sube); canvas.removeEventListener('wheel', rueda); for (const u of [...piezas.keys()]) quita(u); for (const k in S) { S[k].m.tx.dispose(); S[k].m.suelo.dispose(); S[k].m.pared.dispose(); } tira(obra); if (cieloTex) cieloTex.dispose(); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } matFuego.dispose(); matTele.dispose(); canvas.remove(); },
+    get pendientes() { return pend.size; }, info() { renderer.info.autoReset = true; const r = api.dibuja() || renderer.info.render; return { nivel: reg.n, tri: r.triangles, orden: r.calls, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }, orb, cam,
+    cierra() { vivo = false; cancelAnimationFrame(tick); if (acabado) { acabado.suelta(); acabado = null; } ro.disconnect(); if (paseo) paseo.para(); canvas.removeEventListener('pointerdown', baja); canvas.removeEventListener('pointermove', mueve); canvas.removeEventListener('pointerup', sube); canvas.removeEventListener('pointercancel', sube); canvas.removeEventListener('wheel', rueda); for (const u of [...piezas.keys()]) quita(u); for (const k in S) { S[k].m.tx.dispose(); S[k].m.suelo.dispose(); S[k].m.pared.dispose(); } tira(obra); if (cieloTex) cieloTex.dispose(); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } matFuego.dispose(); matTele.dispose(); canvas.remove(); },
   };
   function asiento(o) { const d = mueble[o.i], c = cam.position; if (!d.as) return null; let best = null; for (const [x, y, z, g1] of d.as) { const s = Math.sin((o.a || 0) * RAD), k = Math.cos((o.a || 0) * RAD), X = o.x + x * k + z * s, Z = o.z - x * s + z * k, di = Math.hypot(X - c.x, Z - c.z); if (!best || di < best.di) best = { di, x: X, z: Z, y: y + 0.7, giro: ((o.a || 0) + g1) * RAD }; } return best; }
   return api;

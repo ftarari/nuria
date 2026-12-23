@@ -7,6 +7,7 @@ import { get, set } from './store.js';
 import { dayKey, esc } from './util.js';
 import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, statusOf, addObj, removeObj, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, frontier, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
 import { hogar, edificio, plano, siSeMueve } from './casa-datos.js';
+import { OPCIONES as GRAFICOS, preferencia, elegir } from './calidad.js';
 import { pasear } from './paseo.js';
 import { COIN, num, coinsTxt, share, LENGTHS, RESULTS, PER_LEVEL, NEW_LEVEL, NEW_TIME, NEW_RECORD, MORE_WORD, MORE_MAX, HIDDEN, STREAK, MISSION_EACH, MISSION_ALL, DAY_COINS, DAY_MAX, ARTICLE } from './monedas.js';
 
@@ -512,9 +513,10 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
   const levelBtn = (L, on) => h('button', { class: 'pv-level' + (on ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false' }, h('i', { html: on ? ICON.check : '' }), h('span', {}, h('b', {}, L.name), h('small', {}, L.desc)));
   function openOptions() {
     clearMarks();
-    const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' }), fields = h('div', { class: 'pv-lights' });
+    const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' }), fields = h('div', { class: 'pv-lights' }), graf = h('div', { class: 'pv-lights' }), grafTxt = h('p', { class: 'pv-small pv-intro' });
     const draw = () => {
-      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = '';
+      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = ''; graf.innerHTML = '';
+      for (const [id, name, desc] of GRAFICOS) { const on = id === preferencia(), b = h('button', { class: 'pv-tab' + (on ? ' on' : ''), type: 'button' }, name); if (on) grafTxt.textContent = desc; tap(b, () => { elegir(id); if (view) view.calidad(); draw(); }, 200); graf.append(b); }
       for (const f of FIELDS) { const b = h('button', { class: 'pv-tab' + (f.id === fieldOf(town()).id ? ' on' : ''), type: 'button' }, f.name); tap(b, () => { const x = town(); setField(x, f.id); if (view) view.setTown(x); draw(); snapSoon(); }, 300); fields.append(b); }
       for (const L of LEVELS) {
         const b = levelBtn(L, L.id === cur);
@@ -524,7 +526,7 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
     };
     draw();
     const help = h('button', { class: 'btn sec small', type: 'button' }, 'Cómo funciona'), money = h('button', { class: 'btn sec small', type: 'button' }, 'Las monedas'); tap(help, openHelp); tap(money, openCoins);
-    openTray('opts', [head('Ajustes del pueblo'), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Dificultad'), h('p', { class: 'pv-small pv-intro' }, `Solo cambia ${towns().length > 1 ? `«${t.name}»` : 'este pueblo'}: los precios, lo que pide para crecer y las monedas que da cada resultado.`), list, h('h4', {}, 'Luz'), lights, h('h4', {}, 'Campo de alrededor'), h('p', { class: 'pv-small pv-intro' }, 'Solo cambia lo que todavía no es del pueblo. Toca otra vez el mismo para ver otro distinto.'), fields), h('div', { class: 'pv-place' }, help, money)]);
+    openTray('opts', [head('Ajustes del pueblo'), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Dificultad'), h('p', { class: 'pv-small pv-intro' }, `Solo cambia ${towns().length > 1 ? `«${t.name}»` : 'este pueblo'}: los precios, lo que pide para crecer y las monedas que da cada resultado.`), list, h('h4', {}, 'Luz'), lights, h('h4', {}, 'Gráficos'), grafTxt, graf, h('h4', {}, 'Campo de alrededor'), h('p', { class: 'pv-small pv-intro' }, 'Solo cambia lo que todavía no es del pueblo. Toca otra vez el mismo para ver otro distinto.'), fields), h('div', { class: 'pv-place' }, help, money)]);
   }
   function openHelp() {
     clearMarks();
@@ -659,7 +661,7 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
   refreshHead();
   const reduce = document.documentElement.classList.contains('rm');
   const opts = {
-    reduceMotion: reduce, light: lightMode, quality: get('puebloCalidad', 0), onQuality: (q) => { if (q !== get('puebloCalidad', 0)) set('puebloCalidad', q); },
+    reduceMotion: reduce, light: lightMode,
     population: () => population(town()), onTap, onGhost: (x, y) => { if (place) movePlace(x, y, false); }, paint,
     onInteract: () => { if (!hint.hidden) { hint.hidden = true; set('puebloVisto', 3); } },
   };

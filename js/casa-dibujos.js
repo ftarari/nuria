@@ -35,7 +35,7 @@ export const DIBUJO = { persa, persa_g: persa, pasillo: persa, jarapa, redondal:
 export function alfombraGeo(id, w, h, v) {
   const t = new Taller(), L = mat(0xFFFFFF, 'liso', 1), g = 0.011; if (v) t.push(0, 0, 0.012); else t.push(0, 0, 0, 0, 1, -Math.PI / 2);
   if (id === 'redondal') { const n = 48, P = [], N = [], U = []; for (let i = 0; i < n; i++) { const V = (j, z) => { const a = (j / n) * 6.2832; return [Math.cos(a) * w / 2, Math.sin(a) * w / 2, z]; }, uv = (p) => [0.5 + p[0] / w * 0.99, 0.5 - p[1] / w * 0.99], a = V(i, g), b = V(i + 1, g), c = V(i + 1, 0), d = V(i, 0); for (const p of [[0, 0, g], a, b]) { P.push(...p); N.push(0, 0, 1); U.push(...uv(p)); } for (const p of [d, c, b, d, b, a]) { P.push(...p); N.push(p[0] * 2 / w, p[1] * 2 / w, 0); U.push(...uv([p[0] * 0.98, p[1] * 0.98])); } } t.add(L, P, N, U); return t.build(); }
-  t.cara(L, w, h, 0, 0, g, { u: [0, 0, 1, 1] }); const e = 0.004; for (const s of [-1, 1]) { t.cara(L, w, g, 0, s * h / 2, g / 2, { u: [0, e, 1, e * 2], rx: -s * Math.PI / 2 }); t.cara(L, h, g, s * w / 2, 0, g / 2, { u: [e, 0, e * 2, 1], ry: s * Math.PI / 2, rz: 0 }); }
+  t.cara(L, w, h, 0, 0, g, { u: [0, 0, 1, 1] }); const e = 0.004; for (const s of [-1, 1]) { t.cara(L, w, g, 0, s * h / 2, g / 2, { u: [0, e, 1, e * 2], rx: -s * Math.PI / 2 }); t.cara(L, g, h, s * w / 2, 0, g / 2, { u: [e, 0, e * 2, 1], ry: s * Math.PI / 2 }); }
   if (id !== 'esparto') { const r = rng(7), n = Math.round(h / 0.022); for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const y = -h / 2 + ((i + 0.5) / n) * h, l = 0.035 + r() * 0.02; t.cara(L, l, 0.012, s * (w / 2 + l / 2 - 0.002), y + (r() - 0.5) * 0.006, 0.004 + r() * 0.002, { u: [0.001, 0.4, 0.004, 0.41], rz: (r() - 0.5) * 0.3 }); } }
   return t.build();
 }

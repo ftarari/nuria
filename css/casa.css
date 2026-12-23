@@ -9,11 +9,17 @@
 .cs-sala.on{background:var(--deep,var(--night));border-color:var(--deep,var(--night));color:#fff}
 .cs .pv-harvest svg:last-child,.cs .pv-harvest>svg{width:24px;height:24px;margin:0;color:var(--green)}
 .cs .pv-build svg{width:24px;height:24px}
+.cs-bar>button{white-space:nowrap}
+@media (max-width:440px){.cs-bar{gap:8px;width:100%}.cs-bar>button{flex:1 1 0;flex-direction:column;gap:2px;min-height:60px;padding:6px 4px 7px;border-radius:20px;font-size:.98rem;line-height:1.1}.cs-bar .pv-build svg,.cs-bar .pv-harvest>svg{width:25px;height:25px}}
 .cs-mini{flex:none;border-radius:14px;background:var(--bg)}
 .pv-card .cs-mini{background:transparent}
 .pv-card.off .cs-mini{opacity:.6}
 .cs-colores{display:flex;gap:4px;overflow-x:auto;margin:10px -14px 0;padding:3px 12px;scrollbar-width:none;flex:none}
 .cs-colores::-webkit-scrollbar{display:none}
+.cs-tinte{display:flex;align-items:center;gap:10px}
+.cs-tinte>span{flex:none;width:62px;font:600 .84rem/1.1 var(--sans);color:var(--muted)}
+.cs-tinte .cs-colores{flex:1;min-width:0;margin:6px -14px 0 0;padding-left:2px}
+.cs-tinte+.cs-tinte .cs-colores{margin-top:0}
 .cs-color{flex:none;width:44px;height:44px;padding:4px;border:2px solid transparent;border-radius:50%;background:none}
 .cs-color i{display:block;width:100%;height:100%;border-radius:50%;border:1px solid rgb(0 0 0 / .18)}
 .cs-color.on{border-color:var(--fill,var(--green))}
@@ -41,7 +47,41 @@
 .cs-muestra i.nada{background:repeating-linear-gradient(45deg,var(--bg) 0 7px,var(--paper) 7px 14px)}
 .cs-muestra b{font-size:.82rem;line-height:1.15;min-height:2.3em;display:flex;align-items:center}
 .cs-muestra .pv-cost{font-size:.86rem}
+.cs-obra.chicas{display:grid;grid-auto-flow:column;grid-template-rows:auto auto;grid-auto-columns:78px;gap:7px}
+.cs-obra.chicas .cs-muestra{width:auto;padding:4px 3px 5px;gap:3px;border-radius:12px}
+.cs-obra.chicas .cs-muestra i{height:30px;border-radius:8px}
+.cs-obra.chicas .cs-muestra b{font-size:.76rem;line-height:1.1;min-height:2.2em;font-weight:600}
+.cs-libre{position:relative;cursor:pointer}
+.cs-libre i{background:conic-gradient(from 20deg,#E3A48F,#EBCB88,#BECBB0,#B5CBDA,#D3C6DC,#E3A48F);overflow:hidden}
+.cs-libre input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.cs-libre:focus-within{outline:2px solid var(--fill,var(--green));outline-offset:2px}
+.cs-grupos{display:flex;gap:18px;padding:0 2px;margin:-4px 0 6px;overflow-x:auto;scrollbar-width:none;flex:none}
+.cs-grupos::-webkit-scrollbar{display:none}
+.cs-grupos button{flex:none;min-height:36px;border:0;background:none;color:var(--muted);font:700 .92rem/1 var(--sans);padding:0 1px;border-bottom:2.5px solid transparent}
+.cs-grupos button.on{color:var(--ink);border-color:var(--fill,var(--green))}
+.pv-tray.m-obra{max-height:none;padding:10px 14px 12px}
+.m-obra .pv-x{width:42px;height:42px}
+.m-obra .pv-tabs{margin:8px -14px 6px}
+.m-obra .pv-status{margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-obra .pv-place{margin-top:8px}
+.m-obra .pv-place .btn{min-height:52px;white-space:nowrap}
+.cs-toda{display:flex;align-items:center;gap:9px;min-height:52px;border:0;background:none;color:var(--ink);font:600 .95rem/1.15 var(--sans);text-align:left;padding:0 4px}
+.cs-toda span{max-width:4.6em}
+.cs-toda i{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--muted);display:grid;place-items:center;color:transparent}
+.cs-toda i svg{width:17px;height:17px}
+.cs-toda.on i{background:var(--fill,var(--green));border-color:var(--fill,var(--green));color:#fff}
 .cs-muestra.on{border-color:var(--fill,var(--green));box-shadow:0 0 0 2px var(--fill,var(--green))}
+/* en pantalla grande, la bandeja va a la derecha y deja la casa entera a la vista */
+@media (min-width:1000px) and (min-height:560px){
+  .cs .pv-tray{position:absolute;right:16px;bottom:16px;width:452px;margin:0;max-height:calc(100dvh - 100px)}
+  .cs .pv-tray.m-catalog,.cs .pv-tray.m-fotos{height:calc(100dvh - 100px)}
+  .cs .pv-tray .pv-tabs{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding-left:0;padding-right:0;gap:6px}
+  .cs .pv-tray .pv-tab{min-height:38px;padding:0 13px;font-size:.93rem}
+  .cs.cs-abierta .pv-tools{right:480px}
+}
+/* con ratón: las muestras y los colores en varias filas, sin tener que arrastrar de lado */
+@media (hover:hover) and (pointer:fine) and (min-width:700px){.cs-obra,.cs-obra.chicas{display:grid;grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));max-height:min(262px,32dvh);overflow:hidden auto;scrollbar-width:thin}.cs-obra.chicas{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}.cs-muestra{width:auto}.cs-colores{flex-wrap:wrap}.cs-obra::-webkit-scrollbar{display:block}}
+@media (hover:hover) and (pointer:fine) and (min-width:1000px) and (min-height:560px){.cs-obra,.cs-obra.chicas{max-height:calc(100dvh - 420px);margin:0;padding:3px}}
 .pv-tray.m-casas,.pv-tray.m-ficha{max-height:min(78dvh,680px)}
 .cs-casas{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .cs-casa{position:relative;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);padding:7px 12px 7px 7px;width:100%}

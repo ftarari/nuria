@@ -9,6 +9,7 @@ const DEF = [
   ['liso', 1], ['veta', 0.9], ['tela', 0.11], ['enea', 0.2], ['mimbre', 0.13], ['esparto', 0.24], ['marmol', 1.3], ['cal', 1.6],
   ['barro', 0.56], ['hidra', 0.8], ['hidra2', 0.8], ['tarima', 1.4], ['piedra', 1.5], ['azulejo', 0.56], ['flores', 0.5], ['vichy', 0.12],
   ['rayas', 0.24], ['damero', 0.8], ['empedrado', 1.1], ['papel', 0.64], ['libros', 1], ['cosas', 1], ['ganchillo', 0.16], ['canas', 0.6],
+  ['ladrillo', 1.0], ['espiga', 1.2], ['hidra3', 1.0], ['losa', 0.6], ['estuco', 2.4], ['papel2', 0.7], ['azulejo2', 0.56], ['rejilla', 0.09],
 ];
 export const CAPA = Object.fromEntries(DEF.map(([k], i) => [k, i]));
 export const LADO = DEF.map(([, m]) => m);
@@ -146,6 +147,37 @@ const DRAW = {
     wrap9(S, (dx, dy) => { for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { const x = (a + 0.5) * q + dx, y = (b + 0.5) * q + dy; for (const R of [0.12, 0.26, 0.42]) { g.beginPath(); g.arc(x, y, q * R, 0, 7); g.stroke(); } for (let i = 0; i < 12; i++) { const t = (i / 12) * 6.283; g.beginPath(); g.moveTo(x + Math.cos(t) * q * 0.12, y + Math.sin(t) * q * 0.12); g.lineTo(x + Math.cos(t) * q * 0.42, y + Math.sin(t) * q * 0.42); g.stroke(); } } for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { g.beginPath(); g.arc(a * q + dx, b * q + dy, q * 0.17, 0, 7); g.stroke(); } });
   },
   canas: (g, S) => { const n = 20; dots(g, S, (u, v) => { const b = v * n, y = b % 1, i = Math.floor(b), kn = ((u * 2 + ((i * 7) % 10) / 10) % 1), k = 0.5 + 0.45 * Math.sqrt(Math.sin(y * 3.1416)); return Math.min(1, (k + (n1(u * 20, v * 200, 20, 200) - 0.5) * 0.12) * (kn < 0.02 ? 0.72 : 1) * (0.9 + ((i * 13) % 7) / 60)); }); },
+  // ---- Para las reformas y los muebles de rejilla ----
+  ladrillo: (g, S) => { // hiladas a soga, con la junta clara
+    const nx = 4, ny = 14, r = rng(61), T = Array.from({ length: nx * ny }, () => [r(), 0.82 + r() * 0.3]);
+    dots(g, S, (u, v) => { const b = v * ny, j = Math.floor(b), a = u * nx + (j % 2) * 0.5, i = Math.floor(a) % nx, x = (a % 1) / nx, y = (b % 1) / ny, w = (n1(u * 40, v * 40, 40, 40) - 0.5) * 0.008, e = Math.min(x, 1 / nx - x, y, 1 / ny - y) + w, [t, k] = T[i + j * nx]; if (e < 0.0065) return mix([206, 194, 172], [184, 170, 148], n2(u * 60, v * 60, 60, 60)); const q = k * (0.84 + n3(u * 70, v * 70, 70, 70) * 0.22 + (n1(u * 12, v * 12, 12, 12) - 0.5) * 0.16) * (e < 0.011 ? 0.86 : 1); return mix([184, 104, 74], [160, 82, 58], t).map((c) => Math.min(255, c * q)); });
+  },
+  espiga: (g, S) => { // tarima en espiga: tablas de 4 × 1
+    const n = 16, L = 4, r = rng(67), K = Array.from({ length: 97 }, () => [0.84 + r() * 0.24, r()]);
+    dots(g, S, (u, v) => { const X = u * n, Y = v * n, cx = Math.floor(X), cy = Math.floor(Y), d = (((cx - cy) % (2 * L)) + 2 * L) % (2 * L), hor = d < L, k0 = hor ? cx - d : cx, l0 = hor ? cy : cy - (2 * L - 1 - d), a = hor ? X - k0 : Y - l0, b = hor ? Y - cy : X - cx, id = ((((k0 % n) + n) % n) * 7 + (((l0 % n) + n) % n) * 13 + (hor ? 0 : 41)) % 97, [k, w] = K[id]; if (a < 0.035 || a > L - 0.035 || b < 0.05 || b > 0.95) return 0.5; const h = woodAt(((a / L) * 0.3 + w) % 1, (b * 0.07 + w) % 1); return Math.min(1, h * k); });
+  },
+  hidra3: (g, S) => { // hidráulico de cubos: 7 a lo ancho y 8 hileras, que casan por los bordes
+    const w = S / 7, v = S / 8, k = v / 1.5, C = ['#EDE4D0', '#B9785A', '#5D6F73'], P = (c, l) => { g.fillStyle = c; g.beginPath(); l.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); g.stroke(); }; g.strokeStyle = 'rgba(82,70,56,.55)'; g.lineWidth = Math.max(1, S / 340); g.lineJoin = 'round';
+    for (let j = -1; j < 10; j++) for (let i = -1; i < 8; i++) { const x = (i + (j & 1 ? 0.5 : 0)) * w, y = j * v, m = x + w / 2, e = x + w; P(C[0], [[m, y - k], [e, y - k / 2], [m, y], [x, y - k / 2]]); P(C[1], [[x, y - k / 2], [m, y], [m, y + k], [x, y + k / 2]]); P(C[2], [[m, y], [e, y - k / 2], [e, y + k / 2], [m, y + k]]); }
+    grain(g, S, 0.13, n1);
+  },
+  losa: (g, S) => { // azulejo o losa lisa, para teñir
+    const n = 4; dots(g, S, (u, v) => { const a = u * n, b = v * n, i = Math.floor(a) * 3 + Math.floor(b) * 7, x = Math.min(a % 1, 1 - (a % 1)), y = Math.min(b % 1, 1 - (b % 1)), e = Math.min(x, y); if (e < 0.014) return 0.72; const k = 0.95 + ((i * 37) % 11) / 260 + (n1(u * 9 + i, v * 9, 9, 9) - 0.5) * 0.05; return Math.min(1, k * (e < 0.04 ? 0.94 + (e - 0.014) * 2.3 : 1)); });
+  },
+  estuco: (g, S) => dots(g, S, (u, v) => { const w = n1(u * 4, v * 4, 4, 4) * 0.5 + n2(u * 9, v * 9, 9, 9) * 0.3 + n3(u * 23, v * 23, 23, 23) * 0.2, k = Math.abs(((w * 5 + u) % 1) - 0.5) * 2; return 0.82 + w * 0.2 + (k > 0.93 ? 0.035 : 0) + (n1(u * 80, v * 80, 80, 80) - 0.5) * 0.02; }),
+  papel2: (g, S) => { // papel de ramas y flores menudas
+    g.fillStyle = '#F4F2EC'; g.fillRect(0, 0, S, S); const rama = (x0, y0, s) => wrap9(S, (dx, dy) => { g.save(); g.translate(x0 * S + dx, y0 * S + dy); g.scale(s * S, S); g.strokeStyle = 'rgba(96,104,92,.6)'; g.lineWidth = 0.006; g.beginPath(); g.moveTo(0, 0.25); g.bezierCurveTo(0.14, 0.12, -0.12, -0.02, 0.03, -0.24); g.stroke(); for (const [x, y, a, l] of [[0.05, 0.16, -0.5, 1], [-0.05, 0.06, 3.7, 1], [0.03, 0.02, -0.7, 0.9], [-0.06, -0.07, 3.9, 0.85], [0.05, -0.12, -0.8, 0.8]]) { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = 'rgba(104,122,98,.55)'; g.beginPath(); g.ellipse(0.045 * l, 0, 0.045 * l, 0.017 * l, 0, 0, 7); g.fill(); g.restore(); } g.restore(); flower(g, x0 * S + dx + s * S * 0.03, y0 * S + dy - S * 0.25, S * 0.036, 0xB98A84, 0xE9DAB0, 6, 0.3); flower(g, x0 * S + dx - s * S * 0.12, y0 * S + dy - S * 0.01, S * 0.024, 0xC7A08E, 0xF1E6C6, 5, 0.9); flower(g, x0 * S + dx + s * S * 0.13, y0 * S + dy + S * 0.1, S * 0.02, 0xA9A6B8, 0xF1E6C6, 5, 0.2); });
+    rama(0.26, 0.3, 1); rama(0.76, 0.8, -1);
+  },
+  azulejo2: (g, S) => { // azulejo de estrella, azul y blanco
+    const n = 4, q = S / n; g.fillStyle = '#F5F3EA'; g.fillRect(0, 0, S, S);
+    for (let a = 0; a < n; a++) for (let b = 0; b < n; b++) { g.save(); g.translate((a + 0.5) * q, (b + 0.5) * q); g.scale(q, q); g.strokeStyle = g.fillStyle = '#2B5F97'; g.lineWidth = 0.035; g.beginPath(); for (let i = 0; i <= 16; i++) { const t = (i / 16) * 6.2832, r = i % 2 ? 0.17 : 0.34; g[i ? 'lineTo' : 'moveTo'](Math.cos(t) * r, Math.sin(t) * r); } g.stroke(); for (let i = 0; i < 4; i++) { g.save(); g.rotate((i * Math.PI) / 2); g.beginPath(); g.moveTo(0.5, 0.5); g.lineTo(0.27, 0.5); g.quadraticCurveTo(0.3, 0.3, 0.5, 0.27); g.fill(); g.fillStyle = '#7FA6C9'; g.beginPath(); g.ellipse(0.42, 0, 0.05, 0.075, 0, 0, 7); g.fill(); g.fillStyle = '#2B5F97'; g.restore(); } g.beginPath(); g.arc(0, 0, 0.1, 0, 7); g.fill(); g.fillStyle = '#E2B34C'; g.beginPath(); g.arc(0, 0, 0.05, 0, 7); g.fill(); g.restore(); g.strokeStyle = 'rgba(80,76,66,.5)'; g.lineWidth = Math.max(1, S / 300); g.strokeRect(a * q, b * q, q, q); }
+    grain(g, S, 0.07, n1);
+  },
+  rejilla: (g, S) => { // rejilla de Viena
+    g.fillStyle = '#6B4F30'; g.fillRect(0, 0, S, S); const n = 4, q = S / n, raya = (x0, y0, x1, y1, w) => { for (const [c, k] of [['#A88656', 1.25], ['#EBD3A2', 0.8]]) { g.strokeStyle = c; g.lineWidth = w * k; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); } };
+    for (let i = -n; i <= 2 * n; i++) { raya(i * q, 0, i * q + S, S, q * 0.15); raya((i + 0.5) * q, 0, (i + 0.5) * q - S, S, q * 0.15); } for (let i = 0; i <= n; i++) for (const d of [-0.1, 0.1]) { raya((i + 0.25 + d) * q, 0, (i + 0.25 + d) * q, S, q * 0.11); raya(0, (i + 0.25 + d) * q, S, (i + 0.25 + d) * q, q * 0.11); }
+  },
 };
 
 // Dibujos sueltos (esferas de reloj, teclas, dial…). Cada uno en su recuadro de una rejilla de 4 × 4

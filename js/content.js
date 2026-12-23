@@ -9,7 +9,7 @@ let DICT = null;
 // Paquetes que no se leen al abrir (los textos de los artículos, por meses): ver lazyPack
 const lazyMem = {};
 // Versión mínima del contenido que necesita esta versión de la aplicación
-const NEED = '2026.12.22';
+const NEED = '2026.12.23';
 
 async function cachedJSON(url, { fresh = false } = {}) {
   if (hasCache && !fresh) {
@@ -203,7 +203,7 @@ export const C = {
   themes() { return Object.keys(DB.byTheme); },
   // Índice de los artículos del día, por fecha de estreno
   get arts() { const p = DB.packs.articulos; return (p && p.arts) || []; },
-  imageUrls() { const b = get('broken', {}); return [...new Set([...C.arts, ...DB.items].filter((x) => x.img && !b[x.id]).map((x) => x.img))]; },
+  imageUrls() { const b = get('broken', {}), cu = (DB.packs.cuadros || {}).cuadros || []; return [...new Set([...cu.flatMap((c) => [c.img, c.par]), ...[...C.arts, ...DB.items].filter((x) => x.img && !b[x.id]).map((x) => x.img)])]; },
 };
 // Quita tildes y diéresis pero conserva la ñ
 export function plain(w) { return String(w).toLowerCase().replace(/ñ/g, '\u0001').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u0001/g, 'ñ'); }

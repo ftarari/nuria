@@ -11,6 +11,7 @@ import { anim, pop, burst, confetti, countUp, clearFx, floatText, coinRain, stil
 import { duelWorth, earnDuel, rewardBox, rain, coinsTxt } from '../monedas.js';
 import { end as audioEnd, stopAll as audioStop } from '../sonido.js';
 import { DUELS } from './juegos.js';
+import { buttonsHelp, autoTheme as pieTema } from '../ayuda.js';
 
 export const RIVALES = ['Principiante', 'Aficionado', 'Veterano', 'Maestro', 'Leyenda'];
 const IC = {
@@ -68,7 +69,7 @@ export function duelRules(ui, id, { mode, opts, theme }, then = null) {
   const off = then ? h('button', { class: 'pillbtn', type: 'button' }, 'Ocultar en adelante') : null;
   if (off) tap(off, () => { hide(id, true); toast('Las instrucciones de este juego siguen en el botón «?».', 3200); hideSheet(); then(); });
   openSheet(h('div', { class: 'in du-rules', role: 'dialog', 'aria-label': 'Cómo se juega' }, h('div', { class: 'howhead' }, h('h3', {}, 'Cómo se juega'), off),
-    h('ul', { class: 'howto' }, ...DUELS[id].rules({ vs: mode === 'bot', opts, theme: exercise(id).ambient ? null : theme }).map((t) => h('li', { html: t }))),
+    h('ul', { class: 'howto' }, ...DUELS[id].rules({ vs: mode === 'bot', opts, theme: exercise(id).ambient ? null : theme }).map((t) => h('li', { html: t }))), then ? null : buttonsHelp(id, true),
     then ? null : h('div', { class: 'list' }, ui.lrow({ title: 'Mostrar al empezar', toggle: { on: !hidden(id), change: (v) => hide(id, !v) } })), ok));
 }
 
@@ -122,7 +123,7 @@ export function duelSetup(box, id, mode, ui, start) {
   const themes = gameThemes(id);
   if (themes.length) {
     const lab = () => (theme ? THEMES[theme].short : 'Automática');
-    const r = ui.lrow({ icon: 'temas', tone: 'gold', title: 'Temática', value: lab(), onTap: () => ui.choiceSheet('Temática', null, [[null, 'Automática', exercise(id).themed === 'elegida' ? 'Todas las palabras' : 'Va cambiando sola'], ...themes.map((t) => [t, THEMES[t].name])], theme, (t) => { theme = t; r.querySelector('.lv').textContent = lab(); }) });
+    const r = ui.lrow({ icon: 'temas', tone: 'gold', title: 'Temática', value: lab(), onTap: () => ui.choiceSheet('Temática', null, [[null, 'Automática', pieTema(id, exercise(id).themed === 'elegida')], ...themes.map((t) => [t, THEMES[t].name])], theme, (t) => { theme = t; r.querySelector('.lv').textContent = lab(); }) });
     box.append(h('div', { class: 'list' }, r));
   }
   paintHist();
@@ -152,7 +153,7 @@ export function runDuel(ui, id, conf0) {
 
 function play(ui, id, conf, again) {
   const D = DUELS[id], ex = exercise(id);
-  let dead = false, over = false, won = null;
+  let dead = false, over = false, cut = false, won = null; // cut: terminada antes de tiempo, desde la ✕
   const sv = conf.resume ? savedGame(id, conf.mode) : null;
   const vs = conf.mode === 'bot';
   const lv = sv ? sv.lv : conf.lv, opts = sv ? sv.opts : conf.opts, names = sv ? sv.names : conf.names;
@@ -165,12 +166,12 @@ function play(ui, id, conf, again) {
   const exit = () => {
     if (over) { hideSheet(); ui.back(); return; }
     const keep = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando');
-    const later = h('button', { class: 'btn sec mt', type: 'button' }, 'Dejarla para luego');
-    const quit = h('button', { class: 'btn ghost mt', type: 'button' }, 'Terminarla sin que cuente');
+    const later = h('button', { class: 'btn sec mt', type: 'button' }, 'Salir y seguirla otro día');
+    const quit = h('button', { class: 'btn ghost mt', type: 'button' }, 'Terminar ahora');
     tap(keep, hideSheet);
     tap(later, () => { hideSheet(); ui.back(); });
-    tap(quit, () => { change((x) => { delete x.save[id]; }); hideSheet(); ui.options(vs ? 'bot' : 'dos'); });
-    openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Paramos la partida?'), h('p', { class: 'ex' }, 'Si la dejas para luego, queda guardada tal como está, con sus puntos.'), keep, later, quit));
+    tap(quit, () => { hideSheet(); stop(); });
+    openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, 'Al salir, la partida queda guardada tal como está. Si la terminas ahora, se ve el resultado, pero no cuenta en el marcador ni da monedas.'), keep, later, quit));
   };
   const ayuda = h('button', { class: 'iconbtn helpbtn', type: 'button', 'aria-label': 'Cómo se juega' }, '?');
   tap(ayuda, () => duelRules(ui, id, { mode: conf.mode, opts, theme }));
@@ -219,7 +220,7 @@ function play(ui, id, conf, again) {
     card: (i) => cards[i].el,
     alive: () => !dead && !over,
     // Espera del juego: se detiene con una hoja abierta encima o con la app en segundo plano
-    wait: (ms) => new Promise((res) => { const step = () => { if (dead) return; if (covered() || document.hidden) { setTimeout(step, 200); return; } res(); }; setTimeout(step, ms); }),
+    wait: (ms) => new Promise((res) => { const step = () => { if (dead || cut) return; if (covered() || document.hidden) { setTimeout(step, 200); return; } res(); }; setTimeout(step, ms); }),
     // Lo que tarda el rival en decidirse, para que se note que piensa
     think: (k = 1) => g.wait((still() ? 450 : 750 + rnd(650)) * k),
     say(html, cls = '') { say.innerHTML = html; say.className = 'du-say ' + cls; if (html) pop(say, { from: .98, ms: 180 }); },
@@ -255,11 +256,20 @@ function play(ui, id, conf, again) {
     },
   };
 
+  // Terminar antes de tiempo: se enseña el resultado, pero no se apunta ni da monedas
+  function stop() {
+    if (over || dead) return;
+    over = cut = true; paint(); audioStop();
+    change((x) => { delete x.save[id]; });
+    won = { n: 0 };
+    const [a, b] = P.map((p) => p.score);
+    endSheet(a === b ? -1 : a > b ? 0 : 1, 'Terminada antes de tiempo: no cuenta en el marcador.');
+  }
   function endSheet(win, text) {
     ui.setBack(exit);
     const good = win < 0 || !P[win].bot;
-    const title = win < 0 ? '¡Empate!' : P[win].bot ? 'Esta vez gana el móvil' : vs ? '¡Has ganado!' : `¡Gana ${P[win].name}!`;
-    const re = h('button', { class: 'btn', type: 'button' }, 'Revancha');
+    const title = cut ? 'Partida terminada' : win < 0 ? '¡Empate!' : P[win].bot ? 'Esta vez gana el móvil' : vs ? '¡Has ganado!' : `¡Gana ${P[win].name}!`;
+    const re = h('button', { class: 'btn', type: 'button' }, cut ? 'Empezar otra' : 'Revancha');
     const op = h('button', { class: 'btn ghost small', type: 'button' }, 'Opciones');
     const out = h('button', { class: 'btn ghost small', type: 'button', 'data-back': true }, 'Otros juegos');
     // La hoja sale sola: durante un momento no atiende toques que iban al tablero
@@ -268,16 +278,16 @@ function play(ui, id, conf, again) {
     act(op, () => { hideSheet(); ui.options(vs ? 'bot' : 'dos'); });
     act(out, () => { hideSheet(); ui.go('juegos'); });
     const res = h('div', { class: 'du-res' }, ...P.map((p, i) => h('div', { class: 'p' + i + (i === win ? ' win' : '') }, h('span', {}, p.name), h('b', {}, String(p.score)))));
-    const line = historyLine(id, conf.mode, P.map((p) => p.name), lv);
+    const line = cut ? null : historyLine(id, conf.mode, P.map((p) => p.name), lv);
     const box = h('div', { class: 'in du-end' + (good ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' }, h('h3', {}, title), res,
       text ? h('div', { class: 'ex', html: text }) : null, line ? h('p', { class: 'du-hist' }, line) : null,
-      won.n || vs ? h('div', { html: rewardBox(won) }) : null, re, h('div', { class: 'gbar' }, op, out));
+      won.n || (vs && !cut) ? h('div', { html: rewardBox(won) }) : null, re, h('div', { class: 'gbar' }, op, out));
     const view = stage.closest('.view');
     stage.style.flex = `0 0 ${stage.offsetHeight}px`;
     openSheet(box, { modal: false });
     if (view) { view.style.setProperty('--sheet', box.offsetHeight + 'px'); view.classList.add('has-sheet'); }
     if (won.n) coinRain(box.querySelector('.reward'), rain(won));
-    if (good) { confetti(); if (win >= 0) burst(res.children[win], { n: 18, spread: 90, delay: 200 }); }
+    if (good && !cut) { confetti(); if (win >= 0) burst(res.children[win], { n: 18, spread: 90, delay: 200 }); }
   }
 
   window.__duel = { id, g, spec, get api() { return api; } }; // para las pruebas automáticas

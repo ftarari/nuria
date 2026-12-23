@@ -26,9 +26,13 @@ nunca hace falta saber nada de antemano.
 | Grupo | Juegos |
 | --- | --- |
 | Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama breve, Cuatro grupos, Sopa de letras |
-| Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario tranquilo, Escalera de letras, Cuadro de símbolos, Mosaico escondido, Caminos de colores, Bloques que encajan |
+| Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan |
 | Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas |
 | Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
+
+Las imágenes de «Las diferencias», «Colorear por números» y «Puzle» las reparte `js/laminas.js`: escenas dibujadas para NurIA
+(`js/escenas/`), cuatro cuadros retocados y una selección de fotos y cuadros luminosos de los temas. Al cargarlas se comprueba
+además que no sean oscuras ni grises. Los dibujos para colorear y los puzles a medias se guardan y se pueden seguir otro día.
 
 ### A dos o contra el móvil
 
@@ -87,6 +91,8 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/instalar.js` | «Instalar NurIA»: el aviso al abrir el enlace en el navegador del móvil, los pasos para el iPhone y el botón de Ajustes |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
+| `js/laminas.js`, `js/escenas/` | De dónde salen las imágenes de los juegos que se miran despacio, y las escenas dibujadas con los cambios que admite cada una. Si se cambia un dibujo hay que rehacer `js/escenas/indice.js` con `tools/indice_escenas.mjs` |
+| `js/zonas.js`, `js/zonas-taller.js` | Convierte una imagen en zonas numeradas para colorear, en segundo plano |
 | `js/sintes.js`, `js/sonido.js`, `js/melodias.js` | Síntesis de los instrumentos, motor de sonido y melodías de dominio público |
 | `js/monedas.js` | Cuántas monedas da cada reto, la misión y el artículo: duración de cada juego, nivel, resultado y logros |
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo3d.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, escena 3D y modelos de los edificios |
@@ -106,8 +112,17 @@ basta con cambiar los datos, subir el número de versión del paquete y volver a
 En el tema «Música» las canciones, coplas y arias aparecen solo por su título, su autor y su año:
 la app no reproduce letras ni melodías que tengan derechos.
 
+Las grabaciones de «Parejas de sonidos» (`audio/`) son fragmentos de discos de ópera y zarzuela de 1905 a 1920, tomados de
+[National Jukebox](https://www.loc.gov/collections/national-jukebox/), de la Biblioteca del Congreso de Estados Unidos.
+Solo se usan discos anteriores a 1923 de obras cuyos autores (también los del libreto, si se canta) murieron hace más de 80 años.
+La lista está en `tools/data/grabaciones.py`, con el número de cada disco, y los fragmentos se cortan con `tools/make_audio.py`.
+
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
 y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Acerca de NurIA → Créditos.
+
+Los cuadros retocados de «Las diferencias» (`content/packs/cuadros.json` y `content/img/`) se hacen con `python3 tools/retoques.py
+<carpeta con las fotos originales>` a partir de `tools/data/diferencias/cuadros.py`. Las fotos son del Metropolitan Museum of Art
+(CC0) y no están en el repositorio; la dirección de cada una está en ese archivo.
 
 El diccionario de los juegos de palabras (`content/packs/diccionario.json`) tiene dos partes. Las palabras que **propone** el
 juego salen de la lista de frecuencias de [wordfreq](https://github.com/rspeer/wordfreq) (CC BY-SA 4.0), filtrada con el

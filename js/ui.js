@@ -100,7 +100,7 @@ export function rules(el, title, text, { keep = false, info = null } = {}) {
 
 // Lista de opciones. onPick(index) devuelve true si es correcta.
 // Si settings.confirm está activo, el primer toque selecciona y aparece «Enviar».
-export function options(el, labels, onPick, { cols = 1, render } = {}) {
+export function options(el, labels, onPick, { cols = 1, render, wrap: around } = {}) {
   const s = settings();
   const wrap = h('div', { class: 'opts' + (cols > 1 ? ' c' + cols : '') });
   const btns = labels.map((lab, i) => {
@@ -126,7 +126,7 @@ export function options(el, labels, onPick, { cols = 1, render } = {}) {
     locked = true; if (confirmBtn) confirmBtn.remove();
     onPick(i, btns);
   }
-  el.append(wrap);
+  el.append(around ? around(wrap) : wrap);
   return { btns, wrap, lock() { locked = true; } };
 }
 export function markAnswer(btns, chosen, correct) {

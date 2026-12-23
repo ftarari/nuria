@@ -1,6 +1,6 @@
 // NurIA — aplicación principal
 import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning } from './ui.js';
-import { howTo, levelInfo, HOW_IDS } from './ayuda.js';
+import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
 import { loadContent, C, missingImages, precacheImages, updateContent, lazyPack, refreshArticles } from './content.js';
 import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress } from './store.js';
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, gameChallenge, gameThemes } from './engine.js';
@@ -18,7 +18,7 @@ import { initFavoritos, isFav, favs, starBtn, favRow, favButton, favScreen } fro
 import { hasDuel, duelGames, duelDesc, duelSetup, duelRules, runDuel, DUEL_ICON, DUEL_HELP } from './duelo/nucleo.js';
 import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOVIMIENTOS } from './tema.js';
 
-const VERSION = '2.9'; // versión que se enseña en «Acerca de»
+const VERSION = '2.11'; // versión que se enseña en «Acerca de»
 
 const app = $('#app');
 let leaveCurrent = null; // limpieza al salir de una pantalla
@@ -358,7 +358,7 @@ function helpBtn(ex, lv = null, theme = null, other = null) {
     const info = lv ? levelInfo(ex.id, lv, theme) : null;
     const ok = h('button', { class: 'btn mt', type: 'button', 'data-back': true }, 'Entendido');
     tap(ok, hideSheet);
-    openSheet(h('div', { class: 'in', role: 'dialog', 'aria-label': 'Cómo se juega' }, h('h3', {}, ex.name), howList(ex.id),
+    openSheet(h('div', { class: 'in', role: 'dialog', 'aria-label': 'Cómo se juega' }, h('h3', {}, ex.name), howList(ex.id), buttonsHelp(ex.id),
       ...(info ? [h('p', { class: 'howlv' }, `En el nivel ${lv}`), h('div', { class: 'lvinfo' }, ...info.map((t) => h('span', {}, t)))] : []),
       h('div', { class: 'list mt' }, lrow({ title: 'Mostrar al empezar', toggle: { on: !helpHidden(ex.id), change: (v) => hideHelp(ex.id, !v) } })), ok));
   });
@@ -392,10 +392,13 @@ function play(mode, gameId) {
   const drop = () => { if (!running) return; const { id, watch } = running; running = null; const ms = watch.stop(); if (ms > 15000) recordLeft(id, ms); };
   leaveCurrent = () => { drop(); unwatch(); clearFx(); addDuration(sessionWatch.stop(), mode); };
 
+  // La ✕ (y el gesto «Atrás») siempre es salir. Acabar la partida y ver el resultado es «Terminar», dentro de cada juego
   const exit = () => {
-    const box = h('div', { class: 'in' }, h('h3', {}, '¿Quieres parar?'), h('p', { class: 'ex' }, 'Tu progreso queda guardado. Puedes continuar cuando quieras.'));
+    if (mode === 'game' && !running) { hideSheet(); go(origin); return; } // sin partida en curso no hay nada que preguntar
+    const what = mode === 'mission' ? 'La misión queda guardada y puedes seguirla cuando quieras.' : mode === 'free' ? 'Lo que has jugado hasta ahora queda guardado.' : running.guarda ? 'Lo que llevas hecho queda guardado: puedes seguirlo otro día en este mismo nivel.' : 'Esta partida se quedará a medias y no puntuará. Todo lo anterior sigue guardado.';
+    const box = h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, what));
     const keep = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando');
-    const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Terminar y ver resumen' : mode === 'game' && origin === 'juegos' ? 'Volver a los juegos' : 'Salir al inicio');
+    const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Salir y ver el resumen' : mode === 'game' ? 'Salir del juego' : 'Salir al inicio');
     tap(keep, hideSheet);
     tap(out, () => { hideSheet(); if (mode === 'free' && session.n) freeSummary(); else go(mode === 'game' ? origin : 'inicio'); });
     box.append(keep, out);
@@ -438,7 +441,7 @@ function play(mode, gameId) {
     audioStop();
     drop();
     const dd = day();
-    screenBack = exit; // «Atrás» durante el juego pregunta antes de parar
+    screenBack = exit; // «Atrás» durante el juego pregunta antes de salir
     if (mode === 'mission' && dd.mission.idx >= dd.mission.plan.length) {
       const won = earnMission(dd.mission.results, streak());
       dd.mission.done = true; dd.mission.coins = (dd.mission.coins || 0) + won.n; saveDay(dd); markMission(); missionSummary(won); return;
@@ -483,7 +486,7 @@ function play(mode, gameId) {
       }, mode === 'game' && (gameThemes(gameId).length || canClock(gameId)) ? [gameThemes(gameId).length ? (canClock(gameId) ? 'Cambiar temática o reloj' : 'Cambiar temática') : 'Poner o quitar el reloj', () => { if (!finished) { finished = true; gameStart(); } }] : null, mode === 'game' && levelInfo(gameId, 1) ? (i) => levelInfo(gameId, i, pinned) : null));
     }
     const bar = h('header', { class: 'appbar play fam-' + ch.fam },
-      closeBtn(mode === 'game' ? 'Salir del juego' : 'Parar', exit),
+      closeBtn(mode === 'game' ? 'Salir del juego' : 'Salir', exit),
       h('div', { class: 'bt' }, h('h1', {}, title), sub || timerChip ? h('div', { class: 'bs' }, timerChip, timerChip && sub ? ' · ' : null, sub) : null),
       helpBtn(ch.ex, mode === 'game' ? ch.lv : null, pinned), lvEl);
     if (mode === 'mission') {
@@ -509,7 +512,7 @@ function play(mode, gameId) {
       const score = clamp(res.score, 0, 1);
       const d2 = day();
       record({ ex: ch.ex.id, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, mode, items: ch.spec.items || [] });
-      const time = clocked ? recordTime(ch.ex.id, ch.lv, ms, score) : null;
+      const time = clocked && !ch.spec.sigue ? recordTime(ch.ex.id, ch.lv, ms, score) : null;
       if (mode === 'game') { const gl = gameLevel(gameId); updateLevel(gl, score); saveGameLevel(gameId, gl); }
       else if (mode === 'free') { if (!d2.fl) d2.fl = { level: d2.level, lowRun: 0 }; updateLevel(d2.fl, score); }
       else updateLevel(d2, score);
@@ -530,7 +533,7 @@ function play(mode, gameId) {
       told.add(ch.ex.id);
       stage.innerHTML = '';
       watch = stopwatch(timerChip ? (ms) => { timerEl.textContent = fmtClock(ms); } : null);
-      running = { id: ch.ex.id, watch };
+      running = { id: ch.ex.id, watch, guarda: ch.ex.guarda };
       setLearning(!helpHidden(ch.ex.id));
       try { ch.ex.mount(stage, ch.spec, done, { C, lv: ch.lv, clocked }); enter(stage); unwatch = watchPhases(stage); }
       catch (e) { console.error(e); stage.innerHTML = ''; finished = true; watch.stop(); running = null; setTimeout(next, 10); }
@@ -601,7 +604,7 @@ function play(mode, gameId) {
     w.append(solo, duo);
     if (themes.length) {
       solo.append(h('h3', { class: 'section' }, 'Temática'),
-        choose('gs-th', [[null, h('b', {}, 'Automática'), h('small', {}, ex.themed === 'elegida' ? 'Todas las palabras' : 'Va cambiando sola')], ...themes.map((t) => [t, h('b', {}, THEMES[t].short)])], pinned, (t) => { pinned = t; drawInfo(); }));
+        choose('gs-th', [[null, h('b', {}, 'Automática'), h('small', {}, autoTheme(gameId, ex.themed === 'elegida'))], ...themes.map((t) => [t, h('b', {}, THEMES[t].short)])], pinned, (t) => { pinned = t; drawInfo(); }));
     }
     const info = levelInfo(gameId, lv) ? h('div', { class: 'lvinfo', 'aria-live': 'polite' }) : null;
     const drawInfo = () => { if (info) info.replaceChildren(...levelInfo(gameId, lv, pinned).map((t) => h('span', {}, t))); };
@@ -644,9 +647,9 @@ const GAME_ICONS = {
   sopa: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M6 7h8M6 10h8M6 13h5"/><circle cx="16" cy="16" r="4" class="f"/><path d="M19 19l3 3"/>',
   gemelas: '<rect x="3" y="8" width="8" height="11" rx="1.5"/><rect x="8" y="5" width="8" height="11" rx="1.5" class="f"/><rect x="13" y="8" width="8" height="11" rx="1.5"/>',
   hilera: '<path d="M6 8l3 4-3 4-3-4z" class="f"/><path d="M12 8l3 4-3 4-3-4z" class="f"/><path d="M18 8l3 4-3 4-3-4z" class="f"/>',
-  solitario: '<rect x="4" y="5" width="9" height="13" rx="1.5" transform="rotate(-10 8 12)"/><rect x="10" y="5" width="9" height="13" rx="1.5" class="f" transform="rotate(8 15 12)"/>',
+  solitario: '<rect x="4" y="5" width="9" height="13" rx="1.5" transform="rotate(-10 8 12)"/><rect x="10" y="5" width="9.5" height="13.500" rx="1.5" class="f" transform="rotate(8 15 12)"/>',
   combinar: '<rect x="3" y="7" width="7" height="7" rx="1.5"/><rect x="14" y="7" width="7" height="7" rx="1.5" class="f"/><path d="M10.5 10.5h3"/><path d="M6.5 12.5v-3M17.5 9v3"/>',
-  sudoku: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18M3 12h18"/><circle cx="7.5" cy="7.5" r="2" class="f"/><rect x="14.5" y="14.5" width="4" height="4" class="g"/>',
+  sudoku: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="9" y="3" width="6" height="6" class="f"/><rect x="3" y="9" width="6" height="6" class="g"/><rect x="15" y="15" width="6" height="6" class="f"/>',
   nonograma: '<rect x="7" y="7" width="14" height="14" rx="1"/><rect x="7" y="7" width="4.6" height="4.6" class="f"/><rect x="11.6" y="11.6" width="4.6" height="4.6" class="f"/><rect x="16.2" y="7" width="4.6" height="4.6" class="f"/><path d="M3 9h2M3 14h2M9 3v2M14 3v2"/>',
   caminos: '<circle cx="5" cy="5" r="2.2" class="f"/><circle cx="19" cy="19" r="2.2" class="f"/><path d="M5 5v8h8v6h6"/><circle cx="19" cy="5" r="2.2" class="g"/><circle cx="5" cy="19" r="2.2" class="g"/>',
   bloques: '<rect x="3" y="3" width="6" height="6"/><rect x="9" y="3" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/><rect x="15" y="9" width="6" height="6" class="f"/><rect x="15" y="15" width="6" height="6" class="f"/>',
@@ -665,8 +668,8 @@ const GAME_ICONS = {
 };
 // [título, juegos, título corto para la pestaña]
 const GAME_SECTIONS = [
-  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras, cuatro grupos'], ['sopa', 'Busca las palabras escondidas']]],
-  ['Fichas y lógica', [['gemelas', 'Empareja fichas libres del montón'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'Con baraja española, una más o una menos'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Cada figura una vez por fila y columna'], ['nonograma', 'Pinta las casillas que dicen los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Encaja todas las piezas']]],
+  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras con trampa'], ['sopa', 'Busca las palabras escondidas']]],
+  ['Fichas y lógica', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Con números o con dibujos'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Arrastra y gira las piezas']]],
   ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales']]],
   ['Música', [['eco', 'Escucha las campanas y repite el toque'], ['melodia', 'Toca melodías conocidas en un teclado'], ['palmas', 'Repite el ritmo con palmas'], ['escalera', 'Ordena campanas de grave a aguda'], ['parejas_son', 'Parejas que se escuchan'], ['distinto', 'Encuentra la versión que cambia']]],
 ];
@@ -905,7 +908,7 @@ const SUBSETTINGS = {
       h('p', { class: 'note' }, `Versión ${VERSION}`)));
     w.append(...group(null,
       lrow({ icon: 'contenido', title: 'Actualizar contenido', sub: 'Artículos, retos e imágenes nuevos', onTap: () => go('ajustes/contenido') }),
-      lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, melodías, diccionario y letras', onTap: () => go('creditos') })));
+      lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, música, diccionario y letras', onTap: () => go('creditos') })));
   },
 };
 
@@ -1033,7 +1036,9 @@ async function credits() {
   w.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'Las imágenes proceden de Wikimedia Commons y son de dominio público o tienen licencias libres. Toca un título para ver su página original.'));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Diccionario de los juegos de palabras'), h('p', { class: 'note' }, 'Lista de palabras basada en wordfreq (Robyn Speer y colaboradores, licencia CC BY-SA 4.0), filtrada con el diccionario ortográfico de español RLA-ES de LibreOffice.')));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Tipografías'), h('p', { class: 'note' }, 'Fraunces, Figtree, Outfit, Nunito, Playfair Display, Literata y Lexend, de sus respectivos autores. Todas con licencia SIL Open Font License 1.1.')));
+  w.append(h('div', { class: 'card' }, h('b', {}, 'Grabaciones de ópera y zarzuela'), h('p', { class: 'note' }, 'Son discos de 1905 a 1920, de dominio público. Vienen de National Jukebox, la colección de discos antiguos de la Biblioteca del Congreso de Estados Unidos. Al terminar cada partida de Parejas de sonidos se lee quién canta o toca en cada una.')));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Melodías de ópera'), h('p', { class: 'note' }, 'Son de dominio público. Las partituras vienen de Mutopia Project (Carmen, licencia CC BY-SA), de la colección PDMX (CC BY 4.0) y del corpus de music21.')));
+  w.append(h('div', { class: 'card' }, h('b', {}, 'Cuadros retocados y escenas'), h('p', { class: 'note' }, 'En «Las diferencias» hay cuadros de Botticelli, Canaletto, Bellotto y Degas a los que se les ha cambiado algo a propósito. Las fotografías son del Metropolitan Museum of Art de Nueva York, que las cede al dominio público (CC0). Las escenas dibujadas son propias de NurIA.')));
   const list = h('div', { class: 'card credits' });
   w.append(list);
   const its = C.all((x) => x.img && x.file), files = new Set(its.map((x) => x.file));
@@ -1042,7 +1047,7 @@ async function credits() {
   const rows = {};
   for (const it of its) {
     const c = it.credit || cache[it.file] || null;
-    const lic = h('div', { class: 'lic' }, c ? `${c.author ? 'Autor: ' + c.author + ' · ' : ''}${c.license || ''}` : 'Cargando autoría…');
+    const lic = h('div', { class: 'autoria' }, c ? `${c.author ? 'Autor: ' + c.author + ' · ' : ''}${c.license || ''}` : 'Cargando autoría…');
     rows[it.file] = lic;
     list.append(h('div', { class: 'credit' }, img(it), h('div', {}, h('a', { href: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(it.file.replace(/ /g, '_')), target: '_blank', rel: 'noopener' }, h('b', {}, it.label)), it.caption ? h('div', {}, it.caption) : null, lic)));
   }

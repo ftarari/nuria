@@ -2,25 +2,27 @@
 // Mecánicas propias; el tema solo aporta el vocabulario y las pistas.
 import { h, tap, toast, fit, openSheet, hideSheet, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
-import { pick, sample, shuffle, tier, esc, rnd, norm, listaY, weighted } from '../util.js';
-import { drawWords, bank, NAME_OF, THEME_WORD } from './vocab.js';
+import { gbar, gbtn, borrar, terminar, holdTap, BI } from '../botones.js';
+import { pick, shuffle, tier, esc, rnd, listaY, weighted } from '../util.js';
+import { drawWords, NAME_OF, THEME_WORD } from './vocab.js';
+import { grupos } from './grupos.js';
 import { anim, deal, flip, flyIn, ghostFly, pop, wave, burst, trail, touch } from '../anim.js';
 
 const UP = (w) => w.toUpperCase();
-const DEL_ICON = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="M12 9l5 6M17 9l-5 6"/></svg>';
 // Frecuencia aproximada de las letras en español (para rellenar tableros)
 const FREQ = { a: 12.5, b: 1.4, c: 4.4, d: 5.6, e: 13.2, f: 0.7, g: 1.0, h: 0.8, i: 6.2, j: 0.4, l: 5.0, m: 3.0, n: 6.7, ñ: 0.3, o: 8.7, p: 2.5, q: 0.3, r: 6.9, s: 7.6, t: 4.6, u: 3.9, v: 0.9, y: 0.7, z: 0.5 };
 const LETTERS = Object.keys(FREQ);
 const randLetter = () => weighted(LETTERS, (l) => FREQ[l]);
 
 // Teclado como el del móvil (QWERTY con Ñ). La zona que responde al dedo es mayor que la tecla que se ve.
+// onKey recibe la letra; 'DEL' al tocar la tecla de borrar y 'CLEAR' al mantenerla pulsada, como el botón «Borrar» de otros juegos.
 export function keyboard(onKey) {
   const el = h('div', { class: 'kbd' });
   const keys = {};
   ['QWERTYUIOP', 'ASDFGHJKLÑ', 'ZXCVBNM'].forEach((r, ri) => {
     const row = h('div', { class: 'krow' }, ri === 2 ? h('i', { class: 'kgap' }) : null);
     for (const ch of r) { const b = h('button', { class: 'key', type: 'button' }, ch); tap(b, () => onKey(ch.toLowerCase()), 40); keys[ch.toLowerCase()] = b; row.append(b); }
-    if (ri === 2) { const d = h('button', { class: 'key wide', type: 'button', 'aria-label': 'Borrar', html: DEL_ICON }); tap(d, () => onKey('DEL'), 40); row.append(d); }
+    if (ri === 2) { const d = h('button', { class: 'key wide', type: 'button', 'aria-label': 'Borrar', html: BI.borrar }); holdTap(d, () => onKey('DEL'), () => onKey('CLEAR'), 40); row.append(d); }
     el.append(row);
   });
   const rank = { no: 1, near: 2, ok: 3 };
@@ -30,8 +32,6 @@ export function keyboard(onKey) {
     lock() { el.querySelectorAll('button').forEach((b) => (b.disabled = true)); },
   };
 }
-const gbar = (...btns) => h('div', { class: 'gbar' }, ...btns);
-const gbtn = (label, fn, cls = 'ghost') => { const b = h('button', { class: 'btn small ' + cls, type: 'button' }, label); tap(b, fn); return b; };
 
 // ======================================================================
 // Palabra escondida: adivinar con pistas de colores
@@ -84,6 +84,7 @@ const escondida = {
     };
     const type = (k) => {
       if (over || busy) return;
+      if (k === 'CLEAR') { cur = Array(L).fill(''); pos = 0; paint(); return; }
       if (k === 'DEL') {
         // Borra la letra elegida; si no hay ninguna elegida, la última; si la casilla está vacía, la de antes
         if (pos < 0) pos = L - 1;
@@ -107,19 +108,12 @@ const escondida = {
     };
     const kb = keyboard(type);
     const okBtn = h('button', { class: 'btn small main kenter', type: 'button' }, 'Enviar'); tap(okBtn, () => type('ENTER'), 250);
-    const hintBtn = gbtn('Ver una pista', () => {
+    const hintBtn = gbtn('Pista', () => {
       hintBox.classList.remove('hidden'); usedHint = true; hintBtn.remove();
       const help = el.querySelector('.instr small'); if (help) help.remove(); // la pista ocupa el sitio de la explicación: el tablero no encoge
-    });
-    // Está al lado de «Enviar»: pide un segundo toque para no terminar la partida sin querer
-    let sure = false;
-    const give = gbtn('Ver la palabra', () => {
-      if (over || busy) return;
-      if (sure) { finish(false); return; }
-      sure = true; give.textContent = '¿Seguro? Toca otra vez';
-      setTimeout(() => { sure = false; give.textContent = 'Ver la palabra'; }, 3000);
-    });
-    el.append(hintBox, fit(board, L / s.tries, 150, L * 58), kb.el, gbar(s.showHint || !s.hint ? null : hintBtn, give, okBtn));
+    }, 'ghost', 'pista');
+    const give = terminar(() => { if (!over && !busy) finish(false); });
+    el.append(hintBox, fit(board, L / s.tries, 150, L * 58), kb.el, gbar(s.showHint || !s.hint ? null : hintBtn, okBtn, give));
     start(); deal(rows.map((r) => r.r), { step: 45 });
   },
 };
@@ -224,12 +218,14 @@ const atril = {
       else if (found.length === s.goal) goalDone(endBtn);
     };
     const okBtn = h('button', { class: 'btn', type: 'button' }, 'Enviar'); tap(okBtn, accept);
-    const endBtn = gbtn('Terminar', () => end(true));
+    const endBtn = terminar(() => end(true), { ready: () => found.length >= s.goal });
+    // Devuelve al atril las fichas usadas desde la número k
+    const giveBack = (k) => {
+      const from = picked.slice(k).map((i) => [ids[i], tileOf(cur, ids[i]).getBoundingClientRect()]);
+      picked = picked.slice(0, Math.max(0, k)); draw(); from.forEach(([id, r], j) => flyIn(tileOf(rack, id), r, { delay: j * 20 }));
+    };
     el.append(cur, rack, head.el, list, okBtn,
-      gbar(gbtn('Borrar', () => {
-        const from = picked.map((i) => [ids[i], tileOf(cur, ids[i]).getBoundingClientRect()]);
-        picked = []; draw(); from.forEach(([id, r], k) => flyIn(tileOf(rack, id), r, { delay: k * 20 }));
-      }), gbtn('Mezclar', () => flip(() => rack.children, () => { const p = shuffle(letters.map((_, i) => i)); letters = p.map((i) => letters[i]); ids = p.map((i) => ids[i]); picked = []; draw(); }, { ms: 380, step: 18 })), endBtn));
+      gbar(borrar(() => giveBack(Math.max(0, picked.length - 1)), () => giveBack(0)), gbtn('Mezclar', () => flip(() => rack.children, () => { const p = shuffle(letters.map((_, i) => i)); letters = p.map((i) => letters[i]); ids = p.map((i) => ids[i]); picked = []; draw(); }, { ms: 380, step: 18 }), 'ghost', 'mezclar'), endBtn));
     draw(); deal(rack.children, { from: 'arriba', step: 45 });
   },
 };
@@ -416,10 +412,10 @@ const vecinas = {
       else if (found.length === s.goal) goalDone(endBtn);
     };
     const okBtn = h('button', { class: 'btn small main', type: 'button' }, 'Enviar'); tap(okBtn, accept);
-    const endBtn = gbtn('Terminar', () => end(true));
+    const endBtn = terminar(() => end(true), { ready: () => found.length >= s.goal });
     el.append(head.el, list);
     if (hintBox) el.append(hintBox);
-    el.append(cur, fit(g, 1, 200, 420), gbar(gbtn('Borrar', () => { path = []; draw(); }), okBtn, endBtn));
+    el.append(cur, fit(g, 1, 200, 420), gbar(borrar(() => { path.pop(); draw(); }, () => { path = []; draw(); }), okBtn, endBtn));
     draw(); deal(cells, { from: 'crece', step: 22 });
   },
 };
@@ -572,6 +568,12 @@ const crucigrama = {
     };
     const kb = keyboard((k) => {
       if (ended) return;
+      if (k === 'CLEAR') {
+        // La palabra elegida entera, menos las letras dadas y las que ya forman parte de otra palabra completa
+        const full = new Set(words.filter((w) => w !== sel && w.cells.every((c) => val[c])).flatMap((w) => w.cells));
+        sel.cells.forEach((c) => { if (!fixed[c] && !full.has(c)) { delete val[c]; cellEl[c].classList.remove('wrong'); } });
+        pos = firstEmpty(sel); draw(); return;
+      }
       if (k === 'DEL') {
         const id = sel.cells[pos];
         if (val[id] && !fixed[id]) delete val[id];
@@ -586,103 +588,10 @@ const crucigrama = {
       if (solved()) finish(false);
       else if (allCells.every((c) => val[c])) toast('Está todo lleno, pero alguna letra no encaja. Pulsa «Ver fallos».');
     });
-    const check = gbtn('Ver fallos', () => { checks++; let bad = 0; allCells.forEach((id) => { if (val[id] && val[id] !== sol[Math.floor(id / W)][id % W]) { cellEl[id].classList.add('wrong'); bad++; } }); toast(bad ? `Hay ${bad} ${bad === 1 ? 'letra que no encaja' : 'letras que no encajan'} (en rojo).` : 'De momento, todo bien.'); });
-    const hint = gbtn('Una letra', () => { const id = sel.cells.find((c) => val[c] !== sol[Math.floor(c / W)][c % W]); if (id == null) return; val[id] = sol[Math.floor(id / W)][id % W]; fixed[id] = 1; hints++; cellEl[id].classList.add('given'); cellEl[id].classList.remove('wrong'); draw(); pop(cellEl[id]); if (solved()) finish(false); });
-    el.append(fit(zoom, W / H, 150, W * 48), clueBar, kb.el, gbar(check, hint, gbtn('Ver solución', () => finish(true))));
+    const check = gbtn('Ver fallos', () => { checks++; let bad = 0; allCells.forEach((id) => { if (val[id] && val[id] !== sol[Math.floor(id / W)][id % W]) { cellEl[id].classList.add('wrong'); bad++; } }); toast(bad ? `Hay ${bad} ${bad === 1 ? 'letra que no encaja' : 'letras que no encajan'} (en rojo).` : 'De momento, todo bien.'); }, 'ghost', 'fallos');
+    const hint = gbtn('Una letra', () => { const id = sel.cells.find((c) => val[c] !== sol[Math.floor(c / W)][c % W]); if (id == null) return; val[id] = sol[Math.floor(id / W)][id % W]; fixed[id] = 1; hints++; cellEl[id].classList.add('given'); cellEl[id].classList.remove('wrong'); draw(); pop(cellEl[id]); if (solved()) finish(false); }, 'ghost', 'pista');
+    el.append(fit(zoom, W / H, 150, W * 48), clueBar, kb.el, gbar(check, hint, terminar(() => finish(true))));
     draw(); deal(Object.values(cellEl), { from: 'crece', step: 12 });
-  },
-};
-
-// ======================================================================
-// Cuatro grupos: 16 palabras en 4 grupos ocultos
-// ======================================================================
-const GCOLORS = ['g1', 'g2', 'g3', 'g4'];
-const grupos = {
-  id: 'grupos', fam: 'lang', name: 'Cuatro grupos', themed: false, ambient: true, game: true,
-  gen({ lv, theme, C }) {
-    const thematic = new Set(['futbol', 'pintura', 'cine', 'cofrade', 'instrumentos']);
-    let cs = (C.lang.categories || []).filter((c) => c.words.length >= 6);
-    const maxT = lv <= 1 ? 1 : lv <= 4 ? 2 : 3;
-    const groups = [];
-    // La mitad de las veces, uno de los grupos es de un tema
-    const useTheme = theme && Math.random() < 0.5;
-    if (useTheme) {
-      const tw = bank(C.words(theme), (o) => o.w.length <= 9).map((o) => o.shown);
-      if (tw.length >= 8) { groups.push({ name: `palabras ${THEME_WORD[theme] || 'del tema'}`, words: tw, all: tw }); cs = cs.filter((c) => !thematic.has(c.id)); }
-    }
-    const pool = shuffle(cs.filter((c) => (c.t || 1) <= maxT));
-    for (const c of pool) {
-      if (groups.length >= 4) break;
-      if (lv <= 2 && groups.some((g) => g.group && g.group === c.group)) continue;
-      groups.push({ name: c.name, words: c.words, all: c.words, group: c.group });
-    }
-    if (groups.length < 4) return null;
-    // Cada palabra solo puede pertenecer a su grupo
-    const inAll = (w, g) => groups.some((o) => o !== g && o.all.map(norm).includes(norm(w)));
-    const chosen = [];
-    for (const g of groups) {
-      const ok = shuffle(g.words.filter((w) => !inAll(w, g) && w.length <= 11 && !/\s/.test(w)));
-      if (ok.length < 4) return null;
-      chosen.push({ name: g.name, words: ok.slice(0, 4) });
-    }
-    const tiles = shuffle(chosen.flatMap((g, gi) => g.words.map((w) => ({ w, g: gi }))));
-    return { groups: chosen, tiles, items: [] };
-  },
-  mount(el, s, done) {
-    rules(el, 'Forma cuatro grupos de cuatro palabras', 'Elige cuatro que tengan algo en común y pulsa «Enviar».');
-    const solvedBox = h('div', { class: 'gsolved' });
-    const grid = h('div', { class: 'ggrid' });
-    const info = h('div', { class: 'count' }, '');
-    let tiles = s.tiles.slice();
-    let sel = new Set();
-    let mistakes = 0, solved = [], gaveUp = false, mine = 0;
-    const longest = Math.max(...s.tiles.map((t) => t.w.length));
-    grid.classList.toggle('narrow', longest > 12);
-    const draw = () => {
-      grid.innerHTML = '';
-      tiles.forEach((t) => {
-        const b = h('button', { class: 'gtile' + (sel.has(t) ? ' sel' : '') + (t.w.length > 8 ? ' long' : '') + (t.w.length > 10 ? ' xlong' : ''), type: 'button', 'data-k': t.w }, t.w);
-        tap(b, () => { if (sel.has(t)) sel.delete(t); else if (sel.size < 4) sel.add(t); draw(); pop(tileFor(t), { to: 1.05, ms: 170 }); }, 60);
-        grid.append(b);
-      });
-      check.disabled = sel.size !== 4;
-      info.textContent = mistakes ? `Intentos fallidos: ${mistakes}` : '';
-    };
-    const tileFor = (t) => grid.children[tiles.indexOf(t)];
-    const reveal = (gi) => {
-      const g = s.groups[gi];
-      const going = tiles.filter((t) => t.g === gi).map((t) => { const b = tileFor(t); return [b, b.getBoundingClientRect()]; });
-      solved.push(gi);
-      const band = h('div', { class: 'gband ' + GCOLORS[solved.length - 1] }, h('b', {}, g.name[0].toUpperCase() + g.name.slice(1)), h('span', {}, g.words.join(' · ')));
-      // Las cuatro palabras vuelan a su banda y las demás se recolocan
-      flip(() => grid.children, () => {
-        solvedBox.append(band);
-        going.forEach(([b, from], k) => ghostFly(b, band, { from, delay: k * 35, scale: .7, fade: true, ms: 360 }));
-        tiles = tiles.filter((t) => t.g !== gi);
-        draw();
-      }, { ms: 340, enter: false });
-      anim(band, [{ opacity: 0, scale: .9 }, { opacity: 1, scale: 1 }], { duration: 300, delay: 160 });
-      burst(band, { delay: 260, n: 16 });
-    };
-    const finish = () => {
-      const sc = gaveUp ? 0.15 * mine : Math.max(0.4, 1 - 0.12 * mistakes);
-      setTimeout(() => done({ score: sc, text: gaveUp ? 'Aquí tienes los cuatro grupos.' : mistakes ? `¡Resuelto! Con ${mistakes} ${mistakes === 1 ? 'intento fallido' : 'intentos fallidos'}.` : '¡Resuelto sin ningún fallo!' }), 700);
-    };
-    const check = h('button', { class: 'btn', type: 'button', disabled: true }, 'Enviar');
-    tap(check, () => {
-      if (sel.size !== 4) return;
-      const gs = [...sel].map((t) => t.g);
-      const cnt = {}; gs.forEach((g) => (cnt[g] = (cnt[g] || 0) + 1));
-      const best = Math.max(...Object.values(cnt));
-      if (best === 4) { sel = new Set(); reveal(gs[0]); if (solved.length === 3) reveal(tiles[0].g); if (solved.length === 4) finish(); return; }
-      mistakes++;
-      grid.classList.remove('shake'); void grid.offsetWidth; grid.classList.add('shake');
-      toast(best === 3 ? '¡Casi! Te falta una.' : 'Esas cuatro no forman grupo.');
-      draw();
-    });
-    const give = gbtn('Ver solución', () => { gaveUp = true; mine = solved.length; sel = new Set(); for (let gi = 0; gi < 4; gi++) if (!solved.includes(gi)) reveal(gi); finish(); });
-    el.append(solvedBox, grid, info, h('div', { class: 'grow' }), check, gbar(gbtn('Mezclar', () => flip(() => grid.children, () => { tiles = shuffle(tiles); draw(); }, { ms: 420, step: 10 })), gbtn('Deseleccionar', () => { sel = new Set(); draw(); }), give));
-    draw(); deal(grid.children, { from: 'crece', step: 26 });
   },
 };
 
@@ -789,7 +698,7 @@ const sopa = {
       downP = null;
     });
     g.addEventListener('pointercancel', () => { rope.clear(); downP = null; cells.forEach((c) => c.classList.remove('press')); });
-    el.append(fit(zoom, 1, 220, 480), list, gbar(gbtn('Terminar', () => end(true))));
+    el.append(fit(zoom, 1, 220, 480), list, gbar(terminar(() => end(true))));
     deal(wEls, { step: 30, delay: 80 });
     anim(g, [{ opacity: 0, scale: .96 }, { opacity: 1, scale: 1 }], { duration: 320 });
   },

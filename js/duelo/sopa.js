@@ -91,7 +91,7 @@ export const sopa = {
       if (st.pass >= 4) { left().forEach((i) => s.words[i].cells.forEach((q) => cells[q].classList.add('miss'))); g.finish('Las palabras que faltaban están marcadas en el tablero.'); return; }
       g.next();
     };
-    const pass = gbtn('Pasar', () => { if (mine()) doPass(); });
+    const pass = gbtn('Pasar', () => { if (mine()) doPass(); }, 'ghost', 'pasar');
     async function bot() {
       await g.think(1.5);
       const l = left();

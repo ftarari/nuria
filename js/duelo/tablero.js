@@ -1,12 +1,13 @@
 // Tablero de palabras a dos: cada uno con su atril, por turnos, sobre el mismo tablero.
 import { h, tap, fit, openSheet, hideSheet } from '../ui.js';
 import { zoomable } from '../zoom.js';
+import { mtool, setLab, borrar } from '../botones.js';
 import { shuffle, listaY } from '../util.js';
 import { drawWords, THEME_WORD } from '../ex/vocab.js';
-import { still, flyIn, pop, wave, burst, ghostFly, touch as tick } from '../anim.js';
+import { still, flyIn, pop, wave, burst, touch as tick } from '../anim.js';
 import { PLENO, VAL, BAG, ALPHA, TWO, TWOPRE, geometry, evalMove } from '../ex/mesa.js';
 import { allMoves } from './mesa-motor.js';
-import { UP, pts, gbtn, knows, abrev, pickByLevel } from './comun.js';
+import { UP, pts, knows, abrev, pickByLevel } from './comun.js';
 
 const PLABEL = { tp: '×3', dp: '×2', tl: '×3', dl: '×2' };
 const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 4.4L19 4l-1.6 4.9L22 12l-4.6 3.1L19 20l-4.4-2.4L12 22l-2.6-4.4L5 20l1.6-4.9L2 12l4.6-3.1L5 4l4.4 2.4z" fill="currentColor"/><circle cx="12" cy="12" r="3" fill="#FFFCF5"/></svg>';
@@ -14,13 +15,6 @@ const LARGO = [4, 5, 7, 11, 11]; // palabra más larga que forma el rival, por n
 const BANDA = [[0, 0.35], [0.3, 0.65], [0.6, 0.95], [0.72, 0.94], [1, 1]]; // qué parte de sus jugadas mira, de la peor (0) a la mejor (1)
 const PISTAS = 3, COMODINES = 2;
 const LADO = { 5: 9, 8: 11, 0: 13 }; // el tablero crece con lo larga que es la partida
-const TI = {
-  mix: '<path d="M4 7h3.5c2.5 0 3.5 1.5 5 5s2.5 5 5 5H20M17 4l3 3-3 3M4 17h3.5c1.2 0 2-.4 2.7-1.2M13.8 8.2C14.5 7.4 15.3 7 16.5 7H20M17 14l3 3-3 3"/>',
-  back: '<path d="M9 14L4.5 9.5 9 5"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/>',
-  swap: '<path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/>',
-  hint: '<path d="M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
-  pass: '<path d="M5 5l8 7-8 7zM18 5v14"/>',
-};
 
 export const tablero = {
   desc: 'Cada uno con sus fichas',
@@ -78,19 +72,21 @@ export const tablero = {
     const cellEl = Array.from({ length: cellsN }, (_, p) => { const c = h('div', { class: 'mc' + (G.prem[p] ? ' ' + G.prem[p] : ''), 'data-p': p }); grid.append(c); return c; });
     const rackEl = h('div', { class: 'mrack' });
     const play = h('button', { class: 'btn', type: 'button', disabled: true }, 'Enviar');
-    const tool = (ic, label, fn) => { const b = h('button', { class: 'mtool', type: 'button', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TI[ic]}</svg>` }, h('span', {}, label)); tap(b, () => { if (!ended) fn(); }); return b; };
-    const setLab = (b, t) => { b.querySelector('span').textContent = t; };
+    const tool = (label, fn, icon) => mtool(label, () => { if (!ended) fn(); }, icon);
     const free = () => on && !covered;
-    const bMix = tool('mix', 'Mezclar', () => { if (covered) return; st.racks[own] = shuffle(rack()); sel = -1; render(); });
-    const bBack = tool('back', 'Recoger', () => { if (free()) { recall(); render(); } });
-    const bSwap = tool('swap', 'Cambiar', () => {
+    const bMix = tool('Mezclar', () => { if (covered) return; st.racks[own] = shuffle(rack()); sel = -1; render(); }, 'mezclar');
+    // Quita del tablero la última ficha puesta (o, al cambiar fichas, la última marcada); si se mantiene, todas
+    const bBack = borrar(
+      () => { if (ended || !free()) return; const l = swapMode ? swapSel : pend; l.delete([...l.keys()].pop()); sel = -1; render(); },
+      () => { if (ended || !free()) return; recall(); swapSel.clear(); render(); }, { tool: true });
+    const bSwap = tool('Cambiar', () => {
       if (!free()) return;
       if (!st.bag.length) { g.say('Ya no quedan fichas en la bolsa para cambiar.', 'warn'); return; }
       recall(); swapMode = !swapMode; swapSel = new Set(); render();
-    });
-    const bHint = g.vs ? tool('hint', 'Pista', () => { if (free()) hint(); }) : null;
-    const bPass = tool('pass', 'Pasar', () => { if (free()) askPass(); });
-    const tools = h('div', { class: 'mtools' }, bMix, bBack, bSwap, bHint, bPass);
+    }, 'cambiar');
+    const bHint = g.vs ? tool('Pista', () => { if (free()) hint(); }, 'pista') : null;
+    const bPass = tool('Pasar', () => { if (free()) askPass(); }, 'pasar');
+    const tools = h('div', { class: 'mtools' }, bBack, bMix, bSwap, bHint, bPass);
     tools.style.gridTemplateColumns = `repeat(${tools.children.length},minmax(0,1fr))`;
     const zoom = zoomable(grid, { pan: (e) => !e.target.closest('.mc.pend') });
     el.append(fit(zoom, 1, 200, 560), rackEl, play, tools);

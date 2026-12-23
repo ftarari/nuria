@@ -1,0 +1,173 @@
+/* Juegos de fichas y lógica rehechos en la v2.11: fichas gemelas, azulejos en hilera, solitario, sudoku, mosaico y bloques.
+   Los azulejos y las cartas son claros también en modo oscuro (--tile*). */
+
+/* Tapete: el fondo sobre el que se ponen fichas y cartas */
+.stage>.tapete,.tapete{border-radius:18px;padding:10px;background:radial-gradient(120% 90% at 50% 20%,var(--deep2),var(--deep));box-shadow:inset 0 2px 10px rgb(0 0 0 / .35),inset 0 0 0 1px rgb(255 255 255 / .05)}
+.tapete .zoomer.on:not(.multi){border-radius:10px}
+
+/* ---------- Fichas gemelas ---------- */
+/* Cada ficha es un bloque: cara de marfil, canto claro y, debajo, el dorso de color. El grosor (--t) va hacia abajo y a la derecha */
+.mj{position:relative;margin:0 auto;container-type:inline-size}
+.mjt{--e:var(--tile-edge);position:absolute;padding:0;border:0;border-radius:14%/11%;background:linear-gradient(160deg,var(--tile1),var(--tile2) 75%);
+  box-shadow:inset 0 1px 0 #fff,inset 0 0 0 .5px rgb(var(--sh) / .28),
+    calc(var(--t)*.2) calc(var(--t)*.2) 0 var(--e),calc(var(--t)*.4) calc(var(--t)*.4) 0 var(--e),calc(var(--t)*.55) calc(var(--t)*.55) 0 var(--e),
+    calc(var(--t)*.7) calc(var(--t)*.7) 0 var(--fill2),calc(var(--t)*.85) calc(var(--t)*.85) 0 var(--fill),var(--t) var(--t) 0 var(--fill),
+    calc(var(--t)*1.3) calc(var(--t)*1.5) calc(var(--t)*1.1) rgb(0 0 0 / .42);
+  transition:opacity .25s,transform .18s}
+.mjf{position:absolute;inset:7% 8%;display:grid;place-items:center;pointer-events:none}
+.mjf svg{width:100%;height:100%}
+.mjt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;transition:background .2s,box-shadow .2s}
+.mj.dim .mjt.blocked::after{background:rgb(var(--sh) / .25)}
+.mjt.sel{transform:translate(-5%,-7%)}
+.mjt.sel::after{box-shadow:0 0 0 max(3px,calc(var(--t)*.34)) var(--gold2);background:rgb(var(--gold-rgb) / .14)}
+.mjt.hintme::after{box-shadow:0 0 0 max(3px,calc(var(--t)*.34)) var(--ok)}
+.mjt.gone{opacity:0;pointer-events:none}
+
+/* ---------- Azulejos en hilera ---------- */
+.azgoals{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 8px;margin-bottom:10px}
+.azgoal{display:flex;align-items:center;gap:7px;color:var(--tile-ink);background:var(--cell);border:1px solid var(--line);border-radius:999px;padding:4px 12px 4px 5px;font-weight:700;font-size:.98rem}
+.azgoal>span{position:relative;width:32px;height:32px;display:block}
+.azgoal.ok{background:var(--tileok2);border-color:var(--ok)}
+.azb{position:relative;display:grid;gap:0;touch-action:none;user-select:none;container-type:inline-size;overflow:hidden}
+.azc{position:relative;aspect-ratio:1;display:grid;place-items:center;background:rgb(255 255 255 / .07);box-shadow:inset 0 0 0 .5px rgb(255 255 255 / .1)}
+.azc.no{background:none;box-shadow:none}
+/* Cal que hay que limpiar: el hueco se ve blanco hasta que se junta algo encima; con dos capas, más gruesa */
+.azc.conc{background:#EFE8D6;box-shadow:inset 0 0 0 1px #C9BD9F}
+.azc.conc2{background:repeating-linear-gradient(45deg,#FBF6E9 0 4px,#CBBE9E 4px 8px);box-shadow:inset 0 0 0 1px #A89B7C}
+.azt{--b:calc(100cqw / var(--n));position:relative;width:87%;height:87%;display:grid;place-items:center;border-radius:20%;pointer-events:none;
+  background:linear-gradient(155deg,rgb(255 255 255 / .42),rgb(255 255 255 / 0) 45%,rgb(0 0 0 / .22)),var(--c);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .55),inset 0 calc(var(--b)*-.05) 0 rgb(0 0 0 / .26),0 calc(var(--b)*.03) calc(var(--b)*.07) rgb(0 0 0 / .45);transition:transform .18s,opacity .2s}
+.azgoal .azt{width:100%;height:100%;--b:32px}
+.azt i{position:absolute;inset:7% 7% 11%;border-radius:17%;background:linear-gradient(165deg,var(--tile1),var(--tile2));box-shadow:inset 0 1px 2px rgb(0 0 0 / .3);display:grid;place-items:center}
+.azt i svg{width:94%;height:94%}
+.azt.pw i{background:radial-gradient(circle,#FFF9E3 30%,#F6CF6B)}
+.azt.est{background:none;box-shadow:none}
+.azt.est svg{width:108%;height:108%;filter:drop-shadow(0 2px 3px rgb(0 0 0 / .45))}
+.azp{position:absolute;inset:-5%;width:110%;height:110%;filter:drop-shadow(0 1px 1px rgb(0 0 0 / .4))}
+.azc.conc .azt,.azc.conc2 .azt{width:78%;height:78%}
+.azc.sel .azt{transform:scale(1.08);box-shadow:0 0 0 3px var(--gold2),0 4px 10px rgb(0 0 0 / .5)}
+.azc.hintme .azt{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--gold2),0 4px 10px rgb(0 0 0 / .5)}
+.azt.gone{opacity:0;transform:scale(.5)}
+.azray{position:absolute;pointer-events:none;z-index:3;background:#fff;border-radius:99px;box-shadow:0 0 14px 5px var(--gold2);animation:azray .4s ease-out both}
+.azray.h{left:0;right:0;height:5px;margin-top:-2px}.azray.v{top:0;bottom:0;width:5px;margin-left:-2px}
+@keyframes azray{from{opacity:1;scale:.1 1}45%{opacity:1;scale:1 1}to{opacity:0;scale:1 1}}
+.azray.v{animation-name:azrayv}
+@keyframes azrayv{from{opacity:1;scale:1 .1}45%{opacity:1;scale:1 1}to{opacity:0;scale:1 1}}
+
+/* ---------- Solitario ---------- */
+/* Las 52 cartas están siempre en la mesa y se colocan con transform; --w es el ancho de una carta */
+.tapete.kmat{flex:1 1 0;min-height:300px;width:100%;padding:10px 8px;margin:0 0 12px;display:flex}
+.kl{position:relative;flex:1;touch-action:none;user-select:none}
+.naipe,.hueco{position:absolute;left:0;top:0;width:var(--w);height:calc(var(--w)*1.42);border-radius:calc(var(--w)*.12)}
+.naipe{transition:transform .24s cubic-bezier(.3,.7,.3,1);color:#22304F;cursor:pointer}
+.naipe.rojo{color:#C2382E}
+.kl.quieta .naipe,.naipe.lleva{transition:none}
+.naipe.vuela{z-index:calc(800 + var(--z,0))!important}
+.cara,.dorso{position:absolute;inset:0;border-radius:inherit;box-shadow:0 1px 2px rgb(0 0 0 / .4),inset 0 0 0 .5px rgb(0 0 0 / .3);transition:opacity .12s .06s,rotate .24s}
+.cara{background:linear-gradient(170deg,#FFFFFF,var(--tile1) 60%,var(--tile2));overflow:hidden;opacity:0;rotate:y 90deg}
+.cara b{position:absolute;left:7%;top:4%;font:800 calc(var(--w)*.43)/1 var(--sans);letter-spacing:-.06em}
+.cara .pq{position:absolute;right:7%;top:6%;width:33%;height:auto}
+.cara .gr{position:absolute;left:50%;bottom:7%;width:58%;height:auto;translate:-50% 0}
+.cara.fig .gr{width:80%;bottom:0}
+.dorso{background:var(--fill) var(--pat-card) center/calc(var(--w)*.5);border:calc(var(--w)*.07) solid var(--tile1)}
+.naipe.vista .cara{opacity:1;rotate:y 0deg}
+.naipe.vista .dorso{opacity:0;rotate:y -90deg}
+.naipe.lleva .cara{box-shadow:0 10px 18px rgb(0 0 0 / .45),inset 0 0 0 .5px rgb(0 0 0 / .3)}
+.naipe.fija{cursor:default}
+.naipe.hondo .cara,.naipe.hondo .dorso{box-shadow:none}
+.hueco{border:1.5px solid rgb(255 255 255 / .2);background:rgb(255 255 255 / .05);display:grid;place-items:center;color:rgb(255 255 255 / .26)}
+.hueco svg{width:52%;height:auto}
+.hueco.nada{border-color:transparent;background:none}
+.hueco.mazo{cursor:pointer;color:rgb(255 255 255 / .6)}
+.hueco.mazo.fin{opacity:.35}
+.naipe::after,.hueco::after{content:"";position:absolute;inset:-2px;border-radius:inherit;pointer-events:none}
+.naipe.aqui::after,.hueco.aqui::after{box-shadow:0 0 0 3px var(--gold2)}
+.naipe.pista::after,.hueco.pista::after{box-shadow:0 0 0 3px var(--gold2),0 0 12px 4px rgb(var(--gold-rgb) / .8);animation:kpista 1.1s ease-in-out infinite}
+@keyframes kpista{50%{opacity:.45}}
+
+/* ---------- Sudoku ---------- */
+.sdtop{display:flex;align-items:center;justify-content:space-between;margin:2px 0 8px}
+.sdtop b{font-size:1rem;color:var(--muted)}
+.sdseg{width:auto;flex:none}
+.sdseg button{min-width:58px;min-height:36px;padding:4px 10px;display:grid;place-items:center;font-size:.95rem}
+.sdseg svg{width:26px;height:26px}
+.sdk{display:grid;margin:0 auto;border:3px solid var(--deep);border-radius:12px;overflow:hidden;background:var(--deep);gap:1px;container-type:inline-size;aspect-ratio:1;grid-auto-rows:1fr}
+.sdc{min-width:0;min-height:0;border:0;background:var(--cell);padding:0;display:grid;place-items:center;color:var(--fill);position:relative}
+.sdk.n9 .sdc{--f:6.9cqw}.sdk.n6 .sdc{--f:9.6cqw}
+.sdc>b{font:650 var(--f)/1 var(--sans);font-variant-numeric:tabular-nums}
+.sdc>svg{width:84%;height:84%}
+.sdc.given{background:var(--cell2);color:var(--tile-ink)}
+.sdc.given>b{font-weight:750}
+.sdc.br{margin-right:2px}.sdc.bb{margin-bottom:2px}
+.sdc.near{background:linear-gradient(rgb(var(--gold-rgb) / .13),rgb(var(--gold-rgb) / .13)),var(--cell)}
+.sdc.given.near{background:linear-gradient(rgb(var(--gold-rgb) / .13),rgb(var(--gold-rgb) / .13)),var(--cell2)}
+.sdc.same,.sdc.given.same{background:var(--cell-on);box-shadow:inset 0 0 0 1.5px var(--gold)}
+.sdc.sel{background:var(--cell-on);box-shadow:inset 0 0 0 3px var(--gold)}
+.sdc.bad{box-shadow:inset 0 0 0 3px var(--bad-fill)}.sdc.bad>b{color:var(--bad-fill)}
+.nts{position:absolute;inset:4%;display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;color:var(--tile-ink);opacity:.82}
+.nts i{display:grid;place-items:center;font-style:normal}
+.nts b{font:650 calc(var(--f)*.42)/1 var(--sans)}
+.nts svg{width:96%;height:96%}
+.sdpal{display:grid;gap:5px;margin:2px auto 0;width:100%;max-width:520px}
+.sdpal.n6{gap:8px}
+.sdp{position:relative;height:clamp(46px,8vh,60px);border-radius:11px;border:1px solid var(--line2);background:var(--cell);color:var(--tile-ink);padding:0 0 11px;display:grid;place-items:center;box-shadow:0 2px 0 var(--line2)}
+.sdp:active{transform:translateY(2px);box-shadow:none}
+.sdp b{font:700 1.45rem/1 var(--sans)}
+.sdp svg{width:min(32px,86%);height:auto}
+.sdp small{position:absolute;left:0;right:0;bottom:2px;font-size:.66rem;line-height:1;color:var(--no-ink);text-align:center}
+.sdp.full{opacity:.38}
+.sdp.on{background:var(--cell-on);border-color:var(--gold)}
+.btn.wic.on{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-ink)}
+
+/* ---------- Mosaico escondido ---------- */
+.nono{display:grid;gap:2px;margin:0 auto;user-select:none;touch-action:none}
+.nclue{display:flex;font-weight:700;color:var(--night);font-size:.95rem;border-radius:7px;font-variant-numeric:tabular-nums;transition:background .15s}
+.nclue.nc{flex-direction:column;justify-content:flex-end;align-items:center;line-height:1.12;padding-bottom:3px}
+.nclue.nr{justify-content:flex-end;align-items:center;gap:5px;padding:0 5px 0 2px}
+.nclue.cur{background:var(--gold-soft)}
+.nclue.ok{color:var(--muted);opacity:.5}
+.nono.chico{gap:1px}.nono.chico .nclue{font-size:.8rem}.nono.chico .nclue.nr{gap:4px;padding-right:4px}
+.ncell{aspect-ratio:1;border:0;background:var(--cell);box-shadow:inset 0 0 0 1px var(--line2);border-radius:4px;padding:0;position:relative;display:block;container-type:size;touch-action:none}
+.ncell.cl,.ncell.ct{--raya:color-mix(in srgb,var(--night) 50%,transparent)}
+.ncell.cl::before,.ncell.ct::before{content:"";position:absolute;inset:-1px -1px -1px -2px;pointer-events:none}
+.ncell.cl::before{border-left:2px solid var(--raya)}
+.ncell.ct::before{border-top:2px solid var(--raya);top:-2px}
+.nono.solved .ncell::before{content:none}
+.ncell.on{background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,0) 46%),var(--tint);box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),inset 0 -2px 0 rgba(0,0,0,.2)}
+.ncell.x::after,.ncell.qn::after{content:"";position:absolute;inset:24%;background:linear-gradient(45deg,transparent 43%,var(--no-ink) 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,var(--no-ink) 43% 57%,transparent 57%)}
+.ncell.qs::after{content:"";position:absolute;inset:22%;border-radius:3px;border:max(2px,9cqw) dashed var(--tint);background:color-mix(in srgb,var(--tint) 22%,transparent)}
+.ncell.qn::after{inset:36%;border-radius:50%;background:var(--no-ink)}
+.ncell.given{box-shadow:inset 0 0 0 2px var(--gold)}
+.nono.solved .ncell::after{content:none}
+.nono.solved .ncell{box-shadow:none;transition:background .3s}
+.nono.solved .ncell.on{background:linear-gradient(150deg,rgba(255,255,255,.36),rgba(255,255,255,0) 46%),var(--fin);box-shadow:inset 0 0 0 1px rgba(0,0,0,.14),inset 0 -2px 0 rgba(0,0,0,.2)}
+.nono.solved .ncell:not(.on){background:var(--cell2)}
+.nmarks{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--stone);border-radius:14px;padding:4px}
+.nmark{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:5px 2px;border:2px solid transparent;border-radius:11px;background:transparent;color:var(--muted);font:650 .88rem/1 var(--sans)}
+.nmark .ncell{width:24px;height:24px;aspect-ratio:auto}
+.nmark[aria-pressed=true]{background:var(--paper);border-color:var(--gold);color:var(--ink)}
+
+/* ---------- Bloques que encajan ---------- */
+.blk{position:relative;touch-action:none;box-sizing:content-box;background:var(--board);border:5px solid var(--board);border-radius:13px}
+.fit>.blk{width:min(calc(100cqw - 10px),calc((100cqh - 10px)*var(--ar,1)),var(--fmax,100cqw))!important}
+.bcell{position:absolute;width:calc(100%/var(--w));height:calc(100%/var(--h));padding:1.500px;background:var(--paper);background-clip:content-box;border-radius:8px}
+.bcell.drop{background-color:var(--gold-line)}
+.tray{touch-action:none;display:flex;flex-wrap:wrap;gap:2px 8px;justify-content:center;align-items:center;min-height:64px;padding:5px;border-radius:var(--r);border:1px dashed var(--line2)}
+.bpiece{touch-action:none;border:0;background:none;padding:6px;display:block;flex:none;pointer-events:none}
+.bpiece svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px rgba(0,0,0,.22))}
+.bpiece svg>path{pointer-events:auto;cursor:grab}
+.tray .bpiece{pointer-events:auto;cursor:grab}
+.bpiece.puesta{position:absolute;padding:0}
+.bpiece.suelta{z-index:3}
+.bpiece.suelta svg{translate:3px -7px;opacity:.93;filter:drop-shadow(0 9px 8px rgba(0,0,0,.42)) drop-shadow(0 0 0 var(--bad-fill))}
+.bpiece.suelta svg>path{stroke:var(--bad-fill);stroke-width:3}
+.bpiece.ida{opacity:.2}
+.bghost{position:fixed;z-index:41;pointer-events:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.32))}
+.bghost svg{display:block;width:100%;height:100%;overflow:visible}
+.bghost.mal{opacity:.78}
+html[data-oscuro] .bcell{background-color:var(--cell)}
+
+/* ---------- Cuatro grupos ---------- */
+.gtips{display:flex;flex-direction:column;gap:5px}
+.gtips span{border:1.5px dashed var(--gold);border-radius:10px;padding:5px 10px;text-align:center;font-weight:650;font-size:.95rem;color:var(--gold-ink);background:var(--gold-soft)}
+.gtips:not(:empty){margin-bottom:8px}

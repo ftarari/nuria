@@ -1,6 +1,7 @@
 // Familia: Lenguaje
 import { h, tap, img, instr, options, markAnswer, rules } from '../ui.js';
 import { pick, sample, shuffle, tier, norm, distractors, esc, listaY, uniqBy, rnd } from '../util.js';
+import { terminar } from '../botones.js';
 import { builder, chipWords } from './common.js';
 
 import { plain } from '../content.js';
@@ -117,12 +118,13 @@ const titulos = {
 // ---------- Ordenar frases ----------
 const ordenar = {
   id: 'ordenar', fam: 'lang', name: 'Ordenar la frase', themed: 'optional',
-  gen({ lv, theme, C, recent }) {
+  gen({ lv, theme, C, recent, pinned }) { // con una temática elegida, siempre frases suyas
     const target = tier(lv, [5, 5, 6, 6, 7, 8, 8, 9, 10, 11]);
     let src = [];
-    if (theme && Math.random() < 0.6) src = themeSentences(C, theme).filter((x) => chipWords(x.text).length >= 3);
+    if (theme && (pinned || Math.random() < 0.6)) src = themeSentences(C, theme).filter((x) => chipWords(x.text).length >= 3);
     if (src.length < 3) src = (C.lang.refranes || []).map((t) => ({ text: t, what: 'Refrán' }));
-    src = src.filter((x) => !recent.has('or:' + x.text));
+    const nuevas = src.filter((x) => !recent.has('or:' + x.text));
+    if (nuevas.length || !pinned) src = nuevas;
     if (!src.length) return null;
     const scored = src.map((x) => ({ x, d: Math.abs(chipWords(x.text).length - target) + Math.random() * 0.9 }));
     scored.sort((a, b) => a.d - b.d);
@@ -151,11 +153,11 @@ const ordenar = {
 function deaccent(w) { return w.normalize('NFD').replace(/([AEIOUaeiou])́/g, '$1').replace(/([AEIOUaeiou])̈/g, '$1').normalize('NFC'); }
 const anagrama = {
   id: 'anagrama', fam: 'lang', name: 'Letras desordenadas', themed: 'optional',
-  gen({ lv, theme, C, recent }) {
+  gen({ lv, theme, C, recent, pinned }) {
     const [mn, mx] = tier(lv, [[5, 6], [5, 7], [6, 7], [6, 8], [7, 8], [7, 9], [8, 10], [8, 11], [9, 12], [10, 13]]);
     let pool = [];
     if (theme) pool = C.words(theme).concat(C.terms(theme)).map((o) => ({ w: o.w, hint: o.d || null }));
-    const plain = !pool.length || Math.random() < 0.3; // palabra corriente, sin tema
+    const plain = !pool.length || (!pinned && Math.random() < 0.3); // palabra corriente, sin tema
     if (plain) pool = cats(C).flatMap((c) => c.words.map((w) => ({ w, hint: c.hint || c.name })));
     const ok = (o) => !/\s|-/.test(o.w) && o.w.length >= mn && o.w.length <= mx && !recent.has('an:' + o.w);
     let cand = pool.filter(ok);
@@ -170,9 +172,10 @@ const anagrama = {
     rules(el, 'Forma la palabra con estas letras', 'Toca las letras en orden. Toca una ya colocada para quitarla.', { info: s.hint ? `Pista: ${s.hint}` : null });
     let tries = 0;
     let b;
+    const giveUp = terminar(() => { b.lock(); giveUp.disabled = true; done({ score: 0, text: `La palabra era «${esc(s.shown)}».` }); });
     const ensureShuffled = () => s.letters;
     b = builder(el, ensureShuffled(), {
-      cls: 'letters', placeholder: 'Toca las letras', fixed: s.fixed,
+      cls: 'letters', placeholder: 'Toca las letras', fixed: s.fixed, extra: [giveUp],
       onFull(got) {
         if (got.join('') === s.word) {
           b.mark(s.word.split('')); b.lock();
@@ -185,9 +188,6 @@ const anagrama = {
         }
       },
     });
-    const giveUp = h('button', { class: 'btn ghost small mt', type: 'button' }, 'Ver la solución');
-    tap(giveUp, () => { b.lock(); done({ score: 0, text: `La palabra era «${esc(s.shown)}».` }); });
-    el.append(giveUp);
   },
 };
 

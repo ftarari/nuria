@@ -13,6 +13,9 @@
 //    Barcarola, Va, pensiero, Coro de los gitanos, Marcha triunfal, Là ci darem, Voi che sapete, Non più andrai,
 //    Che farò, Ombra mai fu, Lamento de Dido, Coro nupcial y el final de la canción del torero.
 //  - Corpus de music21: La donna è mobile y Lascia ch’io pianga.
+// Las de campanas: Westminster, de la partitura que da Wikipedia (Westminster Quarters); las campanillas de Papageno, el Largo
+//  de Dvořák, La campanella y las campanas de Parsifal, de PDMX (las tres últimas cotejadas en varias transcripciones o repeticiones).
+// eco: true = solo para «Eco de campanas» (no da para tocarla entera en el teclado).
 
 export const MELODIAS = [
   {
@@ -200,6 +203,31 @@ export const MELODIAS = [
     id: 'cornupcial', t: 'Coro nupcial', a: 'Richard Wagner', y: 1850, d: 1, bpm: 69, inst: 'organo', op: 'Lohengrin',
     info: 'Las mujeres del cortejo acompañan a Elsa a su habitación después de la boda. Hoy se toca en muchas bodas cuando entra la novia.',
     n: 'G4:1 C5:0.75 C5:0.25 C5:1.5 r:0.5 G4:1 D5:0.75 B4:0.25 C5:1.5 r:0.5 | G4:1 C5:0.75 F5:0.25 F5:1 E5:0.75 D5:0.25 C5:1 B4:0.75 C5:0.25 D5:1.5 r:0.5 | G4:1 C5:0.75 C5:0.25 C5:1.5 r:0.5 G4:1 D5:0.75 B4:0.25 C5:1.5 r:0.5 | G4:1 C5:0.75 E5:0.25 G5:1 E5:0.75 C5:0.25 A4:1 D5:0.75 E5:0.25 C5:1.5 r:0.5 | F5:1 E5:0.5 D5:0.5 A4:1 A4:1 B4:1 C5:0.75 D5:0.25 D5:1.5',
+  },
+  {
+    id: 'westminster', t: 'Las campanas de Westminster', a: 'Melodía inglesa', y: 1793, d: 1, bpm: 92, inst: 'campanilla',
+    info: 'Se escribió en 1793 para el reloj de la iglesia de la Universidad de Cambridge. En el siglo XIX la adoptó el reloj del Parlamento de Londres, el del Big Ben.',
+    n: 'C4:1 E4:1 D4:1 G3:2 r:1 | C4:1 D4:1 E4:1 C4:2 r:1 | E4:1 C4:1 D4:1 G3:2 r:1 | G3:1 D4:1 E4:1 C4:2',
+  },
+  {
+    id: 'largo', t: 'Largo', a: 'Antonín Dvořák', y: 1893, d: 1, bpm: 60, inst: 'clarinete', from: 'Sinfonía del Nuevo Mundo',
+    info: 'Es el segundo movimiento de su Novena sinfonía, que se estrenó en Nueva York en 1893. La melodía la toca el corno inglés.',
+    n: 'E4:0.75 G4:0.25 G4:1 E4:0.75 D4:0.25 C4:1 | D4:0.75 E4:0.25 G4:0.75 E4:0.25 D4:2 | E4:0.75 G4:0.25 G4:1 E4:0.75 D4:0.25 C4:1 | D4:0.5 E4:0.5 D4:0.75 C4:0.25 C4:2',
+  },
+  {
+    id: 'klinget', t: 'Das klinget so herrlich', a: 'Wolfgang Amadeus Mozart', y: 1791, d: 1, bpm: 108, inst: 'campanilla', op: 'La flauta mágica',
+    info: 'Papageno toca sus campanillas mágicas, y Monostatos y los esclavos que venían a prenderlo se marchan bailando.',
+    n: 'G4:0.5 F4:0.5 E4:1 E4:1 r:1 E4:1 F4:1 F4:1 r:1 | F4:0.5 E4:0.5 D4:1 D4:1 r:1 D4:1 E4:2 r:1 | E4:0.5 F4:0.5 G4:2 G4:1 G4:1 A4:1.5 B4:0.5 C5:1 F4:1 | E4:2 D4:1 D4:1 C4:2',
+  },
+  {
+    id: 'parsifal', t: 'Las campanas del Grial', a: 'Richard Wagner', y: 1882, d: 1, bpm: 72, inst: 'campana', op: 'Parsifal', eco: true,
+    info: 'Con estas cuatro notas, muy graves, las campanas llaman a los caballeros a la ceremonia del Grial, en el primer acto y en el tercero.',
+    n: 'C5:1 G4:1 A4:1 E4:1 | C5:1 G4:1 A4:1 E4:1 | C5:1 G4:1 A4:1 E4:2',
+  },
+  {
+    id: 'campanella', t: 'La campanella', a: 'Niccolò Paganini', y: 1826, d: 3, bpm: 76, inst: 'campanilla', eco: true,
+    info: 'Es el final de su segundo concierto para violín, en el que una campanilla responde a la melodía. Franz Liszt la convirtió en un estudio para piano.',
+    n: 'E4:0.5 | E5:0.5 E5:0.5 D5:0.5 C5:0.5 C5:0.5 B4:0.5 A4:0.5 G#4:0.5 A4:0.5 B4:0.5 E4:1 | F4:0.5 E4:0.5 D4:0.5 C4:0.5 C4:0.5 B3:0.5 A3:0.5 G#3:0.5 A3:0.5 B3:0.5 E3:1',
   },
 ];
 

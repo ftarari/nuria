@@ -3,7 +3,7 @@
 // posiciones que salen de getBoundingClientRect o elementFromPoint son las buenas con el tablero ampliado.
 import { h, tap } from './ui.js';
 
-const MAX = 3.2;   // ampliación máxima
+const MAX = 3.2;   // ampliación máxima, si el juego no pide otra
 const SLOP = 9;    // píxeles a partir de los que un dedo «arrastra»
 const OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 4v5.5H4M14.5 4v5.5H20M9.5 20v-5.5H4M14.5 20v-5.5H20"/></svg>';
 
@@ -12,8 +12,9 @@ const OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 //         dentro de cada una se amplía el primer hijo.
 //  pan(e): si con un dedo se puede mover el tablero ampliado (true por defecto). En los juegos en los que el dedo dibuja
 //          o arrastra piezas hay que devolver false, y entonces se mueve con dos dedos.
+//  max: hasta cuánto se amplía. Más de lo normal donde hay que mirar detalles muy pequeños.
 //  onZoom(k): al soltar los dedos, por si hay que volver a dibujar con más detalle.
-export function zoomable(board, { panes = null, pan = () => true, onZoom = null } = {}) {
+export function zoomable(board, { panes = null, pan = () => true, onZoom = null, max = MAX } = {}) {
   const wins = panes || null;
   const box = h('div', { class: 'zoomer' + (wins ? ' multi' : '') }, board);
   const out = h('button', { class: 'zoomout', type: 'button', 'aria-label': 'Ver el tablero entero', html: OUT });
@@ -27,7 +28,7 @@ export function zoomable(board, { panes = null, pan = () => true, onZoom = null 
 
   const paint = () => {
     const w = win().clientWidth, hh = win().clientHeight;
-    k = Math.min(MAX, Math.max(1, k));
+    k = Math.min(max, Math.max(1, k));
     x = Math.min(0, Math.max(w * (1 - k), x)); y = Math.min(0, Math.max(hh * (1 - k), y));
     const on = k > 1.01;
     if (!on) { k = 1; x = y = 0; }
@@ -63,7 +64,7 @@ export function zoomable(board, { panes = null, pan = () => true, onZoom = null 
       stop(e);
       if (pts.size < 2) return;
       const m = mid();
-      k = Math.min(MAX, Math.max(1, pinch.k * m.d / pinch.d));
+      k = Math.min(max, Math.max(1, pinch.k * m.d / pinch.d));
       x = m.x - pinch.l - pinch.px * k; y = m.y - pinch.t - pinch.py * k;
       paint();
       return;
@@ -85,7 +86,7 @@ export function zoomable(board, { panes = null, pan = () => true, onZoom = null 
   box.addEventListener('wheel', (e) => {
     if (!e.ctrlKey) return;
     e.preventDefault();
-    const r = originOf(e), k0 = k; k = Math.min(MAX, Math.max(1, k * Math.exp(-e.deltaY / 180)));
+    const r = originOf(e), k0 = k; k = Math.min(max, Math.max(1, k * Math.exp(-e.deltaY / 180)));
     x = e.clientX - r.left - (e.clientX - r.left - x) * k / k0; y = e.clientY - r.top - (e.clientY - r.top - y) * k / k0;
     paint(); settle();
   }, { passive: false });
@@ -105,5 +106,12 @@ export function zoomable(board, { panes = null, pan = () => true, onZoom = null 
     const dx = by(b.left, b.right, r.left, r.right), dy = by(b.top, b.bottom, r.top, r.bottom);
     if (dx || dy) { x += dx; y += dy; paint(); }
   };
+  // Amplía a z con el punto (px, py) del tablero, en píxeles sin ampliar, en el centro de la ventana
+  box.ir = (z, px, py) => {
+    for (const l of layers()) { l.style.transition = 'transform .3s ease'; setTimeout(() => { l.style.transition = ''; settle(); }, 330); }
+    k = z; x = win().clientWidth / 2 - px * z; y = win().clientHeight / 2 - py * z; paint();
+  };
+  // Desplaza el tablero ampliado (al llevar una pieza hasta el borde de la ventana)
+  box.corre = (dx, dy) => { if (k > 1 && (dx || dy)) { x += dx; y += dy; paint(); } };
   return box;
 }

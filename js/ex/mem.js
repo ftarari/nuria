@@ -1,6 +1,7 @@
 // Familia: Memoria y percepción visual
 import { h, tap, img, instr, options, markAnswer, memorize, bgImage, fit, rules } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY } from '../util.js';
+import { zoomable } from '../zoom.js';
 import { orderPicker, itemRow } from './common.js';
 import { anim, pop, wave, wiggle, burst } from '../anim.js';
 // Aciertos y fallos de un tablero, marcados a la vez
@@ -43,7 +44,7 @@ const recordar = {
       rules(st, `Fíjate en estas ${s.shown.length} imágenes`, 'Después tendrás que reconocerlas entre otras.', { keep: true });
       const g = h('div', { class: 'memgrid', style: { gridTemplateColumns: `repeat(${cols(s.shown.length)},minmax(0,1fr))` } });
       s.shown.forEach((id) => g.append(h('div', { class: 'cell' }, img(C.byId(id)))));
-      st.append(g);
+      st.append(zoomable(g));
       memorize(st, s.ms, phase2);
     };
     const phase2 = () => {
@@ -76,7 +77,7 @@ const recordar = {
         react(btns);
         setTimeout(() => done({ score: hits / s.shown.length, text: `Has reconocido ${hits} de ${s.shown.length}.` }), 500);
       }
-      st.append(g);
+      st.append(zoomable(g));
     };
     phase1();
   },
@@ -124,7 +125,7 @@ const parejas = {
         }
       }
     }
-    el.append(g);
+    el.append(zoomable(g));
   },
 };
 
@@ -145,7 +146,7 @@ const emparejar = {
     rules(st, 'Fíjate en el nombre de cada imagen', 'Luego tendrás que unir cada imagen con su nombre.', { keep: true });
     const g = h('div', { class: 'memgrid named', style: { gridTemplateColumns: `repeat(${s.ids.length <= 4 ? 2 : 3},minmax(0,1fr))` } });
     s.ids.forEach((id) => { const it = C.byId(id); g.append(h('figure', { class: 'cell' }, img(it), h('figcaption', {}, it.label))); });
-    st.append(g);
+    st.append(zoomable(g));
     memorize(st, s.ms, () => {
       st.innerHTML = '';
       rules(st, 'Une cada imagen con su nombre', 'Toca una imagen y después su nombre.', { keep: true });
@@ -185,7 +186,7 @@ function matchBoard(el, left, right, onEnd) {
     }
     selL = selR = -1;
   }
-  el.append(h('div', { class: 'match' }, L, R));
+  const z = zoomable(h('div', { class: 'match' }, L, R)); z.classList.add('alto'); el.append(z);
 }
 
 // ---------- Reconocer un detalle ----------
@@ -211,7 +212,7 @@ const detalle = {
     options(el, s.opts.map((id) => C.byId(id)), (i, btns) => {
       markAnswer(btns, i, s.ok);
       done({ score: i === s.ok ? 1 : 0, text: `Es un detalle de «${esc(t.label)}»${t.caption ? ', ' + esc(t.caption) : ''}.`, item: t });
-    }, { cols: s.opts.length > 4 ? 3 : 2, render: (it) => h('button', { class: 'opt img wide', type: 'button' }, img(it)) });
+    }, { cols: s.opts.length > 4 ? 3 : 2, wrap: zoomable, render: (it) => h('button', { class: 'opt img wide', type: 'button' }, img(it)) });
   },
 };
 
@@ -234,7 +235,7 @@ const donde = {
     instr(st, 'Fíjate en dónde está cada imagen');
     const g = h('div', { class: 'memgrid', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))` } });
     s.cells.forEach((id) => g.append(h('div', { class: 'cell' }, img(C.byId(id)))));
-    st.append(g);
+    st.append(zoomable(g));
     memorize(st, s.ms, () => {
       let r = 0, ok = 0;
       const ask = () => {
@@ -318,7 +319,7 @@ const reconocer = {
       for (const [a, lab] of s.fields) if (it.attrs && it.attrs[a] != null) dl.append(h('dt', {}, lab), h('dd', {}, fmtV(it.attrs[a])));
       wrap.append(h('div', { class: 'ficha' }, it.img ? img(it) : null, h('div', { class: 'fbody' }, h('b', {}, it.label), dl)));
     }
-    st.append(wrap);
+    st.append(its.some((it) => it.img) ? zoomable(wrap) : wrap);
     memorize(st, s.ms, () => {
       let k = 0, ok = 0;
       const notes = [];

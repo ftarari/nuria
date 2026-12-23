@@ -2,7 +2,7 @@
 // Funciones puras (sin Web Audio) para poder probarlas fuera del navegador.
 //   piano, órgano, flauta, violín, clarinete, trompeta: síntesis aditiva con envolventes por parcial
 //   guitarra y arpa: Karplus-Strong con retardo fraccionario (paso todo) y caja de resonancia
-//   campana: parciales inarmónicos de campana de torre (hum, prime, tierce, quint, nominal…) en dobletes
+//   campana: parciales de campana de carillón, afinados a la nota de golpe (zumbido, octava, duodécima…) en dobletes
 //   campanilla, marimba, xilófono: barras y campanas de mano con sus parciales propios
 //   palmas, cajón, castañuelas, pandereta, tambor, triángulo: ruido filtrado y modos resonantes
 
@@ -216,25 +216,27 @@ function cuerdaPulsada(f, sr, m, { dur = 3, t60 = 3, bright = 0.5, pos = 0.14, b
 const guitarra = (f, sr, m) => cuerdaPulsada(f, sr, m, { dur: 3, t60: Math.max(1.4, 4.2 - (m - 40) * 0.07), bright: 0.45, pos: 0.13, seed: 3 });
 const arpa = (f, sr, m) => cuerdaPulsada(f, sr, m, { dur: 3.2, t60: Math.max(2, 5 - (m - 40) * 0.06), bright: 0.3, pos: 0.5, bodyRes: false, seed: 5 });
 
-// Campana de torre: parciales nombrados respecto a la nota de golpe f
+// Campana de torre afinada como las de un carillón: la nota de golpe f manda, y el zumbido (una octava por debajo),
+// la octava, la duodécima y la doble octava están exactamente en su sitio.
+// La tercera menor propia de las campanas de iglesia choca con las melodías en modo mayor (dos campanas seguidas suenan
+// desafinadas aunque no lo estén): aquí solo da color al golpe y se apaga enseguida.
 function campana(f, sr, m) {
-  const dur = 5;
-  const out = new Float32Array(Math.round(dur * sr));
+  const out = new Float32Array(Math.round(4 * sr));
   const P = [ // [razón, amplitud, caída (s)]
-    [0.5, 0.45, 4.5], [1.0, 0.55, 3.2], [1.19, 0.75, 2.6], [1.5, 0.28, 1.6], [2.0, 0.9, 2.2],
-    [2.51, 0.42, 1.1], [2.66, 0.32, 0.9], [3.01, 0.25, 0.7], [4.06, 0.16, 0.45], [5.2, 0.1, 0.3],
+    [0.5, 0.2, 2.6], [1, 1, 2.1], [1.2, 0.07, 0.35], [2, 0.6, 1.5], [3, 0.34, 0.95],
+    [4, 0.2, 0.6], [5, 0.08, 0.35], [6.02, 0.06, 0.25], [8.1, 0.05, 0.14], [10.9, 0.03, 0.08],
   ];
-  const sc = Math.pow(262 / f, 0.25);
+  const sc = Math.pow(330 / f, 0.35);
   for (const [r, a, d] of P) {
-    const fr = f * r;
-    // Dobletes: la campana no es perfectamente simétrica y cada parcial «late»
-    partial(out, sr, fr, a * 0.55, { a: 0.0015, d1: d * sc * 0.35, d2: d * sc, mix: 0.7 }, r * 3);
-    partial(out, sr, fr * (1 + 0.0009 + 0.0004 * r), a * 0.45, { a: 0.0015, d1: d * sc * 0.35, d2: d * sc, mix: 0.7 }, r * 5);
+    const env = { a: r < 1 ? 0.02 : 0.0015, d1: d * sc * 0.35, d2: d * sc, mix: 0.7 };
+    // El fuerte, exacto; el flojo, a menos de medio hercio: la campana «late» despacio sin moverse de la nota
+    partial(out, sr, f * r, a * 0.75, env, r * 3);
+    partial(out, sr, f * r + 0.4, a * 0.25, env, r * 3 + 0.9);
   }
-  const hit = noiseBurst(Math.round(0.05 * sr), sr, 19 + m, 0.008);
-  biquad(hit, sr, 'hp', 2000, 0.7);
-  addInto(out, hit, 0.08);
-  return normalize(fadeTail(out, sr, 120), 0.85);
+  const hit = noiseBurst(Math.round(0.05 * sr), sr, 19 + m, 0.006);
+  biquad(hit, sr, 'hp', 2500, 0.7);
+  addInto(out, hit, 0.05);
+  return normalize(fadeTail(out, sr, 300), 0.85);
 }
 
 // Campana de mano: fundamental muy clara (para ordenar por altura sin dudas)
@@ -326,7 +328,7 @@ export const INSTR = {
   piano: { name: 'Piano', fn: piano, sustain: false },
   guitarra: { name: 'Guitarra', fn: guitarra, sustain: false },
   arpa: { name: 'Arpa', fn: arpa, sustain: false },
-  campana: { name: 'Campana', fn: campana, sustain: false },
+  campana: { name: 'Campana', fn: campana, sustain: false, tau: 0.3 },
   campanilla: { name: 'Campanilla', fn: campanilla, sustain: false },
   marimba: { name: 'Marimba', fn: marimba, sustain: false },
   xilofono: { name: 'Xilófono', fn: xilofono, sustain: false },

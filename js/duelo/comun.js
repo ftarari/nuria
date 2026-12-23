@@ -1,13 +1,12 @@
 // Piezas comunes a los juegos a dos: vocabulario y manera de elegir del rival, listas de palabras y botones.
-import { h, tap } from '../ui.js';
+import { h } from '../ui.js';
 import { C } from '../content.js';
 import { rnd, pick, clamp } from '../util.js';
 import { pop } from '../anim.js';
 
 export const UP = (w) => w.toUpperCase();
 export const pts = (n) => `${n} ${n === 1 ? 'punto' : 'puntos'}`;
-export const gbar = (...btns) => h('div', { class: 'gbar' }, ...btns.filter(Boolean));
-export const gbtn = (label, fn, cls = 'ghost') => { const b = h('button', { class: 'btn small ' + cls, type: 'button' }, label); tap(b, fn); return b; };
+export { gbar, gbtn, borrar } from '../botones.js';
 
 // Qué parte de sus jugadas posibles mira el rival según su nivel, de la peor (0) a la mejor (1)
 const BAND = [[0, 0.3], [0.2, 0.55], [0.5, 0.82], [0.8, 0.98], [1, 1]];

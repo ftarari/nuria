@@ -2,6 +2,7 @@
 // Mecánica propia de juego de fichas con letras; el tema solo pone la palabra de salida.
 import { h, tap, rules, toast, fit } from '../ui.js';
 import { zoomable } from '../zoom.js';
+import { mtool, setLab, borrar, terminar } from '../botones.js';
 import { shuffle, clamp, listaY } from '../util.js';
 import { drawWords, THEME_WORD } from './vocab.js';
 import { get, set } from '../store.js';
@@ -221,26 +222,20 @@ const tablero = {
     const status = h('div', { class: 'mstatus' });
     const rackEl = h('div', { class: 'mrack' });
     const play = h('button', { class: 'btn', type: 'button', disabled: true }, 'Enviar');
-    const TI = {
-      mix: '<path d="M4 7h3.5c2.5 0 3.5 1.5 5 5s2.5 5 5 5H20M17 4l3 3-3 3M4 17h3.5c1.2 0 2-.4 2.7-1.2M13.8 8.2C14.5 7.4 15.3 7 16.5 7H20M17 14l3 3-3 3"/>',
-      back: '<path d="M9 14L4.5 9.5 9 5"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/>',
-      swap: '<path d="M7 4v13M4 14l3 3 3-3M17 20V7M14 10l3-3 3 3"/>',
-      hint: '<path d="M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>',
-      end: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
-    };
-    const tool = (ic, label, fn) => { const b = h('button', { class: 'mtool', type: 'button', html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${TI[ic]}</svg>` }, h('span', {}, label)); tap(b, fn); return b; };
-    const setLab = (b, t) => { b.querySelector('span').textContent = t; };
-    const bMix = tool('mix', 'Mezclar', () => { if (ended) return; rack = shuffle(rack); sel = -1; render(); });
-    const bBack = tool('back', 'Recoger', () => { if (ended) return; recall(); render(); });
-    const bSwap = tool('swap', 'Cambiar', () => {
+    const bMix = mtool('Mezclar', () => { if (ended) return; rack = shuffle(rack); sel = -1; render(); }, 'mezclar');
+    // Quita del tablero la última ficha puesta (o, al cambiar fichas, la última marcada)
+    const takeLast = () => { if (ended) return; const l = swapMode ? swapSel : pend; l.delete([...l.keys()].pop()); sel = -1; render(); };
+    const takeAll = () => { if (ended) return; recall(); swapSel.clear(); render(); };
+    const bBack = borrar(takeLast, takeAll, { tool: true });
+    const bSwap = mtool('Cambiar', () => {
       if (ended) return;
       if (!bag.length) { toast('Ya no quedan fichas en la bolsa para cambiar.'); return; }
       recall(); swapMode = !swapMode; swapSel = new Set(); sel = -1; render();
-    });
-    const bHint = tool('hint', 'Pista', () => hint());
+    }, 'cambiar');
+    const bHint = mtool('Pista', () => hint(), 'pista');
     const showHints = () => { if (s.hints === Infinity) return; const n = Math.max(0, s.hints - hints); setLab(bHint, `Pista (${n})`); bHint.classList.toggle('off', !n); };
-    const bEnd = tool('end', 'Terminar', () => { if (!ended) finish(false); });
-    el.append(stats, fit(zoomable(grid, { pan: (e) => !e.target.closest('.mc.pend') }), 1, 220, 560), legend || '', status, rackEl, play, h('div', { class: 'mtools' }, bMix, bBack, bSwap, bHint, bEnd));
+    const bEnd = terminar(() => { if (!ended) finish(false); }, { tool: true });
+    el.append(stats, fit(zoomable(grid, { pan: (e) => !e.target.closest('.mc.pend') }), 1, 220, 560), legend || '', status, rackEl, play, h('div', { class: 'mtools' }, bBack, bMix, bSwap, bHint, bEnd));
     const tileHTML = (l, blank) => `<b>${UP(l)}</b>${blank ? '' : `<i>${VAL[l] || 0}</i>`}`;
     const pendLetters = () => new Map([...pend].map(([p, t]) => [p, { l: t.l, blank: t.blank }]));
     const inPend = (id) => [...pend.values()].some((t) => t.id === id);
@@ -456,7 +451,7 @@ const tablero = {
         free[k] = null;
       }
       render();
-      toast('Te propongo esta jugada. Puedes enviarla o recogerla.', 3000);
+      toast('Te propongo esta jugada. Puedes enviarla o quitarla, manteniendo pulsado «Borrar».', 3500);
     }
     function finish(natural) {
       if (ended) return;

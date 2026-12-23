@@ -1,5 +1,7 @@
 // Piezas compartidas por los ejercicios
+import { zoomable } from '../zoom.js';
 import { h, tap, img } from '../ui.js';
+import { gbar, borrar } from '../botones.js';
 import { shuffle, norm } from '../util.js';
 import { flip, flyIn, pop, wave, wiggle, burst } from '../anim.js';
 
@@ -13,8 +15,8 @@ export function chipWords(sentence) {
   return words;
 }
 
-// Constructor de secuencias tocando fichas (palabras o letras)
-export function builder(el, tokens, { placeholder = 'Toca las piezas en orden', cls = '', fixed = 0, onFull }) {
+// Constructor de secuencias tocando fichas (palabras o letras). Los botones de debajo son «Borrar» y los que se pasen en extra
+export function builder(el, tokens, { placeholder = 'Toca las piezas en orden', cls = '', fixed = 0, extra = [], onFull }) {
   const answer = h('div', { class: 'answer ' + cls, 'data-ph': placeholder });
   const pool = h('div', { class: 'pool ' + cls });
   const order = shuffle(tokens.map((t, i) => ({ t, i })));
@@ -46,7 +48,14 @@ export function builder(el, tokens, { placeholder = 'Toca las piezas en orden', 
     const pb = poolBtns.find((x) => tokens[x.i] === tokens[k] && !x.b.classList.contains('used'));
     if (pb) place(pb.i, pb.b);
   }
-  el.append(answer, pool);
+  // Devuelve las últimas piezas puestas hasta dejar k
+  const back = (k) => {
+    const out = placed.slice(Math.max(k, fixed)).map((r) => [r, r.pb.getBoundingClientRect()]);
+    flip(() => answer.children, () => { placed.length -= out.length; out.forEach(([r]) => { r.pb.remove(); r.b.classList.remove('used'); }); }, { ms: 220 });
+    out.forEach(([r, at]) => flyIn(r.b, at));
+  };
+  const del = borrar(() => back(placed.length - 1), () => back(0));
+  el.append(answer, pool, h('div', { class: 'grow' }), gbar(del, ...extra));
   return {
     clear() { while (placed.length > fixed) { const r = placed.pop(), at = r.pb.getBoundingClientRect(); r.pb.remove(); r.b.classList.remove('used'); flyIn(r.b, at); } },
     mark(correctTokens) {
@@ -54,13 +63,13 @@ export function builder(el, tokens, { placeholder = 'Toca las piezas en orden', 
       placed.forEach((p) => p.pb.classList.add(bad.includes(p.pb) ? 'bad' : 'ok'));
       if (bad.length) bad.forEach((x) => wiggle(x)); else { wave(placed.map((p) => p.pb)); burst(answer, { n: 16, spread: 90 }); }
     },
-    lock() { pool.querySelectorAll('button').forEach((b) => (b.disabled = true)); answer.querySelectorAll('button').forEach((b) => (b.disabled = true)); },
+    lock() { del.disabled = true; pool.querySelectorAll('button').forEach((b) => (b.disabled = true)); answer.querySelectorAll('button').forEach((b) => (b.disabled = true)); },
   };
 }
 
 // Selección ordenada de elementos (cronología, secuencias)
 export function orderPicker(el, entries, { render, onDone, numbered = true }) {
-  const list = h('div', { class: 'olist' });
+  const list = h('div', { class: 'olist' + (entries.length > 6 ? ' many' : '') });
   const seq = [];
   const btns = entries.map((e, i) => {
     const n = h('span', { class: 'n' }, '');
@@ -73,7 +82,9 @@ export function orderPicker(el, entries, { render, onDone, numbered = true }) {
     }, 150);
     list.append(b); return b;
   });
-  el.append(list);
+  const drop = () => { const i = seq.pop(); if (i == null) return; btns[i].classList.remove('sel'); btns[i].querySelector('.n').textContent = ''; };
+  const open = () => seq.length < entries.length; // con todas puestas ya está enviado
+  el.append(list.querySelector('img') ? zoomable(list) : list, h('div', { class: 'grow' }), gbar(borrar(() => { if (open()) drop(); }, () => { if (open()) while (seq.length) drop(); })));
   return { btns, seq };
 }
 

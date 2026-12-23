@@ -4,7 +4,7 @@ import { shuffle } from '../util.js';
 import { drawWords } from '../ex/vocab.js';
 import { deal, flip, flyIn, ghostFly, pop, wave, burst, trail, touch } from '../anim.js';
 import { exercise } from '../engine.js';
-import { UP, pts, gbar, gbtn, botWord, wordLists } from './comun.js';
+import { UP, pts, gbar, gbtn, borrar, botWord, wordLists } from './comun.js';
 
 const MIN = 3, TODAS = 5, ESCONDIDA = 5; // letras como mínimo y premios
 const VECES = 3; // palabras de cada uno con las mismas letras, en el Atril
@@ -116,9 +116,15 @@ export const atril = {
     };
     const ok = h('button', { class: 'btn', type: 'button' }, 'Enviar');
     tap(ok, () => { if (cont) cont(); else W.accept(); });
-    const pass = gbtn('Pasar', () => { if (human()) W.pass(); });
-    const del = gbtn('Borrar', () => { if (human()) { picked = []; draw(); } });
-    const mix = gbtn('Mezclar', () => flip(() => rack.children, () => { const p = shuffle(letters.map((_, i) => i)), was = picked.map((i) => ids[i]); letters = p.map((i) => letters[i]); ids = p.map((i) => ids[i]); picked = was.map((id) => ids.indexOf(id)); draw(); }, { ms: 380, step: 18 }));
+    const pass = gbtn('Pasar', () => { if (human()) W.pass(); }, 'ghost', 'pasar');
+    // Devuelve al atril las fichas usadas desde la número k
+    const giveBack = (k) => {
+      if (!human()) return;
+      const from = picked.slice(k).map((i) => [ids[i], tileOf(box, ids[i]).getBoundingClientRect()]);
+      picked = picked.slice(0, k); draw(); from.forEach(([id, r], j) => flyIn(tileOf(rack, id), r, { delay: j * 20 }));
+    };
+    const del = borrar(() => giveBack(Math.max(0, picked.length - 1)), () => giveBack(0));
+    const mix = gbtn('Mezclar', () => flip(() => rack.children, () => { const p = shuffle(letters.map((_, i) => i)), was = picked.map((i) => ids[i]); letters = p.map((i) => letters[i]); ids = p.map((i) => ids[i]); picked = was.map((id) => ids.indexOf(id)); draw(); }, { ms: 380, step: 18 }), 'ghost', 'mezclar');
     const value = (w) => w.length + (w.length === letters.length ? TODAS : 0);
     let words = null;
     const load = () => { R = s.racks[st.r]; letters = R.letters.slice(); ids = letters.map((_, i) => i); picked = []; words = null; lists.clear(); st.found.forEach(([p, w]) => lists.add(p, w, w.length === letters.length, true)); draw(); };
@@ -211,8 +217,8 @@ export const vecinas = {
       async write(w) { for (const p of findPath(s.grid, n, w)) { path.push(p); draw(); pop(cells[p], { to: 1.08, ms: 170 }); await g.wait(230); } },
     };
     const ok = gbtn('Enviar', () => W.accept(), 'main');
-    const pass = gbtn('Pasar', () => { if (!locked) W.pass(); });
-    const del = gbtn('Borrar', () => { if (!locked) board.clear(); });
+    const pass = gbtn('Pasar', () => { if (!locked) W.pass(); }, 'ghost', 'pasar');
+    const del = borrar(() => { if (!locked) { path.pop(); draw(); } }, () => { if (!locked) board.clear(); });
     const extra = h('b', {}, `Extra de ${ESCONDIDA} puntos: palabra escondida`);
     const hint = s.planted ? h('div', { class: 'hint extra du-hint' }, extra, `${s.planted.length} letras${s.hint ? `. Pista: ${s.hint}` : ''}`) : null;
     const isStar = (w) => w === s.planted;

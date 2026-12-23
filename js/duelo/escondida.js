@@ -4,7 +4,7 @@ import { shuffle, sample, pick, esc } from '../util.js';
 import { drawWords, pools, catWords } from '../ex/vocab.js';
 import { keyboard } from '../ex/palabras.js';
 import { deal, pop, wave, burst } from '../anim.js';
-import { UP, pts, gbar, gbtn, isCommon, chance } from './comun.js';
+import { UP, pts, isCommon, chance } from './comun.js';
 
 const FILAS = 6, FILAS_RETO = 6, ACIERTO = 3;
 const BOLSAS = [4, 4, 0, 3]; // corrientes, jerga, nombres propios (aquí no salen) y relacionadas: ver ex/vocab.js
@@ -90,6 +90,7 @@ export const escondida = {
     }
     // Se escribe en la casilla marcada; tocando otra casilla se cambia solo esa letra
     function type(k) {
+      if (k === 'CLEAR') { clear(); paint(); return; }
       if (k === 'DEL') { if (!cur[at] && at > 0) at--; cur[at] = ''; paint(); return; }
       cur[at] = k; paint(); pop(row().cells[at], { ms: 170 });
       const next = [...cur.keys()].map((i) => (at + 1 + i) % L).find((i) => !cur[i]);

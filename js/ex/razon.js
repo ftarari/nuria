@@ -1,4 +1,5 @@
 // Familia: Atención y razonamiento
+import { zoomable } from '../zoom.js';
 import { h, tap, img, instr, options, markAnswer, memorize, rules } from '../ui.js';
 import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY } from '../util.js';
 import { orderPicker, itemRow, orderScore, COLORS, shapeSvg } from './common.js';
@@ -56,6 +57,7 @@ const series = {
 // ---------- Orden cronológico (las fechas se ven; en niveles altos se memorizan antes) ----------
 const cronologia = {
   id: 'cronologia', fam: 'razon', name: 'Orden cronológico', themed: true,
+  sirve: (C, t) => C.chrono(t).length > 0, // hay temáticas sin fechas que ordenar
   gen({ lv, theme, C, recent }) {
     const cfgs = C.chrono(theme);
     if (!cfgs.length) return null;
@@ -80,7 +82,7 @@ const cronologia = {
     const st = h('div', { class: 'phase' }); el.append(st);
     const ordering = (showYears) => {
       st.innerHTML = '';
-      rules(st, s.q || 'Ordena del más antiguo al más reciente', 'Toca en orden. Para corregir, toca otra vez el último.', { keep: true });
+      rules(st, s.q || 'Ordena del más antiguo al más reciente', 'Toca en orden. Para corregir, pulsa «Borrar».', { keep: true });
       orderPicker(st, its, {
         render: (it) => itemRow(it, showYears ? [year(it), subOf(it)].filter(Boolean).join(' · ') : subOf(it)),
         onDone(seq, btns) {
@@ -95,7 +97,7 @@ const cronologia = {
     rules(st, 'Fíjate en la fecha de cada uno', 'Después tendrás que ordenarlos sin ver las fechas.', { keep: true });
     const list = h('div', { class: 'olist' });
     its.forEach((it) => list.append(h('div', { class: 'oitem static' }, h('span', { class: 'n yr' }, year(it)), ...itemRow(it, subOf(it)))));
-    st.append(list);
+    st.append(list.querySelector('img') ? zoomable(list) : list);
     memorize(st, s.ms, () => ordering(false));
   },
 };
@@ -106,15 +108,17 @@ function roundBetween(a, b) {
   for (const step of [100, 50, 25, 10, 5, 2, 1]) { const r = Math.ceil((a + 1) / step) * step; if (r > a && r <= b) return r; }
   return null;
 }
+const conFecha = (C, theme, cfg) => uniqBy(C.items(theme, (x) => x.kind === cfg.kind && x.attrs && typeof x.attrs[cfg.attr] === 'number'), (x) => norm(x.label));
 const clasificar = {
   id: 'clasificar', fam: 'razon', name: 'Clasificar', themed: 'optional',
-  gen({ lv, theme, C, recent }) {
+  sirve: (C, t) => C.classify(t).some((cfg) => conFecha(C, t, cfg).length >= 6),
+  gen({ lv, theme, C, recent, pinned }) {
     const nG = lv >= 4 ? 3 : 2;
     const total = tier(lv, [5, 6, 6, 7, 8, 8, 9, 9, 10, 10]);
     const cfgs = theme ? C.classify(theme) : [];
-    if (cfgs.length && Math.random() < 0.6) {
+    for (let v = !cfgs.length ? 0 : pinned ? 6 : Math.random() < 0.6 ? 1 : 0; v > 0; v--) {
       const cfg = pick(cfgs);
-      let its = uniqBy(shuffle(C.items(theme, (x) => x.kind === cfg.kind && x.attrs && typeof x.attrs[cfg.attr] === 'number')), (x) => norm(x.label));
+      let its = shuffle(conFecha(C, theme, cfg));
       its = its.filter((x) => !recent.has(x.id)).concat(its.filter((x) => recent.has(x.id))).slice(0, total);
       if (its.length >= 4) {
         const ys = its.map((x) => x.attrs[cfg.attr]).sort((a, b) => a - b);
@@ -299,7 +303,7 @@ const diferente = {
         }, 120);
         g.append(b);
       }
-      st.append(g);
+      if (s.n > 5) { const z = zoomable(g); Object.assign(z.style, { maxWidth: g.style.maxWidth, margin: '0 auto' }); st.append(z); } else st.append(g);
     };
     next();
   },

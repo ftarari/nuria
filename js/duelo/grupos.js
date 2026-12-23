@@ -3,7 +3,7 @@ import { h, tap } from '../ui.js';
 import { shuffle, sample } from '../util.js';
 import { anim, burst, deal, flip, ghostFly, pop } from '../anim.js';
 import { exercise } from '../engine.js';
-import { gbar, gbtn, chance } from './comun.js';
+import { gbar, gbtn, borrar, chance } from './comun.js';
 
 const HIT = [0.12, 0.28, 0.48, 0.72, 0.93]; // probabilidad de que el rival acierte un grupo con los cuatro sin resolver
 const key = (ws) => ws.slice().sort().join('|');
@@ -43,17 +43,17 @@ export const grupos = {
     let sel = new Set(), busy = true, B = null, tiles = [];
     const bands = h('div', { class: 'gsolved' }), grid = h('div', { class: 'ggrid' });
     const check = h('button', { class: 'btn', type: 'button', disabled: true }, 'Enviar');
-    const mix = gbtn('Mezclar', () => flip(() => grid.children, () => { tiles = shuffle(tiles); draw(); }, { ms: 420, step: 10 }));
-    const none = gbtn('Desmarcar', () => { sel = new Set(); draw(); });
-    const pass = gbtn('Pasar', () => { if (busy) return; sel = new Set(); st.last = `<b>${g.name(g.cur)}</b> pasa.`; g.next(); });
-    el.append(bands, grid, h('div', { class: 'grow' }), check, gbar(mix, none, pass));
+    const mix = gbtn('Mezclar', () => flip(() => grid.children, () => { tiles = shuffle(tiles); draw(); }, { ms: 420, step: 10 }), 'ghost', 'mezclar');
+    const none = borrar(() => { sel.delete([...sel].pop()); draw(); }, () => { sel = new Set(); draw(); });
+    const pass = gbtn('Pasar', () => { if (busy) return; sel = new Set(); st.last = `<b>${g.name(g.cur)}</b> pasa.`; g.next(); }, 'ghost', 'pasar');
+    el.append(bands, grid, h('div', { class: 'grow' }), check, gbar(none, mix, pass));
     const tileFor = (t) => grid.children[tiles.indexOf(t)];
     const band = (gi, who) => h('div', { class: 'gband ' + (who < 0 ? 'none' : 'p' + who) }, h('b', {}, B.groups[gi].name[0].toUpperCase() + B.groups[gi].name.slice(1)), h('span', {}, B.groups[gi].words.join(' · ')));
     const draw = () => {
       grid.innerHTML = '';
       const mine = !busy && !g.bot(g.cur);
       tiles.forEach((t) => {
-        const b = h('button', { class: 'gtile' + (sel.has(t) ? ' sel' : '') + (t.w.length > 8 ? ' long' : '') + (t.w.length > 10 ? ' xlong' : ''), type: 'button', 'data-k': t.w }, t.w);
+        const b = h('button', { class: 'gtile' + (sel.has(t) ? ' sel' : '') + (t.w.length > 7 ? ' long' : '') + (t.w.length > 9 ? ' xlong' : ''), type: 'button', 'data-k': t.w }, t.w);
         tap(b, () => { if (busy || g.bot(g.cur)) return; if (sel.has(t)) sel.delete(t); else if (sel.size < 4) sel.add(t); draw(); pop(tileFor(t), { to: 1.05, ms: 170 }); }, 60);
         grid.append(b);
       });

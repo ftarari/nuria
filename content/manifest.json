@@ -1,5 +1,5 @@
 {
- "version": "2026.12.22",
+ "version": "2026.12.23",
  "packs": [
   {
    "id": "lenguaje",
@@ -50,8 +50,14 @@
    "title": "Música"
   },
   {
+   "id": "cuadros",
+   "version": 1,
+   "file": "cuadros.json",
+   "title": "Cuadros retocados para las diferencias"
+  },
+  {
    "id": "articulos",
-   "version": 4,
+   "version": 5,
    "file": "articulos.json",
    "title": "Artículo del día"
   },
@@ -71,9 +77,16 @@
   },
   {
    "id": "articulos-03",
-   "version": 1,
+   "version": 2,
    "file": "articulos-03.json",
    "title": "Artículos de marzo",
+   "lazy": true
+  },
+  {
+   "id": "articulos-04",
+   "version": 1,
+   "file": "articulos-04.json",
+   "title": "Artículos de abril",
    "lazy": true
   },
   {

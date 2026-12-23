@@ -17,7 +17,7 @@ import relacionadas as Y  # noqa: E402
 DATA = os.path.join(ROOT, 'tools', 'data')
 WD = os.path.join(DATA, 'wikidata')
 OUT = os.path.join(ROOT, 'content')
-VERSION = '2026.12.22'
+VERSION = '2026.12.23'
 
 
 def norm(s):
@@ -572,6 +572,11 @@ def main():
         man['packs'].append({'id': p['id'], 'version': p['version'], 'file': fn, 'title': p['title']})
         n_img = sum(1 for i in p.get('items', []) if i.get('img'))
         print(f"{p['id']:12s} items={len(p.get('items', [])):4d} imágenes={n_img:4d} textos={len(p.get('texts', []))}")
+    # Los cuadros de «Las diferencias» los hace tools/retoques.py; aquí solo se anotan
+    cuad = os.path.join(OUT, 'packs', 'cuadros.json')
+    if os.path.exists(cuad):
+        p = json.load(open(cuad, encoding='utf-8'))
+        man['packs'].append({'id': p['id'], 'version': p['version'], 'file': 'cuadros.json', 'title': p['title']})
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8') as fh:
         json.dump(man, fh, ensure_ascii=False, indent=1)
 

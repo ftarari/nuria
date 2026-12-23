@@ -108,7 +108,7 @@ export function play(inst, m, { at = 0, dur = 0.8, vel = 0.85, pan = 0, ring = f
   if (!ring) {
     // Apagado: amortiguador del piano, mano sobre la cuerda o fin del soplo
     const off = t + Math.min(dur, len - 0.1);
-    const tau = sustain ? 0.06 : inst === 'guitarra' || inst === 'arpa' ? 0.18 : 0.12;
+    const tau = INSTR[inst]?.tau || (sustain ? 0.06 : inst === 'guitarra' || inst === 'arpa' ? 0.18 : 0.12);
     g.gain.setTargetAtTime(0, off, tau);
   }
   let node = src;
@@ -149,6 +149,67 @@ export function seq(events, { onNote, onOff, lead = 0.12, tail = 0.15 } = {}) {
     last = Math.max(last, ev.t + ev.d);
   });
   return new Promise((res) => { at(t0 + last + tail, () => res(true)); const chk = setInterval(() => { if (g !== gen) { clearInterval(chk); res(false); } }, 120); at(t0 + last + tail + 0.01, () => clearInterval(chk)); });
+}
+
+// ---------- Grabaciones (audio/*.mp3) ----------
+// Se descargan una vez y el service worker las guarda aparte (caché «nuria-audio»), así que luego suenan sin conexión.
+const clips = new Map();     // id -> AudioBuffer
+const MAX_CLIPS = 20;        // cada una ocupa unos 1,5 MB de memoria ya descomprimida
+const clipUrl = (id) => `audio/${id}.mp3`;
+async function loadClip(id) {
+  if (clips.has(id)) return;
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const r = await fetch(clipUrl(id), { signal: ctl.signal });
+    if (!r.ok) throw new Error('audio ' + r.status);
+    const data = await r.arrayBuffer();
+    const b = await new Promise((ok, ko) => { const x = AC.decodeAudioData(data, ok, ko); if (x && x.catch) x.catch(ko); });
+    clips.set(id, b);
+  } finally { clearTimeout(timer); }
+}
+// Carga las grabaciones de una partida. Devuelve las que no se han podido cargar (sin conexión, por ejemplo)
+export async function prepareClips(ids) {
+  if (!AC) begin();
+  if (!AC) return [...ids];
+  for (const k of [...clips.keys()]) if (clips.size + ids.length > MAX_CLIPS && !ids.includes(k)) clips.delete(k);
+  const bad = [], queue = [...new Set(ids)];
+  const worker = async () => { for (let id; (id = queue.shift());) { try { await loadClip(id); } catch (e) { bad.push(id); } } };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  return bad;
+}
+// Suena una grabación. Promesa: true si llega al final, false si se para antes
+export function clip(id, { vel = 1 } = {}) {
+  const ac = AC || begin(), b = clips.get(id);
+  if (!ac || !b) return Promise.resolve(true);
+  const g = gen, src = ac.createBufferSource(), v = ac.createGain();
+  src.buffer = b; v.gain.value = vel;
+  src.connect(v); v.connect(master); // sin la reverberación: la sala ya está en el disco
+  const rec = { src, g: v };
+  live.add(rec);
+  return new Promise((res) => { src.onended = () => { live.delete(rec); res(g === gen); }; src.start(ac.currentTime + 0.01); });
+}
+// De estas grabaciones, las que ya están guardadas en el móvil
+export async function savedClips(ids) {
+  try {
+    const c = await caches.open('nuria-audio'), have = new Set((await c.keys()).map((r) => r.url.split('/').pop()));
+    return ids.filter((id) => have.has(id + '.mp3'));
+  } catch (e) { return []; }
+}
+// Descarga con calma las demás, para poder jugar otro día sin conexión. No lo hace si el móvil pide ahorrar datos
+let saving = false;
+export async function saveClips(ids) {
+  if (saving || typeof caches === 'undefined' || navigator.connection?.saveData || !navigator.serviceWorker?.controller) return;
+  saving = true;
+  try {
+    for (const id of ids) {
+      if (await caches.match(clipUrl(id))) continue;
+      const r = await fetch(clipUrl(id), { priority: 'low' });
+      if (!r.ok) break;
+      await r.arrayBuffer();
+      await new Promise((ok) => setTimeout(ok, 250));
+    }
+  } catch (e) {} // sin conexión: se seguirá otro día
+  saving = false;
 }
 
 // Silencio inmediato (con un fundido muy corto para que no chasquee)

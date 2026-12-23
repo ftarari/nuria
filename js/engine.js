@@ -60,9 +60,11 @@ function themeWeights(day) {
 }
 
 // Temática que se enseña y se cuenta en las estadísticas: solo si de verdad condiciona el reto.
-// En los juegos de palabras (themed: 'elegida') no hay tema salvo que se elija uno: en automático valen todas las palabras.
+// En los juegos de palabras y en los que se dibujan los azulejos (themed: 'elegida') no hay tema salvo que se elija uno: en
+// automático valen todas las palabras y todos los dibujos.
 // En los «ambient» el tema solo da algo de color (un grupo de los cuatro), así que no se dice; y con spec.plain el reto ha salido sin nada del tema.
-const themeOf = (ex, spec, theme) => (ex.themed && !spec.plain ? theme : null);
+// spec.tema: el juego sigue una partida a medias que era de otro tema
+const themeOf = (ex, spec, theme) => (ex.themed && !spec.plain ? spec.tema || theme : null);
 
 // Elige y genera el siguiente reto
 // noSound: sin retos de música (ajuste «Sin sonido» o «Ahora no puedo oírlo» en esta sesión)
@@ -110,7 +112,7 @@ export function gameThemes(id) {
   const ex = byId[id];
   if (!ex || !ex.themed) return [];
   const avail = new Set(C.themes());
-  return Object.keys(THEMES).filter((t) => avail.has(t) && (!ex.needsImages || C.img(t).length >= 8));
+  return Object.keys(THEMES).filter((t) => avail.has(t) && (!ex.needsImages || C.img(t).length >= 8) && (!ex.sirve || ex.sirve(C, t)));
 }
 
 // Partida de un juego elegido desde «Juegos». Con pinned se juega siempre con esa temática;
@@ -134,7 +136,7 @@ export function gameChallenge(id, lv, day, pinned = null) {
     }
     const L = clamp(Math.round(lv) - (attempt > 12 ? 1 : 0), 1, 10);
     let spec = null;
-    try { spec = ex.gen({ lv: L, theme, mix: themeWeights(day), C, recent, s, mode: 'game' }); } catch (e) { console.warn('gen', id, e); }
+    try { spec = ex.gen({ lv: L, theme, mix: themeWeights(day), C, recent, s, mode: 'game', pinned }); } catch (e) { console.warn('gen', id, e); }
     if (spec) return { ex, spec, lv: L, theme: themeOf(ex, spec, theme), fam: ex.fam };
   }
   return null;

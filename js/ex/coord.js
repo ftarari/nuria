@@ -1,8 +1,9 @@
 // Familia: Coordinación (sin penalizar la velocidad)
-import { h, tap, img, bgImage, fit, rules } from '../ui.js';
-import { pick, sample, shuffle, tier, esc, rnd, sleep } from '../util.js';
-import { COLORS, shapeSvg } from './common.js';
-import { deal, flyIn, pop, wave, burst, trail, touch, wiggle } from '../anim.js';
+import { h, tap, rules } from '../ui.js';
+import { shuffle, tier, rnd, sleep } from '../util.js';
+import { shapeSvg } from './common.js';
+import { deal, pop, wave, burst, trail } from '../anim.js';
+import puzle from './puzle.js';
 
 // ---------- Tocar en orden ----------
 const tocar = {
@@ -102,108 +103,6 @@ const simon = {
       }
     }
     play();
-  },
-};
-
-// ---------- Puzle ----------
-const puzle = {
-  id: 'puzle', fam: 'coord', name: 'Puzle', themed: true, needsImages: true,
-  gen({ lv, theme, C, recent }) {
-    let pool = C.img(theme, (x) => x.puzzle !== false);
-    const fresh = pool.filter((x) => !recent.has(x.id));
-    if (fresh.length) pool = fresh;
-    if (!pool.length) return null;
-    const it = pick(pool);
-    const n = tier(lv, [3, 3, 3, 3, 4, 4, 4, 4, 5, 5]);
-    const fixedN = tier(lv, [3, 2, 0, 0, 6, 4, 2, 0, 0, 0]);
-    const N = n * n;
-    const keep = new Set(sample([...Array(N).keys()], fixedN));
-    let perm;
-    do {
-      const movable = [...Array(N).keys()].filter((i) => !keep.has(i));
-      const sh = shuffle(movable);
-      perm = [...Array(N).keys()];
-      movable.forEach((p, k) => { perm[p] = sh[k]; });
-    } while (perm.every((v, i) => v === i));
-    return { id: it.id, n, perm, items: [it.id] };
-  },
-  mount(el, s, done, { C }) {
-    const it = C.byId(s.id);
-    rules(el, 'Recompón la imagen', 'Toca dos piezas para intercambiarlas, o arrastra una sobre otra.');
-    const ref = h('div', { class: 'figure', style: { maxWidth: 'min(120px, 15dvh)', margin: '0 auto 12px' } }, img(it));
-    el.append(ref);
-    const W = Math.min(el.clientWidth || 340, 420);
-    const P = h('div', { class: 'puzzle', style: { gridTemplateColumns: `repeat(${s.n},minmax(0,1fr))`, width: W + 'px', maxWidth: '100%' } });
-    let perm = s.perm.slice(), sel = -1, moves = 0;
-    const pieces = perm.map((_, pos) => {
-      const b = h('button', { class: 'piece', type: 'button', 'aria-label': 'Pieza' });
-      bgImage(b, it);
-      b.style.backgroundSize = `${s.n * 100}% ${s.n * 100}%`;
-      b.dataset.pos = pos;
-      P.append(b);
-      return b;
-    });
-    const draw = () => perm.forEach((src, pos) => {
-      const x = src % s.n, y = Math.floor(src / s.n);
-      pieces[pos].style.backgroundPosition = `${s.n === 1 ? 0 : (x / (s.n - 1)) * 100}% ${s.n === 1 ? 0 : (y / (s.n - 1)) * 100}%`;
-    });
-    draw();
-    const optimal = (() => { const seen = new Set(); let cycles = 0, mis = 0; for (let i = 0; i < perm.length; i++) { if (perm[i] !== i) mis++; if (seen.has(i) || perm[i] === i) continue; let j = i; while (!seen.has(j)) { seen.add(j); j = perm[j]; } cycles++; } return mis - cycles; })();
-    // from: dónde se ha soltado la pieza arrastrada (si no, sale de su casilla)
-    function swap(a, b, from) {
-      if (a === b) return;
-      const ra = pieces[a].getBoundingClientRect(), rb = pieces[b].getBoundingClientRect();
-      [perm[a], perm[b]] = [perm[b], perm[a]]; moves++; draw();
-      flyIn(pieces[b], from || ra); flyIn(pieces[a], rb);
-      if (perm[b] === b) burst(pieces[b], { n: 8, delay: 220 });
-      if (perm.every((v, i) => v === i)) {
-        P.style.gap = '0'; P.style.padding = '0';
-        wave(pieces, { step: 24, up: 6, delay: 320 }); burst(P, { n: 24, spread: 140, delay: 320 });
-        setTimeout(() => done({ score: Math.max(0.5, Math.min(1, optimal / moves)), text: `«${esc(it.label)}»${it.caption ? ', ' + esc(it.caption) : ''}. Hecho en ${moves} movimientos.`, item: it }), 900);
-      }
-    }
-    // Toques
-    pieces.forEach((b, pos) => tap(b, () => {
-      if (dragMoved) return;
-      if (sel < 0) { sel = pos; b.classList.add('sel'); }
-      else { pieces[sel].classList.remove('sel'); const a = sel; sel = -1; swap(a, pos); }
-    }, 80));
-    // Arrastre
-    let dragFrom = -1, dragMoved = false, sx = 0, sy = 0;
-    P.addEventListener('pointerdown', (e) => { const b = e.target.closest('.piece'); if (!b) return; dragFrom = +b.dataset.pos; dragMoved = false; sx = e.clientX; sy = e.clientY; });
-    P.addEventListener('pointermove', (e) => {
-      if (dragFrom < 0 || (!dragMoved && Math.hypot(e.clientX - sx, e.clientY - sy) <= 18)) return;
-      dragMoved = true; const b = pieces[dragFrom];
-      b.classList.add('drag'); b.style.translate = `${e.clientX - sx}px ${e.clientY - sy}px`;
-    });
-    window.addEventListener('pointercancel', () => { if (dragFrom < 0) return; const b = pieces[dragFrom]; b.classList.remove('drag'); b.style.translate = ''; dragFrom = -1; dragMoved = false; });
-    window.addEventListener('pointerup', (e) => {
-      if (dragFrom < 0) return;
-      if (dragMoved) {
-        const b = pieces[dragFrom], from = b.getBoundingClientRect();
-        const t = document.elementFromPoint(e.clientX, e.clientY)?.closest('.piece');
-        if (t && P.contains(t)) { if (sel >= 0) { pieces[sel].classList.remove('sel'); sel = -1; } b.classList.remove('drag'); b.style.translate = ''; if (+t.dataset.pos === dragFrom) flyIn(b, from); else { touch(); swap(dragFrom, +t.dataset.pos, from); } }
-        else { b.classList.remove('drag'); b.style.translate = ''; flyIn(b, from); }
-        setTimeout(() => { dragMoved = false; }, 50);
-      }
-      dragFrom = -1;
-    });
-    // La forma del tablero sigue la de la imagen (vertical u horizontal) para no deformarla
-    const setAR = (w, hgt) => {
-      if (!w || !hgt) return;
-      const ar = Math.min(1.5, Math.max(0.6, w / hgt));
-      P.style.setProperty('--ar', ar.toFixed(3));
-      fbox.style.setProperty('--ar', ar.toFixed(3));
-    };
-    const probe = new Image();
-    probe.referrerPolicy = 'no-referrer';
-    probe.onload = () => setAR(probe.naturalWidth, probe.naturalHeight);
-    probe.onerror = () => { if (it.orig && probe.src !== it.orig) probe.src = it.orig; };
-    probe.src = it.img;
-    // El tablero ocupa el hueco libre de la pantalla (ver .fit)
-    const fbox = fit(P, 1, 200, 460);
-    el.append(fbox);
-    deal(shuffle(pieces), { from: 'crece', step: 26 });
   },
 };
 

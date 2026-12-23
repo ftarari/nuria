@@ -1,6 +1,8 @@
 // Pantallas de «Tu progreso»: resumen, juegos, tipos, temas e historia, y el detalle de cada uno.
 // Todo sale de lo que guarda store.js por días. Los días anteriores a la v2.8 no tienen algunos datos
 // (temática de cada juego, nivel más alto por juego, desde dónde se juega, partidas a medias): se dice desde cuándo cuentan.
+import { lasFotos, lasCanciones } from './mio.js';
+import { MIO } from './mio-pantalla.js';
 import { h, tap, ICON } from './ui.js';
 import { get, day, streak, settings, THEMES, FAMS } from './store.js';
 import { EXERCISES, exercise } from './engine.js';
@@ -19,6 +21,7 @@ const FAM_IC = {
   coord: line('<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V10l5 1.2c1 .3 1.6 1.1 1.5 2.1l-.5 4.2a3 3 0 0 1-3 2.6h-3.4a3 3 0 0 1-2.4-1.2L6 14.6a1.4 1.4 0 0 1 2.2-1.8L9 13.6z"/>'),
 };
 const THEME_IC = {
+  mio: MIO,
   guadalcanal: line('<path d="M3 19h18M5 19v-7l4-3 4 3v7M13 12h6v7"/><path d="M9 5v4M7.8 6.2h2.4"/>'),
   semanasanta: line('<path d="M12 3c1.4 1.8 2 3 2 4a2 2 0 0 1-4 0c0-1 .6-2.2 2-4z"/><rect x="9.5" y="10.5" width="5" height="9.5" rx="1"/><path d="M7 20.5h10"/>'),
   betis: line('<circle cx="12" cy="12" r="8.5"/><path d="M12 8l3.6 2.6-1.4 4.2H9.8l-1.4-4.2z"/><path d="M12 3.6V8M20 9.5l-4.4 1.1M17.2 18.8l-3-4M6.8 18.8l3-4M4 9.5l4.4 1.1"/>'),
@@ -156,7 +159,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       })],
       ['Temas', live((p, A) => {
         p.append(periodSeg(redraw));
-        const rows = [...Object.entries(THEMES).map(([k, t]) => [k, t.short]), ['sin', 'Sin temática']];
+        const rows = [...Object.entries(THEMES).filter(([k]) => k !== 'mio' || A.th.mio || lasFotos().length + lasCanciones().length).map(([k, t]) => [k, t.short]), ['sin', 'Sin temática']];
         p.append(h('div', { class: 'list tight' }, ...rows.map(([k, name]) => { const x = A.th[k] || zero(); return row({ svg: THEME_IC[k] || THEME_IC.sin, tone: THEME_TONE[k] || '', name, x, sub: use(x), to: 'progreso/tema/' + k }); })));
       })],
       ['Semanas', (p) => {
@@ -250,9 +253,9 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       if (extra.length) p.append(h('p', { class: 'note pg-note' }, extra.join(' ')));
     })]];
 
-    if (kind === 'juego' && ex.themed) tabs.push(['Temas', live((p, A, ks) => {
+    if (kind === 'juego' && ex.themed && !ex.mioSon) tabs.push(['Temas', live((p, A, ks) => {
       const X = A.xt[id] || {};
-      const rows = Object.entries(THEMES).map(([k, t]) => [k, t.short, X[k] || zero()]);
+      const rows = Object.entries(THEMES).filter(([k]) => k !== 'mio' || X.mio).map(([k, t]) => [k, t.short, X[k] || zero()]);
       if (rows.some(([, , x]) => x.n)) p.append(sec('Acierto con cada temática'), h('div', { class: 'card' }, h('div', { class: 'pg-tab' }, h('span', { class: 'hd' }, ''), h('span', { class: 'hd' }, 'Acierto'), h('span', { class: 'hd' }, ''), h('span', { class: 'hd r' }, 'Veces'), h('span', { class: 'hd r' }, 'Nivel'), ...rows.flatMap(([, l, x]) => [h('span', {}, l), meter(acc(x)), h('b', { class: 'r' }, x.n ? fmtPct(acc(x)) : '—'), h('span', { class: 'r' }, x.n ? String(x.n) : '·'), h('span', { class: 'r' }, x.n ? dec(lvl(x)) : '·')]))));
       else p.append(empty(`Aquí verás cómo te va en este juego con cada temática. No hay partidas apuntadas ${periodText()}.`));
       const nt = sinceNote('La temática de cada partida se cuenta', since(days, ks)); if (nt) p.append(nt);

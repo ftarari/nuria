@@ -5,7 +5,7 @@
 import { h, tap, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar, setLab } from '../botones.js';
-import { candidatas, abre, primera, cubre, ficha } from '../laminas.js';
+import { candidatas, sePuedeSeguir, abre, primera, cubre, ficha } from '../laminas.js';
 import { dibujo } from '../zonas.js';
 import { get, set, del } from '../store.js';
 import { tier, clamp, pick } from '../util.js';
@@ -30,12 +30,12 @@ function prepara(d, w, h2, o) {
 }
 
 export default {
-  id: 'colorear', fam: 'mem', name: 'Colorear por números', themed: true, game: true, long: true, guarda: true,
+  id: 'colorear', fam: 'mem', name: 'Colorear por números', themed: true, game: true, long: true, guarda: true, mio: 1,
   gen({ lv, theme, recent, mode, pinned }) {
     const f = mode === 'mission' ? CORTO : tier(lv, FINO);
     // Un dibujo a medias se sigue donde se dejó
     const g = mode === 'game' ? get('colorear', null) : null;
-    if (g && g.lv === lv && g.z.join() === f.join() && (!pinned || g.theme === pinned)) return { pics: [g.pic], z: f, sigue: g, tema: g.theme, lv, guarda: true, items: [g.pic] };
+    if (g && g.lv === lv && g.z.join() === f.join() && sePuedeSeguir(g, pinned)) return { pics: [g.pic], z: f, sigue: g, tema: g.theme, lv, guarda: true, items: [g.pic] };
     // Las escenas dibujadas, con contornos limpios, salen más; los cuadros, sobre todo en los niveles altos
     const pics = candidatas(theme, recent, { propia: lv <= 3 ? .75 : lv <= 6 ? .55 : .4 });
     return { pics, z: f, tema: theme, lv, guarda: mode === 'game', items: [pics[0]] };

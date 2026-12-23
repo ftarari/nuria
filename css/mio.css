@@ -1,0 +1,92 @@
+/* «Lo mío»: fotos y canciones propias (js/mio-pantalla.js) y cómo salen en los juegos */
+.mio-add svg{width:18px;height:18px;color:var(--green)}
+.mio-prep{margin-bottom:12px}
+.mio-parar{grid-area:p;border:0;background:transparent;color:var(--gold-ink);font:inherit;font-weight:800;min-height:44px;margin:-8px -10px -8px 0;padding:0 12px}
+.mio .page{padding-bottom:20px}
+/* Sin nada todavía */
+.mio-vacio{display:grid;justify-items:center;text-align:center;gap:10px;padding:26px 20px 20px}
+.mio-vacio p{margin:0;max-width:34ch}
+.mio-vacio .btn{margin-top:8px}
+.mio-gran{width:76px;height:76px;border-radius:24px;display:grid;place-items:center;background:var(--green-soft);color:var(--green)}
+.mio-gran svg{width:42px;height:42px}
+/* Fotos */
+.mio-cab{display:flex;align-items:center;gap:4px;min-height:44px;margin:-4px 0 4px;color:var(--muted);font-size:.95rem}
+.mio-cab>:first-child{flex:1}
+.mio-cab b{color:var(--ink)}
+.mio-corto{border:0;background:transparent;font:inherit;font-weight:750;color:var(--green);min-height:44px;padding:0 10px;margin-right:-8px}
+.mio-corto.mal{color:var(--bad)}.mio-corto.off{opacity:.4}
+.mio-nota{margin:0 2px 12px;color:var(--muted);font-size:.93rem;line-height:1.4}
+.mio-rej{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px}
+.mio-foto{position:relative;aspect-ratio:1;padding:0;border:0;border-radius:14px;overflow:hidden;background:var(--track);touch-action:pan-y;transition:transform .15s}
+.mio-foto img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;pointer-events:none}
+.mio-foto:active{transform:scale(.97)}
+.mio-nom{position:absolute;inset:auto 0 0;padding:4px 7px 5px;background:rgb(var(--paper-rgb) / .9);color:var(--ink);font-size:.76rem;font-weight:700;line-height:1.2;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mio-nom:empty{display:none}
+.mio-ck{position:absolute;top:6px;right:6px;width:26px;height:26px;border-radius:50%;display:none;place-items:center;border:2px solid var(--paper);background:rgb(var(--paper-rgb) / .55);color:transparent}
+.mio-ck svg{width:16px;height:16px}
+.mio-rej.elige .mio-ck{display:grid}
+.mio-foto.on{outline:3px solid var(--green);outline-offset:-3px}
+.mio-foto.on .mio-ck{background:var(--fill);color:#fff}
+.mio-pie{margin-top:14px}
+.mio-copia{border:0;background:transparent;font:inherit;font-weight:750;color:var(--green);padding:10px 4px;margin:-10px 0}
+/* Hojas */
+.mio-mas .choice .ct{flex:1}
+.mio-ver .mio-marco{position:relative;height:min(38dvh,340px);margin:6px 0 12px;border-radius:18px;overflow:hidden;background:var(--track)}
+.mio-marco img{width:100%;height:100%;object-fit:contain;display:block}
+.mio-marco .iconbtn{position:absolute;top:50%;margin-top:-23px;background:rgb(var(--paper-rgb) / .88)}
+.mio-marco .iconbtn:disabled{visibility:hidden}
+.mio-ant{left:8px}.mio-sig{right:8px}
+.mio-num{position:absolute;right:10px;bottom:8px;padding:2px 9px;border-radius:999px;background:rgb(var(--paper-rgb) / .88);font-size:.8rem;font-weight:750;color:var(--ink)}
+.mio-inp{width:100%;min-height:52px;border:1.5px solid var(--line2);border-radius:14px;background:var(--paper);color:var(--ink);font:600 1.08rem/1.2 var(--sans);padding:0 14px;user-select:text;-webkit-user-select:text}
+.mio-inp+.mio-inp{margin-top:8px}
+.mio-inp:focus{outline:0;border-color:var(--green)}
+.mio-inp::placeholder{color:var(--faint);font-weight:500}
+.mio-con{margin:14px 2px 8px;font-size:.92rem;font-weight:700;color:var(--muted)}
+.mio-jug{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mio-jug button{display:grid;justify-items:center;gap:4px;padding:9px 4px 8px;border-radius:16px;border:1.5px solid var(--line2);background:var(--paper);font:inherit;font-size:.9rem;font-weight:700;color:var(--ink)}
+.mio-jug button:active{transform:scale(.97)}
+.mio-dos{display:grid;grid-template-columns:1fr 1.6fr;gap:10px;margin-top:14px}
+.mio-dos .btn{margin:0}
+.mio-fin li{overflow-wrap:anywhere}
+/* Con el teclado abierto solo queda sitio para la foto y su nombre */
+.mio-ver:has(.mio-inp:focus) :is(.mio-con,.mio-jug,.mio-trozos){display:none}
+.mio-ver:has(.mio-inp:focus) .mio-marco{height:min(30dvh,240px)}
+/* Canciones */
+.mio-lista .lrow{padding-right:4px}
+.mio-can{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:50px;border:0;background:transparent;font:inherit;color:inherit;text-align:left;padding:4px 8px 4px 0}
+.mio-can .lt{flex:1;min-width:0}
+.mio-can :is(b,small){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mio-oir{flex:none;display:inline-flex;align-items:center;gap:9px;border:0;background:transparent;font:inherit;font-weight:700;color:var(--ink);padding:0}
+.mio-oir .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--green-soft);color:var(--green)}
+.mio-oir .ic svg{width:22px;height:22px}
+.mio-oir.on .ic{background:var(--fill);color:#fff}
+.mio-trozos{display:flex;flex-wrap:wrap;gap:8px 18px}
+/* Antes de empezar, con una foto elegida */
+.gs-foto{display:flex;align-items:center;gap:12px;margin:10px 0 4px;padding:8px;border-radius:18px;background:var(--paper);border:1px solid var(--line)}
+.gs-foto img{width:72px;height:72px;object-fit:cover;border-radius:12px}
+.gs-foto span{flex:1;min-width:0}
+.gs-foto :is(b,small){display:block;line-height:1.25}
+.gs-foto small{color:var(--muted);margin-top:3px}
+.gs-foto .pillbtn span{flex:none}
+/* Orden de aparición con fotos sin nombre: en cuadrícula, con su número encima */
+.olist.fotos{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:min(100%,44dvh);margin-inline:auto}
+.olist.fotos.tres{grid-template-columns:repeat(3,minmax(0,1fr));max-width:min(100%,60dvh)}
+.olist.fotos .oitem{position:relative;aspect-ratio:1;min-height:0;padding:0;overflow:hidden}
+.olist.fotos .oitem img,.olist.fotos .oitem .ph{width:100%;height:100%;border-radius:0}
+.olist.fotos .oitem .n{position:absolute;top:6px;left:6px;z-index:1;width:34px;height:34px;box-shadow:0 1px 4px rgb(var(--sh) / .3)}
+.olist.fotos .oitem .n:empty{display:none}
+.olist.fotos .oitem.ok .n{background:var(--ok-fill);color:#fff}.olist.fotos .oitem.bad .n{background:var(--bad-fill);color:#fff}
+/* Temáticas: «Automática» deja sitio a «Lo mío» en su fila */
+.gs-th.con button:first-child{grid-column:span 2;column-gap:9px;row-gap:0}
+.gs-th.con button:nth-child(2){color:var(--green)}
+.ts3 .gs-th.con small{display:none}
+/* Títulos largos en las cartas de Parejas de sonidos */
+.mu-cards .mcard .b .lab{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}
+.mu-cards .mcard .b .lab:empty{display:none}
+.mio-ver h3{margin-bottom:12px}
+.copia-mio{margin:2px 0 14px;border:1px solid var(--line);box-shadow:none}
+@media (max-height:760px){.choices:has(>:nth-child(8)){gap:5px}.choices:has(>:nth-child(8)) .choice{min-height:48px;padding-block:5px}}
+/* Letra muy grande en un móvil estrecho: que quepan el título y los dos botones de Juegos */
+@media (max-width:420px){.ts2 .appbar>.favbtn,.ts3 .appbar>.favbtn{padding:0 11px}.ts3 .appbar>.favbtn:last-child span{display:none}}
+.ts3 .mio-vacio{padding:16px 16px 14px;gap:6px}.ts3 .mio-gran{width:56px;height:56px;border-radius:18px}.ts3 .mio-gran svg{width:32px;height:32px}
+@media (max-height:740px){.list.tight:has(>:nth-child(8)) .pg-row{min-height:49px;padding-block:2px}}

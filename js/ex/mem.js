@@ -4,6 +4,7 @@ import { pick, sample, shuffle, tier, esc, rnd, uniqBy, norm, listaY } from '../
 import { zoomable } from '../zoom.js';
 import { orderPicker, itemRow } from './common.js';
 import { anim, pop, wave, wiggle, burst } from '../anim.js';
+import { distintas, nDistintas } from '../mio.js';
 // Aciertos y fallos de un tablero, marcados a la vez
 const react = (els) => els.forEach((b, i) => { if (b.classList.contains('ok')) { pop(b, { to: 1.06, delay: i * 25 }); burst(b, { n: 7, spread: 30, delay: i * 25 }); } else if (b.classList.contains('bad')) wiggle(b); });
 
@@ -12,6 +13,10 @@ function pickImages(C, theme, n, lv, recent, similar = false) {
   let pool = C.img(theme);
   if (pool.length < n) return null;
   const fresh = pool.filter((x) => !recent.has(x.id));
+  if (theme === 'mio') { // primero las no vistas hace poco, y nunca dos casi iguales
+    const l = distintas([...shuffle(fresh), ...shuffle(pool.filter((x) => recent.has(x.id)))], n);
+    return l.length < n ? null : shuffle(l);
+  }
   if (fresh.length >= n * 1.5) pool = fresh;
   if (similar && lv >= 4) {
     const groups = {};
@@ -21,16 +26,18 @@ function pickImages(C, theme, n, lv, recent, similar = false) {
   }
   return sample(pool, n);
 }
+// Cuántas imágenes distintas hay para repartir
+const hay = (C, t) => (t === 'mio' ? nDistintas() : C.img(t).length);
 const cols = (n) => (n <= 4 ? 2 : n <= 9 ? 3 : 4);
 
 // ---------- Recordar imágenes ----------
 const recordar = {
-  id: 'recordar', fam: 'mem', name: 'Recordar imágenes', themed: true, needsImages: true,
+  id: 'recordar', fam: 'mem', name: 'Recordar imágenes', themed: true, needsImages: true, mio: 8,
   gen({ lv, theme, C, recent }) {
     let k = tier(lv, [3, 4, 4, 5, 5, 6, 6, 7, 8, 9]);
     let m = tier(lv, [2, 3, 3, 4, 4, 5, 5, 6, 6, 7]);
     // Temas con pocas imágenes: se reparte lo que hay
-    const avail = C.img(theme).length;
+    const avail = hay(C, theme);
     if (k + m > avail) { m = Math.max(2, Math.floor(avail * 0.4)); k = Math.max(2, Math.min(k, avail - m)); }
     const all = pickImages(C, theme, k + m, lv, recent, true);
     if (!all) return null;
@@ -85,9 +92,9 @@ const recordar = {
 
 // ---------- Parejas ----------
 const parejas = {
-  id: 'parejas', fam: 'mem', name: 'Parejas', themed: true, needsImages: true,
+  id: 'parejas', fam: 'mem', name: 'Parejas', themed: true, needsImages: true, mio: 8,
   gen({ lv, theme, C, recent }) {
-    const p = Math.min(tier(lv, [4, 5, 5, 6, 6, 7, 8, 8, 9, 10]), C.img(theme).length);
+    const p = Math.min(tier(lv, [4, 5, 5, 6, 6, 7, 8, 8, 9, 10]), hay(C, theme));
     const its = pickImages(C, theme, p, lv, recent, true);
     if (!its) return null;
     const cards = shuffle([...its, ...its].map((x) => x.id));
@@ -130,11 +137,14 @@ const parejas = {
 };
 
 // ---------- Nombres e imágenes: memorizar y unir ----------
+// Las que tienen nombre: a las fotos de Nuria no se lo pone nadie si no se lo pone ella
+const conNombre = (C, t) => uniqBy((t === 'mio' ? distintas : (l) => l)(shuffle(C.img(t).filter((x) => x.label.length <= 42 && !x.sinNombre))), (x) => norm(x.label));
 const emparejar = {
-  id: 'emparejar', fam: 'mem', name: 'Nombres e imágenes', themed: true, needsImages: true,
+  id: 'emparejar', fam: 'mem', name: 'Nombres e imágenes', themed: true, needsImages: true, mio: 8,
+  sirve: (C, t) => t !== 'mio' || conNombre(C, t).length >= 6,
   gen({ lv, theme, C, recent }) {
     const n = tier(lv, [3, 4, 4, 4, 5, 5, 5, 6, 6, 6]);
-    let pool = uniqBy(shuffle(C.img(theme).filter((x) => x.label.length <= 42)), (x) => norm(x.label));
+    let pool = conNombre(C, theme);
     const fresh = pool.filter((x) => !recent.has(x.id));
     if (fresh.length >= n) pool = fresh;
     if (pool.length < n) return null;
@@ -191,7 +201,7 @@ function matchBoard(el, left, right, onEnd) {
 
 // ---------- Reconocer un detalle ----------
 const detalle = {
-  id: 'detalle', fam: 'mem', name: 'Reconocer el detalle', themed: true, needsImages: true,
+  id: 'detalle', fam: 'mem', name: 'Reconocer el detalle', themed: true, needsImages: true, mio: 8,
   gen({ lv, theme, C, recent }) {
     const n = tier(lv, [3, 4, 4, 4, 4, 6, 6, 6, 6, 6]);
     const its = pickImages(C, theme, n, lv, recent, true);
@@ -211,17 +221,17 @@ const detalle = {
     el.append(fit(crop, 1, 150, 340));
     options(el, s.opts.map((id) => C.byId(id)), (i, btns) => {
       markAnswer(btns, i, s.ok);
-      done({ score: i === s.ok ? 1 : 0, text: `Es un detalle de «${esc(t.label)}»${t.caption ? ', ' + esc(t.caption) : ''}.`, item: t });
+      done({ score: i === s.ok ? 1 : 0, text: `Es un detalle de ${t.sinNombre ? 'esta foto' : `«${esc(t.label)}»`}${t.caption ? ', ' + esc(t.caption) : ''}.`, item: t });
     }, { cols: s.opts.length > 4 ? 3 : 2, wrap: zoomable, render: (it) => h('button', { class: 'opt img wide', type: 'button' }, img(it)) });
   },
 };
 
 // ---------- ¿Dónde estaba? ----------
 const donde = {
-  id: 'donde', fam: 'mem', name: '¿Dónde estaba?', themed: true, needsImages: true,
+  id: 'donde', fam: 'mem', name: '¿Dónde estaba?', themed: true, needsImages: true, mio: 8,
   gen({ lv, theme, C, recent }) {
     let n = tier(lv, [4, 6, 6, 9, 9, 9, 12, 12, 16, 16]);
-    const av = C.img(theme).length;
+    const av = hay(C, theme);
     while (n > 4 && n > av) n = { 16: 12, 12: 9, 9: 6, 6: 4 }[n];
     const its = pickImages(C, theme, n, lv, recent, false);
     if (!its) return null;
@@ -385,9 +395,9 @@ const patron = {
 
 // ---------- Recordar el orden de aparición ----------
 const secuenciaImg = {
-  id: 'secuencia_img', fam: 'mem', name: 'Orden de aparición', themed: true, needsImages: true,
+  id: 'secuencia_img', fam: 'mem', name: 'Orden de aparición', themed: true, needsImages: true, mio: 8,
   gen({ lv, theme, C, recent }) {
-    const n = tier(lv, [4, 4, 5, 5, 6, 6, 7, 7, 8, 9]);
+    const n = Math.min(tier(lv, [4, 4, 5, 5, 6, 6, 7, 7, 8, 9]), hay(C, theme));
     const its = pickImages(C, theme, n, lv, recent, true);
     if (!its) return null;
     return { seq: its.map((x) => x.id), step: lv <= 1 ? 1900 : lv <= 4 ? 1500 : 1200, items: its.map((x) => x.id) };
@@ -415,15 +425,20 @@ const secuenciaImg = {
       st.innerHTML = '';
       instr(st, 'Tócalas en el mismo orden en que aparecieron');
       const order = shuffle(s.seq.map((_, i) => i));
+      // Si alguna foto no tiene nombre, van en cuadrícula y más grandes, y al acabar los números dicen el orden en que salieron
+      const mudas = s.seq.some((id) => C.byId(id).sinNombre);
       orderPicker(st, order, {
-        render: (i) => itemRow(C.byId(s.seq[i])),
+        cls: mudas ? ' fotos' + (order.length > 6 ? ' tres' : '') : '',
+        render: (i) => (mudas ? img(C.byId(s.seq[i])) : itemRow(C.byId(s.seq[i]))),
         onDone(seq, btns) {
           const chosen = seq.map((j) => order[j]);
           let good = 0;
           chosen.forEach((idx, pos) => { const ok = idx === pos; if (ok) good++; btns[seq[pos]].classList.add(ok ? 'ok' : 'bad'); });
           react(btns);
           const names = s.seq.map((id) => esc(C.byId(id).label));
-          setTimeout(() => done({ score: good / s.seq.length, text: `El orden era: ${listaY(names)}.` }), 500);
+          if (mudas) order.forEach((v, k) => { btns[k].querySelector('.n').textContent = String(v + 1); });
+          const dicho = mudas ? `${good === s.seq.length ? 'Todas' : good === 1 ? 'Una' : `${good} de ${s.seq.length}`} en su sitio. Los números dicen el orden en que han salido.` : `El orden era: ${listaY(names)}.`;
+          setTimeout(() => done({ score: good / s.seq.length, text: dicho }), 500);
         },
       });
     };

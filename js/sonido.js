@@ -1,5 +1,6 @@
 // Reproducción del sonido (Web Audio). Las notas se sintetizan en el móvil (ver sintes.js),
 // se guardan en memoria y se programan con el reloj de audio para que suenen a tiempo.
+import { esMia, sonido } from './mio.js';
 import { render, INSTR } from './sintes.js';
 import { settings } from './store.js';
 
@@ -154,15 +155,19 @@ export function seq(events, { onNote, onOff, lead = 0.12, tail = 0.15 } = {}) {
 // ---------- Grabaciones (audio/*.mp3) ----------
 // Se descargan una vez y el service worker las guarda aparte (caché «nuria-audio»), así que luego suenan sin conexión.
 const clips = new Map();     // id -> AudioBuffer
-const MAX_CLIPS = 20;        // cada una ocupa unos 1,5 MB de memoria ya descomprimida
+const MAX_CLIPS = 12;        // cada una ocupa hasta 4 MB de memoria ya descomprimida (en estéreo)
 const clipUrl = (id) => `audio/${id}.mp3`;
 async function loadClip(id) {
   if (clips.has(id)) return;
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 20000);
   try {
-    const r = await fetch(clipUrl(id), { signal: ctl.signal });
-    if (!r.ok) throw new Error('audio ' + r.status);
-    const data = await r.arrayBuffer();
+    let data;
+    if (esMia(id)) data = await sonido(id); // de «Lo mío»: está guardada en el móvil
+    else {
+      const r = await fetch(clipUrl(id), { signal: ctl.signal });
+      if (!r.ok) throw new Error('audio ' + r.status);
+      data = await r.arrayBuffer();
+    }
     const b = await new Promise((ok, ko) => { const x = AC.decodeAudioData(data, ok, ko); if (x && x.catch) x.catch(ko); });
     clips.set(id, b);
   } finally { clearTimeout(timer); }
@@ -195,12 +200,15 @@ export async function savedClips(ids) {
     return ids.filter((id) => have.has(id + '.mp3'));
   } catch (e) { return []; }
 }
-// Descarga con calma las demás, para poder jugar otro día sin conexión. No lo hace si el móvil pide ahorrar datos
+// Descarga con calma las demás, para poder jugar otro día sin conexión. No lo hace si el móvil pide ahorrar datos.
+// `ids` son todas las que hay: las que quedaran de versiones anteriores se borran.
 let saving = false;
 export async function saveClips(ids) {
   if (saving || typeof caches === 'undefined' || navigator.connection?.saveData || !navigator.serviceWorker?.controller) return;
   saving = true;
   try {
+    const c = await caches.open('nuria-audio'), valen = new Set(ids.map((id) => id + '.mp3'));
+    for (const r of await c.keys()) if (!valen.has(r.url.split('/').pop())) await c.delete(r);
     for (const id of ids) {
       if (await caches.match(clipUrl(id))) continue;
       const r = await fetch(clipUrl(id), { priority: 'low' });

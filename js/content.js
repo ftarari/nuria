@@ -1,5 +1,6 @@
 // Carga y actualización del contenido (paquetes JSON + imágenes)
 import { get, set } from './store.js';
+import * as mio from './mio.js';
 
 const CC = 'nuria-content';   // caché de paquetes
 const IC = 'nuria-img';       // caché de imágenes
@@ -154,11 +155,12 @@ function themeDict(d, theme) {
 
 export const C = {
   get db() { return DB; },
-  items(theme, f = () => true) { return (DB.byTheme[theme] || []).filter(f); },
+  // «Lo mío» son las fotos de Nuria: no están en los paquetes ni en all(), solo si se pide su tema
+  items(theme, f = () => true) { return (theme === 'mio' ? mio.items() : DB.byTheme[theme] || []).filter(f); },
   all(f = () => true) { return DB.items.filter(f); },
   img(theme, f = () => true) { const b = get('broken', {}); return C.items(theme, (x) => !!x.img && !b[x.id] && f(x)); },
   allImg(f = () => true) { const b = get('broken', {}); return DB.items.filter((x) => !!x.img && !b[x.id] && f(x)); },
-  byId(id) { return DB.byId[id]; },
+  byId(id) { return DB.byId[id] || mio.item(id); },
   classify(theme) { return DB.classify[theme] || []; },
   chrono(theme) { return DB.chrono[theme] || []; },
   words(theme) { return DB.words[theme] || []; },

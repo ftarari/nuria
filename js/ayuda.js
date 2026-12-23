@@ -23,7 +23,7 @@ const CON_TEMA = {
   gemelas: (d) => `con dibujos ${d}`, hilera: (d) => `con dibujos ${d}`, sudoku: (d) => `con dibujos ${d}`,
 };
 // Lo que pone debajo de «Automática» en los juegos en los que la temática solo cuenta si se elige
-const AUTO = { gemelas: 'Dibujos de todas', hilera: 'Una en cada partida', sudoku: 'Con números' };
+const AUTO = { gemelas: 'Dibujos de todas', hilera: 'Una en cada partida', sudoku: 'Con números', parejas_son: 'Ópera, zarzuela y lo tuyo' };
 export const autoTheme = (id, elegida) => (elegida ? AUTO[id] || 'Todas las palabras' : 'Va cambiando sola');
 const META = 'Las palabras que se piden son la meta, no el máximo: arriba pone cuántas se pueden formar. Al conseguirla puedes pulsar «Terminar» o seguir: cada palabra más da monedas extra.';
 const DOS_DEDOS = 'Si las casillas te quedan pequeñas, amplía el tablero con dos dedos.';
@@ -68,7 +68,7 @@ const COMO = {
   // Música
   eco: ['Escucha las campanas y tócalas en el mismo orden. No hace falta llevar el ritmo.', 'Lo que suena es el comienzo de una melodía, cada vez un poco más largo. Al completarlo se oye cómo sigue.', 'Si te equivocas, puedes volver a intentarlo una vez.'],
   escalera: ['Toca una campana para oírla y después toca su sitio en la escalera.', 'La más grave va abajo y la más aguda, arriba.'],
-  parejas_son: ['Toca dos cartas para escucharlas. Si suena la misma música, son pareja.', 'Son grabaciones antiguas de ópera y zarzuela. No hace falta conocerlas, ni esperar a que acaben: puedes tocar otra carta en cuanto quieras.', 'Al encontrar una pareja se lee de qué obra es, y al final puedes volver a escucharlas todas.'],
+  parejas_son: ['Toca dos cartas para escucharlas. Si suena la misma música, son pareja.', 'Son grabaciones de ópera y zarzuela, y también trozos de las canciones que hayas añadido en «Lo mío». Las de zarzuela y algunas de ópera son de discos de hace un siglo, y se nota. No hace falta conocerlas, ni esperar a que acaben: puedes tocar otra carta en cuanto quieras.', 'Al encontrar una pareja se lee qué es, y al final puedes volver a escucharlas todas.'],
   melodia: ['Toca en el teclado la melodía que suena, a tu ritmo.', 'En los niveles bajos se ilumina la tecla que toca. En los altos hay que recordar cada trozo; si te equivocas, se ilumina la tecla buena.'],
   palmas: ['Escucha el ritmo y repítelo tocando el recuadro grande.', 'Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo.'],
   distinto: ['Vas a oír varias versiones de una melodía. Todas dicen lo mismo menos una, que cambia en un solo punto.', 'El instrumento y el tono pueden variar de una a otra: eso no cuenta. Fíjate en si la melodía sube, baja y dura lo mismo.', 'Toca un número para volver a escuchar esa versión y, cuando lo tengas claro, pulsa «Enviar».', 'Desde el nivel 4, si aciertas hay que decir también en qué nota está el cambio.'],
@@ -126,7 +126,7 @@ const NIVEL = {
   parejas: (l) => [`${tier(l, [4, 5, 5, 6, 6, 7, 8, 8, 9, 10])} parejas`],
   eco: (l) => [tier(l, ['3 campanas', '3 o 4 campanas', '4 campanas', '4 o 5 campanas', '4 o 5 campanas', '5 o 6 campanas', '5 o 6 campanas', '6 o 7 campanas', 'de 6 a 8 campanas', '7 u 8 campanas']), l <= 3 ? 'melodías cortas' : l <= 6 ? 'melodías algo más largas' : 'melodías largas', l <= 3 ? 'despacio' : l <= 7 ? 'algo más deprisa' : 'deprisa'],
   escalera: (l) => [`${tier(l, [3, 3, 4, 4, 5, 5, 6, 6, 7, 7])} campanas`, l <= 3 ? 'sonidos muy distintos' : l <= 6 ? 'sonidos más parecidos' : 'sonidos muy parecidos'],
-  parejas_son: (l) => [`${PAREJAS[l - 1][0]} parejas`, l <= 2 ? 'músicas muy distintas' : l <= 5 ? 'músicas distintas' : l <= 8 ? 'músicas más parecidas' : 'todas del mismo tipo de voz o de orquesta'],
+  parejas_son: (l, th) => [`${PAREJAS[l - 1][0]} parejas`, th === 'mio' ? (l >= 9 ? 'dos trozos de una misma canción' : 'trozos de tus canciones') : l <= 2 ? 'músicas muy distintas' : l <= 5 ? 'músicas distintas' : l <= 8 ? 'músicas más parecidas' : 'todas del mismo tipo de voz o de orquesta'],
   melodia: (l) => [`hasta ${tier(l, [10, 14, 18, 24, 30, 36, 24, 32, 40, 48])} notas`, l >= 7 ? 'de memoria' : 'con la tecla iluminada'],
   palmas: (l) => [`${tier(l, [2, 2, 3, 3, 3, 3, 3, 4, 4, 4])} ritmos`, l <= 4 ? 'con el dibujo del ritmo a la vista' : l <= 7 ? 'el dibujo se ve solo al escuchar' : 'solo de oído'],
   distinto: (l) => { const d = DISTINTO[l - 1]; return [`${d.V} versiones de ${d.k} notas`, d.tono ? 'instrumentos y tonos distintos' : d.inst ? 'instrumentos distintos' : 'el mismo instrumento', l <= 2 ? 'el cambio se nota bastante' : l <= 6 ? 'el cambio se nota menos' : 'cambios muy pequeños', d.donde && 'hay que decir qué nota cambia'].filter(Boolean); },
@@ -162,5 +162,5 @@ export const howTo = (id) => COMO[id] || null;
 // theme: temática elegida al entrar. En los de palabras y en algunos de fichas cambia algo, y se dice lo primero
 export function levelInfo(id, lv, theme = null) {
   if (!NIVEL[id]) return null;
-  return [theme && CON_TEMA[id] && CON_TEMA[id](THEME_WORD[theme]), ...NIVEL[id](lv)].filter(Boolean);
+  return [theme && CON_TEMA[id] && CON_TEMA[id](THEME_WORD[theme]), ...NIVEL[id](lv, theme)].filter(Boolean);
 }

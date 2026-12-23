@@ -11,6 +11,7 @@ import MUSICA from './ex/musica.js';
 import { C } from './content.js';
 import { settings, recentSet, THEMES } from './store.js';
 import { weighted, clamp, pick } from './util.js';
+import * as mio from './mio.js';
 
 export const EXERCISES = [...LANG, ...PALABRAS, ...MESA, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD, ...MUSICA];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
@@ -48,16 +49,18 @@ export function missionPlan(len) {
   return base.slice(0, len);
 }
 
+// Cuánto toca una temática: lo que le gusta, y menos si acaba de salir
+const peso = (day, t) => { const i = day.lastTheme.lastIndexOf(t), hace = i < 0 ? 99 : day.lastTheme.length - i; return settings().themes[t] * (hace <= 1 ? 0.15 : hace <= 2 ? 0.5 : hace <= 4 ? 0.85 : 1.2); };
 function themeWeights(day) {
   const s = settings();
   const avail = new Set(C.themes());
-  return Object.keys(THEMES).filter((t) => avail.has(t) && s.themes[t] > 0).map((t) => {
-    const recentIdx = day.lastTheme.lastIndexOf(t);
-    const since = recentIdx < 0 ? 99 : day.lastTheme.length - recentIdx;
-    const w = s.themes[t] * (since <= 1 ? 0.15 : since <= 2 ? 0.5 : since <= 4 ? 0.85 : 1.2);
-    return [t, w];
-  });
+  return Object.keys(THEMES).filter((t) => avail.has(t) && s.themes[t] > 0).map((t) => [t, peso(day, t)]);
 }
+
+// «Lo mío»: solo en los juegos que dicen cuántas fotos necesitan (ex.mio) o que pueden sonar con sus canciones (ex.mioSon,
+// en fragmentos), y si ya hay bastantes. Con pocas sale menos en la misión, para que no se repitan siempre las mismas.
+const mioVale = (ex) => (ex.mio ? mio.nDistintas() >= ex.mio && (!ex.sirve || ex.sirve(C, 'mio')) : ex.mioSon ? mio.nTrozos() >= ex.mioSon : false);
+const mioPeso = (ex, day) => (ex.mio && ex.themed === true && settings().themes.mio > 0 && mioVale(ex) ? [['mio', peso(day, 'mio') * Math.min(1, mio.nDistintas() / 24)]] : []);
 
 // Temática que se enseña y se cuenta en las estadísticas: solo si de verdad condiciona el reto.
 // En los juegos de palabras y en los que se dibujan los azulejos (themed: 'elegida') no hay tema salvo que se elija uno: en
@@ -91,7 +94,7 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
     });
     let theme = null;
     if (ex.themed !== 'elegida' && (ex.themed || ex.ambient)) {
-      const cands = tw.filter(([t]) => !ex.needsImages || C.img(t).length >= 8);
+      const cands = tw.filter(([t]) => !ex.needsImages || C.img(t).length >= 8).concat(mioPeso(ex, day));
       if (cands.length) theme = weighted(cands, ([, w]) => w)[0];
       else if (ex.themed === true) continue;
     }
@@ -112,7 +115,7 @@ export function gameThemes(id) {
   const ex = byId[id];
   if (!ex || !ex.themed) return [];
   const avail = new Set(C.themes());
-  return Object.keys(THEMES).filter((t) => avail.has(t) && (!ex.needsImages || C.img(t).length >= 8) && (!ex.sirve || ex.sirve(C, t)));
+  return Object.keys(THEMES).filter((t) => (t === 'mio' ? mioVale(ex) : avail.has(t)) && (!ex.needsImages || t === 'mio' || C.img(t).length >= 8) && (!ex.sirve || ex.sirve(C, t)));
 }
 
 // Partida de un juego elegido desde «Juegos». Con pinned se juega siempre con esa temática;
@@ -122,7 +125,7 @@ export function gameChallenge(id, lv, day, pinned = null) {
   const ex = byId[id];
   const recent = recentSet();
   const cands = gameThemes(id);
-  const liked = themeWeights(day).filter(([t]) => ex.ambient || cands.includes(t));
+  const liked = themeWeights(day).filter(([t]) => ex.ambient || cands.includes(t)).concat(mioPeso(ex, day));
   if (!cands.includes(pinned)) pinned = null;
   for (let attempt = 0; attempt < 25; attempt++) {
     const pin = pinned && attempt < 18;

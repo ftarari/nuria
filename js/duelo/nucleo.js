@@ -12,6 +12,7 @@ import { duelWorth, earnDuel, rewardBox, rain, coinsTxt } from '../monedas.js';
 import { end as audioEnd, stopAll as audioStop } from '../sonido.js';
 import { DUELS } from './juegos.js';
 import { buttonsHelp, autoTheme as pieTema } from '../ayuda.js';
+import { ficha } from '../mio.js';
 
 export const RIVALES = ['Principiante', 'Aficionado', 'Veterano', 'Maestro', 'Leyenda'];
 const IC = {
@@ -39,7 +40,9 @@ function optsOf(id, mode) {
   }
   return o;
 }
-const savedGame = (id, mode) => { const s = all().save[id]; return s && s.mode === mode && s.sv === (DUELS[id].sv || 1) ? s : null; };
+const savedGame = (id, mode) => { const s = all().save[id]; return s && s.mode === mode && s.sv === (DUELS[id].sv || 1) && estanSusCosas(s.spec) ? s : null; };
+// Si se ha borrado (o no venía en la copia) alguna foto o canción de «Lo mío» con la que se jugaba, la partida ya no se puede seguir
+const estanSusCosas = (spec) => (JSON.stringify(spec || {}).match(/mio-[fc]-[a-z0-9]+/g) || []).every((x) => ficha(x));
 const V = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 // Marcador acumulado, en una frase
@@ -123,7 +126,7 @@ export function duelSetup(box, id, mode, ui, start) {
   const themes = gameThemes(id);
   if (themes.length) {
     const lab = () => (theme ? THEMES[theme].short : 'Automática');
-    const r = ui.lrow({ icon: 'temas', tone: 'gold', title: 'Temática', value: lab(), onTap: () => ui.choiceSheet('Temática', null, [[null, 'Automática', pieTema(id, exercise(id).themed === 'elegida')], ...themes.map((t) => [t, THEMES[t].name])], theme, (t) => { theme = t; r.querySelector('.lv').textContent = lab(); }) });
+    const r = ui.lrow({ icon: 'temas', tone: 'gold', title: 'Temática', value: lab(), onTap: () => ui.choiceSheet('Temática', null, [[null, 'Automática', pieTema(id, exercise(id).themed === 'elegida')], ...[...themes].sort((a, b) => (b === 'mio') - (a === 'mio')).map((t) => [t, THEMES[t].name])], theme, (t) => { theme = t; r.querySelector('.lv').textContent = lab(); }) });
     box.append(h('div', { class: 'list' }, r));
   }
   paintHist();

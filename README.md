@@ -18,6 +18,7 @@ nunca hace falta saber nada de antemano.
 - Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
 - En Ajustes → Copia de seguridad se puede guardar todo el progreso en un archivo y recuperarlo en otro móvil.
+- En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas de sonidos. Se guardan solo en ese móvil y, si se quiere, en la copia de seguridad: no se suben a ningún sitio ni están en este repositorio.
 - Juegos con sonido (grupo «Música»). En Ajustes → Sonido se puede elegir «Sin sonido»: entonces no salen en la misión ni en el modo libre y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
 - Botón «Salir» en la pantalla principal. En Android cierra la app, y el gesto «Atrás» vuelve a la pantalla anterior (durante un reto pregunta antes de parar). En iPhone, Apple no deja que una app web se cierre sola, así que el botón explica cómo salir.
 
@@ -89,6 +90,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/articulos.js`, `css/articulos.css` | El artículo del día: tarjeta del inicio, lectura, preguntas y artículos anteriores |
 | `js/favoritos.js` | Juegos favoritos: la estrella, la fila de Inicio, la primera pestaña de Juegos y la pantalla para elegirlos. Se guardan en los ajustes (`settings.fav`) |
 | `js/instalar.js` | «Instalar NurIA»: el aviso al abrir el enlace en el navegador del móvil, los pasos para el iPhone y el botón de Ajustes |
+| `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
 | `js/laminas.js`, `js/escenas/` | De dónde salen las imágenes de los juegos que se miran despacio, y las escenas dibujadas con los cambios que admite cada una. Si se cambia un dibujo hay que rehacer `js/escenas/indice.js` con `tools/indice_escenas.mjs` |
@@ -112,10 +114,12 @@ basta con cambiar los datos, subir el número de versión del paquete y volver a
 En el tema «Música» las canciones, coplas y arias aparecen solo por su título, su autor y su año:
 la app no reproduce letras ni melodías que tengan derechos.
 
-Las grabaciones de «Parejas de sonidos» (`audio/`) son fragmentos de discos de ópera y zarzuela de 1905 a 1920, tomados de
-[National Jukebox](https://www.loc.gov/collections/national-jukebox/), de la Biblioteca del Congreso de Estados Unidos.
-Solo se usan discos anteriores a 1923 de obras cuyos autores (también los del libreto, si se canta) murieron hace más de 80 años.
-La lista está en `tools/data/grabaciones.py`, con el número de cada disco, y los fragmentos se cortan con `tools/make_audio.py`.
+Las grabaciones de «Parejas de sonidos» (`audio/`) son fragmentos de grabaciones reales de ópera y zarzuela. Algo menos de la mitad son
+modernas, de bandas militares de Estados Unidos (dominio público) y de cantantes y coros que las ceden con licencias CC0, CC BY o CC BY-SA.
+Las demás son discos de 1905 a 1925, casi todos de [National Jukebox](https://www.loc.gov/collections/national-jukebox/), de la Biblioteca
+del Congreso de Estados Unidos. Los autores de las obras (también los del libreto, si se canta) murieron hace más de 80 años.
+La lista, con la fuente y la licencia de cada una, está en `tools/data/grabaciones.py`, donde se explica qué grabaciones se pueden añadir.
+Los fragmentos se cortan, se limpian y se igualan de volumen con `tools/make_audio.py`; en la app se leen en Ajustes → Créditos.
 
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
 y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Acerca de NurIA → Créditos.

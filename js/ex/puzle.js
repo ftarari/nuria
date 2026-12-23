@@ -3,7 +3,7 @@
 import { h, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar, setLab } from '../botones.js';
-import { candidatas, abre, primera, cubre, ficha } from '../laminas.js';
+import { candidatas, sePuedeSeguir, abre, primera, cubre, ficha } from '../laminas.js';
 import { get, set, del } from '../store.js';
 import { tier, clamp, rnd } from '../util.js';
 import { still, anim, burst, touch } from '../anim.js';
@@ -53,12 +53,12 @@ function liso(foto, c, r) {
 }
 
 export default {
-  id: 'puzle', fam: 'coord', name: 'Puzle', themed: true, game: true, long: true, guarda: true,
+  id: 'puzle', fam: 'coord', name: 'Puzle', themed: true, game: true, long: true, guarda: true, mio: 1,
   gen({ lv, theme, recent, mode, pinned }) {
     const n = tier(lv, mode === 'mission' ? CORTO : PIEZAS), guia = tier(lv, GUIA);
     // Un puzle a medias se sigue donde se dejó
     const g = mode === 'game' ? get('puzle', null) : null;
-    if (g && g.lv === lv && g.n === n && (!pinned || g.theme === pinned)) return { pics: [g.pic], n, guia, sem: g.sem, sigue: g, tema: g.theme, lv, guarda: true, items: [g.pic] };
+    if (g && g.lv === lv && g.n === n && sePuedeSeguir(g, pinned)) return { pics: [g.pic], n, guia, sem: g.sem, sigue: g, tema: g.theme, lv, guarda: true, items: [g.pic] };
     // Con muchas piezas hacen falta imágenes llenas de detalle: más cuadros y fotos que escenas dibujadas
     const pics = candidatas(theme, recent, { propia: lv <= 3 ? .5 : .3 });
     return { pics, n, guia, sem: rnd(1, 1e9), tema: theme, lv, guarda: mode === 'game', items: [pics[0]] };

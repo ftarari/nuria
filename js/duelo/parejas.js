@@ -5,6 +5,8 @@ import { sample, shuffle, pick, clamp } from '../util.js';
 import { pop, wave, wiggle, burst, deal, noteUp } from '../anim.js';
 import * as S from '../sonido.js';
 import { IC, elegirMusica, cargarMusica, sonar, tokenLabel, tokenTitle } from '../ex/musica.js';
+import { reparte } from '../mio-musica.js';
+import { distintas } from '../mio.js';
 import { chance } from './comun.js';
 
 const KEEP = [0.3, 0.5, 0.72, 0.9, 1];     // probabilidad de quedarse con una carta que ve
@@ -121,6 +123,7 @@ export const parejas = {
   opts: [{ key: 'n', title: 'Partida', def: 10, values: [[8, 'Corta', '16 cartas'], [10, 'Normal', '20 cartas'], [12, 'Larga', '24 cartas']] }],
   gen({ theme, C, opts, recent }) {
     let pool = C.img(theme);
+    if (theme === 'mio') { pool = distintas(shuffle(pool)); opts = { n: Math.min(opts.n, pool.length) }; } // si tiene pocas, una partida más corta
     if (pool.length < opts.n) return null;
     const fresh = pool.filter((x) => !recent.has(x.id));
     if (fresh.length >= opts.n) pool = fresh;
@@ -132,11 +135,11 @@ export const parejas = {
 
 export const parejasSon = {
   desc: 'Parejas que se escuchan', rival: RIVAL,
-  rules: () => [...RULES('cartas para escucharlas')().slice(0, 1), 'Si suena la misma música, es <b>1 punto</b> y se sigue jugando. Si no, se vuelven a tapar y pasa el turno.', 'Son grabaciones antiguas de ópera y zarzuela. No hay que esperar a que acaben.', 'Gana quien tenga más parejas cuando no quede ninguna.'],
+  rules: ({ theme } = {}) => [...RULES('cartas para escucharlas')().slice(0, 1), 'Si suena la misma música, es <b>1 punto</b> y se sigue jugando. Si no, se vuelven a tapar y pasa el turno.', `${theme === 'mio' ? 'Son trozos de tus canciones' : 'Son grabaciones de ópera y zarzuela'}. No hay que esperar a que acaben.`, 'Gana quien tenga más parejas cuando no quede ninguna.'],
   secs: (o) => 20 * o.n,
   opts: [{ key: 'n', title: 'Partida', def: 6, values: [[6, 'Corta', '12 cartas'], [8, 'Larga', '16 cartas']] }],
-  gen({ opts }) {
-    const toks = elegirMusica([opts.n, 3, 4]);
+  gen({ opts, theme }) {
+    const toks = reparte([opts.n, 3, 4], theme, elegirMusica);
     return toks && { toks, cards: shuffle([...toks.keys(), ...toks.keys()]) };
   },
   mount(el, s, g, st) {

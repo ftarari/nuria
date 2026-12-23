@@ -16,9 +16,13 @@ import { progressScreens } from './progreso.js';
 import { offerInstall, installButton } from './instalar.js';
 import { initFavoritos, isFav, favs, starBtn, favRow, favButton, favScreen } from './favoritos.js';
 import { hasDuel, duelGames, duelDesc, duelSetup, duelRules, runDuel, DUEL_ICON, DUEL_HELP } from './duelo/nucleo.js';
+import * as mio from './mio.js';
+import { mioScreen, MIO } from './mio-pantalla.js';
+import { cuantas } from './mio-entrada.js';
+import { GRABACIONES, FUENTES } from './grabaciones.js';
 import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOVIMIENTOS } from './tema.js';
 
-const VERSION = '2.11'; // versión que se enseña en «Acerca de»
+const VERSION = '2.12'; // versión que se enseña en «Acerca de»
 
 const app = $('#app');
 let leaveCurrent = null; // limpieza al salir de una pantalla
@@ -36,7 +40,7 @@ const curRoute = () => (location.hash || '').slice(1) || 'inicio';
 // Un juego abierto desde los favoritos de Inicio vuelve a Inicio; los demás, a Juegos
 let origin = 'juegos';
 const fromFav = (r) => r.startsWith('juego/') || r === 'favoritos';
-const parentOf = (r) => r === 'inicio' ? null : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' || r === 'ajustes/contenido' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' || r === 'ajustes/contenido' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
 const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
 const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
 // Sentido de la animación al cambiar de pantalla: entrar (de derecha a izquierda), volver, o pestaña
@@ -103,7 +107,7 @@ function route(dir = 'fade') {
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
-    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, favoritos: () => favScreen(() => go(origin)), pueblo: () => { leaveCurrent = townScreen(app, iconBtn(ICON.back, 'Volver', () => go('inicio'))); }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
+    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), pueblo: () => { leaveCurrent = townScreen(app, iconBtn(ICON.back, 'Volver', () => go('inicio'))); }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
     armBack();
   };
   if (!document.startViewTransition || reduced() || document.visibilityState === 'hidden') { render(); return; }
@@ -126,7 +130,7 @@ const TAB_IC = {
   ajustes: ICON.gear,
 };
 const TABS = [['inicio', 'Inicio'], ['juegos', 'Juegos'], ['estadisticas', 'Progreso'], ['ajustes', 'Ajustes']];
-const tabOf = (r) => (r === 'favoritos' ? 'juegos' : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r.startsWith('progreso/') ? 'estadisticas' : TABS.some(([t]) => t === r) ? r : null);
+const tabOf = (r) => (r === 'favoritos' || r === 'lomio' ? 'juegos' : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r.startsWith('progreso/') ? 'estadisticas' : TABS.some(([t]) => t === r) ? r : null);
 function tabbar(cur) {
   const nav = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' });
   for (const [r, lab] of TABS) {
@@ -390,7 +394,8 @@ function play(mode, gameId) {
   let unwatch = () => {};
   // Deja el reto en curso sin terminar. Si se ha jugado un rato, cuenta como uso del juego (no para el acierto)
   const drop = () => { if (!running) return; const { id, watch } = running; running = null; const ms = watch.stop(); if (ms > 15000) recordLeft(id, ms); };
-  leaveCurrent = () => { drop(); unwatch(); clearFx(); addDuration(sessionWatch.stop(), mode); };
+  if (mio.elegida()) pinned = 'mio'; // ha entrado desde una de sus fotos
+  leaveCurrent = () => { mio.elige(null); drop(); unwatch(); clearFx(); addDuration(sessionWatch.stop(), mode); };
 
   // La ✕ (y el gesto «Atrás») siempre es salir. Acabar la partida y ver el resultado es «Terminar», dentro de cada juego
   const exit = () => {
@@ -521,7 +526,7 @@ function play(mode, gameId) {
       const won = earn({ id: ch.ex.id, lv: ch.lv, score, mission: mode === 'mission', time, more: res.more, hidden: res.hidden });
       if (mode === 'mission') { d2.mission.results.push(score); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; d2.mission.coins = (d2.mission.coins || 0) + won.n; }
       else if (mode === 'free') d2.free++;
-      session.n++; session.s += score;
+      session.n++; session.s += score; mio.elige(null); // la siguiente, con otra foto
       saveDay(d2);
       const text = (res.text || '') + (time ? timeLine(ms, ch.lv, time) : '') + rewardBox(won);
       feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: mode === 'game' ? 'Otra partida' : 'Continuar' }, next);
@@ -575,7 +580,7 @@ function play(mode, gameId) {
     const lv0 = lv;
     if (!themes.includes(pinned)) pinned = null;
     app.innerHTML = '';
-    const w = layout({ bar: closeBar(ex.name, desc, origin === 'juegos' ? 'Volver a los juegos' : 'Volver al inicio', () => go(origin), [starBtn(gameId), helpBtn(ex, null, null, () => { if (duelConf) duelRules({ lrow }, gameId, duelConf()); return !!duelConf; })]), cls: 'gamestart' });
+    const w = layout({ bar: closeBar(ex.name, desc, origin === 'juegos' ? 'Volver a los juegos' : origin === 'lomio' ? 'Volver a «Lo mío»' : 'Volver al inicio', () => go(origin), [starBtn(gameId), helpBtn(ex, null, null, () => { if (duelConf) duelRules({ lrow }, gameId, duelConf()); return !!duelConf; })]), cls: 'gamestart' });
     // Grupo de botones de los que solo uno está elegido
     const choose = (cls, list, cur, onPick) => {
       const box = h('div', { class: cls, role: 'group' });
@@ -602,9 +607,16 @@ function play(mode, gameId) {
     };
     if (hasDuel(gameId)) w.append(h('div', { class: 'gs-how' }, seg([['solo', 'En solitario'], ['dos', 'A dos'], ['bot', 'Contra el móvil']], how0, setHow)));
     w.append(solo, duo);
-    if (themes.length) {
+    // Con una foto elegida en «Lo mío» no hay temática que elegir, salvo que se quite
+    const foto = mio.elegida() && mio.item(mio.elegida());
+    if (foto) {
+      const g = get(gameId, null), otra = h('button', { class: 'pillbtn', type: 'button' }, 'Quitar');
+      tap(otra, () => { mio.elige(null); gameStart(); });
+      solo.append(h('div', { class: 'gs-foto' }, img(foto), h('span', {}, h('b', {}, foto.sinNombre ? 'Con tu foto' : foto.label), ex.guarda && g && g.pic && g.pic !== foto.id ? h('small', {}, 'El que tenías a medias se pierde') : null), otra));
+    } else if (themes.length) {
       solo.append(h('h3', { class: 'section' }, 'Temática'),
-        choose('gs-th', [[null, h('b', {}, 'Automática'), h('small', {}, autoTheme(gameId, ex.themed === 'elegida'))], ...themes.map((t) => [t, h('b', {}, THEMES[t].short)])], pinned, (t) => { pinned = t; drawInfo(); }));
+        // «Lo mío» va en la primera fila, junto a «Automática»: así no hace falta una fila más
+        choose('gs-th' + (themes.includes('mio') ? ' con' : ''), [[null, h('b', {}, 'Automática'), h('small', {}, autoTheme(gameId, ex.themed === 'elegida'))], ...[...themes].sort((a, b) => (b === 'mio') - (a === 'mio')).map((t) => [t, h('b', {}, THEMES[t].short)])], pinned, (t) => { pinned = t; drawInfo(); }));
     }
     const info = levelInfo(gameId, lv) ? h('div', { class: 'lvinfo', 'aria-live': 'polite' }) : null;
     const drawInfo = () => { if (info) info.replaceChildren(...levelInfo(gameId, lv, pinned).map((t) => h('span', {}, t))); };
@@ -680,10 +692,12 @@ const gameSections = () => {
 };
 const ALL_GAMES = GAME_SECTIONS.flatMap(([, l]) => l.map(([id]) => id));
 const SECTION_TAB = { 'Palabras': 'Palabras', 'Fichas y lógica': 'Fichas', 'Con cuadros e imágenes': 'Cuadros', 'Música': 'Música' };
+// Botón de la cabecera de Juegos
+const mioButton = () => { const b = h('button', { class: 'pillbtn favbtn', type: 'button', 'aria-label': 'Lo mío: tus fotos y canciones', html: MIO + '<span>Lo mío</span>' }); tap(b, () => go('lomio')); return b; };
 // Juegos: una pestaña por grupo, como en las apps; cada grupo cabe en una pantalla
 function games() {
   const n = gameSections().reduce((a, [, l]) => a + l.length, 0);
-  const w = layout({ bar: appbar({ title: 'Juegos', sub: `${n} juegos para elegir`, right: favButton() }), tab: 'juegos', cls: 'fill' });
+  const w = layout({ bar: appbar({ title: 'Juegos', sub: `${n} juegos`, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
   const lvs = get('gameLv', {}), off = settings().off, fav = favs();
   const gcard = (id, desc, badge, label, open) => {
     const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}` },
@@ -794,6 +808,9 @@ const MEM_TIME = [['libre', 'Cuando yo diga', 'Se quedan a la vista hasta que pu
 const fechaCopia = (d) => `${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
 const fechaCorta = (d) => `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}.`;
 
+// «Lo mío» cuenta como temática cuando ya hay algo añadido
+const hayMio = () => mio.lasFotos().length + mio.lasCanciones().length > 0;
+const temas = () => Object.keys(THEMES).filter((k) => k !== 'mio' || hayMio());
 function settingsScreen() {
   const s = settings();
   const w = layout({ bar: appbar({ title: 'Ajustes', right: installButton((x) => go(x)) }), tab: 'ajustes', cls: 'settings' });
@@ -806,7 +823,7 @@ function settingsScreen() {
       lrow({ icon: 'opciones', tone: 'night', title: 'Cómo se juega', sub: 'Misión, memorizar, tiempo…', onTap: () => go('ajustes/opciones') }),
       townRow()),
     ...group('Qué sale',
-      lrow({ icon: 'temas', tone: 'gold', title: 'Temas', value: `${nOn(s.themes)} de ${Object.keys(THEMES).length}`, onTap: () => go('ajustes/temas') }),
+      lrow({ icon: 'temas', tone: 'gold', title: 'Temas', value: `${temas().filter((k) => s.themes[k] > 0).length} de ${temas().length}`, onTap: () => go('ajustes/temas') }),
       lrow({ icon: 'ejercicios', title: 'Tipos de ejercicio', value: `${nOn(s.fams)} de ${Object.keys(FAMS).length}`, onTap: () => go('ajustes/ejercicios') }),
       lrow({ icon: 'juegos', tone: 'plum', title: 'Juegos', value: `${ALL_GAMES.filter((id) => !s.off[id]).length} de ${ALL_GAMES.length}`, onTap: () => go('ajustes/juegos') })),
     ...group('Tus datos',
@@ -865,7 +882,8 @@ const SUBSETTINGS = {
   temas() {
     const s = settings();
     const w = subLayout('Temas', 'Cuánto sale cada uno');
-    w.append(...group(null, ...Object.entries(THEMES).map(([k, t]) => amountRow(t.name, s.themes[k], (v) => upd((x) => (x.themes[k] = v))))));
+    w.append(...group(null, ...temas().map((k) => amountRow(THEMES[k].name, s.themes[k], (v) => upd((x) => (x.themes[k] = v)))),
+      lrow({ title: 'Tus fotos y canciones', sub: hayMio() ? 'Añadir más, verlas o borrarlas' : 'Añádelas y saldrán en los juegos', onTap: () => go('lomio') })));
     w.append(h('p', { class: 'note lnote' }, 'Los temas son solo la ambientación: imágenes y palabras. Ningún reto pide saber nada de ellos.'));
   },
   ejercicios() {
@@ -970,64 +988,90 @@ function resetSheet() {
   tap(ok, () => { resetAll(); toast('El progreso empieza de cero'); go('inicio'); });
   openSheet(h('div', { class: 'in reset' }, h('h3', {}, '¿Poner el progreso a cero?'),
     h('div', { class: 'rs-col del' }, h('b', {}, 'Se borra'), h('ul', {}, li('Todo lo que enseña la pantalla «Progreso»: días jugados, racha, aciertos, tiempos y máximos'), li('La misión de hoy, que empieza otra vez'))),
-    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Los artículos que has leído'), li('El nivel de cada juego'), li('Los ajustes'))),
+    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Los artículos que has leído'), li('El nivel de cada juego'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
     h('p', { class: 'note' }, 'No se puede deshacer, salvo que tengas guardada una copia de seguridad.'), ok, no));
 }
 
-// Copia de seguridad: guardar el progreso en un archivo y recuperarlo en otro móvil
+// Copia de seguridad: guardar el progreso en un archivo y recuperarlo en otro móvil. Con fotos y canciones de «Lo mío» el
+// archivo es un .zip (copia.json y una carpeta mio); sin ellas, el .json de siempre
 function backupCard() {
-  const last = get('lastBackup', null);
+  const last = get('lastBackup', null), nf = mio.lasFotos().length, nc = mio.lasCanciones().length;
   const lastTxt = h('p', { class: 'note' }, last ? `Última copia: ${fechaCopia(new Date(last))}.` : 'Todavía no has guardado ninguna copia.');
   const made = () => { set('lastBackup', new Date().toISOString()); lastTxt.textContent = `Última copia: ${fechaCopia(new Date())}.`; };
-  const build = () => { const name = `nuria-copia-${dayKey()}.json`; const txt = JSON.stringify(exportProgress()); return { name, txt }; };
-  const download = () => {
-    const { name, txt } = build();
-    const url = URL.createObjectURL(new Blob([txt], { type: 'application/json' }));
-    const a = h('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  let con = nf + nc > 0 && get('copiaMio', true);
+  const build = async (avisa) => {
+    const txt = new Blob([JSON.stringify(exportProgress())], { type: 'application/json' });
+    if (!con) return new File([txt], `nuria-copia-${dayKey()}.json`, { type: 'application/json' });
+    const { haz } = await import('./zip.js');
+    return new File([await haz([['copia.json', txt], ...await mio.paraCopia()], avisa)], `nuria-copia-${dayKey()}.zip`, { type: 'application/zip' });
+  };
+  // Mientras se prepara, el botón dice por dónde va
+  const prepara = async (b) => {
+    const t = b.textContent; b.disabled = true;
+    try { return await build((k, n) => { b.textContent = `Preparando… ${Math.round(100 * k / n)} %`; }); }
+    catch (e) { console.warn('copia', e); toast('No se ha podido preparar la copia. Prueba sin las fotos ni las canciones.', 4500); return null; }
+    finally { b.disabled = false; b.textContent = t; }
+  };
+  const download = (f) => {
+    const url = URL.createObjectURL(f);
+    const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
     made(); toast('Copia guardada en la carpeta de descargas.', 3500);
   };
-  let canShare = false;
-  try { canShare = !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['{}'], 'x.json', { type: 'application/json' })] })); } catch (e) { canShare = false; }
-  const kids = [h('p', {}, 'Guarda en un archivo todo lo que llevas: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes. Si cambias de móvil, abre NurIA en el nuevo y recupera ese archivo.')];
-  if (canShare) {
-    const sb = h('button', { class: 'btn', type: 'button' }, 'Enviar copia');
-    tap(sb, async () => {
-      const { name, txt } = build();
-      try { await navigator.share({ files: [new File([txt], name, { type: 'application/json' })], title: 'Copia de NurIA' }); made(); toast('Copia enviada.'); }
-      catch (e) { if (!e || e.name !== 'AbortError') download(); }
-    });
-    kids.push(sb, h('p', { class: 'note' }, 'Por ejemplo, mándatela por WhatsApp o por correo para tenerla guardada.'));
-  }
-  const db = h('button', { class: 'btn' + (canShare ? ' ghost' : ''), type: 'button' }, 'Descargar copia'); tap(db, download);
+  const sePuedeEnviar = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [con ? new File(['PK'], 'x.zip', { type: 'application/zip' }) : new File(['{}'], 'x.json', { type: 'application/json' })] })); } catch (e) { return false; } };
+  const sb = h('button', { class: 'btn', type: 'button' }, 'Enviar copia'), sn = h('p', { class: 'note' }, 'Por ejemplo, mándatela por WhatsApp o por correo para tenerla guardada.');
+  tap(sb, async () => {
+    const f = await prepara(sb); if (!f) return;
+    try { await navigator.share({ files: [f], title: 'Copia de NurIA' }); made(); toast('Copia enviada.'); }
+    catch (e) { if (!e || e.name !== 'AbortError') download(f); }
+  });
+  const db = h('button', { class: 'btn', type: 'button' }, 'Descargar copia'); tap(db, async () => { const f = await prepara(db); if (f) download(f); });
+  const draw = () => { const v = sePuedeEnviar(); sb.hidden = sn.hidden = !v; db.classList.toggle('ghost', v); };
+  const mb = Math.max(1, Math.round(mio.pesa() / 1e6));
+  const suyo = nf + nc ? h('div', { class: 'list copia-mio' }, lrow({ title: 'Con mis fotos y canciones', sub: `${cuantas(nf, nc)}, ${mb} MB`, toggle: { on: con, change: (v) => { con = v; set('copiaMio', v); draw(); } } })) : null;
   const input = h('input', { type: 'file', hidden: true });
   const rb = h('button', { class: 'btn ghost mt', type: 'button' }, 'Recuperar una copia');
   tap(rb, () => { input.value = ''; input.click(); });
   input.addEventListener('change', async () => {
     const f = input.files && input.files[0];
     if (!f) return;
-    let obj, fecha;
+    let obj, fecha, cosas = [];
     try {
-      if (f.size > 5e6) throw new SyntaxError('grande');
-      obj = JSON.parse(await f.text());
+      const mala = () => new Error('Este archivo no es una copia de NurIA.');
+      let texto = f;
+      if (await f.slice(0, 2).text() === 'PK') {
+        const { abre } = await import('./zip.js'); let z;
+        try { z = await abre(f); } catch (e) { throw new Error('El archivo está incompleto o dañado. Prueba a descargarlo otra vez.'); }
+        texto = z.get('copia.json'); if (!texto) throw mala();
+        cosas = await mio.leeCopia(z);
+      }
+      if (texto.size > 5e6) throw mala();
+      try { obj = JSON.parse(await texto.text()); } catch (e) { throw mala(); }
       fecha = checkBackup(obj);
-    } catch (e) { toast(e instanceof SyntaxError ? 'Este archivo no es una copia de NurIA.' : e.message, 4500); return; }
+    } catch (e) { toast(e.message, 4500); return; }
     let pueblos = '';
     try { const t = obj.data.pueblo, n = 1 + (obj.data.pueblos || []).length; if (t) pueblos = n > 1 ? ` En esa copia hay ${n} pueblos.` : ` En esa copia, tu pueblo tiene ${population(t)} vecinos.`; } catch (e) { pueblos = ''; }
+    const cf = cosas.filter((x) => x.f.tipo === 'foto').length;
     const ok = h('button', { class: 'btn', type: 'button' }, 'Recuperar');
     const no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar');
     tap(no, hideSheet);
-    tap(ok, () => {
+    tap(ok, async () => {
+      let falta = false;
+      if (cosas.length) {
+        ok.disabled = no.disabled = true; $('#sheet').classList.remove('modal'); // no se cierra tocando fuera a medio camino
+        try { await mio.recupera(cosas, (k, n) => { ok.textContent = `Recuperando… ${Math.round(100 * k / n)} %`; }); } catch (e) { console.warn('copia', e); falta = true; }
+      }
       try { importProgress(obj); } catch (e) { hideSheet(); toast(e.message, 4500); return; }
-      hideSheet(); toast('Copia recuperada.');
-      setTimeout(() => { history.replaceState(null, '', '#inicio'); location.reload(); }, 700);
+      hideSheet(); toast(falta ? 'Copia recuperada, pero no han cabido todas las fotos y canciones.' : 'Copia recuperada.', 4000);
+      setTimeout(() => { history.replaceState(null, '', '#inicio'); location.reload(); }, falta ? 3500 : 700);
     });
     const tt = $('#toast'); if (tt) tt.hidden = true;
     openSheet(h('div', { class: 'in town-sheet' }, h('h3', {}, 'Recuperar la copia'),
-      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}`), ok, no));
+      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}`),
+      cosas.length ? h('p', { class: 'ex' }, `Trae ${cuantas(cf, cosas.length - cf)}, que se suman a las que ya tengas.`) : null, ok, no));
   });
-  kids.push(db, rb, input, lastTxt);
-  return h('div', { class: 'card' }, ...kids);
+  draw();
+  return h('div', { class: 'card' }, h('p', {}, 'Guarda en un archivo todo lo que llevas: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes. Si cambias de móvil, abre NurIA en el nuevo y recupera ese archivo.'), suyo, sb, sn, db, rb, input, lastTxt);
 }
 
 // ---------------- Créditos ----------------
@@ -1036,7 +1080,16 @@ async function credits() {
   w.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'Las imágenes proceden de Wikimedia Commons y son de dominio público o tienen licencias libres. Toca un título para ver su página original.'));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Diccionario de los juegos de palabras'), h('p', { class: 'note' }, 'Lista de palabras basada en wordfreq (Robyn Speer y colaboradores, licencia CC BY-SA 4.0), filtrada con el diccionario ortográfico de español RLA-ES de LibreOffice.')));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Tipografías'), h('p', { class: 'note' }, 'Fraunces, Figtree, Outfit, Nunito, Playfair Display, Literata y Lexend, de sus respectivos autores. Todas con licencia SIL Open Font License 1.1.')));
-  w.append(h('div', { class: 'card' }, h('b', {}, 'Grabaciones de ópera y zarzuela'), h('p', { class: 'note' }, 'Son discos de 1905 a 1920, de dominio público. Vienen de National Jukebox, la colección de discos antiguos de la Biblioteca del Congreso de Estados Unidos. Al terminar cada partida de Parejas de sonidos se lee quién canta o toca en cada una.')));
+  // De cada fuente: enlace, licencia y qué fragmentos son suyos (lo piden las licencias CC BY)
+  const enlace = (u, t) => h('a', { href: u, target: '_blank', rel: 'noopener' }, t);
+  const cc = (l) => { const [, t, v] = l.split(' '); return t ? enlace(`https://creativecommons.org/licenses/${t.toLowerCase()}/${v}/deed.es`, l) : l === 'CC0' ? enlace('https://creativecommons.org/publicdomain/zero/1.0/deed.es', l) : l; };
+  w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Grabaciones de ópera y zarzuela'),
+    h('p', { class: 'note' }, 'Los autores de las obras murieron hace más de 80 años y las grabaciones son de dominio público o tienen licencias libres. Son fragmentos: están cortados, igualados de volumen y, los discos antiguos, limpiados de ruido. Cada uno conserva la licencia de su original.'),
+    ...Object.entries(FUENTES).map(([k, [nom, lic, url]]) => {
+      const suyas = GRABACIONES.filter((g) => g.fuente === k);
+      return h('details', {}, h('summary', {}, `${nom} (${suyas.length})`), h('p', { class: 'note' }, 'Licencia: ', cc(lic), '. ', enlace(url, 'Página original'), '.'),
+        h('p', { class: 'note' }, suyas.map((g) => `${g.titulo ? g.titulo + ', de ' : ''}${g.obra} (${g.autor}): ${g.quien}, ${g.anyo}`).join('. ') + '.'));
+    })));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Melodías de ópera'), h('p', { class: 'note' }, 'Son de dominio público. Las partituras vienen de Mutopia Project (Carmen, licencia CC BY-SA), de la colección PDMX (CC BY 4.0) y del corpus de music21.')));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Cuadros retocados y escenas'), h('p', { class: 'note' }, 'En «Las diferencias» hay cuadros de Botticelli, Canaletto, Bellotto y Degas a los que se les ha cambiado algo a propósito. Las fotografías son del Metropolitan Museum of Art de Nueva York, que las cede al dominio público (CC0). Las escenas dibujadas son propias de NurIA.')));
   const list = h('div', { class: 'card credits' });
@@ -1082,6 +1135,8 @@ async function boot() {
     app.append(h('div', { class: 'boot' }, h('div', { class: 'center' }, wordmark('big'), h('p', {}, 'No se ha podido cargar el contenido. Comprueba la conexión y vuelve a abrir la aplicación.'))));
     return;
   }
+  // Las fotos y canciones de «Lo mío». Si el móvil tardara en abrirlas, no se le hace esperar
+  await Promise.race([mio.carga(), new Promise((ok) => setTimeout(ok, 1500))]);
   // Como en una app: sin menú de «guardar imagen» al dejar el dedo pulsado
   document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea,a[href],.art-body')) e.preventDefault(); });
   initFavoritos({ layout, appbar, pager, sections: () => gameSections().map(([t, l]) => [t, l.filter(([id]) => exercise(id)), GAME_SECTIONS.findIndex(([x]) => x === t)]), tab: (t) => SECTION_TAB[t], name: (id) => exercise(id).name, icon: (id) => GAME_ICONS[id] || '',

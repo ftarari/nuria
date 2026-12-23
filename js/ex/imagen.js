@@ -6,15 +6,16 @@ import { pick, sample, tier, clamp } from '../util.js';
 import diferencias from './diferencias.js';
 import colorear from './colorear.js';
 import { still, wave, wiggle, burst } from '../anim.js';
+import { elegida } from '../mio.js';
 
 
-const pickImg = (C, theme, recent, n = 3) => { let pool = C.img(theme); const f = pool.filter((x) => !recent.has(x.id)); if (f.length >= n) pool = f; return sample(pool, n); };
+const pickImg = (C, theme, recent, n = 3) => { if (theme === 'mio' && elegida()) return [C.byId(elegida())]; let pool = C.img(theme); const f = pool.filter((x) => !recent.has(x.id)); if (f.length >= n) pool = f; return sample(pool, n); };
 
 // ======================================================================
 // Cuadro deslizante
 // ======================================================================
 const deslizante = {
-  id: 'deslizante', fam: 'coord', name: 'Cuadro deslizante', themed: true, needsImages: true, game: true,
+  id: 'deslizante', fam: 'coord', name: 'Cuadro deslizante', themed: true, needsImages: true, game: true, mio: 1,
   gen({ lv, theme, C, recent, mode }) {
     const its = pickImg(C, theme, recent, 1);
     if (!its.length) return null;

@@ -8,6 +8,7 @@ import ESCENAS from './escenas/indice.js';
 import { C } from './content.js';
 import { get, set } from './store.js';
 import { shuffle } from './util.js';
+import * as mio from './mio.js';
 
 // Cuadros y fotos con luz y color. Los demás de cada tema no salen en el puzle ni para colorear.
 const VISTOSAS = {
@@ -30,12 +31,22 @@ export const lamina = (id) => propias().find((x) => x.id === id) || C.byId(id);
 // Láminas de un tema por las que ir probando, en orden: primero las no vistas hace poco. propia: probabilidad de que la
 // primera sea de las nuestras. La última siempre es una escena, que se puede pintar sin conexión.
 export function candidatas(theme, recent, { propia = .35, n = 5 } = {}) {
+  if (theme === 'mio') return deLoMio(recent, n);
   const luz = get('luz', {}), nuevas = (l) => { const f = l.filter((x) => !recent.has(x.id)); return shuffle(f.length ? f : l); };
   const a = nuevas(propias(theme)), b = nuevas(C.img(theme, (x) => vistosa(x) && luz[x.id] !== 0));
   const out = Math.random() < propia || !b.length ? [a[0], ...b.slice(0, n - 1)] : [...b.slice(0, n), a[0]];
   const esc = nuevas(ESCENAS.filter((e) => !theme || e.theme === theme).map(deEscena))[0] || deEscena(ESCENAS[0]);
   return [...new Set([...out.filter(Boolean), esc].map((x) => x.id))];
 }
+
+// De las fotos de Nuria, la que haya elegido; si no, mejor las que tienen luz y color, mientras haya unas cuantas
+function deLoMio(recent, n) {
+  if (mio.elegida()) return [mio.elegida()];
+  const l = C.img('mio'), a = l.filter((x) => x.luz), b = a.length >= 4 ? a : l, f = b.filter((x) => !recent.has(x.id));
+  return shuffle(f.length ? f : b).slice(0, n).map((x) => x.id);
+}
+// ¿Se puede seguir la partida a medias g? No, si ahora se ha pedido otra temática u otra foto, o si su foto ya no está
+export const sePuedeSeguir = (g, pinned) => (!pinned || g.theme === pinned) && (!mio.elegida() || g.pic === mio.elegida()) && (g.theme !== 'mio' || !!C.byId(g.pic));
 
 // ---- Dibujo de las escenas ----
 const mods = {};
@@ -67,7 +78,7 @@ export function carga(urls, ms = 9000) {
 }
 // ¿Es luminosa y tiene color? Se mira en pequeño: claridad media, parte casi negra, viveza y si hay colores distintos
 // (muchos cuadros antiguos son claros pero enteros de un solo tono pardo)
-function clara(im) {
+export function clara(im) {
   const c = document.createElement('canvas'); c.width = c.height = 40;
   const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(im, 0, 0, 40, 40);
   const d = x.getImageData(0, 0, 40, 40).data, n = d.length / 4, S = [0, 0, 0, 0]; let L = 0, neg = 0, viv = 0;
@@ -88,12 +99,13 @@ export async function abre(id) {
     catch (e) { URL.revokeObjectURL(u); throw e; }
   }
   const im = await carga([it.img, it.orig]);
-  if (!it.cua) {
+  const suya = it.theme === 'mio'; // las suyas valen todas, y sin recortar el borde
+  if (!it.cua && !suya) {
     const ok = clara(im), luz = get('luz', {}); // falla si la imagen no se deja leer: se prueba otra
     if (luz[it.id] !== +ok) { luz[it.id] = +ok; set('luz', luz); }
     if (!ok) throw new Error('demasiado oscura');
   }
-  return { it, im, W: im.naturalWidth, H: im.naturalHeight, url: im.src, m: it.cua ? 0 : .022 };
+  return { it, im, W: im.naturalWidth, H: im.naturalHeight, url: im.src, m: it.cua || suya ? 0 : .022 };
 }
 // Pinta la lámina L llenando w × h desde el centro. A las fotos se les quita un borde mínimo (m), donde suele asomar el marco.
 export function cubre(x, L, w, h) {

@@ -2,13 +2,14 @@
 // nunca hace falta saber música ni adivinar canciones.
 import { h, tap, rules } from '../ui.js';
 import { gbar, gbtn, borrar } from '../botones.js';
-import { tier, shuffle, sample, pick, rnd, clamp, sleep } from '../util.js';
+import { tier, shuffle, sample, pick, rnd, clamp, sleep, esc } from '../util.js';
 import { orderScore, SHAPES } from './common.js';
 import { noteUp, ripple, pop, wave, wiggle, burst, deal, flip as slide, touch as tick } from '../anim.js';
 import * as S from '../sonido.js';
 import { INSTR, PERC } from '../sintes.js';
 import { MELODIAS, parse, notesOnly, phrases, credit } from '../melodias.js';
 import { GRABACIONES, grabacion } from '../grabaciones.js';
+import { reparte, suya, nombre, fila, cartel } from '../mio-musica.js';
 
 // ---------- Piezas comunes ----------
 export const IC = {
@@ -300,26 +301,29 @@ const escalera = {
 };
 
 // ---------- 3. Parejas de sonidos (memoria) ----------
-// Cada pareja es un fragmento de una grabación histórica de ópera o de zarzuela (ver grabaciones.js).
+// Cada pareja es un fragmento de una grabación real de ópera o de zarzuela (ver grabaciones.js).
 // Con el nivel hay más parejas y, sobre todo, se parecen más entre sí: al principio cada una es de un tipo
 // (un tenor, un coro, una banda…); al final son todas tenores, o todas orquestas.
-const GRUPO = { tenor: 'hombre', barítono: 'hombre', bajo: 'hombre', soprano: 'mujer', contralto: 'mujer', dúo: 'juntos', conjunto: 'juntos', coro: 'juntos', orquesta: 'orquesta', banda: 'orquesta' };
+const GRUPO = { tenor: 'hombre', barítono: 'hombre', bajo: 'hombre', soprano: 'mujer', mezzo: 'mujer', contralto: 'mujer', dúo: 'juntos', conjunto: 'juntos', coro: 'juntos', orquesta: 'orquesta', banda: 'orquesta' };
 const GRAVES = (g) => g.tipo === 'barítono' || g.tipo === 'bajo';
 // En los últimos niveles, todas las parejas salen de uno de estos montones
 const PARECIDAS = [(g) => g.tipo === 'tenor', GRAVES, (g) => GRUPO[g.tipo] === 'mujer', (g) => GRUPO[g.tipo] === 'juntos', (g) => GRUPO[g.tipo] === 'orquesta'];
 // Por nivel: [parejas, de cada grupo como mucho, grupos distintos]
 export const PAREJAS = [[3, 1, 4], [4, 1, 4], [4, 2, 4], [5, 2, 4], [5, 2, 3], [6, 3, 3], [6, 3, 2], [7, 4, 2], [7, 7, 1], [8, 8, 1]];
+// Las que mejor suenan salen más a menudo. De zarzuela solo hay discos antiguos: su peso hace que salgan una o dos por partida
+const PESO = { 1: 1, 2: 3, 3: 6 }, peso = (g) => (g.gen === 'z' ? 2 : PESO[g.cal]);
+const alAzar = (l) => l.map((g) => [Math.random() ** (1 / peso(g)), g]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
 let ultimas = []; // las de la partida anterior no se repiten
 export function elegirMusica([p, max, grupos]) {
   const bolsa = GRABACIONES.filter((g) => !ultimas.includes(g.id));
   // Un solo fragmento de cada obra, para que no haya cuatro cartas con el mismo nombre
-  const una = (l) => { const v = new Set(); return shuffle(l).filter((g) => !v.has(g.obra) && v.add(g.obra)); };
+  const una = (l) => { const v = new Set(); return alAzar(l).filter((g) => !v.has(g.obra) && v.add(g.obra)); };
   let sel = null;
   for (let a = 0; a < 200; a++) {
     if (grupos === 1) {
       const pool = una(bolsa.filter(pick(PARECIDAS)));
       if (pool.length < p) continue;
-      sel = sample(pool, p);
+      sel = pool.slice(0, p);
     } else {
       const gs = sample(['hombre', 'mujer', 'juntos', 'orquesta'], grupos), n = {};
       sel = [];
@@ -358,12 +362,13 @@ export function tokenEvents(tok) {
 // Suena la carta. Promesa: true si llega al final
 export const sonar = (tok) => (tok.clip ? S.clip(tok.clip) : S.seq(tokenEvents(tok), { lead: 0.04 }));
 // Lo que se lee en la carta encontrada y debajo del tablero
-export const tokenLabel = (tok) => (tok.clip ? grabacion[tok.clip].obra.replace('Lammermoor', 'Lammer\u00admoor') : (INSTR[tok.inst] || PERC[tok.inst]).name);
-export const tokenTitle = (tok) => { if (!tok.clip) return tokenLabel(tok); const g = grabacion[tok.clip]; return g.titulo ? `<b>${g.titulo}</b>, de ${g.obra}` : `<b>${g.obra}</b>, de ${g.autor}`; };
+export const tokenLabel = (tok) => (suya(tok) ? nombre(tok.clip) : tok.clip ? grabacion[tok.clip].obra.replace('Lammermoor', 'Lammer\u00admoor') : (INSTR[tok.inst] || PERC[tok.inst]).name);
+export const tokenTitle = (tok) => { if (suya(tok)) return `<b>${esc(nombre(tok.clip))}</b>`; if (!tok.clip) return tokenLabel(tok); const g = grabacion[tok.clip]; return g.titulo ? `<b>${g.titulo}</b>, de ${g.obra}` : `<b>${g.obra}</b>, de ${g.autor}`; };
 const parejasSon = {
-  id: 'parejas_son', fam: 'mem', name: 'Parejas de sonidos', themed: false, game: true, sound: true,
-  gen({ lv }) {
-    const toks = elegirMusica(PAREJAS[lv - 1]);
+  id: 'parejas_son', fam: 'mem', name: 'Parejas de sonidos', themed: 'elegida', game: true, sound: true, mioSon: 3,
+  sirve: (C, t) => t === 'mio', // la única temática que se puede elegir son sus canciones
+  gen({ lv, theme }) {
+    const toks = reparte(PAREJAS[lv - 1], theme, elegirMusica);
     if (!toks) return null;
     return { toks, cards: shuffle([...toks.keys(), ...toks.keys()]), pairs: toks.length, items: [] };
   },
@@ -425,11 +430,11 @@ const parejasSon = {
       // Con memoria perfecta hacen falta más intentos que parejas: ese margen no resta
       const extra = Math.max(0, tries - Math.round(s.pairs * 1.5));
       const res = () => { S.stopAll(); done({ score: Math.max(0.3, 1 - extra / (s.pairs * 2.5)), text: `Lo has conseguido en ${tries} intentos con ${s.pairs} parejas.` }); };
-      const discos = s.toks.filter((t) => t.clip).map((t) => grabacion[t.clip]);
+      const discos = s.toks.filter((t) => t.clip).map((t) => { if (suya(t)) return fila(t.clip); const d = grabacion[t.clip]; return { id: d.id, t: d.titulo || d.obra, s: `${d.titulo ? d.obra + ', de ' : 'De '}${d.autor}. ${d.quien}, ${d.anyo}` }; });
       if (!discos.length) { res(); return; }
       let cur = null;
       const rows = discos.map((d) => {
-        const r = h('button', { class: 'mu-disco', type: 'button' }, h('span', { class: 'ic', html: IC.play }), h('span', {}, h('b', {}, d.titulo || d.obra), h('small', {}, `${d.titulo ? d.obra + ', de ' : 'De '}${d.autor}. ${d.quien}, ${d.anyo}`)));
+        const r = h('button', { class: 'mu-disco', type: 'button' }, h('span', { class: 'ic', html: IC.play }), h('span', {}, h('b', {}, d.t), h('small', {}, d.s)));
         tap(r, () => {
           S.stopAll(); if (cur) cur.classList.remove('on');
           if (cur === r) { cur = null; return; }
@@ -440,14 +445,14 @@ const parejasSon = {
       });
       const fin = h('button', { class: 'btn', type: 'button' }, 'Ver el resultado');
       tap(fin, res);
-      const box = h('div', { class: 'mu-game mu-prog n' + rows.length }, h('p', { class: 'mu-rhead' }, 'Lo que has escuchado'), ...rows, h('p', { class: 'mu-cred' }, 'Discos de la Biblioteca del Congreso de EE. UU.'), h('div', { class: 'grow' }), fin);
+      const box = h('div', { class: 'mu-game mu-prog n' + rows.length }, h('p', { class: 'mu-rhead' }, 'Lo que has escuchado'), ...rows, s.toks.every((t) => !t.clip || suya(t)) ? null : h('p', { class: 'mu-cred' }, 'De dónde sale cada una: Ajustes, Créditos'), h('div', { class: 'grow' }), fin);
       game.replaceWith(box);
       deal(rows, { step: 40 });
     }
     const game = h('div', { class: 'mu-game' }, h('div', { class: 'grow' }), g, status, h('div', { class: 'grow' }));
     el.append(game);
     say('Toca una carta.');
-    startPanel(el, { text: 'Son grabaciones de hace más de cien años. Sube el volumen del móvil.', load: async () => { if (await cargarMusica(s.toks)) say('Sin conexión: esta vez suenan instrumentos.'); } }, () => {}, game);
+    startPanel(el, { text: `${cartel(s.toks)} Sube el volumen del móvil.`, load: async () => { if (await cargarMusica(s.toks)) say('Sin conexión: esta vez suenan instrumentos.'); } }, () => {}, game);
   },
 };
 

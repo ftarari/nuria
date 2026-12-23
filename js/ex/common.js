@@ -68,8 +68,8 @@ export function builder(el, tokens, { placeholder = 'Toca las piezas en orden', 
 }
 
 // Selección ordenada de elementos (cronología, secuencias)
-export function orderPicker(el, entries, { render, onDone, numbered = true }) {
-  const list = h('div', { class: 'olist' + (entries.length > 6 ? ' many' : '') });
+export function orderPicker(el, entries, { render, onDone, numbered = true, cls = '' }) {
+  const list = h('div', { class: 'olist' + (cls || (entries.length > 6 ? ' many' : '')) });
   const seq = [];
   const btns = entries.map((e, i) => {
     const n = h('span', { class: 'n' }, '');

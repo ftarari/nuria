@@ -20,6 +20,7 @@ export const THEMES = {
   pintura: { name: 'Pintura española e italiana', short: 'Pintura' },
   cine: { name: 'Cine clásico', short: 'Cine' },
   musica: { name: 'Música', short: 'Música' },
+  mio: { name: 'Lo mío', short: 'Lo mío' }, // las fotos y canciones que añade Nuria (mio.js): solo sale donde sirven
 };
 export const FAMS = {
   lang: { name: 'Lenguaje' },
@@ -29,7 +30,7 @@ export const FAMS = {
 };
 
 const DEFAULTS = {
-  themes: { guadalcanal: 2, semanasanta: 2, betis: 2, pintura: 2, cine: 2, musica: 2 },
+  themes: { guadalcanal: 2, semanasanta: 2, betis: 2, pintura: 2, cine: 2, musica: 2, mio: 2 },
   fams: { lang: 2, mem: 2, razon: 2, coord: 2 },
   memTime: 'libre',  // 'libre' (tú decides) | 'auto' (pasa solo, sin cuenta atrás)
   showTimer: false,

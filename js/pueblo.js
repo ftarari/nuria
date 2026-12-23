@@ -9,6 +9,8 @@ import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, p
 import { hogar, edificio, plano, siSeMueve } from './casa-datos.js';
 import { OPCIONES as GRAFICOS, preferencia, elegir } from './calidad.js';
 import { pasear } from './paseo.js';
+import { enLaCalle, invita, invitado } from './personajes-datos.js';
+import { crearTarjeta, LAPIZ } from './gente-tarjeta.js';
 import { COIN, num, coinsTxt, share, LENGTHS, RESULTS, PER_LEVEL, NEW_LEVEL, NEW_TIME, NEW_RECORD, MORE_WORD, MORE_MAX, HIDDEN, STREAK, MISSION_EACH, MISSION_ALL, DAY_COINS, DAY_MAX, ARTICLE } from './monedas.js';
 
 export { population, townTitle };
@@ -76,7 +78,7 @@ const LIGHTS = [['auto', 'Según la hora'], ['manana', 'Mañana'], ['tarde', 'Me
 // ---------------- Pantalla del pueblo ----------------
 // Devuelve una función de limpieza (se llama al salir de la pantalla)
 // casa(entrada): ir a la pantalla de la casa ('andar' para entrar andando) · aPie: empezar paseando, a la puerta de casa
-export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {}) {
+export function townScreen(app, back, { casa: irACasa = null, personajes: irAGente = null, aPie = false, sigue = null } = {}) {
   const today = dayKey();
   const root = h('div', { class: 'pv' });
   const stage = h('div', { class: 'pv-stage' });
@@ -105,8 +107,8 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
   const harvestBtn = h('button', { class: 'pv-harvest', type: 'button', hidden: true });
   const bar = h('div', { class: 'pv-bar' }, buildBtn, harvestBtn);
   const tray = h('div', { class: 'pv-tray', hidden: true, role: 'dialog' });
-  const bPaseo = h('button', { type: 'button', html: `${I.walk}<span>Pasear</span>` }), bCasa = h('button', { type: 'button', html: `${I.key}<span>Mi casa</span>` }), ir = h('div', { class: 'pv-ir', hidden: !irACasa }, bPaseo, bCasa);
-  tap(bPaseo, () => startWalk(), 300); tap(bCasa, () => irACasa(), 300);
+  const bPaseo = h('button', { type: 'button', html: `${I.walk}<span>Pasear</span>` }), bCasa = h('button', { type: 'button', html: `${I.key}<span>Mi casa</span>` }), bGente = irAGente ? h('button', { type: 'button', html: `${I.people}<span>Personajes</span>` }) : null, ir = h('div', { class: 'pv-ir', hidden: !irACasa }, bPaseo, bCasa, bGente);
+  tap(bPaseo, () => startWalk(), 300); tap(bCasa, () => irACasa(), 300); if (bGente) tap(bGente, () => irAGente(), 300); const tarjeta = crearTarjeta(root);
   bottom.append(hint, ir, bar, tray);
   root.append(stage, top, goal, tools, bottom);
   app.append(root);
@@ -114,6 +116,7 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
   const noGesture = (e) => e.preventDefault();
   root.addEventListener('gesturestart', noGesture);
 
+  const gente = irAGente ? enLaCalle() : []; // los personajes creados que andan por la calle
   let view = null, closed = false, mode = null, lastCat = get('puebloCat', 'casas'), confirmRm = false;
   let place = null;   // edificio que se está colocando: { id, x, y, r, v, m?, move?, turned }
   let pen = null;     // trazado de calles: { kind, erase, undo }
@@ -172,7 +175,7 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
     refreshHead();
   }
   function openTray(m, content) {
-    mode = m; confirmRm = false;
+    mode = m; confirmRm = false; tarjeta.cierra();
     tray.className = 'pv-tray m-' + m;
     tray.innerHTML = ''; tray.append(...content.filter(Boolean)); tray.hidden = false;
     bar.hidden = ir.hidden = true; hint.hidden = true; goal.hidden = true;
@@ -243,13 +246,21 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
     if (cell && view) { view.select({ x: cell[0], y: cell[1], w: 1, d: 1 }); view.focus({ x: cell[0], y: cell[1] }, 20); }
   }
 
+  // ---------- los personajes propios ----------
+  // Al tocarlos: qué dicen y qué se puede hacer. p: { id, nombre, yo, casa, edad… } · dice: lo que contesta · pie: se le ha encontrado paseando
+  function tocaMio(p, dice) {
+    const cambia = irAGente && [LAPIZ, 'Cambiar', () => irAGente(p.id)]; if (p.yo) { tarjeta.abre({ nombre: p.nombre || 'Tu personaje', texto: 'Eres tú, dando una vuelta.', acciones: [[I.walk, 'Pasear', () => startWalk(), 1], cambia] }); return; }
+    const a = [cambia]; if (!dice) a.unshift([I.walk, 'Acompañar', () => { if (view && view.sigue) view.sigue(p.id); }, 1]); if (irACasa && !p.casa) a.unshift(invitado(p.id) ? null : [I.key, 'Invitar a casa', () => { invita(p.id); toast(`${p.nombre || 'Tu invitado'} se pasará hoy por tu casa.`, 3200); }, !!dice]);
+    tarjeta.abre({ nombre: p.nombre || 'Sin nombre', texto: dice || (p.casa ? 'Ha salido un rato de casa.' : 'Paseando por el pueblo.'), acciones: a });
+  }
+
   // ---------- pasear a pie y la casa propia ----------
   let walk = null;
   back.antes = () => { if (!walk) return false; walk.fuera(); return true; };
   const homeOf = (t) => edificio(t, hogar(t));
   function startWalk(desde) {
     if (!view || !view.andar || walk) return; if (mode) closeTray(); hint.hidden = true;
-    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), alAcabar: () => { walk = null; refreshHead(); } });
+    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), alAcabar: () => { walk = null; tarjeta.cierra(); refreshHead(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '' }); if (walk) tarjeta.cierra();
   }
 
   // ---------- colocar un edificio (nuevo o que se mueve) ----------
@@ -540,6 +551,7 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
         h('p', {}, h('b', {}, 'Terreno: '), 'toca el campo de alrededor para ampliar el pueblo hacia donde quieras. En «Construir», «Terreno», también puedes hacer cerros y ríos. Las calles cruzan el agua con puentes.'),
         h('p', {}, h('b', {}, 'Pasear: '), 'bajas a la calle y ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar.'),
         h('p', {}, h('b', {}, 'Mi casa: '), 'entras en tu casa para amueblarla a tu gusto o mudarte a otra mayor. Si en el pueblo hay varias como la tuya, toca la que prefieras y elige «Vivir en esta».'),
+        h('p', {}, h('b', {}, 'Personajes: '), 'haz el tuyo y todos los que quieras: su cara, su peinado, su ropa y su forma de andar. Pasean por el pueblo con su nombre encima. Tócalos para que te saluden, acompañarlos o invitarlos a casa.'),
         h('p', {}, h('b', {}, 'Monedas: '), 'sirven para el pueblo y para tu casa. Se ganan jugando y leyendo el artículo del día. En «Las monedas» está de dónde sale cada una.'),
         h('p', {}, h('b', {}, 'Cosecha: '), `el campo da monedas una vez al día, después de ganar ${coinsTxt(level(town()).work)} jugando.`),
         h('p', {}, h('b', {}, 'Varios pueblos: '), 'toca el nombre de arriba para empezar otro o cambiar de uno a otro. Cada uno guarda sus monedas y su dificultad.'),
@@ -662,7 +674,7 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
   const reduce = document.documentElement.classList.contains('rm');
   const opts = {
     reduceMotion: reduce, light: lightMode,
-    population: () => population(town()), onTap, onGhost: (x, y) => { if (place) movePlace(x, y, false); }, paint,
+    population: () => population(town()), onTap, propios: () => gente, casa: () => homeOf(town()), onGente: (p) => { if (mode === 'info') closeTray(); if (!mode) tocaMio(p); }, onGhost: (x, y) => { if (place) movePlace(x, y, false); }, paint,
     onInteract: () => { if (!hint.hidden) { hint.hidden = true; set('puebloVisto', 3); } },
   };
   import('./pueblo3d.js').then((m) => {
@@ -678,7 +690,7 @@ export function townScreen(app, back, { casa: irACasa = null, aPie = false } = {
   }).then(() => {
     if (closed) return;
     view.setTown(town()); view.setInset(insetNow());
-    loading.remove(); if (view.andar && aPie) { ir.hidden = false; startWalk('casa'); } else showHint(); if (!view.andar) bPaseo.hidden = true;
+    loading.remove(); if (view.andar && aPie) { ir.hidden = false; startWalk('casa'); } else { showHint(); if (sigue && view.sigue) view.sigue(sigue); } if (!view.andar) bPaseo.hidden = true;
     if (!get('puebloFoto', null) || get('puebloFotoV', 0) !== 4) { set('puebloFotoV', 4); snapSoon(); }
   });
 

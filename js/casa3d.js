@@ -13,6 +13,7 @@ import { ALTO, OJOS, TABIQUE, MURO, mueble, plano, estilo, huecos, muro, huella,
 import { crearPaseo } from './andar.js';
 import { NIVELES, regulador, cronometra, puntos } from './calidad.js';
 import { admiteAcabado, crearAcabado } from './acabado.js';
+import { crearNombres } from './gente-tarjeta.js';
 
 const PI = Math.PI, RAD = PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, t) => a + (b - a) * t, suave = (t) => t * t * (3 - 2 * t);
 const V3 = THREE.Vector3;
@@ -201,8 +202,8 @@ export async function creaCasa(host, opts) {
     piezas.set(o.u, P); cosas.add(gr); sitio(o); enciende(o); sucio = true; renderer.shadowMap.needsUpdate = true; return P;
   }
   const alfMat = (o) => { const s = salaEn(p, o.x || 0, o.z || 0, 0.3) || sala, d = mueble[o.i], m = conMapa(dibujo(`${o.i}|${o.k || ''}`, () => DIBUJO[o.i](d.al[0], d.al[1], o.k)), { sombra: { uSombra: S[s.id].m.U.uSombra, uSala: S[s.id].m.U.uSala, uAlto: S[s.id].m.U.uAlto } }); m.userData.sala = s.id; return m; };
-  function quita(u) { const P = piezas.get(u); if (!P) return; cosas.remove(P.g); P.g.traverse((x) => { if (x.userData.suelta) x.userData.suelta(); if (x.geometry && !x.userData.comun) x.geometry.dispose(); }); piezas.delete(u); sucio = true; renderer.shadowMap.needsUpdate = true; }
-  function sitio(o) { const P = piezas.get(o.u); if (!P) return; const H = p.alto || ALTO, y = P.d.t === 'techo' ? H : P.d.t === 'alfombra' ? 0.001 + (o.u % 7) * 0.0006 : o.y || 0; P.g.position.set(o.x, y, o.z); P.g.rotation.y = (o.a || 0) * RAD; if (P.d.al && P.malla.material.userData.sala !== (salaEn(p, o.x, o.z, 0.3) || sala).id) { P.malla.material.dispose(); P.malla.material = alfMat(o); } sucio = true; renderer.shadowMap.needsUpdate = true; }
+  function quita(u) { const P = piezas.get(u); if (!P) return; movidos = true; cosas.remove(P.g); P.g.traverse((x) => { if (x.userData.suelta) x.userData.suelta(); if (x.geometry && !x.userData.comun) x.geometry.dispose(); }); piezas.delete(u); sucio = true; renderer.shadowMap.needsUpdate = true; }
+  function sitio(o) { const P = piezas.get(o.u); if (!P) return; movidos = true; const H = p.alto || ALTO, y = P.d.t === 'techo' ? H : P.d.t === 'alfombra' ? 0.001 + (o.u % 7) * 0.0006 : o.y || 0; P.g.position.set(o.x, y, o.z); P.g.rotation.y = (o.a || 0) * RAD; if (P.d.al && P.malla.material.userData.sala !== (salaEn(p, o.x, o.z, 0.3) || sala).id) { P.malla.material.dispose(); P.malla.material = alfMat(o); } sucio = true; renderer.shadowMap.needsUpdate = true; }
   function enciende(o) { const P = piezas.get(o.u); if (!P) return; const on = luzDe(o), sel = elegido === o.u; if (P.malla && !P.d.al) P.malla.material = sel ? (on ? g.selOn : g.selOff) : on ? g.on : g.off; if (P.fuego) P.fuego.visible = !!on; if (P.tele) P.tele.visible = !!on; sucio = true; }
 
   // ---- Fuego, humo, agua y televisor ----
@@ -268,7 +269,7 @@ export async function creaCasa(host, opts) {
   // Pone en marcha el nivel que diga el regulador. Se llama cada vez que sube o baja, también en plena visita
   function nivel() {
     Q = NIVELES[reg.n]; const a = Math.min(Q.anis, renderer.capabilities.getMaxAnisotropy()); if (g.tex.anisotropy < a) { g.tex.anisotropy = a; g.tex.needsUpdate = true; }
-    if (!Q.acabado && acabado) { acabado.suelta(); acabado = null; } mide(); ponSol(); sucio = true;
+    if (habit) habit.calidad(reg.n, Q.vivas); if (!Q.acabado && acabado) { acabado.suelta(); acabado = null; } mide(); ponSol(); sucio = true;
   }
   // Dibuja lo que se ve, con el acabado de los niveles altos si toca. Toda imagen de la casa sale de aquí
   function pinta() {
@@ -325,8 +326,13 @@ export async function creaCasa(host, opts) {
     if (dedos.size === 1 && gesto && !gesto.doble) { if (!gesto.mov && Math.hypot(e.clientX - gesto.x, e.clientY - gesto.y) < 7) return; gesto.mov = true; if (arr) arrastra(e.clientX, e.clientY); else { orb.th -= dx * 0.0075; orb.ph += dy * 0.006; } sucio = true; }
     else if (dedos.size === 2 && gesto && gesto.doble) { const l = [...dedos.values()], c = C(l), q = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y), a = Math.atan2(l[1].y - l[0].y, l[1].x - l[0].x); let da = a - gesto.a; if (da > PI) da -= 2 * PI; if (da < -PI) da += 2 * PI; orb.zoom *= gesto.d / Math.max(20, q); orb.th += da; const k = (2 * Math.tan((cam.fov * RAD) / 2) * orb.d) / Hh, mx = (c[0] - gesto.c[0]) * k, my = (c[1] - gesto.c[1]) * k / Math.max(0.35, Math.sin(orb.ph)); orb.px -= mx * Math.cos(orb.th) + my * Math.sin(orb.th); orb.pz -= -mx * Math.sin(orb.th) + my * Math.cos(orb.th); gesto.c = c; gesto.d = q; gesto.a = a; sucio = true; }
   }
+  // ¿Se ha tocado a alguien? q: el mueble que hay bajo el dedo, con el rayo ya puesto
+  function aPersona(q, x, y) { // también vale tocar su nombre
+    if (!habit || !opts.alPersona) return false; const c = canvas.getBoundingClientRect(), n = nombres.toca(x - c.left, y - c.top), a = n && habit.lista.find((k) => k.mio.id === n.id), v = a ? { p: a } : habit.toca(ray.ray.origin, ray.ray.direction, q ? q.d + 0.25 : 60);
+    if (!v || !opts.alPersona(v.p.mio)) return false; habit.llama(v.p); sucio = true; return true;
+  }
   function sube(e) {
-    if (modo === 'andar') { paseo.sube(e); return; } dedos.delete(e.pointerId); const q = gesto; if (arr && arr.mov) sueltaArrastre(); else { arr = null; if (q && !q.mov && !q.doble && e.type === 'pointerup') { if (modo === 'casa') { rayo(e.clientX, e.clientY); const f = enSuelo(0.4), s = f && salaEn(p, f.x, f.z, 0.2); if (s && opts.alCambiarSala) opts.alCambiarSala(s.id); } else { const t = toca(e.clientX, e.clientY); if (opts.alElegir) opts.alElegir(t && t.P ? t.P.o : null, elegido); } } } if (!dedos.size) gesto = null; else gesto = { doble: 1, mov: true, solo: 1 };
+    if (modo === 'andar') { paseo.sube(e); return; } dedos.delete(e.pointerId); const q = gesto; if (arr && arr.mov) sueltaArrastre(); else { arr = null; if (q && !q.mov && !q.doble && e.type === 'pointerup') { rayo(e.clientX, e.clientY); if (aPersona(modo === 'casa' ? null : toca(e.clientX, e.clientY), e.clientX, e.clientY)) { /* se le ha hablado */ } else if (modo === 'casa') { rayo(e.clientX, e.clientY); const f = enSuelo(0.4), s = f && salaEn(p, f.x, f.z, 0.2); if (s && opts.alCambiarSala) opts.alCambiarSala(s.id); } else { const t = toca(e.clientX, e.clientY); if (opts.alElegir) opts.alElegir(t && t.P ? t.P.o : null, elegido); } } } if (!dedos.size) gesto = null; else gesto = { doble: 1, mov: true, solo: 1 };
   }
   const rueda = (e) => { e.preventDefault(); if (modo !== 'andar') { orb.zoom *= Math.exp(e.deltaY * 0.001); sucio = true; } };
   canvas.addEventListener('pointerdown', baja); canvas.addEventListener('pointermove', mueve); canvas.addEventListener('pointerup', sube); canvas.addEventListener('pointercancel', sube); canvas.addEventListener('wheel', rueda, { passive: false });
@@ -340,7 +346,7 @@ export async function creaCasa(host, opts) {
     suelo: () => 0, ojos: OJOS, paso: 0.13, vel: 1.75, escala: 1,
   };
   function alTocarAndando(x, y) {
-    const q = toca(x, y); if (q && q.P) { const P = q.P, o = P.o, d = P.d; if (q.d < 5.5 && (P.r.luces || P.r.suena || P.r.mece || P.r.respira || P.tele || d.id === 'piano' || d.as || P.r.cuadro || P.r.cuadros)) { if (opts.alTocar && opts.alTocar(o, d, P.r)) return true; } }
+    const q = toca(x, y); { const w = habit && ray.intersectObjects(Object.values(S).flatMap((k) => lados.map((l) => k.lados[l].pared)), false)[0]; if (habit && aPersona({ d: Math.min(6, q ? q.d : 6, w ? w.distance : 6) }, x, y)) return true; } if (q && q.P) { const P = q.P, o = P.o, d = P.d; if (q.d < 5.5 && (P.r.luces || P.r.suena || P.r.mece || P.r.respira || P.tele || d.id === 'piano' || d.as || P.r.cuadro || P.r.cuadros)) { if (opts.alTocar && opts.alTocar(o, d, P.r)) return true; } }
     rayo(x, y); const H = ray.intersectObjects(puertas.flatMap((k) => k.hojas.map((c) => c.children[0])), false)[0]; if (H && H.distance < 4.5 && (!q || q.d > H.distance)) { const D = puertas.find((k) => k.hojas.some((c) => c.children[0] === H.object)); if (D.calle) { if (opts.alSalir) opts.alSalir(); return true; } const lx = D.q.eje === 'x' ? Math.sign(D.cx - cam.position.x) * 0.75 : 0, lz = D.q.eje === 'z' ? Math.sign(D.cz - cam.position.z) * 0.75 : 0; paseo.ve(D.cx + lx, D.cz + lz); return true; }
     const f = enSuelo(0); if (!f) return false; let X = f.x, Z = f.z; if (q && q.d < cam.position.distanceTo(f)) { X = q.punto.x; Z = q.punto.z; } return paseo.ve(X, Z);
   }
@@ -351,15 +357,40 @@ export async function creaCasa(host, opts) {
   // Al empezar a pasear desde una estancia: el sitio despejado desde el que mejor se ve
   const puesto = (s) => { const [x0, z0, x1, z1] = s.q, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; let m = null, mv = -1; for (let x = x0 + 0.45; x <= x1 - 0.44; x += 0.2) for (let z = z0 + 0.45; z <= z1 - 0.44; z += 0.2) { if (!mundo.libre(x, z)) continue; let l = 0; for (let g = 0; g < 8; g++) if (mundo.libre(x + Math.sin(g * PI / 4) * 0.32, z + Math.cos(g * PI / 4) * 0.32)) l++; const v = Math.hypot(x - cx, z - cz) + l * 0.12 + (z > cz ? 0.3 : 0); if (v > mv) { mv = v; m = { x, z, giro: Math.atan2(x - cx, z - cz) }; } } return m; };
 
+  // ---- Quién hay en casa (js/gente-casa.js) ----
+  let habit = null, genteN = 0, vistos = 0, hu = 0, movidos = false, rotula = true; const nombres = crearNombres(host, reducido);
+  // Dónde se pueden sentar y a qué se pueden asomar: cuadros, ventanas, la chimenea, los libros…
+  function lugares() {
+    const asientos = [], miras = [], di = (o, x, z) => { const s = Math.sin((o.a || 0) * RAD), c = Math.cos((o.a || 0) * RAD); return [o.x + x * c + z * s, o.z - x * s + z * c]; };
+    const asoma = (x, z, giro, de, a) => { for (const d of de) { const X = x + Math.sin(giro) * d, Z = z + Math.cos(giro) * d; if (mundo.libre(X, Z)) { miras.push({ x: X, z: Z, giro: giro + PI, sala: salaEn(p, X, Z), a }); return; } } };
+    for (const P of piezas.values()) {
+      const { o, d, r } = P, giro = (o.a || 0) * RAD; if (d.as && !/^(bano|aseo)$/.test(d.cat)) d.as.forEach(([x, y, z, g1], i) => { const [X, Z] = di(o, x, z - 0.02); if (y > 0.33 && y < 0.72) asientos.push({ k: `${o.u}.${i}`, x: X, z: Z, y: (o.y || 0) + y, giro: giro + g1 * RAD, sala: salaEn(p, o.x, o.z, 0.2), hueco: d.cat === 'sillas' || /^(silla|sillon_e|mec|banco|isab|frail|canape)/.test(d.id), mece: r.mece && P.malla ? (k) => { if (k > 0.9) P.balancea = Math.max(P.balancea, 1); return P.malla.rotation.x; } : null }); });
+      if (d.t === 'pared' && (r.cuadro || r.cuadros || r.cartel || r.alfombra || r.reloj || /espejo/.test(d.id))) asoma(o.x, o.z, giro, [1.2, 0.9, 1.6], [o.x, o.y || 1.5, o.z]);
+      else if (d.t !== 'pared' && d.t !== 'techo' && !o.en && (r.fuego || r.tele || r.pez || r.canario || /libre|estanter|vitrina|piano|chimenea|cocina/.test(d.id))) { const b = huella(d)[3]; asoma(o.x, o.z, giro, [b + 0.5, b + 0.8, b + 1.2], [o.x, 1.1, o.z]); }
+    }
+    for (const q of huecos(p)) if (q.tipo === 'ventana') { const n = q.lado === 'N' ? [0, 1] : q.lado === 'S' ? [0, -1] : q.lado === 'O' ? [1, 0] : [-1, 0], x = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2; asoma(x + (n[0] * (q.x1 - q.x0)) / 2, z + (n[1] * (q.z1 - q.z0)) / 2, Math.atan2(n[0], n[1]), [0.5, 0.75], [x - n[0] * 4, 1.4, z - n[1] * 4]); }
+    return { salas: p.salas.filter((k) => k.tipo !== 'bano'), asientos: asientos.filter((s) => s.sala), miras: miras.filter((m) => m.sala), puerta: entrada() };
+  }
+  // l: lo que devuelve enCasa() (js/personajes-datos.js). Lo que hace falta para dibujarlos solo se carga si hay alguien
+  async function gente(l) {
+    const n = ++genteN; if (!habit) { if (!l.length) return; const m = await import('./gente-casa.js'); if (!vivo || n !== genteN) return; if (!habit) habit = m.creaHabitantes({ escena, mundo, lugares, salaEn: (x, z) => salaEn(p, x, z, 0.02), luz: { pre: PRE, luces: LUCES, uni: uni() }, quieto: reducido, avisa: () => { sucio = true; } }); habit.calidad(reg.n, Q.vivas); }
+    muros = null; habit.pon(l); habit.mira(modo); habit.reune(modo === 'casa' ? null : modo === 'andar' ? salaEn(p, cam.position.x, cam.position.z, 0.3) : sala); sucio = true;
+  }
+  function viven(s) { // un paso de los que hay en casa
+    if (movidos && !arr) { movidos = false; muros = null; habit.cambian(); } habit.mira(modo); cam.updateMatrixWorld(); const v = habit.paso(Math.min(0.1, s - hu), cam, Hh, (k) => !arriba && (modo !== 'sala' || k === sala)); hu = s; if (Q.vivas && (v || vistos)) renderer.shadowMap.needsUpdate = true; vistos = v; nombres.pon(rotula && !arriba ? habit.rotulos(cam, W, Hh) : []);
+  }
+
   // ---- Bucle ----
   const reloj = { u: 0 }; let sl = null, seguido = false; // seguido: la imagen de antes también se movía
   function cuadro(now) {
     if (!vivo) return; tick = requestAnimationFrame(cuadro); const s = (now - t0) / 1000, real = s - reloj.u, dt = Math.min(0.06, real); if (document.hidden || opts.parado && opts.parado()) { reloj.u = s; return; }
-    let mov = false; if (modo === 'andar') { if (paseo.paso(dt)) mov = true; const c = cam.position; for (const q of puertas) { const di = Math.hypot(q.cx - c.x, q.cz - c.z); if (!q.calle) { if (di < 1.25 && !q.quiere) { q.lado = q.q.eje === 'x' ? Math.sign(q.cx - c.x) || 1 : Math.sign(q.cz - c.z) || 1; q.quiere = 1; } else if (di > 1.9) q.quiere = 0; } } const k = salaEn(p, c.x, c.z, 0.02); if (k && k !== sl) { sl = k; if (opts.alEntrar) opts.alEntrar(k); } }
-    for (const q of puertas) { const w = modo === 'andar' ? q.quiere : 0; if (Math.abs(q.abre - w) > 0.002) { q.abre += clamp(w - q.abre, -dt * 1.9, dt * 1.9); mov = true; const k = suave(q.abre) * 1.62 * (q.q.eje === 'x' ? -q.lado : -q.lado); q.hojas.forEach((x, i) => { x.rotation.y = x.userData.b + (i ? -k : k); }); renderer.shadowMap.needsUpdate = true; } }
+    let mov = false; if (modo === 'andar') { if (paseo.paso(dt)) mov = true; const c = cam.position; const k = salaEn(p, c.x, c.z, 0.02); if (k && k !== sl) { sl = k; if (habit) habit.aqui(k); if (opts.alEntrar) opts.alEntrar(k); } }
+    for (const q of puertas) if (!q.calle) { const c = cam.position, di = modo === 'andar' ? Math.hypot(q.cx - c.x, q.cz - c.z) : 9, g = !!habit && habit.cerca(q.cx, q.cz, 1); if ((di < 1.25 || g) && !q.quiere) { if (modo === 'andar') q.lado = q.q.eje === 'x' ? Math.sign(q.cx - c.x) || 1 : Math.sign(q.cz - c.z) || 1; q.quiere = 1; } else if (di > 1.9 && !g) q.quiere = 0; }
+    for (const q of puertas) { const w = q.quiere; if (Math.abs(q.abre - w) > 0.002) { q.abre += clamp(w - q.abre, -dt * 1.9, dt * 1.9); mov = true; const k = suave(q.abre) * 1.62 * (q.q.eje === 'x' ? -q.lado : -q.lado); q.hojas.forEach((x, i) => { x.rotation.y = x.userData.b + (i ? -k : k); }); renderer.shadowMap.needsUpdate = true; } }
     let an = false; if (!reducido) for (const P of piezas.values()) if (P.anim.length && P.g.visible) for (const a of P.anim) { if (a.si && !a.si()) continue; if (a.cada && s - (a.u || -9) < a.cada) continue; a.u = s; a.f(s, dt); if (!a.cada) an = true; }
+    if (habit && habit.hay && !reducido) { if (vistos) an = true; else if (s - hu > 0.1) { viven(s); if (vistos) sucio = true; } } // si no se ve a ninguno, siguen con lo suyo sin dibujar
     if (!sucio && !mov && !trans) { seguido = false; if (s > 1.2) reg.quieto(!pend.size, () => cronometra(renderer.getContext(), pinta)); if (!sucio && !(an && s - (reloj.p || 0) > (reg.pref === 'ligera' ? 0.06 : 0.03))) { reloj.u = s; return; } }
-    reloj.u = s; reloj.p = s; uT.value = s; const mueve = mov || !!trans || sucio; if (mueve && seguido && !pend.size) reg.cuadro(real); seguido = mueve; sucio = false; ponCam(); criba(); lamparas(s); pinta(); if (opts.cuadro) opts.cuadro(dt);
+    reloj.u = s; reloj.p = s; uT.value = s; const mueve = mov || !!trans || sucio; if (mueve && seguido && !pend.size) reg.cuadro(real); seguido = mueve; sucio = false; ponCam(); criba(); lamparas(s); if (habit) viven(s); pinta(); if (opts.cuadro) opts.cuadro(dt);
   }
 
   // ---- Miniaturas para el catálogo ----
@@ -378,22 +409,22 @@ export async function creaCasa(host, opts) {
   }
 
   // ---- Empezar ----
-  function todo() { p = plano(h); if (!p.salas.includes(sala)) sala = p.salas[0]; elegido = null; arr = null; tira(marca); for (const u of [...piezas.keys()]) quita(u); levanta(); for (const o of h.m) pon(o); for (const k in S) sombraSala(k); if (domo) ponSol(); muros = null; sucio = true; }
+  function todo() { p = plano(h); if (!p.salas.includes(sala)) sala = p.salas[0]; elegido = null; arr = null; tira(marca); for (const u of [...piezas.keys()]) quita(u); levanta(); for (const o of h.m) pon(o); for (const k in S) sombraSala(k); if (domo) ponSol(); muros = null; sucio = true; if (habit) { habit.muda(sala); movidos = false; } }
   ponLuzPrevia(); function ponLuzPrevia() { hora = HORAS[horaDe(opts.luz)]; }
   mide(); { const c = opts.luz; cieloMat = null; hora = HORAS[horaDe(c)]; } ponLuz(opts.luz); todo(); ponLuz(opts.luz);
   const ro = new ResizeObserver(() => { mide(); }); ro.observe(host); tick = requestAnimationFrame(cuadro);
   const api = {
     get modo() { return modo; }, get sala() { return sala; }, hogar: h, get elegido() { return elegido; },
-    verSala(id, giro) { const s = p.salas.find((k) => k.id === id); if (!s) return; if (modo === 'andar') andar(false); const nuevo = modo !== 'sala' || s !== sala; modo = 'sala'; sala = s; elige(null); if (nuevo) { orb.px = orb.pz = 0; if (giro != null) orb.th = giro; else orb.th = 0.42; encara(); vuela(); } lente(); ponLuz(opts.luz); },
+    verSala(id, giro) { const s = p.salas.find((k) => k.id === id); if (!s) return; if (modo === 'andar') andar(false); const nuevo = modo !== 'sala' || s !== sala; modo = 'sala'; sala = s; elige(null); if (nuevo) { orb.px = orb.pz = 0; if (giro != null) orb.th = giro; else orb.th = 0.42; encara(); vuela(); if (habit) { habit.mira(modo); habit.reune(s); } } lente(); ponLuz(opts.luz); },
     verCasa() { if (modo === 'andar') andar(false); modo = 'casa'; elige(null); orb.px = orb.pz = 0; orb.zoom = W < Hh ? 1.08 : 1; orb.th = 0.0; orb.ph = 1.02; vuela(); lente(); ponLuz(opts.luz); },
     andar(de) { andar(true, de === 'puerta' ? entrada() : de || (modo === 'sala' && puesto(sala)) || null); ponLuz(opts.luz); }, sienta: (o) => paseo && paseo.sienta(asiento(o)), get paseo() { return paseo; }, salida: () => { const q = puertas.find((k) => k.calle); return q ? Math.hypot(q.cx - cam.position.x, q.cz - cam.position.z) : 99; },
     luz(m) { opts.luz = m; ponLuz(m); }, margen(a, b, c = 0) { margen = { a, b, c }; lente(); sucio = true; },
     pon(o) { pon(o); for (const k in S) sombraSala(k); muros = null; }, quita(u) { if (elegido === u) elige(null); quita(u); for (const k in S) sombraSala(k); muros = null; }, elige,
-    mueve(o) { sitio(o); dibujaMarca(elegido === o.u ? o : null); for (const k in S) sombraSala(k); }, enciende, balancea(o) { const P = piezas.get(o.u); if (P) P.balancea = 7; }, gira(th) { orb.th = th; vuela(420); }, get hora() { return horaDe(opts.luz); }, todoMenos() { for (const u of [...piezas.keys()]) if (!h.m.some((o) => o.u === u)) { if (elegido === u) elige(null); quita(u); } for (const k in S) sombraSala(k); muros = null; }, reviste(id, puertasTambien) { levanta(id); if (puertasTambien) ponPuertas(); renderer.shadowMap.needsUpdate = true; sucio = true; }, arriba(si) { if (arriba === !!si) return; arriba = !!si; if (arriba) { meta.ph = orb.ph; orb.ph = 0.52; trans = null; } else if (meta.ph) orb.ph = meta.ph; lente(); ponLuz(opts.luz); }, todo, miniatura, pide() { sucio = true; }, get reg() { return reg; }, calidad() { reg.empieza(); nivel(); }, fijaNivel(n) { reg.cuadro = reg.quieto = () => {}; Object.defineProperty(reg, 'n', { value: n, configurable: true }); nivel(); },
+    mueve(o) { sitio(o); dibujaMarca(elegido === o.u ? o : null); for (const k in S) sombraSala(k); }, enciende, balancea(o) { const P = piezas.get(o.u); if (P) P.balancea = 7; }, gira(th) { orb.th = th; vuela(420); }, get hora() { return horaDe(opts.luz); }, todoMenos() { for (const u of [...piezas.keys()]) if (!h.m.some((o) => o.u === u)) { if (elegido === u) elige(null); quita(u); } for (const k in S) sombraSala(k); muros = null; }, reviste(id, puertasTambien) { levanta(id); if (puertasTambien) ponPuertas(); renderer.shadowMap.needsUpdate = true; sucio = true; }, arriba(si) { if (arriba === !!si) return; arriba = !!si; if (arriba) { meta.ph = orb.ph; orb.ph = 0.52; trans = null; } else if (meta.ph) orb.ph = meta.ph; lente(); ponLuz(opts.luz); }, todo, miniatura, gente, rotula(si) { rotula = !!si; sucio = true; }, get habit() { return habit; }, mundo, pide() { sucio = true; }, get reg() { return reg; }, calidad() { reg.empieza(); nivel(); }, fijaNivel(n) { reg.cuadro = reg.quieto = () => {}; Object.defineProperty(reg, 'n', { value: n, configurable: true }); nivel(); },
     dibuja() { ponCam(); criba(); lamparas((performance.now() - t0) / 1000); renderer.shadowMap.needsUpdate = true; return pinta(); }, foto(w = 480, q = 0.85) { api.dibuja(); const c = document.createElement('canvas'), k = w / W; c.width = w; c.height = Math.round(Hh * k); c.getContext('2d').drawImage(canvas, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); },
     pantallaDe(u) { const P = piezas.get(u); if (!P) return null; const b = new THREE.Box3().setFromObject(P.g), v = b.getCenter(new V3()).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; }, puntoSuelo(x, z, y = 0) { const v = new V3(x, y, z).project(cam), r = canvas.getBoundingClientRect(); return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; },
     get pendientes() { return pend.size; }, info() { renderer.info.autoReset = true; const r = api.dibuja() || renderer.info.render; return { nivel: reg.n, tri: r.triangles, orden: r.calls, geos: renderer.info.memory.geometries, tex: renderer.info.memory.textures }; }, orb, cam,
-    cierra() { vivo = false; cancelAnimationFrame(tick); if (acabado) { acabado.suelta(); acabado = null; } ro.disconnect(); if (paseo) paseo.para(); canvas.removeEventListener('pointerdown', baja); canvas.removeEventListener('pointermove', mueve); canvas.removeEventListener('pointerup', sube); canvas.removeEventListener('pointercancel', sube); canvas.removeEventListener('wheel', rueda); for (const u of [...piezas.keys()]) quita(u); for (const k in S) { S[k].m.tx.dispose(); S[k].m.suelo.dispose(); S[k].m.pared.dispose(); } tira(obra); if (cieloTex) cieloTex.dispose(); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } matFuego.dispose(); matTele.dispose(); canvas.remove(); },
+    cierra() { vivo = false; cancelAnimationFrame(tick); nombres.suelta(); if (habit) { habit.suelta(); habit = null; } if (acabado) { acabado.suelta(); acabado = null; } ro.disconnect(); if (paseo) paseo.para(); canvas.removeEventListener('pointerdown', baja); canvas.removeEventListener('pointermove', mueve); canvas.removeEventListener('pointerup', sube); canvas.removeEventListener('pointercancel', sube); canvas.removeEventListener('wheel', rueda); for (const u of [...piezas.keys()]) quita(u); for (const k in S) { S[k].m.tx.dispose(); S[k].m.suelo.dispose(); S[k].m.pared.dispose(); } tira(obra); if (cieloTex) cieloTex.dispose(); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } matFuego.dispose(); matTele.dispose(); canvas.remove(); },
   };
   function asiento(o) { const d = mueble[o.i], c = cam.position; if (!d.as) return null; let best = null; for (const [x, y, z, g1] of d.as) { const s = Math.sin((o.a || 0) * RAD), k = Math.cos((o.a || 0) * RAD), X = o.x + x * k + z * s, Z = o.z - x * s + z * k, di = Math.hypot(X - c.x, Z - c.z); if (!best || di < best.di) best = { di, x: X, z: Z, y: y + 0.7, giro: ((o.a || 0) + g1) * RAD }; } return best; }
   return api;

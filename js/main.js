@@ -6,6 +6,7 @@ import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, a
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, gameChallenge, gameThemes } from './engine.js';
 import { townTile, townScreen, population } from './pueblo.js';
 import { houseScreen } from './casa.js';
+import { peopleScreen } from './personajes.js';
 import { LEVELS as TOWN_LEVELS, level as townLevel, setDif, town, towns } from './pueblo-datos.js';
 import { earn, earnMission, rewardBox, rain, worth, coinsTxt } from './monedas.js';
 import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen } from './articulos.js';
@@ -42,10 +43,11 @@ const curRoute = () => (location.hash || '').slice(1) || 'inicio';
 // Un juego abierto desde los favoritos de Inicio vuelve a Inicio; los demás, a Juegos
 let origin = 'juegos';
 const fromFav = (r) => r.startsWith('juego/') || r === 'favoritos';
+let quien = null, alguien = null; // el personaje que se abre en el editor, y al que se acompaña por el pueblo
 let entraAndando = false, saleAndando = false; // se entra en casa por la puerta, o se sale por ella al pueblo
 // Botón de volver del pueblo y de la casa: paseando, primero deja el paseo (la pantalla pone en antes() qué hacer; true si ya está hecho)
 const volverDe = (txt, a) => { const b = iconBtn(ICON.back, txt, () => { if (!(b.antes && b.antes())) go(a); }); return b; };
-const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : r === 'casa' || r === 'paseo' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
 const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
 const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
 // Sentido de la animación al cambiar de pantalla: entrar (de derecha a izquierda), volver, o pestaña
@@ -112,7 +114,7 @@ function route(dir = 'fade') {
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
-    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, aPie: saleAndando }); saleAndando = false; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); } }); entraAndando = false; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
+    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
     armBack();
     if (contentWaiting()) setTimeout(putContent, 600);
   };
@@ -1165,6 +1167,10 @@ async function credits() {
         h('p', { class: 'note' }, suyas.map((g) => `${g.titulo ? g.titulo + ', de ' : ''}${g.obra} (${g.autor}): ${g.quien}, ${g.anyo}`).join('. ') + '.'));
     })));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Melodías de ópera'), h('p', { class: 'note' }, 'Son de dominio público. Las partituras vienen de Mutopia Project (Carmen, licencia CC BY-SA), de la colección PDMX (CC BY 4.0) y del corpus de music21.')));
+  w.append(h('div', { class: 'card' }, h('b', {}, 'Personajes'),
+    h('p', { class: 'note' }, 'Los cuerpos, las caras, el pelo y parte de la ropa parten de los modelos de ', enlace('https://github.com/makehumancommunity/makehuman', 'MakeHuman'), ' (', cc('CC0'), '). Los trajes de flamenca y de nazareno, la mantilla y otras prendas son propias de NurIA.'),
+    h('p', { class: 'note' }, 'Las formas de andar vienen de ', enlace('https://doi.org/10.5281/zenodo.8127870', '100STYLE'), ', movimientos de una persona real grabados por Ian Mason, Sebastian Starke y Taku Komura (', cc('CC BY 4.0'), '); están resumidos y adaptados a cada cuerpo.'),
+    h('p', { class: 'note' }, 'Las charlas y las posturas sentadas se han obtenido de ', enlace('http://mocap.cs.cmu.edu', 'mocap.cs.cmu.edu'), ', la base de movimientos de la Universidad Carnegie Mellon, creada con fondos de la NSF (EIA-0196217).')));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Cuadros retocados y escenas'), h('p', { class: 'note' }, 'En «Las diferencias» hay cuadros de Botticelli, Canaletto, Bellotto y Degas a los que se les ha cambiado algo a propósito. Las fotografías son del Metropolitan Museum of Art de Nueva York, que las cede al dominio público (CC0). Las escenas dibujadas son propias de NurIA.')));
   const list = h('div', { class: 'card credits' });
   w.append(list);

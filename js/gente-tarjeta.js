@@ -1,0 +1,52 @@
+// Los personajes propios, en el pueblo y en la casa: el rótulo con su nombre, lo que dicen y la tarjeta que sale al tocarlos.
+import { h, tap, ICON } from './ui.js';
+
+export const LAPIZ = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1-4.200L15.800 5a2.200 2.200 0 0 1 3.200 0 2.200 2.200 0 0 1 0 3.200L8.200 19z"/><path d="M13.800 7l3.200 3.200"/></svg>';
+const una = (l) => l[Math.floor(Math.random() * l.length)];
+
+// ---------------- Lo que dicen ----------------
+// p: { nombre, edad, hombre, casa } · n: cómo se llama el personaje de Nuria · saludo: «Buenos días», «Buenas tardes»…
+const CALLE = {
+  nino: ['¡Mira lo que corro!', '¿Jugamos a algo?', '¿Me compras un helado?', 'Voy a la plaza, ¿te vienes?', '¡Ya sé montar en bici!', 'He visto un burro más grande que yo.'],
+  joven: ['¿De paseo? ¡Qué bien!', 'Iba a tomar algo, ¿te apuntas?', '¡Qué alegría verte!', 'Llevo un rato dando vueltas.', 'Hoy apetece estar en la calle.', 'Luego me paso por tu casa.', '¡Qué guapa vienes hoy!'],
+  mayor: ['Aquí, dando mi paseíto.', '¡Qué alegría verte, hija!', 'A la sombra se está en la gloria.', 'Me ha dicho el médico que ande.', 'Cada día está más bonito el pueblo.', '¿Has comido ya?'],
+};
+const CASA = {
+  nino: ['¿Puedo tocarlo todo?', '¿Qué hay de merendar?', 'Yo quiero dormir aquí.', '¿Dónde está el gato?', '¡Esta casa es enorme!'],
+  joven: ['¡Qué bien te ha quedado!', '¿Pongo un café?', 'Aquí se está de maravilla.', 'Yo pondría ahí una planta.', 'Ponte cómoda, que ya ayudo yo.', '¿Echamos una partida luego?'],
+  mayor: ['¡Qué gusto de casa!', 'Un sillón como este quería yo.', 'Siéntate un rato conmigo.', 'Esto me recuerda a la casa de mi madre.', '¿Hacemos un caldito?', 'Aquí no se oye una mosca.'],
+};
+export function frase(p, { n = '', saludo = 'Buenas', casa = false } = {}) {
+  const k = p.edad < 0.35 ? 'nino' : p.edad > 1.6 ? 'mayor' : 'joven', hola = una([`¡Hola${n ? ', ' + n : ''}!`, `¡${saludo}${n ? ', ' + n : ''}!`, n ? `¡${n}!` : '¡Hola!']); return `${hola} ${una((casa ? CASA : CALLE)[k])}`;
+}
+
+// ---------------- Rótulos ----------------
+export function crearNombres(caja, quieto = false) {
+  const raiz = h('div', { class: 'gt-nombres', 'aria-hidden': 'true' }), M = new Map(); caja.append(raiz); let L = [];
+  return {
+    // l: [{ id, yo, nombre, x, y, dist, lejos }], con x e y en puntos de la caja. Los que quedan muy lejos, solo con un punto
+    pon(l) {
+      // Si dos se pisan, el de detrás sube
+      L = l; const hay = new Set(), P = []; for (const q of [...l].sort((a, b) => a.dist - b.dist)) { const e = M.get(q.id); if (q.lejos || !e) continue; let s = 0; for (let i = 0; i < 5; i++) { const o = P.find((k) => Math.abs(k.x - q.x) < (k.w + e.w) / 2 + 3 && Math.abs(k.y - (q.y - s)) < 23); if (!o) break; s = q.y - o.y + 24; } P.push({ x: q.x, y: q.y - s, w: e.w }); e.s = (e.s || 0) + (s - (e.s || 0)) * (quieto ? 1 : 0.3); q.y -= e.s; }
+      for (const q of l) { hay.add(q.id); let e = M.get(q.id); if (!e) { e = { el: h('span', { class: q.yo ? 'yo' : '' }, q.nombre || (q.yo ? 'Tú' : 'Sin nombre')), w: 0, on: false }; raiz.append(e.el); M.set(q.id, e); } if (e.lejos !== !!q.lejos) { e.lejos = !!q.lejos; e.el.classList.toggle('punto', e.lejos); } if (!e.w && !e.lejos) e.w = e.el.offsetWidth; q.w = e.lejos ? 14 : e.w; if (!e.on) { e.on = true; e.el.classList.add('on'); } e.el.style.transform = `translate(${(q.x - q.w / 2).toFixed(1)}px,${(q.y - (q.lejos ? 14 : 26)).toFixed(1)}px)`; e.el.style.zIndex = String(Math.max(1, 1000 - Math.round(q.dist * 4))); }
+      for (const [id, e] of M) if (!hay.has(id) && e.on) { e.on = false; e.el.classList.remove('on'); }
+    },
+    // El rótulo que hay bajo el dedo
+    toca(x, y) { let b = null; for (const q of L) if (Math.abs(x - q.x) < q.w / 2 + 6 && y > q.y - 34 && y < q.y + 8 && (!b || q.dist < b.dist)) b = q; return b; },
+    suelta() { raiz.remove(); M.clear(); L = []; },
+  };
+}
+
+// ---------------- Tarjeta ----------------
+// La de uno solo a la vez. acciones: [[icono, texto, fn, principal]]. Se quita sola al rato. Recién salida no hace caso: un segundo toque sobre la persona no debe caer en un botón
+export function crearTarjeta(root) {
+  let e = null, t = 0; const cierra = () => { clearTimeout(t); if (e) e.remove(); e = null; };
+  return {
+    cierra, get abierta() { return !!e; },
+    abre({ nombre, texto, acciones = [], seg = 9 }) {
+      cierra(); const nace = performance.now(), x = h('button', { class: 'pv-x', type: 'button', 'aria-label': 'Cerrar', html: ICON.close }); tap(x, cierra);
+      e = h('div', { class: 'gt-tarjeta', role: 'status' }, h('div', { class: 'gt-txt' }, h('b', {}, nombre), texto ? h('p', {}, texto) : null), x, acciones.length ? h('div', { class: 'gt-acc' }, ...acciones.filter(Boolean).map(([ic, n, fn, si]) => { const b = h('button', { class: si ? 'btn small' : 'btn sec small', type: 'button', html: `${ic || ''}<span>${n}</span>` }); tap(b, () => { if (performance.now() - nace < 450) return; cierra(); fn(); }, 200); return b; })) : null);
+      root.append(e); t = setTimeout(cierra, seg * 1000);
+    },
+  };
+}

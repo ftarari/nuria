@@ -6,3 +6,7 @@ Thumbs.db
 Desktop.ini
 .DS_Store
 __pycache__/
+
+# Lo que se instala para tools/gente
+node_modules
+package-lock.json

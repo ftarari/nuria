@@ -121,9 +121,12 @@
 /* por las calles */
 .pv-ir{display:flex;gap:8px;justify-content:center}
 .pv-ir[hidden]{display:none}
+
 .pv-ir button{display:flex;align-items:center;gap:7px;min-height:46px;padding:0 17px 0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 .98rem/1 var(--sans);box-shadow:var(--shadow)}
 .pv-ir svg{width:21px;height:21px;color:var(--green)}
 .pv-ir button:active{transform:scale(.97)}
+.pv-ir button{white-space:nowrap}
+@media (max-width:420px){.pv-ir{gap:6px}.pv-ir button{padding:0 11px 0 8px;gap:4px;font-size:.92rem}.pv-ir svg{width:19px;height:19px}}
 .pv-pie .pv-tools,.pv-pie .pv-bottom,.pv-pie .pv-goal,.pv-pie .pv-more{display:none}
 .pv-pie .pv-title{pointer-events:none}
 .cs-letrero{position:absolute;left:0;top:0;padding:6px 12px 7px;border-radius:12px;border:0;background:var(--deep,var(--night));color:#fff;font:700 .88rem/1.15 var(--sans);white-space:nowrap;box-shadow:var(--shadow);will-change:transform;text-align:center}

@@ -1,0 +1,193 @@
+// Los vecinos del pueblo: a dónde va cada uno, con quién se para a charlar, dónde se sienta y cómo mira o saluda a quien pasea.
+// Los que están cerca se dibujan de cuerpo entero (js/gente-taller.js) y los demás, con un muñeco sencillo (js/gente-lejos.js).
+// Todo va en metros; el pueblo mide en unidades de 10 m, así que el grupo entero se dibuja a escala 0,1.
+import * as THREE from './lib/three.min.js';
+import { N, CELL, byId, dims } from './pueblo-datos.js';
+import { cellX, toCell, hash2 } from './pueblo-terreno.js';
+import { crearPersona, corto } from './gente-vida.js';
+import { crearTaller } from './gente-taller.js';
+import { crearLejanos, libra } from './gente-lejos.js';
+import { deLejos } from './gente-fichas.js';
+import { vecino } from './gente-vecinos.js';
+
+const U = 10, PI2 = Math.PI * 2, OJOS = 0.93; // metros por unidad · altura de los ojos, sobre la estatura
+// Por nivel de calidad: cuántos vecinos de cuerpo entero, hasta qué distancia (m) con el modelo fino y con el medio, y si llevan luz fina
+const TOPE = [4, 6, 9, 14, 22, 30], CERCA = [0, 0, 1.6, 2.4, 6, 9], MEDIO = [5, 7, 9, 12, 22, 32], FINA = [0, 0, 0, 1, 1, 1];
+const LEJANOS = 150, FIJOS_MAX = 60, MIRA = 5, SALUDA = 3.2, AMBIENTE = 9; // AMBIENTE: cuántos se procura que haya cerca de quien pasea
+const ORILLA = 2.2; // por la carretera van por el borde, a esta distancia del centro (m)
+const lim = (x, a, b) => (x < a ? a : x > b ? b : x), al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)];
+
+// grupo: dónde se cuelgan · quieto: «Reducir animaciones» · avisa(): hay que volver a dibujar
+export function creaGente({ grupo, quieto = false, avisa = () => {} }) {
+  const raiz = new THREE.Group(); raiz.scale.setScalar(1 / U); grupo.add(raiz);
+  const lejos = crearLejanos(LEJANOS); raiz.add(lejos.malla, lejos.sombra);
+  let W = null, L = [], corros = [], fijos = new Map(), nivel = 3, sombras = 0, taller = null, mat = null, vivo = true, encargos = 0, reparto = 0, repone = 0, cuerpos = 0, yo = null, propios = [], ausente = null, casa = null;
+
+  // ---------------- Nacer ----------------
+  // mio: si es uno de los personajes creados en la app, lo que se sabe de él { id, nombre, yo, casa, f, anda, quieta }
+  const nace = (n, q) => {
+    const v = q || vecino(n), p = crearPersona(v.f, { anda: v.anda, quieta: v.quieta, semilla: hash2(n, 7, 11) });
+    return Object.assign(p, { n, nombre: v.nombre, lado: al(1, 1.95), ritmo: al(0.9, 1.06), color: libra(deLejos(v.f)), pts: null, i: 0, fin: null, para: 0, corro: null, puesto: null, visto: 0, dicho: 0, atento: 0, hola: 0, cel: -1, atasco: 0, alza: 0, gordo: 1 + Math.max(-0.12, (v.f.peso || 0) * 0.16), pide1: 0, dx: 0, dz: 0, dist: 1e9, pide2: null, viendo: false, mio: q && q.id ? q : null });
+  };
+  const muere = (p) => { if (p.fig) { raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } p.muerto = true; if (p.corro) deshace(p.corro); };
+  const suelo = (p) => { const y = (p.puesto ? p.puesto.y : W.suelo(p.x / U, p.z / U)) * U; if (!p.pisa || Math.abs(p.y - y) > 1.5) { p.y = y; p.pisa = true; } else p.y += lim(y - p.y, -0.06, 0.06); };
+
+  // ---------------- Caminos ----------------
+  const cel = (x, z) => toCell(z / U) * N + toCell(x / U), cx = (i) => cellX(i % N) * U, cz = (i) => cellX(Math.floor(i / N)) * U;
+  const viene = new Int32Array(N * N), cola = new Int32Array(N * N);
+  // Casilla por la que se puede andar más cercana a un punto
+  function pisable(x, z, r = 2) { const X = toCell(x / U), Z = toCell(z / U); let m = -1, mv = 1e9; for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { const u = X + a, v = Z + b; if (u < 0 || v < 0 || u >= N || v >= N) continue; const i = v * N + u; if (!W.va(i)) continue; const d = Math.hypot(cx(i) - x, cz(i) - z); if (d < mv) { mv = d; m = i; } } return m; }
+  function celdas(a, b) { // el camino más corto por las calles; con varios iguales, no siempre el mismo
+    if (a < 0 || b < 0) return null; if (a === b) return [a]; viene.fill(-1); let q = 0, n = 0; cola[n++] = a; viene[a] = a; const D = Math.random() < 0.5 ? [1, N, -1, -N] : [-N, -1, N, 1];
+    while (q < n) { const c = cola[q++]; if (c === b) break; const X = c % N; for (const d of D) { if ((d === 1 && X === N - 1) || (d === -1 && !X)) continue; const j = c + d; if (j < 0 || j >= N * N || viene[j] >= 0 || !W.va(j)) continue; viene[j] = c; cola[n++] = j; } }
+    if (viene[b] < 0) return null; const R = [b]; for (let c = b; c !== a;) R.push((c = viene[c])); return R.reverse();
+  }
+  // De casillas a puntos: cada uno anda por su derecha, y en las esquinas pasa de una acera a la otra
+  function puntos(C, suyo) {
+    const P = []; for (let i = 0; i < C.length; i++) { const lado = W.coches(C[i]) ? ORILLA : suyo; let ox = 0, oz = 0, n = null; for (const [a, b] of [[i - 1, i], [i, i + 1]]) if (a >= 0 && b < C.length) { const d = C[b] - C[a], dx = d === 1 ? 1 : d === -1 ? -1 : 0, dz = d === N ? 1 : d === -N ? -1 : 0; if (n && dx * n[0] + dz * n[1] === 1) break; ox -= dz * lado; oz += dx * lado; n = [dx, dz]; } P.push([cx(C[i]) + ox, cz(C[i]) + oz]); } return P;
+  }
+  function manda(p, celda, extra, fin) { const C = celdas(pisable(p.x, p.z), celda); if (!C) return false; const P = puntos(C, p.lado); if (P.length > 1 && Math.hypot(P[1][0] - p.x, P[1][1] - p.z) < Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1])) P.shift(); if (extra) { if (P.length > 1) P.pop(); P.push(extra); } p.pts = P; p.i = 0; p.fin = fin || null; p.atasco = 0; return true; }
+
+  // ---------------- Qué hace cada uno ----------------
+  function plan(p) {
+    const r = Math.random(), m = p.mio;
+    if (m && casa && (m.yo || m.casa) && Math.random() < 0.3 && manda(p, casa.cel, [casa.x + al(-0.4, 0.4), casa.z], () => { p.quiere = casa.giro + Math.PI; p.para = al(3, 8); })) return; // vuelven a su casa
+    if (r < 0.4 && W.frentes.length) { // a la puerta de alguna casa o comercio, no muy lejos
+      let b = null, bv = 1e9; for (let i = 0; i < 5; i++) { const f = una(W.frentes), d = Math.hypot(f.x - p.x, f.z - p.z); if (d > 6 && d < bv) { bv = d; b = f; } }
+      if (b && manda(p, b.cel, [b.x + al(-0.5, 0.5) * Math.cos(b.giro), b.z - al(-0.5, 0.5) * Math.sin(b.giro)], () => { p.quiere = b.giro + Math.PI; p.para = al(3, 8); p.entra = !p.viendo; })) return;
+    } else if (r < (m ? 0.8 : 0.62) && corros.length < W.corros) { const o = libre(p); if (o && cita([p, o])) return; }
+    const c = una(W.calles); if (!manda(p, c, null, () => { p.para = Math.random() < 0.35 ? al(1.5, 5) : 0; })) p.para = al(2, 5);
+  }
+  // Otro que ande cerca y sin nada mejor que hacer
+  function libre(p) { let b = null, bv = 45; for (const o of L) if (o !== p && !o.puesto && !o.corro && !o.muerto && o.alto > 1.4 === p.alto > 1.4) { const d = Math.hypot(o.x - p.x, o.z - p.z) * al(0.6, 1.4) * (p.mio && o.mio ? 0.35 : 1); if (d < bv) { bv = d; b = o; } } return b; }
+
+  function anda(p, dt) {
+    const P = p.pts, u = P.length - 1; let q = P[p.i], dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz);
+    while (p.i < u && (d < 0.9 || dx * (P[p.i + 1][0] - q[0]) + dz * (P[p.i + 1][1] - q[1]) < 0 && d < 2.6)) { q = P[++p.i]; dx = q[0] - p.x; dz = q[1] - p.z; d = Math.hypot(dx, dz); }
+    if (p.i === u && d < 0.3) { p.pts = null; p.pide = 0; const f = p.fin; p.fin = null; if (f) f(); return; }
+    if (p.i < u && d < 2.4) { const s = P[p.i + 1], k = (1 - d / 2.4) * 0.4; dx += (s[0] - q[0]) * k; dz += (s[1] - q[1]) * k; }
+    let l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; let v = p.paso(), ap = 0;
+    // Se aparta de quien viene de frente o está parado en medio, y no pisa los talones al de delante
+    const evita = (ox, oz, ovx, ovz, r) => { const ex = ox - p.x, ez = oz - p.z, f = ex * dx + ez * dz, s = ex * -dz + ez * dx; if (f < -0.2 || f > 2.4 || Math.abs(s) > r) return; const mismo = ovx * dx + ovz * dz > 0.3; if (mismo && f < 1.1) { v *= 0.55; return; } if (!mismo) ap += (s > 0.02 ? -1 : 1) * (r - Math.abs(s)) * (1 - f / 2.8) * 1.5; if (f > 0 && f < 0.42 && Math.abs(s) < 0.3) v *= 0.25; };
+    for (const o of W.cerca(p)) if (o !== p) evita(o.x, o.z, Math.sin(o.rumbo) * o.vel, Math.cos(o.rumbo) * o.vel, 0.72); if (yo && yo.pie) evita(yo.x, yo.z, 0, 0, 0.85);
+    const ax = dx - dz * ap, az = dz + dx * ap; p.quiere = Math.atan2(ax, az); const g = Math.abs(corto(p.quiere - p.rumbo)); p.pide = v * (g > 1.3 ? 0.12 : g > 0.65 ? 0.55 : 1) * (p.i === u && d < 0.9 ? 0.55 : 1);
+    if (p.vel < 0.12) { p.atasco += dt; if (p.atasco > 5) { p.pts = null; p.fin = null; p.para = 0.5; } } else p.atasco = Math.max(0, p.atasco - dt);
+  }
+  // Lo que ve: a quien pasea, si está cerca, y a los demás al cruzarse
+  function atiende(p, dt) {
+    p.visto -= dt; p.dicho -= dt; p.hola -= dt; if (p.atento > 0) p.atento -= dt; else p.ve = null;
+    if (yo && yo.pie && p.dist < MIRA) { const a = Math.abs(corto(Math.atan2(yo.x - p.x, yo.z - p.z) - p.rumbo)); if (a < 1.5 || p.para > 0 && a < 2.2) { if (p.visto < 0) { p.atento = al(1.6, 3.2); p.visto = al(5, 9); } if (p.atento > 0) p.ve = [yo.x, yo.y, yo.z]; if (p.dist < SALUDA && p.dicho < 0 && a < 1.1) { p.dicho = al(35, 70); if (Math.random() < 0.55 && p.k < 2) p.saluda(); } return; } }
+    if (p.hola < 0 && p.vel > 0.3) for (const o of W.cerca(p)) if (o !== p && !o.corro) { const ex = o.x - p.x, ez = o.z - p.z, d = Math.hypot(ex, ez); if (d < 3.2 && d > 0.8 && Math.abs(corto(Math.atan2(ex, ez) - p.rumbo)) < 0.9 && Math.abs(corto(o.rumbo + Math.PI - p.rumbo)) < 1.3) { p.hola = al(9, 20); p.atento = 1.7; p.ve = [o.x, o.y + o.alto * OJOS, o.z]; if (Math.random() < 0.3) p.saluda(); if (o.hola < 0) { o.hola = al(9, 20); o.atento = 1.7; o.ve = [p.x, p.y + p.alto * OJOS, p.z]; } break; } }
+  }
+
+  // ---------------- Corrillos ----------------
+  // Dos o tres que se paran a charlar a un lado de la calle: uno habla y los demás lo miran y asienten
+  function corrillo(M, x, z, giro, dur) { const c = { M, x, z, giro, t: 0, dur, habla: 0, sig: 0, en: 0 }; const r = M.length > 2 ? 0.66 : 0.52; M.forEach((p, i) => { const a = giro + (i / M.length) * PI2; p.corro = c; p.sitio = [x + Math.sin(a) * r, z + Math.cos(a) * r, a + Math.PI]; p.llego = false; }); corros.push(c); return c; }
+  function cita(M) {
+    const C = celdas(pisable(M[0].x, M[0].z), pisable(M[1].x, M[1].z)); if (!C || C.length > 16) return false; const k = C[C.length >> 1]; if (W.coches(k)) return false; const D = [1, -1, N, -N].filter((d) => W.va(k + d)), h = D.some((d) => Math.abs(d) === 1), s = Math.random() < 0.5 ? 1 : -1, x = cx(k) + (h ? al(-1, 1) : s * 1.75), z = cz(k) + (h ? s * 1.75 : al(-1, 1));
+    for (const c of corros) if (Math.hypot(c.x - x, c.z - z) < 4) return false; corrillo(M, x, z, (h ? Math.PI / 2 : 0) + al(-0.4, 0.4), al(18, 55)); for (const p of M) if (!manda(p, k, [p.sitio[0], p.sitio[1]], () => { p.llego = true; })) { deshace(p.corro); return false; } return true;
+  }
+  function deshace(c) { const i = corros.indexOf(c); if (i >= 0) corros.splice(i, 1); for (const p of c.M) if (p.corro === c) { p.corro = null; p.llego = false; p.postura(p.propia); p.para = al(0.3, 1.6); p.fin = null; p.pts = null; } }
+  const HABLA = ['charla_a', 'charla_b', 'charla_a', 'neutra'], OYE = ['cruzados', 'jarras', 'neutra', 'bolsillos', 'orgullosa'];
+  function charla(c, dt) {
+    c.t += dt; if (!c.M.every((p) => p.llego)) { if (c.t > 45) deshace(c); return; } c.en += dt;
+    if ((c.sig -= dt) < 0) { c.sig = al(3.5, 8); c.habla = c.en < 1 ? 0 : Math.floor(Math.random() * c.M.length); c.oido = al(0.8, 2.5); c.M.forEach((p, i) => { p.postura(i === c.habla ? una(HABLA) : Math.random() < 0.6 ? p.propia : una(OYE)); }); }
+    const h = c.M[c.habla]; c.M.forEach((p, i) => { const o = p === h ? c.M[(i + 1 + (Math.floor(c.en / 3) % (c.M.length - 1))) % c.M.length] : h, si = p !== h && (c.sig * 1.3 + i) % c.oido < 0.75 ? Math.sin(c.en * 9) * 0.06 : 0; p.pide = 0; p.quiere = p.sitio[2]; if (!(p.atento > 0)) p.ve = [o.x, o.y + o.alto * OJOS + si, o.z]; });
+    if (c.en > c.dur && !c.siempre) { for (const p of c.M) if (Math.random() < 0.5) p.saluda(); deshace(c); }
+  }
+
+  // ---------------- El pueblo cambia ----------------
+  // P: { va(i): se puede andar, coches(i): además pasan coches, calles: casillas, suelo(x, z), recs, bancos, puestos, cuantos }. En unidades del pueblo
+  const casillas = new Map();
+  let ultimo = null; const nudo = (id) => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 90001; return 10000 + h; };
+  function pueblo(P) {
+    ultimo = P; W = { ...P, frentes: [], corros: 0, cerca: (p) => casillas.get(p.cel) || [] };
+    for (const r of P.recs) { const [, d] = dims(byId[r.o.b], 0, !!r.o.m), v = ((d * CELL) / 2 + 0.07) * U, s = Math.sin(r.a), k = Math.cos(r.a), x = r.x * U + v * s, z = r.z * U + v * k, c = pisable(x, z, 1); if (c >= 0 && Math.hypot(cx(c) - x, cz(c) - z) < 4.5) W.frentes.push({ x, z, giro: r.a, cel: c }); }
+    // Los que pasean: siguen los que ya estaban si su calle sigue ahí
+    const r = P.casa >= 0 && P.recs.find((q) => q.k === P.casa); casa = null; if (r) for (const f of W.frentes) { const d = Math.hypot(f.x / U - r.x, f.z / U - r.z); if (f.giro === r.a && d < 2.5 && (!casa || d < casa.d)) casa = { ...f, d }; }
+    const M = P.calles.length ? propios.map((q) => { const v = L.find((p) => p.mio && p.mio.id === q.id) || (ausente && q.yo ? ausente : null); if (v) return v; const p = nace(nudo(q.id), q), c = casa && (q.yo || q.casa) ? pisable(casa.x + al(-14, 14), casa.z + al(-14, 14), 6) : -1; coloca(p, c >= 0 ? c : una(P.calles)); return p; }) : [];
+    for (const p of L) if (p.mio && !M.includes(p)) muere(p);
+    const cuantos = P.calles.length ? Math.max(0, P.cuantos - M.length) : 0; W.corros = quieto ? 0 : Math.min(7, Math.ceil((cuantos + M.length) / 7)); let vivos = L.filter((p) => !p.puesto && !p.mio);
+    for (const p of vivos) if (p.pts && p.pts.some(([x, z]) => !W.va(pisable(x, z, 1)))) { p.pts = null; p.fin = null; } for (const c of corros.slice()) if (pisable(c.x, c.z, 0) < 0) deshace(c);
+    while (vivos.length > cuantos) muere(vivos.pop()); const antes = vivos.length + (L.some((p) => p.mio) ? 1 : 0), usados = new Set(vivos.map((p) => p.n)); for (let n = 0; vivos.length < cuantos; n++) if (!usados.has(n)) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } vivos = [...M.filter((p) => p !== ausente), ...vivos];
+    if (!antes) for (let i = 0; i + 1 < vivos.length && corros.length < Math.ceil(W.corros * 0.7); i += 2) yaCharlan(vivos.slice(i, i + (i % 3 === 2 && vivos[i + 2] ? 3 : 2)));
+    // Los que tienen sitio fijo: en su puerta, en un banco, en el mercado…
+    const F = [], pon = (k, q) => { if (F.length < FIJOS_MAX) F.push([k, q]); };
+    for (const b of P.bancos) for (const s of [-1, 1]) if (hash2(Math.round(b.x * 50), Math.round(b.z * 50), 5 + s) < 0.34) { const e = b.e || 1, u = s * 0.04 * e, v = 0.012 * e, c = Math.cos(b.a), n = Math.sin(b.a); pon(`b${b.k}${s}`, { x: (b.x + u * c + v * n) * U, z: (b.z - u * n + v * c) * U, y: b.y, giro: b.a, sienta: 1, alto: b.alto }); }
+    for (const q of P.puestos) pon(`p${q.k}`, { x: q.x * U, z: q.z * U, y: q.y, giro: q.a, camisa: q.c }); const casas = P.recs.filter((r) => r.o.b.startsWith('cas') && r.o.b !== 'caseta');
+    for (const r of casas) if (F.length < FIJOS_MAX && (hash2(r.o.x, r.o.y, 77) < 0.22 || casas.length < 4)) { const [w, d] = dims(byId[r.o.b], 0, !!r.o.m), u = (hash2(r.o.x, r.o.y, 78) - 0.5) * w * CELL * 0.5, v = (d * CELL) / 2 + 0.03, c = Math.cos(r.a), s = Math.sin(r.a); pon(`c${r.o.x},${r.o.y}`, { x: (r.x + u * c + v * s) * U, z: (r.z - u * s + v * c) * U, y: null, giro: r.a }); }
+    const hay = new Map(); let n = 1000; for (const [k, q] of F) { let p = fijos.get(k); if (!p) { const c = Math.floor(hash2(k.length * 7 + n, Math.round(q.x), Math.round(q.z)) * 4000), s = 15 + c, b = vecino(s); p = nace(s, q.camisa == null ? b : { ...b, f: { ...b.f, ropa: b.f.ropa.map((r, i) => (i ? r : [r[0], q.camisa])) } }); } n++; if (q.y == null) q.y = P.suelo(q.x / U, q.z / U); p.puesto = q; p.x = q.x; p.z = q.z; if (!hay.has(k)) p.rumbo = p.quiere = q.giro; if (q.sienta) p.postura(una(['sentada_a', 'sentada_b', 'sentada_c', 'sentada_d']), true); suelo(p); hay.set(k, p); }
+    for (const [k, p] of fijos) if (!hay.has(k)) muere(p); fijos = hay; L = [...vivos, ...hay.values()]; reparto = 0;
+  }
+  function coloca(p, c) { p.x = cx(c) + al(-1.8, 1.8); p.z = cz(c) + al(-1.8, 1.8); if (W.coches(c)) { const v = W.va(c + 1) || W.va(c - 1), s = Math.random() < 0.5 ? ORILLA : -ORILLA; if (v) p.z = cz(c) + s; else p.x = cx(c) + s; } p.rumbo = p.quiere = al(0, PI2); p.vel = 0; p.pts = null; p.fin = null; p.para = al(0, 3); p.pisa = false; p.entra = false; suelo(p); }
+  function yaCharlan(M) { const k = una(W.calles); if (W.coches(k)) return; const D = [1, -1, N, -N].filter((d) => W.va(k + d)), h = D.some((d) => Math.abs(d) === 1), s = Math.random() < 0.5 ? 1 : -1, x = cx(k) + (h ? 0 : s * 1.75), z = cz(k) + (h ? s * 1.75 : 0); if (M.some((p) => p.alto < 1.4) || corros.some((c) => Math.hypot(c.x - x, c.z - z) < 5)) return; corrillo(M, x, z, (h ? Math.PI / 2 : 0) + al(-0.4, 0.4), al(12, 60)); for (const p of M) { p.x = p.sitio[0]; p.z = p.sitio[1]; p.rumbo = p.quiere = p.sitio[2]; p.para = 0; p.pts = null; p.llego = true; suelo(p); } }
+
+  // ---------------- Quién se ve y con cuánto detalle ----------------
+  const V = new THREE.Vector3(); let tx = 1, ty = 1;
+  function mide(p, cam) { V.set(p.x / U, (p.y + p.alto / 2) / U, p.z / U); p.dist = V.distanceTo(cam.position) * U; V.applyMatrix4(cam.matrixWorldInverse); const z = -V.z * U; p.viendo = z > -0.5 && Math.abs(V.x * U) < z * tx + 1.2 && Math.abs(V.y * U) < z * ty + 1.6; }
+  function reparte(cam, alto) {
+    const pie = yo.pie, K = alto / (2 * ty), cerca = L.map((p) => { const px = (p.alto / Math.max(0.3, p.dist)) * K; p.px = px; return [px * (p.viendo ? 1 : pie ? 0.3 : 0.05) * (p.fig && p.fig.malla.visible ? 1.2 : 1) * (p.mio ? 1.5 : 1), p]; }).sort((a, b) => b[0] - a[0]), n = TOPE[nivel], minimo = pie ? 15 : 24;
+    cerca.forEach(([v, p], i) => { const toca = i < n && v > minimo; p.quiso = toca; if (toca && !p.fig && !p.encargo && encargos < 2) encarga(p); });
+    if (cuerpos > n * 1.6 + 4) { const c = cerca.filter(([, p]) => p.fig && !p.quiso); for (let i = c.length - 1; i >= 0 && cuerpos > n * 1.6 + 4; i--) { const p = c[i][1]; raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } }
+  }
+  async function encarga(p) {
+    if (!taller) { taller = crearTaller({ nivel, donde: 'pueblo' }); taller.alCambiar(avisa); mat = taller.material(!!FINA[nivel]); } p.encargo = true; encargos++;
+    try { const { fig, g } = await taller.figura(p.ficha, mat); if (!vivo || p.muerto) fig.dispose(); else { fig.malla.material = mat; fig.malla.receiveShadow = nivel > 1; fig.malla.castShadow = !!sombras; fig.malla.visible = false; p.encarna(fig, g); raiz.add(fig.malla); cuerpos++; avisa(); } } catch (e) { p.falla = (p.falla || 0) + 1; await new Promise((r) => setTimeout(r, 4000 * p.falla)); }
+    p.encargo = false; encargos--;
+  }
+  // En las calles por las que se pasea siempre hay alguien: los que quedan lejos y no se ven, vuelven a aparecer más cerca
+  function repon() {
+    const lejanos = L.filter((p) => !p.puesto && !p.corro && !p.viendo && p.dist > 48), mios = lejanos.filter((p) => p.mio), solo = mios.length && !L.some((p) => p.mio && p.dist < 42); // y que se encuentre con los suyos
+    if (!lejanos.length || (!solo && L.filter((p) => !p.puesto && p.dist < 42).length >= AMBIENTE)) return; const p = una(solo || (mios.length && Math.random() < 0.4) ? mios : lejanos);
+    for (let i = 0; i < 14; i++) { const a = al(0, PI2), d = al(17, 44), c = pisable(yo.x + Math.sin(a) * d, yo.z + Math.cos(a) * d, 0); if (c < 0 || (Math.abs(corto(a - yo.rumbo)) < 1 && d < 38)) continue; coloca(p, c); if (manda(p, pisable(yo.x + al(-14, 14), yo.z + al(-14, 14), 4))) { p.para = 0; const q = p.pts[Math.min(1, p.pts.length - 1)]; p.rumbo = Math.atan2(q[0] - p.x, q[1] - p.z); } return; }
+  }
+
+  // A pie, Nuria es su personaje: no se la ve, y al volver arriba sigue donde se quedó
+  let antes = null; function turno(era) {
+    if (yo.pie && !ausente) { const p = L.find((q) => q.mio && q.mio.yo); if (!p) return; if (p.corro) deshace(p.corro); if (p.fig) p.fig.malla.visible = false; ausente = p; L = L.filter((q) => q !== p); }
+    else if (!yo.pie && ausente) { const p = ausente; ausente = null; if (era && era.pie) { p.x = era.x; p.z = era.z; p.rumbo = p.quiere = era.rumbo; } p.vel = 0; p.pts = p.fin = null; p.para = 2; p.pisa = false; suelo(p); L.push(p); reparto = 0; }
+  }
+
+  let quietos = false;
+  return {
+    pueblo, get lista() { return L; }, get cuerpos() { return cuerpos; }, get corros() { return corros; },
+    // Los personajes creados en la app
+    propios(l) { propios = l || []; if (ultimo) pueblo(ultimo); },
+    // Dónde están en la imagen los personajes propios que se ven, para rotularlos. tapa(x, z): si hay un edificio ahí (en unidades del pueblo)
+    rotulos(cam, w, h, tapa) {
+      const R = []; if (!yo) return R; for (const p of L) if (p.mio && p.viendo && (!yo.pie || p.dist < 16)) {
+        if (yo.pie) { const n = Math.ceil(p.dist); let no = false; for (let i = 1; i < n && !no; i++) no = tapa((yo.x + ((p.x - yo.x) * i) / n) / U, (yo.z + ((p.z - yo.z) * i) / n) / U); if (no) continue; }
+        V.set(p.x / U, (p.y + p.alto + 0.16) / U, p.z / U).project(cam); if (Math.abs(V.x) < 1 && Math.abs(V.y) < 1) R.push({ id: p.mio.id, yo: p.mio.yo, nombre: p.mio.nombre, lejos: !yo.pie && p.px < 8, x: ((V.x + 1) / 2) * w, y: ((1 - V.y) / 2) * h, dist: p.dist });
+      } return R;
+    },
+    mio: (id) => { const p = L.find((q) => q.mio && q.mio.id === id); return p && { p, x: p.x / U, z: p.z / U }; },
+    // cam: la cámara, con sus matrices al día · pie: si se pasea · alto: alto de la imagen en puntos
+    paso(dt, cam, pie, alto) {
+      if (!W || !L.length) { lejos.empieza(); lejos.acaba(); return; }
+      ty = Math.tan((cam.fov * Math.PI) / 360) / (cam.zoom || 1); tx = ty * cam.aspect; const e = cam.matrixWorld.elements; yo = { x: cam.position.x * U, y: cam.position.y * U, z: cam.position.z * U, rumbo: Math.atan2(-e[8], -e[10]), pie }; const eran = antes; antes = yo; turno(eran);
+      casillas.clear(); for (const p of L) { p.cel = cel(p.x, p.z); for (const d of [0, 1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) { const k = p.cel + d; let l = casillas.get(k); if (!l) casillas.set(k, (l = [])); l.push(p); } }
+      if (!quieto) for (const c of corros.slice()) charla(c, dt); reparto -= dt; const toca = reparto <= 0;
+      for (const p of L) {
+        if (!quieto || !quietos) { // con «Reducir animaciones» están, pero no se mueven
+          atiende(p, dt); if (p.puesto) { p.pide = 0; if (!p.puesto.sienta && p.para > 0) p.quiere = p.mirando; else p.quiere = p.puesto.giro; p.para -= dt; } else if (p.para > 0) { p.para -= dt; p.pide = 0; if (p.para <= 0 && p.entra && !p.viendo && !p.corro) coloca(p, una(W.frentes).cel); p.entra = p.entra && p.para > 0; } else if (p.pts) anda(p, dt); else if (!p.corro) plan(p);
+          p.vive(quieto ? 0 : dt); if (!p.puesto) suelo(p);
+        } mide(p, cam);
+      }
+      quietos = true; if (toca) { reparto = 0.25; reparte(cam, alto); } if (pie && !quieto && (repone -= dt) < 0) { repone = 0.8; repon(); }
+      lejos.empieza(); const viva = sombras && pie;
+      for (const p of L) {
+        const m = p.fig && p.fig.malla, si = m && p.quiso && (p.viendo || (viva && p.dist < 25)); if (m) m.visible = !!si; if (!si && !p.viendo) continue;
+        if (si) { p.fig.nivel(p.dist < CERCA[nivel] ? 0 : p.dist < MEDIO[nivel] ? 1 : 2); p.dibuja(); if (p.puesto && p.puesto.sienta) m.position.y += p.puesto.sube || 0; if (!viva) lejos.mancha(p.x, p.y, p.z, 0.34 * p.gordo); } else { lejos.pon(p.x, p.y, p.z, p.rumbo, p.alto, p.color, p.fase, p.k, p.gordo, p.puesto && p.puesto.sienta ? 1 : 0, p.gesto ? p.gesto.w * 2.3 : 0); if (p.px > 6) lejos.mancha(p.x, p.y, p.z, 0.32 * p.gordo); }
+      }
+      lejos.acaba();
+    },
+    calidad(o) { nivel = o.nivel; sombras = o.sombras; if (taller) { mat = taller.material(!!FINA[nivel]); for (const p of L) if (p.fig) { p.fig.malla.material = mat; p.fig.malla.castShadow = !!sombras; p.fig.malla.receiveShadow = nivel > 1; } } reparto = 0; },
+    // El vecino que hay bajo el dedo. o: origen del rayo, d: dirección, tope: hasta dónde. En unidades del pueblo
+    toca(o, d, tope) { let v = null, vt = tope; for (const p of L) { const x = p.x / U - o.x, z = p.z / U - o.z; for (const h of [0.35, 0.65, 0.9]) { const y = (p.y + p.alto * h) / U - o.y, t = x * d.x + y * d.y + z * d.z; if (t > 0.03 && t < vt && Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) < 0.032 + t * 0.01) { vt = t; v = p; } } } return v && { p: v, t: vt }; },
+    // ¿Hay alguien justo delante? Para que frenen los coches. En unidades del pueblo
+    delante(x, z, dx, dz) { for (const p of casillas.get(cel(x * U, z * U)) || []) { const ex = p.x - x * U, ez = p.z - z * U, f = ex * dx + ez * dz; if (f > 0 && f < 4.5 && Math.abs(ex * dz - ez * dx) < 1.05) return true; } return false; },
+    // Le hablan: se para, se vuelve y saluda
+    llama(p) { if (!yo) return; p.atento = 4; p.visto = 6; p.dicho = 40; p.ve = [yo.x, yo.y, yo.z]; const a = Math.atan2(yo.x - p.x, yo.z - p.z); if (!p.corro) { p.para = Math.max(p.para, 4); p.quiere = p.mirando = a; } p.saluda(); },
+    suelta() { vivo = false; for (const p of ausente ? [...L, ausente] : L) muere(p); L = []; ausente = null; corros = []; grupo.remove(raiz); lejos.suelta(); if (taller) { taller.alCambiar(() => {}); taller.deja(); } },
+  };
+}

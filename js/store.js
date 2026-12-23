@@ -185,7 +185,7 @@ export function resetAll() {
 // Versión 2: el pueblo pasa a 10 × 10. Versión 3: retícula fina, con lista de edificios y calles.
 // Versión 4: terreno ampliable, con alturas y ríos. Las copias de versión 1 a 3 se siguen pudiendo recuperar: el pueblo se convierte al abrirlo.
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
-const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos'];
+const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'personajes'];
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 export function exportProgress() {
   const data = {};
@@ -197,7 +197,8 @@ export function checkBackup(obj) {
   if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NurIA.');
   if (obj.version > 4) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
-  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'personajes']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  if (d.personajes && 'lista' in d.personajes && !Array.isArray(d.personajes.lista)) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('recent' in d && !Array.isArray(d.recent)) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('pueblos' in d && !Array.isArray(d.pueblos)) throw new Error('La copia está dañada y no se puede recuperar.');
   for (const t of [...(d.pueblo ? [d.pueblo] : []), ...(d.pueblos || [])]) if (!(isObj(t) && (Array.isArray(t.objs) || Array.isArray(t.grid)) && typeof t.plata === 'number')) throw new Error('La copia está dañada y no se puede recuperar.');

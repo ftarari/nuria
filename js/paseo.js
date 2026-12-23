@@ -4,17 +4,21 @@ import { h, tap, toast } from './ui.js';
 import { get, set } from './store.js';
 import { byId } from './pueblo-datos.js';
 import { ponPalo } from './andar.js';
+import { frase } from './gente-tarjeta.js';
 
 const CASA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg>', ARRIBA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.500 9 5l6 2.500L21 5v11.500L15 19l-6-2.500L3 19z"/><path d="M9 5v11.500M15 7.500V19"/></svg>';
 const una = (l) => l[Math.floor(Math.random() * l.length)];
 // Según la luz elegida para el pueblo; si va con la hora, según la hora
-const saludo = () => { const l = get('puebloLuz', 'auto'), x = l === 'noche' ? 22 : l === 'manana' ? 10 : l === 'tarde' || l === 'atardecer' ? 18 : new Date().getHours(); return x < 6 || x >= 21 ? 'Buenas noches' : x < 14 ? 'Buenos días' : 'Buenas tardes'; };
+export const saludo = () => { const l = get('puebloLuz', 'auto'), x = l === 'noche' ? 22 : l === 'manana' ? 10 : l === 'tarde' || l === 'atardecer' ? 18 : new Date().getHours(); return x < 6 || x >= 21 ? 'Buenas noches' : x < 14 ? 'Buenos días' : 'Buenas tardes'; };
 
+const con = (n, t) => (n ? `${n}: «${t}»` : t);
+
+// mio(p, texto): al tocar a uno de los personajes creados por Nuria · suyo: cómo se llama el de ella
 // view: la vista del pueblo · casa: índice del edificio donde se vive (o -1) · titulo(txt): para la cabecera · desde: 'casa' si se sale por su puerta
-export function pasear({ root, view, t, casa, desde, titulo, alEntrar, alAcabar }) {
+export function pasear({ root, view, t, casa, desde, titulo, alEntrar, alAcabar, mio = null, suyo = '' }) {
   const palo = h('div', { class: 'cs-palo', 'aria-hidden': 'true' }, h('i', {})), entra = h('button', { class: 'pv-build', type: 'button', hidden: true, html: `${CASA}<span>Entrar en casa</span>` }), sube = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${ARRIBA}<span>Ver desde arriba</span>` });
   const letrero = h('button', { class: 'cs-letrero', type: 'button', hidden: true }), hud = h('div', { class: 'cs-hud' }, palo, h('div', { class: 'cs-hudr' }, entra, sube)); let voy = false, vivo = true, raf = 0;
-  const ok = view.andar({ k: casa, en: null, desde, cuadro: () => mira(), vecino: (v) => toast(v.coche ? 'Pasa un coche. ¡Cuidado!' : v.perro ? 'Mueve el rabo y te huele la mano.' : v.burro ? 'El burro ni se inmuta.' : una([`¡${saludo()}!`, `${saludo()}, vecina.`, '¡Adiós, vecina!', '¿De paseo? ¡Buen día hace!', '¡Vaya usted con Dios!']), 2200), edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o) toast(k === casa ? 'Tu casa.' : byId[o.b].name, 1800); } });
+  const ok = view.andar({ k: casa, en: null, desde, cuadro: () => mira(), vecino: (v) => (v.mio && mio ? mio(v.mio, frase(v.mio, { n: suyo, saludo: saludo() })) : toast(v.coche ? 'Pasa un coche. ¡Cuidado!' : v.perro ? 'Mueve el rabo y te huele la mano.' : v.burro ? 'El burro ni se inmuta.' : con(v.nombre, una([`¡${saludo()}!`, `${saludo()}, vecina.`, '¡Adiós, vecina!', '¿De paseo? ¡Buen día hace!', '¡Vaya usted con Dios!'])), 2200)), edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o) toast(k === casa ? 'Tu casa.' : byId[o.b].name, 1800); } });
   if (!ok) { toast('Todavía no hay calles por las que pasear.'); return null; }
   root.classList.add('pv-pie'); root.append(letrero, hud); ponPalo(palo, () => view.pie && view.pie.paseo, () => { voy = false; }); titulo('A pie');
   const e = () => view.pie.paseo.e;

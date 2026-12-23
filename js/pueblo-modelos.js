@@ -65,6 +65,7 @@ export class Builder {
     return this;
   }
   pop() { this.m = this.st.pop(); return this; }
+  giro(ry = 0) { const e = this.m.elements; return Math.atan2(e[8], e[10]) + ry; } // hacia dónde mira algo girado ry, contando lo que ya estuviera girado
   prop(t, x, y, z, extra) { const p = new V3(x, y, z).applyMatrix4(this.m); this.props.push({ t, p: [p.x, p.y, p.z], ...(extra || {}) }); return this; }
   _col(color, y, o, f) {
     _c.set(color);
@@ -306,11 +307,11 @@ export class Builder {
     this.prop('lamp', x, h + 0.045, z, o);
     return this;
   }
-  bench(x, z, ry = 0) {
-    this.push(x, 0, z, ry);
-    this.box(0.16, 0.012, 0.05, 0, 0.05, 0, PAL.madera2, { noao: true });
-    this.box(0.16, 0.04, 0.01, 0, 0.065, -0.022, PAL.madera2, { noao: true });
-    for (const sx of [-1, 1]) this.box(0.01, 0.05, 0.045, sx * 0.07, 0, 0, PAL.forja, { noao: true });
+  bench(x, z, ry = 0) { // a tamaño natural aunque lo de alrededor esté agrandado: el asiento a 45 cm, para quien se siente (js/gente.js)
+    const g = Math.hypot(this.m.elements[0], this.m.elements[2]), e = Math.min(g, 1.12); this.prop('banco', x, 0, z, { a: this.giro(ry), e }); this.push(x, 0, z, ry, e / g);
+    this.box(0.16, 0.008, 0.046, 0, 0.038, 0, PAL.madera2, { noao: true });
+    this.box(0.16, 0.038, 0.008, 0, 0.054, -0.024, PAL.madera2, { noao: true });
+    for (const sx of [-1, 1]) { this.box(0.01, 0.038, 0.042, sx * 0.07, 0, 0, PAL.forja, { noao: true }); this.box(0.008, 0.05, 0.008, sx * 0.07, 0.04, -0.028, PAL.forja, { noao: true }); }
     this.pop();
     return this;
   }

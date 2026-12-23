@@ -8,6 +8,9 @@ import { C } from './content.js';
 import * as mio from './mio.js';
 import * as D from './casa-datos.js';
 import { ponPalo } from './andar.js';
+import { personajes, enCasa, invita, despide } from './personajes-datos.js';
+import { frase, crearTarjeta, LAPIZ } from './gente-tarjeta.js';
+import { saludo } from './paseo.js';
 
 const svg = (d, w = 2.2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = {
@@ -21,7 +24,8 @@ const LOCAL = ['pirna', 'sanmarcos', 'danza', 'zenobio'].map((x) => `content/img
 const uno = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
 // volver: botón de la cabecera · alPueblo: salir a la calle desde la puerta · entrada: 'andar' para empezar paseando
-export function houseScreen(app, volver, { alPueblo = null, entrada = null } = {}) {
+// personajes(id): abrir el editor de personajes
+export function houseScreen(app, volver, { alPueblo = null, entrada = null, personajes: irAGente = null } = {}) {
   let t = town(), hg = D.hogar(t), p = D.plano(hg); if (!hg.ed) { const k = D.edificio(t, hg); if (k >= 0) hg.ed = [t.objs[k].x, t.objs[k].y]; } saveTown(t);
   const root = el('div', { class: 'pv cs' }), stage = el('div', { class: 'pv-stage' }), loading = el('div', { class: 'pv-loading' }, el('div', { class: 'pv-spin' }), el('span', {}, 'Abriendo la puerta…')); stage.append(loading);
   const title = el('b', { class: 'pv-tname' }), sub = el('span', { class: 'pv-sub' }), coins = el('div', { class: 'pv-coins' }), tbtn = el('button', { class: 'pv-title', type: 'button' }, title, sub, el('span', { class: 'pv-more', html: I.abajo })), top = el('div', { class: 'pv-top' }, volver, tbtn, coins);
@@ -35,6 +39,17 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null } = {
   root.append(stage, top, tools, bottom, hud); app.append(root); document.documentElement.classList.add('pv-open'); const noGesto = (e) => e.preventDefault(); root.addEventListener('gesturestart', noGesto);
 
   let view = null, cerrada = false, modo = null, nuevo = null, sel = null, obra = null, seguro = false, cat = get('casaCat', 'sillas'), luz = get('puebloLuz', 'auto'), prevSala = p.salas[0].id; if (!LUCES.some((l) => l[0] === luz)) luz = 'auto';
+  // ---------- quién hay en casa ----------
+  const tarjeta = crearTarjeta(root), suyo = (personajes().find((x) => x.yo) || {}).n || '', refresca = () => { if (view) view.gente(enCasa()); };
+  function habla(q) { // al tocar a alguien
+    if (nuevo || obra || modo) return false; const cambia = irAGente && [LAPIZ, 'Cambiar', () => irAGente(q.id)];
+    if (q.yo) tarjeta.abre({ nombre: q.nombre || 'Tu personaje', texto: 'Eres tú, en tu casa.', acciones: [[I.anda, 'Pasear', () => pasea(), 1], cambia] });
+    else tarjeta.abre({ nombre: q.nombre || 'Sin nombre', texto: frase(q, { n: suyo, saludo: saludo(), casa: true }), acciones: [q.visita ? [I.calle, 'Despedir', () => { despide(q.id); refresca(); }] : null, cambia] }); return true;
+  }
+  // A quién se invita: los personajes que viven en el pueblo
+  function visitas() {
+    const f = el('div', { class: 'pv-lights' }), pinta = () => { f.innerHTML = ''; const aqui = enCasa().map((x) => x.id); for (const x of personajes().filter((k) => k.donde === 'pueblo')) { const si = aqui.includes(x.id), b = el('button', { class: 'pv-tab' + (si ? ' on' : ''), type: 'button', 'aria-pressed': si ? 'true' : 'false' }, x.n || 'Sin nombre'); tap(b, () => { if (si) despide(x.id); else invita(x.id); refresca(); pinta(); }, 160); f.append(b); } if (irAGente) { const b = el('button', { class: 'pv-tab', type: 'button' }, f.children.length ? 'Personajes…' : 'Crear personajes'); tap(b, () => irAGente()); f.append(b); } }; pinta(); return [el('h4', {}, 'Invitar a casa'), f];
+  }
   const guarda = () => { saveTown(t); }, sala = () => (view && view.modo !== 'casa' ? view.sala : null);
 
   // ---------- cabecera ----------
@@ -49,8 +64,8 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null } = {
 
   // ---------- bandeja ----------
   const alLado = () => innerWidth >= 1000 && innerHeight >= 560, ajusta = () => { root.classList.toggle('cs-abierta', !tray.hidden); if (view && !tray.hidden && alLado()) view.margen(70, 24, tray.offsetWidth + 84); else if (view) view.margen(70, tray.hidden ? (view.modo === 'andar' ? 0 : 132) : tray.offsetHeight + 10, view.modo === 'andar' || innerWidth > 700 ? 0 : 44); }, RO = new ResizeObserver(ajusta); RO.observe(tray);
-  function cierraBandeja() { if (nuevo) descarta(); if (obra) deshaceObra(); modo = null; sel = null; seguro = false; tray.hidden = true; tray.innerHTML = ''; bar.hidden = salas.hidden = false; if (view) view.elige(null); ajusta(); cabeza(); }
-  function bandeja(m, cosas) { modo = m; seguro = false; tray.className = 'pv-tray m-' + m; tray.innerHTML = ''; tray.append(...cosas.filter(Boolean)); tray.hidden = false; bar.hidden = salas.hidden = hint.hidden = true; ajusta(); }
+  function cierraBandeja() { if (nuevo) descarta(); if (obra) deshaceObra(); modo = null; sel = null; seguro = false; tray.hidden = true; tray.innerHTML = ''; bar.hidden = salas.hidden = false; if (view) { view.elige(null); view.rotula(true); } ajusta(); cabeza(); }
+  function bandeja(m, cosas) { modo = m; seguro = false; tray.className = 'pv-tray m-' + m; tray.innerHTML = ''; tray.append(...cosas.filter(Boolean)); tray.hidden = false; bar.hidden = salas.hidden = hint.hidden = true; tarjeta.cierra(); if (view) view.rotula(false); ajusta(); }
   const equis = (fn) => { const b = el('button', { class: 'pv-x', type: 'button', 'aria-label': 'Cerrar', html: ICON.close }); tap(b, fn || cierraBandeja); return b; };
   const mini = (id, k, lado = 64, q) => { const c = el('canvas', { class: 'cs-mini', width: 176, height: 176, 'aria-hidden': 'true', style: { width: lado + 'px', height: lado + 'px' } }); colaMini.push([c, id, k, q]); if (!rafMini) rafMini = requestAnimationFrame(pintaMinis); return c; };
   const colaMini = []; let rafMini = 0; function pintaMinis() { rafMini = 0; if (!view || cerrada) return; const t0 = performance.now(); while (colaMini.length && performance.now() - t0 < 22) { const [c, id, k, q] = colaMini.shift(); if (!c.isConnected) continue; const m = view.miniatura(id, k, q); if (m) { const x = c.getContext('2d'); x.clearRect(0, 0, 176, 176); x.drawImage(m, 0, 0); } } if (colaMini.length) rafMini = requestAnimationFrame(pintaMinis); }
@@ -186,9 +201,9 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null } = {
 
   // ---------- ajustes y ayuda ----------
   function abreAjustes() {
-    if (!view) return; if (nuevo) descarta(); if (obra) deshaceObra(); view.elige(null); const lz = el('div', { class: 'pv-lights' }), pinta = () => { lz.innerHTML = ''; for (const [id, n] of LUCES) { const b = el('button', { class: 'pv-tab' + (id === luz ? ' on' : ''), type: 'button' }, n); tap(b, () => { luz = id; set('puebloLuz', id); view.luz(id); pinta(); }, 120); lz.append(b); } }; pinta(); const mu = el('button', { class: 'btn sec small', type: 'button' }, 'Mudarme de casa'), ay = el('button', { class: 'btn sec small', type: 'button' }, 'Cómo funciona'); tap(mu, () => abreCasas()); tap(ay, ayuda); bandeja('opts', [cab('Tu casa'), el('div', { class: 'pv-scroll' }, el('h4', {}, 'Luz'), lz), el('div', { class: 'pv-place two' }, ay, mu)]);
+    if (!view) return; if (nuevo) descarta(); if (obra) deshaceObra(); view.elige(null); const lz = el('div', { class: 'pv-lights' }), pinta = () => { lz.innerHTML = ''; for (const [id, n] of LUCES) { const b = el('button', { class: 'pv-tab' + (id === luz ? ' on' : ''), type: 'button' }, n); tap(b, () => { luz = id; set('puebloLuz', id); view.luz(id); pinta(); }, 120); lz.append(b); } }; pinta(); const mu = el('button', { class: 'btn sec small', type: 'button' }, 'Mudarme de casa'), ay = el('button', { class: 'btn sec small', type: 'button' }, 'Cómo funciona'); tap(mu, () => abreCasas()); tap(ay, ayuda); bandeja('opts', [cab('Tu casa'), el('div', { class: 'pv-scroll' }, el('h4', {}, 'Luz'), lz, ...visitas()), el('div', { class: 'pv-place two' }, ay, mu)]);
   }
-  function ayuda() { const ok = el('button', { class: 'btn small', type: 'button' }, 'Entendido'), P = (a, b) => el('p', {}, el('b', {}, a + ': '), b); tap(ok, cierraBandeja); bandeja('help', [cab('Cómo funciona tu casa'), el('div', { class: 'pv-help' }, P('Mirar', 'arrastra con un dedo para girar la estancia. Con dos dedos, acerca, gira y desplaza.'), P('Amueblar', 'toca «Amueblar», elige algo y arrástralo a su sitio. Lo que pones cerca de una pared se arrima solo. Las sillas se meten debajo de las mesas, y las cosas pequeñas se pueden dejar encima de los muebles.'), P('Cambiar', 'toca un mueble para moverlo, girarlo, cambiarle los colores, guardarlo o venderlo. Al venderlo recuperas lo que costó.'), P('Cuadros', 'tú eliges la pintura o una foto tuya de «Lo mío».'), P('Reformas', 'cambia el suelo, las paredes, el techo, el zócalo, las cortinas y las puertas y ventanas, en una estancia o en toda la casa. Lo ves puesto antes de pagar la obra.'), P('Pasear', 'recorres la casa como si estuvieras dentro. Toca el suelo para ir allí, una puerta para pasar, una lámpara o la chimenea para encenderla, la radio para oír música y una silla para sentarte. Por la puerta de la calle sales al pueblo.'), P('Mudarse', 'toca el nombre de la casa. Se descuenta lo que pagaste por la de ahora, y tus muebles se van contigo.'), P('Monedas', 'son las mismas del pueblo.')), ok]); }
+  function ayuda() { const ok = el('button', { class: 'btn small', type: 'button' }, 'Entendido'), P = (a, b) => el('p', {}, el('b', {}, a + ': '), b); tap(ok, cierraBandeja); bandeja('help', [cab('Cómo funciona tu casa'), el('div', { class: 'pv-help' }, P('Mirar', 'arrastra con un dedo para girar la estancia. Con dos dedos, acerca, gira y desplaza.'), P('Amueblar', 'toca «Amueblar», elige algo y arrástralo a su sitio. Lo que pones cerca de una pared se arrima solo. Las sillas se meten debajo de las mesas, y las cosas pequeñas se pueden dejar encima de los muebles.'), P('Cambiar', 'toca un mueble para moverlo, girarlo, cambiarle los colores, guardarlo o venderlo. Al venderlo recuperas lo que costó.'), P('Cuadros', 'tú eliges la pintura o una foto tuya de «Lo mío».'), P('Reformas', 'cambia el suelo, las paredes, el techo, el zócalo, las cortinas y las puertas y ventanas, en una estancia o en toda la casa. Lo ves puesto antes de pagar la obra.'), P('Pasear', 'recorres la casa como si estuvieras dentro. Toca el suelo para ir allí, una puerta para pasar, una lámpara o la chimenea para encenderla, la radio para oír música y una silla para sentarte. Por la puerta de la calle sales al pueblo.'), P('Compañía', 'en casa están tu personaje, los que has puesto a vivir contigo y quien venga de visita. Tócalos para hablar con ellos. En los ajustes, el botón de debajo de los giros, puedes invitar a quien quieras.'), P('Mudarse', 'toca el nombre de la casa. Se descuenta lo que pagaste por la de ahora, y tus muebles se van contigo.'), P('Monedas', 'son las mismas del pueblo.')), ok]); }
 
   // ---------- música ----------
   let musica = null;
@@ -202,8 +217,8 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null } = {
   // ---------- pasear ----------
   tap(bAn, () => pasea()); tap(bDec, () => decora()); const aLaCalle = () => { if (alPueblo) alPueblo(); else decora(); }; tap(bSal, aLaCalle); tap(bLev, () => { view.paseo.levanta(); bLev.hidden = true; });
   volver.antes = () => { if (hud.hidden || !view) return false; if (entrada === 'andar') aLaCalle(); else decora(); return true; };
-  function pasea(de) { cierraBandeja(); view.andar(de); bottom.hidden = tools.hidden = true; hud.hidden = false; root.classList.add('cs-dentro'); bLev.hidden = true; ajusta(); title.textContent = view.sala.n; if (!get('casaPaseo', 0)) { set('casaPaseo', 1); toast('Arrastra para mirar. Toca el suelo para ir allí, y las cosas para usarlas.', 5200); } }
-  function decora() { const s = D.salaEn(p, view.cam.position.x, view.cam.position.z, 0.3) || p.salas[0]; bottom.hidden = tools.hidden = false; hud.hidden = true; root.classList.remove('cs-dentro'); view.verSala(s.id); prevSala = s.id; ajusta(); cabeza(); }
+  function pasea(de) { cierraBandeja(); view.andar(de); bottom.hidden = tools.hidden = true; hud.hidden = false; tarjeta.cierra(); root.classList.add('cs-dentro'); bLev.hidden = true; ajusta(); title.textContent = view.sala.n; if (!get('casaPaseo', 0)) { set('casaPaseo', 1); toast('Arrastra para mirar. Toca el suelo para ir allí, y las cosas para usarlas.', 5200); } }
+  function decora() { const s = D.salaEn(p, view.cam.position.x, view.cam.position.z, 0.3) || p.salas[0]; bottom.hidden = tools.hidden = false; hud.hidden = true; tarjeta.cierra(); root.classList.remove('cs-dentro'); view.verSala(s.id); prevSala = s.id; ajusta(); cabeza(); }
   function usa(o, d, r) { // tocar algo paseando
     if (d.id === 'piano') { piano(); return true; } if (r.suena) { suena(o); return true; } if (r.luces || r.tele) { conmuta(o); return true; }
     if (d.id === 'gato' || d.id === 'perro') { toast(d.id === 'gato' ? 'Ronronea.' : 'Mueve el rabo.'); return true; } if (r.mece && !d.as) { view.balancea(o); return true; } if (d.as) { view.sienta(o); if (r.mece) view.balancea(o); bLev.hidden = false; return true; }
@@ -217,9 +232,9 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null } = {
     alElegir: (o) => { if (nuevo) { if (o && o.u !== nuevo.o.u) return; return; } if (obra) return; if (['catalog', 'opts', 'help', 'casas', 'ficha'].includes(modo)) { cierraBandeja(); return; } if (!o) { if (modo) cierraBandeja(); return; } abre(o); },
     alCambiarSala: (id) => irA(id), alMover: (o, r) => { if (nuevo) estado(r); else { const s = tray.querySelector('.pv-status'); if (s) { s.className = 'pv-status ' + (r.ok ? '' : 'no'); s.textContent = r.ok ? 'Suéltalo donde lo quieras.' : r.why; } } },
     alSoltar: (o, ok, why) => { if (nuevo) estado(); else { guarda(); const s = tray.querySelector('.pv-status'); if (s) { s.className = 'pv-status'; s.textContent = ok ? 'Arrástralo para cambiarlo de sitio.' : why; } } },
-    alTocar: usa, alEntrar: (s) => { title.textContent = s.n; }, alSalir: aLaCalle, cuadro: () => { if (hud.hidden || !view) return; const f = !alPueblo || view.salida() > 1.7; if (bSal.hidden !== f) bSal.hidden = f; },
+    alPersona: habla, alTocar: usa, alEntrar: (s) => { title.textContent = s.n; }, alSalir: aLaCalle, cuadro: () => { if (hud.hidden || !view) return; const f = !alPueblo || view.salida() > 1.7; if (bSal.hidden !== f) bSal.hidden = f; },
     parado: () => false,
-  })).then((v) => { if (cerrada) { v.cierra(); return; } view = v; window.__cs = v; loading.remove(); if (entrada === 'andar') pasea('puerta'); else { v.verSala(prevSala); ajusta(); cabeza(); } if (!get('casaVista', 0)) { set('casaVista', 1); hint.innerHTML = 'Un dedo gira la estancia · Dos dedos acercan<br><b>Toca un mueble para cambiarlo, «Amueblar» para añadir y «Reformas» para las paredes, el suelo y el techo</b>'; hint.hidden = false; const q = () => { hint.hidden = true; stage.removeEventListener('pointerdown', q); }; stage.addEventListener('pointerdown', q); } })
+  })).then((v) => { if (cerrada) { v.cierra(); return; } view = v; window.__cs = v; loading.remove(); refresca(); if (entrada === 'andar') pasea('puerta'); else { v.verSala(prevSala); ajusta(); cabeza(); } if (!get('casaVista', 0)) { set('casaVista', 1); hint.innerHTML = 'Un dedo gira la estancia · Dos dedos acercan<br><b>Toca un mueble para cambiarlo, «Amueblar» para añadir y «Reformas» para las paredes, el suelo y el techo</b>'; hint.hidden = false; const q = () => { hint.hidden = true; stage.removeEventListener('pointerdown', q); }; stage.addEventListener('pointerdown', q); } })
     .catch((e) => { console.warn('Casa sin 3D:', e && e.message); if (cerrada) return; loading.innerHTML = ''; loading.append(el('p', { class: 'pv-flat-note' }, 'Este móvil no puede mostrar la casa en 3D.')); tools.hidden = bottom.hidden = true; });
   return () => { cerrada = true; calla(); if (view) { if (nuevo) descarta(); if (obra) deshaceObra(); view.cierra(); view = null; window.__cs = null; } RO.disconnect(); if (rafMini) cancelAnimationFrame(rafMini); root.removeEventListener('gesturestart', noGesto); root.remove(); document.documentElement.classList.remove('pv-open'); hideSheet(); };
 }

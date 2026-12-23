@@ -80,6 +80,17 @@ la mesa; se pueden girar, cambiar de color, guardar en el trastero y vender por 
 y cortinas, y se cuelgan pinturas o fotos de «Lo mío». Al mudarse se descuenta lo pagado por la casa anterior y los muebles van detrás. Se
 paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) y va en la copia de seguridad.
 
+### Personajes
+
+«Personajes» es un editor de figuras de cuerpo entero: el personaje de Nuria y todos los que se quieran crear. Se eligen edad,
+estatura, complexión, cara (forma, ojos, cejas, nariz, boca, piel), quince peinados, la ropa y sus colores y dibujos, los complementos
+y la forma de andar. Hay trajes completos, de calle, de otra época, de flamenca, de mantilla, de corto y de nazareno. Cada uno vive en
+el pueblo, en casa o en ninguno de los dos sitios.
+
+Pasean por las calles con su nombre encima, entre los demás vecinos, que se generan solos con los mismos cuerpos. Se les puede acompañar, saludar e
+invitar. En casa andan entre los muebles, se sientan, miran los cuadros y las ventanas y charlan. Al pasear, quien anda es el personaje
+de Nuria, así que no se le ve. Se guardan en `nuria.personajes`, valen para todos los pueblos y van en la copia de seguridad.
+
 ## Los artículos del día
 
 Cada artículo es un archivo de `tools/data/articulos/` llamado `MM-DD-nombre.md`, con su día, su tema, su imagen, sus fuentes,
@@ -116,6 +127,9 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
+| `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
+| `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
+| `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |
 | `js/calidad.js`, `js/acabado.js` | Con cuánto detalle se dibujan el pueblo, el paseo y la casa en cada aparato: seis niveles, medida de la fluidez y ajuste «Gráficos»; y el tratamiento de la imagen ya dibujada (sombra de rincón y brillo) en los dos niveles más altos |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usan el pueblo y la casa |
 | `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
@@ -125,12 +139,13 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 
 ## Versiones
 
-El primer número cambia con las novedades grandes (3.0, 4.0) y el segundo, con mejoras y correcciones (3.1). El contenido va aparte.
+El primer número cambia con las novedades grandes (4.0, 5.0) y el segundo, con mejoras y correcciones (3.1). El contenido va aparte.
 Para publicar una versión:
 
 1. Poner el número en `js/version.js`. Si necesita contenido nuevo para funcionar, poner su fecha en `NEED` (`js/content.js`).
-2. Añadir los archivos nuevos a la lista `FILES` de `sw.js`.
-3. Lo último, `python3 tools/sellar.py`: comprueba la lista y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
+2. Añadir los archivos nuevos a la lista `FILES` de `sw.js` (los de `gente/`, a `PERSONAS`: van en una caja aparte y solo se vuelven a
+   descargar cuando cambian).
+3. Lo último, `python3 tools/sellar.py`: comprueba las listas y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
    paso los móviles no se enteran de que hay una versión nueva.**
 
 La app busca versiones nuevas al abrirse, al volver a ella y con «Buscar actualizaciones» (Ajustes → Acerca de NurIA). La nueva se

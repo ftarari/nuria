@@ -58,7 +58,7 @@ function fence(b, x, z, w, d, col, hh = 0.09, gap = 0.1, skip = []) {
     b.box(W, 0.012, 0.01, 0, hh * 0.8, 0, col, { noao: true, keep: true });
   });
 }
-function person(b, x, z, shirt, ry = 0) { b.push(x, 0, z, ry); b.box(0.026, 0.05, 0.02, 0, 0, 0, 0x3B3B45, NO); b.box(0.036, 0.05, 0.026, 0, 0.05, 0, shirt, NO); b.ico(0.017, 0, 0.118, 0, 0xE2B791, NO); b.pop(); }
+function person(b, x, z, shirt, ry = 0) { b.prop('gente', x, 0, z, { a: b.giro(ry), c: shirt }); } // alguien en su sitio: lo dibuja js/gente.js
 function clock(b, x, y, z, r, ring = PAL.forja) {
   b.cyl(r, r, 0.012, 14, x, y, z + 0.006, PAL.blanco, { rx: PI / 2, center: true, noao: true }); b.cyl(r * 1.14, r * 1.14, 0.008, 14, x, y, z + 0.002, ring, { rx: PI / 2, center: true, noao: true });
   b.cbox(0.007, r * 0.75, 0.004, x, y + r * 0.35, z + 0.014, PAL.forja, NO); b.cbox(r * 0.55, 0.007, 0.004, x + r * 0.25, y, z + 0.014, PAL.forja, NO);
@@ -517,7 +517,7 @@ MODELS.dehesa = (b) => { // 5 × 4, encinas y cerdos ibéricos
 MODELS.arbol = (b, c) => { b.box(0.2, 0.025, 0.2, 0, 0, 0, PAL.piedra, NO); b.box(0.15, 0.028, 0.15, 0, 0, 0, PAL.huerta, NO); orange(b, 0, 0, 1.35, rng(c.v + 3)); };
 MODELS.cipres = (b) => { cypress(b, 0, 0, 1.7); for (let i = 0; i < 4; i++) { const a = i * 1.7; bush(b, Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0.6, 0x7C9050); } };
 MODELS.macetas = (b, c) => { for (const [x, z, s] of [[-0.11, -0.06, 1.1], [0.1, -0.08, 1.25], [0, 0.1, 1]]) { b.cyl(0.05 * s, 0.038 * s, 0.08 * s, 8, x, 0, z, c.v ? 0x4A6C94 : PAL.ladrillo, NO); b.ico(0.065 * s, x, 0.115 * s, z, PAL.hoja, NO); for (let i = 0; i < 4; i++) b.ico(0.02 * s, x + Math.cos(i * 1.6) * 0.045, 0.15 * s, z + Math.sin(i * 1.6) * 0.045, [PAL.geranio, PAL.rosa][(i + (x > 0 ? 1 : 0)) % 2], NO); } };
-MODELS.banco = (b) => { b.plate(0.42, 0.34, PAL.piedra, { y: 0.012, n: 3, m: 2, jit: 0.05 }); b.push(0, 0.012, -0.02, 0, 1.6); b.bench(0, 0); b.pop(); };
+MODELS.banco = (b) => { b.plate(0.42, 0.34, PAL.piedra, { y: 0.012, n: 3, m: 2, jit: 0.05 }); b.push(0, 0.012, -0.02, 0, 1.2); b.bench(0, 0); b.pop(); };
 MODELS.farolita = (b) => { b.lamp(0, 0, 0.46); b.box(0.07, 0.03, 0.07, 0, 0, 0, PAL.piedra2, NO); };
 MODELS.pozo = (b) => {
   b.cyl(0.2, 0.21, 0.015, 10, 0, 0, 0, PAL.piedra, NO); b.cyl(0.12, 0.13, 0.13, 10, 0, 0.01, 0, PAL.cal); b.cyl(0.1, 0.1, 0.004, 10, 0, 0.14, 0, 0x3B6E80, NO); for (const s of [-1, 1]) b.box(0.018, 0.24, 0.018, s * 0.12, 0.12, 0, PAL.madera, NO); b.gable(0.28, 0.2, 0.07, 0, 0.35, 0, { ov: 0.02, wall: PAL.madera }); b.cyl(0.012, 0.012, 0.24, 6, 0, 0.31, 0, PAL.madera2, { rz: PI / 2, center: true, noao: true }); b.cyl(0.024, 0.02, 0.04, 6, 0.03, 0.18, 0, PAL.zinc, NO);

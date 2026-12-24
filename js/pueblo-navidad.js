@@ -13,8 +13,8 @@ const formas = new Map(), forma = (k, hace) => { let g = formas.get(k); if (!g) 
 const aro = (b, R, r, y, z, col, fino) => b.geo(forma(`a${R.toFixed(3)}${fino}`, () => new THREE.TorusGeometry(R, r, fino ? 8 : 5, fino ? 22 : 9)), col, new THREE.Matrix4().makeTranslation(0, y, z), { noao: true, jit: 0.16 });
 
 // Edificios que se iluminan por los cuatro lados y los que no llevan luces
-const GRANDES = new Set(['iglesia', 'ermita', 'ayuntamiento', 'teatro', 'museo', 'casona', 'mercado', 'hotel']);
-const SIN = new Set(['almazara', 'gallinero', 'cuartel', 'castillo', 'estacion', 'gasolinera', 'colmenas', 'dehesa', 'ovejas', 'deposito', 'torre', 'kiosco', 'huerto', 'vinedo', 'olivar', 'olivargrande', 'trigal', 'solar', 'reciclaje', 'pozo']);
+const GRANDES = new Set(['iglesia', 'ermita', 'ayuntamiento', 'teatro', 'museo', 'casona', 'mercado', 'abastos', 'hotel']);
+const SIN = new Set(['almazara', 'gallinero', 'cuartel', 'castillo', 'estacion', 'gasolinera', 'colmenas', 'dehesa', 'ovejas', 'deposito', 'torre', 'kiosco', 'huerto', 'vinedo', 'olivar', 'olivargrande', 'trigal', 'solar', 'reciclaje', 'pozo', 'cementerio']);
 // Un tramo de luces, de p a q, en el modelo que se está haciendo. comba: cuánto cuelga · k: de qué colores (null: los de su casa)
 function tramo(b, p, q, comba = 0, k = null, junto = 0) { const f = (v) => { const w = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(b.m); return [w.x, w.y, w.z]; }; b.props.push({ t: 'luces', p: f(p), q: f(q), comba, k, junto }); }
 
@@ -22,7 +22,7 @@ export const NAVIDAD = {
   id: 'navidad',
   // Todo esto se llama con el origen en el sitio de la puerta, del balcón o del tejado, mirando a +Z
   puerta(b, w, h) {
-    if (b.lite) return; const R = Math.min(0.036, w * 0.27), y = h * 0.68, s = deAqui(b, 3);
+    if (b.lite || b.id === 'cementerio') return; const R = Math.min(0.036, w * 0.27), y = h * 0.68, s = deAqui(b, 3);
     aro(b, R, R * 0.33, y, 0.024, s < 0.5 ? PINO : PINO2, b.fino);
     for (const k of [-1, 1]) { b.cbox(R * 0.62, R * 0.4, 0.006, k * R * 0.36, y - R * 1.02, 0.036, ROJO, { ...NO, rz: k * -0.35 }); b.cbox(R * 0.22, R * 0.75, 0.005, k * R * 0.2, y - R * 1.5, 0.034, ROJO, { ...NO, rz: k * 0.3 }); }
     for (let i = 0; i < 5; i++) { const a = 0.5 + i * 1.25; b.ico(R * 0.15, Math.cos(a) * R, y + Math.sin(a) * R, 0.034, i % 2 ? ORO : ROJO, NO); }

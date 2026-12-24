@@ -44,7 +44,7 @@
   {"id": "pestinos", "dice": ["Ayer hice pestiños.", "¡Uy! ¿Y no me has guardado ninguno?", "Pásate luego, que te doy un plato."], "voces": [["m1", "hb"], ["m2", "hb"]]},
   {"id": "coro", "hora": "mt", "dice": ["¿Vienes esta tarde al ensayo del coro?", "Claro que sí. Hoy nos toca la parte difícil."], "voces": [["h1", "h2"], ["h1", "mb"]]},
   {"id": "geranios", "dice": ["Tienes el balcón precioso con esos geranios.", "Pues los riego todas las noches."], "voces": [["h2", "ha"], ["h1", "h3"]]},
-  {"id": "naranjas", "si": ["mercado"], "dice": ["¿Dónde has comprado esas naranjas?", "En el mercado. Están dulcísimas."], "voces": [["m3", "hb"], ["hb", "h1"]]},
+  {"id": "naranjas", "si": ["mercado", "abastos"], "dice": ["¿Dónde has comprado esas naranjas?", "En el mercado. Están dulcísimas."], "voces": [["m3", "hb"], ["hb", "h1"]]},
   {"id": "vuelto", "dice": ["¿Sabes quién ha vuelto al pueblo?", "¡No me digas! Cuenta, cuenta."], "voces": [["ha", "hb"], ["h2", "ma"]]},
   {"id": "paella", "dice": ["El domingo hacemos paella en el campo.", "Pues yo llevo el postre."], "voces": [["h2", "mb"], ["mb", "h3"]]},
   {"id": "nieto", "dice": ["Mi nieto ya sabe leer.", "¡Qué mayor está! Si parece que fue ayer cuando nació."], "voces": [["hb", "h1"], ["hb", "mb"]]},

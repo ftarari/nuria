@@ -39,6 +39,7 @@ export const LUGAR = {
   farmacia: 'la farmacia', salud: 'el centro de salud', biblioteca: 'la biblioteca', libreria: 'la librería', plaza: 'la plaza', ayuntamiento: 'el ayuntamiento', bar: 'el bar', restaurante: 'el restaurante', bus: 'la parada del autobús',
   estacion: 'la estación', infantil: 'los columpios', castillo: 'el castillo', residencia: 'la residencia', teatro: 'el teatro', kiosco: 'el templete', cineverano: 'el cine de verano', huerto: 'el huerto', colmenas: 'las colmenas',
   ovejas: 'el corral de las ovejas', dehesa: 'la dehesa', museo: 'el museo', hotel: 'el hotel', mercado: 'el mercado', correos: 'la oficina de Correos', torre: 'la torre', piscina: 'la piscina', horno: 'el horno',
+  abastos: 'la plaza de abastos', churreria: 'la churrería',
 };
 const CASAS = ['casa', 'casita', 'casa2', 'casona', 'hilera', 'chalet', 'patio', 'pisos', 'cortijo'], LUZ = ['farolita', 'farola'], ASIENTO = ['banco', 'naranjo', 'farola'];
 const POSTE = (x) => ({ pon: LUZ, junto: x }), FLOR = (x, n) => ({ pon: ['flores', 'macetas'], junto: x, n });
@@ -55,7 +56,7 @@ const C = [
   ['rincon', 3, { pon: 'farola' }, 'Un rincón para sentarse', 'Falta un rincón con su farola, de esos donde se arreglan las cosas hablando. ¿Lo pones?', 'Buen sitio. La madera también está bien elegida.'],
   ['encina', 1, { pon: 'encina' }, 'Otra encina', 'Una buena encina da sombra a un rebaño entero. ¿Plantas otra por ahí?', 'Vendré a verla crecer. Tiempo no me falta.'],
   ['tres-naranjos', 12, { pon: 'arbol', n: 3 }, 'Tres naranjos', 'Las aceras están muy peladas. ¿Qué te parecen tres naranjos?', 'Bien plantados están. Verás cuando huela a azahar.'],
-  ['naranjos-plaza', 12, { pon: ['arbol', 'naranjo'], junto: ['plaza', 'ayuntamiento', 'mercado'], n: 2 }, 'Sombra junto {aj}', 'En verano, junto {aj}, el sol cae a plomo. ¿Plantamos un par de naranjos?', 'Ya hay sombra para dos. En unos años, para veinte.'],
+  ['naranjos-plaza', 12, { pon: ['arbol', 'naranjo'], junto: ['plaza', 'ayuntamiento', 'mercado', 'abastos'], n: 2 }, 'Sombra junto {aj}', 'En verano, junto {aj}, el sol cae a plomo. ¿Plantamos un par de naranjos?', 'Ya hay sombra para dos. En unos años, para veinte.'],
   ['cipreses', 11, { pon: 'cipres', n: 3 }, 'Tres cipreses', 'A mi paisaje le falta algo alto en el horizonte. ¿Y si plantas tres cipreses?', 'Justo ahí los quería. No los muevas, que los estoy pintando.'],
   ['cipres-piedra', 11, { pon: 'cipres', junto: ['ermita', 'iglesia', 'castillo', 'torre'] }, 'Un ciprés junto {aj}', 'Llevo semanas mirando {j} y le falta un ciprés al lado. ¿Lo ves tú también?', '¿Lo ves? Ahora sí que es un cuadro.'],
   // Flores y macetas
@@ -73,7 +74,7 @@ const C = [
   ['luz-guardia', 6, POSTE(['farmacia', 'salud']), 'Luz junto {aj}', 'De noche, quien necesita {j} anda a tientas. ¿Pondrías una farola al lado?', 'Muy bien pensado. Anoche no se perdió nadie.'],
   ['luz-ensayo', 9, POSTE(['teatro', 'kiosco', 'cineverano']), 'Luz a la salida', 'Cuando salimos {dj} ya es noche cerrada. ¿Nos pones una farola?', 'Anoche nos quedamos cantando debajo hasta las tantas.'],
   ['luz-juegos', 5, POSTE(['infantil', 'parque']), 'Jugar un rato más', 'En cuanto oscurece nos mandan a casa. Si hubiera una farola junto {aj}, a lo mejor nos dejaban un rato más.', '¡Diez minutos más! Lo hemos conseguido.'],
-  ['luz-correos', 13, POSTE(['correos', 'mercado', 'horno']), 'Luz para madrugar', 'Las que madrugamos llegamos {aj} cuando aún es de noche. ¿Pones una farola?', 'Ya no confundo la acera con el charco.'],
+  ['luz-correos', 13, POSTE(['correos', 'mercado', 'abastos', 'churreria', 'horno']), 'Luz para madrugar', 'Las que madrugamos llegamos {aj} cuando aún es de noche. ¿Pones una farola?', 'Ya no confundo la acera con el charco.'],
   ['estatua', 9, { pon: 'estatua', junto: ['plaza', 'parque', 'ayuntamiento'] }, 'Una estatua', 'Nos gustaría una estatua junto {aj}. Que sea de alguien que cante, si puede ser.', 'No sé si canta, pero parece que va a arrancarse en cualquier momento.'],
   // Agua y campo
   ['fuente', 0, { pon: 'fuente', sin: ['fuente', 'pozo'], antes: 1 }, 'Agua en el pueblo', 'Para amasar hace falta agua, y la traigo de lejísimos. ¿Hacemos una fuente?', '¡Agua fresca! El pan de mañana lo vas a notar.'],
@@ -86,13 +87,13 @@ const C = [
   ['gallinero', 4, { pon: 'gallinero' }, 'Huevos frescos', 'Para hacer flanes necesito huevos, y muchos. ¿Pones un gallinero?', 'La primera docena ya es flan. Pásate a probarlo.'],
   ['colmenas', 14, { pon: 'colmenas' }, 'Miel de aquí', 'Las abejas de un enjambre buscan casa. ¿Les pones unas colmenas?', 'Se han instalado sin protestar. Ojalá todos los inquilinos fueran así.'],
   ['ovejas', 1, { pon: 'ovejas', sin: ['ovejas'] }, 'Un rebaño pequeño', 'Estoy jubilado, sí, pero me aburro. ¿Un corral con unas pocas ovejas?', 'Ya les he puesto nombre a todas. A todas el mismo, eso sí.'],
-  ['almazara', 14, { pon: 'almazara', sin: ['almazara'], con: ['olivar', 'olivargrande'] }, 'Un molino de aceite', 'Tenemos aceitunas y las llevamos a moler fuera. ¿Hacemos una almazara?', 'El primer aceite, para tus tostadas.'],
+  ['almazara', 14, { pon: 'almazara', sin: ['almazara'], con: ['olivar', 'olivargrande'] }, 'Un molino de aceite', 'Tenemos aceitunas y las llevamos a moler fuera. ¿Hacemos un molino?', 'El primer aceite, para tus tostadas.'],
   ['bodega', 8, { pon: 'bodega', sin: ['bodega'] }, 'Una bodega', 'El vino necesita sombra y silencio, como los clientes de la siesta. ¿Hacemos una bodega?', 'Se está tan fresco que igual me quedo a vivir.'],
   // Tiendas, servicios y sitios donde pasarlo bien
   ['ayuntamiento', 6, { pon: 'ayuntamiento', sin: ['ayuntamiento'], antes: 1 }, 'Un ayuntamiento', 'Una alcaldesa no puede atender en mitad de la calle. ¿No va siendo hora de tener ayuntamiento?', 'Enhorabuena. Ya tienes balcón para los discursos, aunque los prefiero cortos.'],
   ['horno', 0, { pon: 'horno', sin: ['horno'] }, 'Un horno de pan', 'Amaso en mi cocina y ya no doy abasto. ¿Y si el pueblo tuviera un horno de leña?', '¡Mi horno! Mañana huele a pan hasta en la última casa.'],
   ['bar', 8, { pon: 'bar', sin: ['bar', 'restaurante'] }, 'Un bar', 'Un pueblo sin bar es solo un cruce de caminos. Tú pon el local, que del café me encargo yo.', 'La primera ronda es tuya. Y la segunda, si te quedas.'],
-  ['tienda', 4, { pon: 'tienda', sin: ['tienda', 'mercado', 'super'] }, 'Una tienda', 'Para comprar un limón tengo que salir del pueblo. ¿Abrimos una tienda?', 'He ido por un limón y he vuelto con dos bolsas.'],
+  ['tienda', 4, { pon: 'tienda', sin: ['tienda', 'mercado', 'super', 'abastos'] }, 'Una tienda', 'Para comprar un limón tengo que salir del pueblo. ¿Abrimos una tienda?', 'He ido por un limón y he vuelto con dos bolsas.'],
   ['farmacia', 6, { pon: 'farmacia', sin: ['farmacia'] }, 'Una farmacia', 'Receto infusiones porque no hay otra cosa. ¿Tendremos farmacia algún día?', 'Ya puedo recetar en serio. Aunque la infusión no la quito.'],
   ['salud', 6, { pon: 'salud', sin: ['salud'] }, 'Un centro de salud', 'Sigo mirando gargantas en el banco de la plaza. ¿No necesitamos un centro de salud?', 'Consultas de verdad y sala de espera. Ahora sí que me jubilo.'],
   ['escuela', 2, { pon: 'escuela', sin: ['escuela', 'colegio'] }, 'Una escuela', 'Doy clase debajo de un árbol y, cuando llueve, no doy clase. ¿Nos haces una escuela?', '¡Con reloj y con patio! Mañana, lección de dar las gracias.'],
@@ -104,7 +105,12 @@ const C = [
   ['reciclaje', 3, { pon: 'reciclaje', sin: ['reciclaje'] }, 'Un punto limpio', 'Del taller salen latas, cartones y botes. ¿Dónde los tiro como es debido?', 'Cada cosa en su contenedor. Como mis tornillos.'],
   ['bomberos', 3, { pon: 'bomberos', sin: ['bomberos'] }, 'Un parque de bomberos', 'Con tanto serrín en el taller, dormiría mejor si hubiera bomberos cerca. ¿Es mucho pedir?', 'Esta noche duermo a pierna suelta.'],
   ['deposito', 12, { pon: 'deposito', sin: ['deposito'] }, 'Un depósito de agua', 'En las casas de arriba el agua sale a suspiros. ¿Ponemos un depósito?', 'Ahora sale con fuerza. Cuidado al abrir el grifo.'],
-  ['mercado', 4, { pon: 'mercado', sin: ['mercado'] }, 'Un mercado', 'Me gusta tocar los tomates antes de comprarlos. ¿Y si tuviéramos un mercado?', 'He tocado todos los tomates. Me los han hecho comprar.'],
+  ['abastos', 4, { pon: 'abastos', sin: ['abastos'] }, 'Una plaza de abastos', 'El pescado bueno se acaba a las nueve, y a esa hora yo todavía voy de camino. ¿Y una plaza de abastos aquí mismo?', 'Ya tengo pescadera, frutero y sitio fijo en la cola. Esto es vida.'],
+  ['churreria', 10, { pon: 'churreria', sin: ['churreria'] }, 'Churros los domingos', 'Un domingo sin churros es casi un lunes. ¿Y si ponemos una churrería?', 'Me he comido seis. Bueno, ocho. No se lo digas a mi madre.'],
+  ['ferreteria', 3, { pon: 'ferreteria', sin: ['ferreteria'] }, 'Una ferretería', 'Tengo tornillos de todas las medidas, menos de la que hace falta. ¿Abrimos una ferretería?', 'He ido por un tornillo y he vuelto con una escalera. Lo normal.'],
+  ['ropa', 13, { pon: 'ropa', sin: ['ropa'] }, 'Una tienda de ropa', 'Coso para todo el pueblo y ya no me llega el hilo. ¿Y si alguien vendiera la ropa hecha?', 'Muy bonita la tienda. Los bajos, eso sí, los sigo cogiendo yo.'],
+  ['cementerio', 1, { pon: 'cementerio', sin: ['cementerio'] }, 'Un sitio para los nuestros', 'Para llevarles flores a los nuestros hay que irse muy lejos. ¿Hacemos un cementerio aquí, con sus cipreses?', 'Se está tranquilo entre los cipreses. Ya he llevado las primeras flores.'],
+  ['mercado', 4, { pon: 'mercado', sin: ['mercado', 'abastos'] }, 'Un mercado', 'Me gusta tocar los tomates antes de comprarlos. ¿Y si tuviéramos un mercado?', 'He tocado todos los tomates. Me los han hecho comprar.'],
   ['restaurante', 4, { pon: 'restaurante', sin: ['restaurante'] }, 'Un restaurante', 'Cocino para seis y siempre vienen quince. ¿Y si abrimos un restaurante?', 'Ahora ya puedo dar de comer a todos a la vez.'],
   ['hotel', 8, { pon: 'hotel', sin: ['hotel'] }, 'Un hotel', 'Los que vienen a comer preguntan dónde dormir, y mi sofá no da para más. ¿Un hotel?', 'Ya tenemos el primer huésped. Se quedaba dos días y va por seis.'],
   ['peluqueria', 13, { pon: 'peluqueria', sin: ['peluqueria'] }, 'Una peluquería', 'Llevo un año peinándome yo sola, y se nota. ¿Ponemos una peluquería?', 'Mírame bien. ¿A que parezco otra?'],

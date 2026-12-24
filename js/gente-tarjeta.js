@@ -30,8 +30,8 @@ export const SENAL = {
   sigue: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6" cy="12" r="2.200"/><circle cx="12" cy="12" r="2.200"/><circle cx="18" cy="12" r="2.200"/></svg>',
   gracias: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.300 4.600 12.900a4.900 4.900 0 0 1 0-6.900 4.700 4.700 0 0 1 6.700 0l.7.7.7-.7a4.700 4.700 0 0 1 6.700 0 4.900 4.900 0 0 1 0 6.900z"/></svg>',
 };
-export function crearNombres(caja, quieto = false) {
-  const raiz = h('div', { class: 'gt-nombres', 'aria-hidden': 'true' }), M = new Map(); caja.append(raiz); let L = [];
+export function crearNombres(caja, quieto = false, cls = '') {
+  const raiz = h('div', { class: 'gt-nombres' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' }), M = new Map(); caja.append(raiz); let L = [];
   return {
     // l: [{ id, yo, nombre, x, y, dist, lejos }], con x e y en puntos de la caja. Los que quedan muy lejos, solo con un punto
     pon(l) {

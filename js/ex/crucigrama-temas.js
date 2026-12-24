@@ -154,7 +154,7 @@ valla|La que cierra la finca
 yegua|Madre del potro
 zorro|Ronda de noche el gallinero
 abuelo|Cuenta cómo era el pueblo de antes
-aceite|Lo dan las aceitunas en la almazara
+aceite|Lo dan las aceitunas en el molino
 aldaba|Con ella se llamaba a la puerta
 corral|Patio de las gallinas
 cuesta|La que hay que subir en las calles del pueblo

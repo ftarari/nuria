@@ -454,7 +454,7 @@ export const CHARLAS = [
   {'id': 'pestinos', 'n': 3, 'd': [['m1', 'hb'], ['m2', 'hb']]},
   {'id': 'coro', 'hora': 'mt', 'n': 2, 'd': [['h1', 'h2'], ['h1', 'mb']]},
   {'id': 'geranios', 'n': 2, 'd': [['h2', 'ha'], ['h1', 'h3']]},
-  {'id': 'naranjas', 'si': ['mercado'], 'n': 2, 'd': [['m3', 'hb'], ['hb', 'h1']]},
+  {'id': 'naranjas', 'si': ['mercado', 'abastos'], 'n': 2, 'd': [['m3', 'hb'], ['hb', 'h1']]},
   {'id': 'vuelto', 'n': 2, 'd': [['ha', 'hb'], ['h2', 'ma']]},
   {'id': 'paella', 'n': 2, 'd': [['h2', 'mb'], ['mb', 'h3']]},
   {'id': 'nieto', 'n': 2, 'd': [['hb', 'h1'], ['hb', 'mb']]},

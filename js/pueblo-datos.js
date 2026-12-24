@@ -12,7 +12,7 @@ const N3 = 48, OFF = (N - N3) / 2; // hasta la v2.12 el terreno era un cuadrado 
 // ---------------- Catálogo ----------------
 // w × d: casillas que ocupa (mirando de frente) · cost: plata en dificultad Fácil · pop: vecinos que caben ·
 // need: vecinos para desbloquear · crop: cosecha diaria · max: cuántos puede haber · free: no hace falta que dé a una calle ·
-// campo: va fuera del terreno del pueblo (js/pueblo-campo.js)
+// campo: va fuera del terreno del pueblo (js/pueblo-campo.js) · nom: se le puede poner nombre, y ese es el ejemplo que se da
 export const CATS = [
   { id: 'casas', name: 'Casas' },
   { id: 'calles', name: 'Calles' },
@@ -44,6 +44,8 @@ export const BUILD = [
   { id: 'farmacia', cat: 'servicios', name: 'Farmacia', w: 2, d: 2, cost: 440, pop: 0, need: 30, desc: 'Con su cruz verde en la esquina.' },
   { id: 'bus', cat: 'servicios', name: 'Parada de autobús', w: 2, d: 1, cost: 160, pop: 0, need: 36, desc: 'Marquesina con banco.' },
   { id: 'ayuntamiento', cat: 'servicios', name: 'Ayuntamiento', w: 3, d: 3, cost: 700, pop: 5, need: 40, max: 1, desc: 'Soportales, balcón y reloj en lo alto.' },
+  { id: 'abastos', cat: 'servicios', name: 'Plaza de abastos', w: 4, d: 3, cost: 560, pop: 0, need: 44, max: 1, desc: 'Carne, pescado, fruta y verdura en un edificio de los de antes, con su reloj.' },
+  { id: 'cementerio', cat: 'servicios', name: 'Cementerio', w: 4, d: 4, cost: 480, pop: 0, need: 48, max: 1, free: true, desc: 'Tapias blancas, cipreses y una capilla pequeña. Se puede entrar paseando.' },
   { id: 'correos', cat: 'servicios', name: 'Correos', w: 2, d: 2, cost: 400, pop: 0, need: 50, desc: 'La oficina, con su buzón amarillo.' },
   { id: 'salud', cat: 'servicios', name: 'Centro de salud', w: 4, d: 3, cost: 900, pop: 0, need: 60, desc: 'Consultas, urgencias y ambulancia en la puerta.' },
   { id: 'biblioteca', cat: 'servicios', name: 'Biblioteca', w: 3, d: 2, cost: 640, pop: 0, need: 90, desc: 'Con pórtico de columnas y un libro de piedra.' },
@@ -60,8 +62,11 @@ export const BUILD = [
   { id: 'bar', cat: 'comercio', name: 'Bar', w: 2, d: 2, cost: 280, pop: 0, need: 12, desc: 'Con sus mesas en la calle.' },
   { id: 'horno', cat: 'comercio', name: 'Horno de pan', w: 2, d: 2, cost: 200, pop: 2, need: 12, crop: 40, desc: 'Horno de leña. Pan recién hecho cada mañana.' },
   { id: 'quiosco', cat: 'comercio', name: 'Quiosco de helados', w: 1, d: 1, cost: 120, pop: 0, need: 16, free: true, desc: 'Pequeño y redondo, para una plaza o un parque.' },
+  { id: 'churreria', cat: 'comercio', name: 'Churrería', w: 2, d: 2, cost: 260, pop: 0, need: 20, desc: 'Churros recién hechos y chocolate, con mesas en la calle.' },
+  { id: 'ferreteria', cat: 'comercio', name: 'Ferretería', w: 2, d: 2, cost: 300, pop: 0, need: 32, desc: 'Tornillos, cubos, escaleras y consejos.' },
   { id: 'mercado', cat: 'comercio', name: 'Mercado', w: 3, d: 3, cost: 400, pop: 4, need: 36, max: 1, crop: 60, desc: 'Puestos de fruta y verdura bajo los toldos.' },
   { id: 'peluqueria', cat: 'comercio', name: 'Peluquería', w: 2, d: 2, cost: 320, pop: 0, need: 44, desc: 'Para salir de punta en blanco.' },
+  { id: 'ropa', cat: 'comercio', name: 'Tienda de ropa', w: 2, d: 2, cost: 340, pop: 0, need: 48, desc: 'Para el diario, para los domingos y para la feria.' },
   { id: 'restaurante', cat: 'comercio', name: 'Restaurante', w: 3, d: 3, cost: 600, pop: 0, need: 56, desc: 'Comedor arriba y terraza con sombrillas.' },
   { id: 'libreria', cat: 'comercio', name: 'Librería', w: 2, d: 2, cost: 360, pop: 0, need: 70, desc: 'Libros y papelería.' },
   { id: 'super', cat: 'comercio', name: 'Supermercado', w: 4, d: 3, cost: 840, pop: 0, need: 80, desc: 'Grande y con aparcamiento.' },
@@ -73,7 +78,7 @@ export const BUILD = [
   { id: 'ermita', cat: 'ocio', name: 'Capilla', w: 3, d: 3, cost: 360, pop: 2, need: 16, max: 1, free: true, desc: 'Pequeña y blanca, con su espadaña y su campana.' },
   { id: 'kiosco', cat: 'ocio', name: 'Templete de música', w: 2, d: 2, cost: 240, pop: 0, need: 20, max: 1, free: true, desc: 'Para la banda en las fiestas.' },
   { id: 'iglesia', cat: 'ocio', name: 'Iglesia', w: 4, d: 5, cost: 600, pop: 4, need: 24, max: 1, desc: 'Con su torre de campanas y un nido de cigüeñas. De aquí salen las procesiones de Semana Santa.' },
-  { id: ERMITA, cat: 'ocio', name: 'Ermita de Guaditoca', w: EW, d: ED, cost: 520, pop: 0, need: 20, max: 1, free: true, campo: true, desc: 'En medio del campo, con su plazuela y su camino hasta el pueblo. Sin ella no hay romería.' },
+  { id: ERMITA, cat: 'ocio', name: 'Ermita', w: EW, d: ED, cost: 520, pop: 0, need: 20, max: 1, free: true, campo: true, desc: 'En medio del campo, con su plazuela y su camino hasta el pueblo. Sin ella no hay romería.' },
   { id: 'infantil', cat: 'ocio', name: 'Parque infantil', w: 3, d: 3, cost: 280, pop: 0, need: 30, free: true, desc: 'Columpios, tobogán y arenero.' },
   { id: 'caseta', cat: 'ocio', name: 'Caseta de feria', w: 2, d: 2, cost: 300, pop: 0, need: 32, free: true, desc: 'Toldo de rayas y farolillos para la feria.' },
   { id: 'torre', cat: 'ocio', name: 'Torre con cigüeñas', w: 2, d: 2, cost: 440, pop: 0, need: 44, max: 1, free: true, desc: 'Una torre antigua de piedra. Las cigüeñas vuelven cada año.' },
@@ -92,7 +97,7 @@ export const BUILD = [
   { id: 'vinedo', cat: 'campo', name: 'Viñedo', w: 2, d: 2, cost: 120, pop: 0, need: 8, crop: 40, free: true, desc: 'Cepas en hileras para la vendimia.' },
   { id: 'gallinero', cat: 'campo', name: 'Gallinero', w: 2, d: 1, cost: 100, pop: 0, need: 10, crop: 20, free: true, desc: 'Huevos frescos todos los días.' },
   { id: 'trigal', cat: 'campo', name: 'Trigal', w: 4, d: 3, cost: 200, pop: 0, need: 18, crop: 60, free: true, desc: 'Un campo dorado con su espantapájaros.' },
-  { id: 'almazara', cat: 'campo', name: 'Almazara', w: 2, d: 2, cost: 280, pop: 3, need: 20, crop: 60, free: true, desc: 'Molino de aceite con sus piedras y su chimenea.' },
+  { id: 'almazara', cat: 'campo', name: 'Molino', w: 2, d: 2, cost: 280, pop: 3, need: 20, crop: 60, free: true, desc: 'De aceite, con sus piedras y su chimenea.' },
   { id: 'bodega', cat: 'campo', name: 'Bodega', w: 2, d: 2, cost: 280, pop: 2, need: 24, crop: 60, free: true, desc: 'Barricas a la sombra para el vino del pueblo.' },
   { id: 'colmenas', cat: 'campo', name: 'Colmenas', w: 1, d: 1, cost: 100, pop: 0, need: 26, crop: 20, free: true, desc: 'Miel de la sierra.' },
   { id: 'ovejas', cat: 'campo', name: 'Corral de ovejas', w: 3, d: 3, cost: 280, pop: 0, need: 34, crop: 60, free: true, desc: 'Un rebaño pequeño con su cobertizo.' },
@@ -111,6 +116,17 @@ export const BUILD = [
   { id: 'pozo', cat: 'jardin', name: 'Pozo', w: 1, d: 1, cost: 80, pop: 0, need: 4, free: true, desc: 'Con su cubo y su tejadillo.' },
   { id: 'estatua', cat: 'jardin', name: 'Estatua', w: 1, d: 1, cost: 160, pop: 0, need: 20, free: true, desc: 'De bronce, sobre un pedestal.' },
 ];
+// A los que se les puede poner nombre, con el ejemplo que se da al escribirlo
+const NOM = {
+  ermita: 'Santa Ana', iglesia: 'Santa María', [ERMITA]: 'San Benito', cementerio: 'San Francisco', hermandad: 'La Soledad', caseta: 'Los de siempre',
+  plaza: 'Plaza de la Fuente', parque: 'Parque de los Patos', fuente: 'Fuente del Olmo', estatua: 'La cantaora', torre: 'Torre del Homenaje', castillo: 'Castillo de la Encina',
+  abastos: 'La Esperanza', escuela: 'Escuela de la Encina', colegio: 'Colegio de la Sierra', biblioteca: 'Biblioteca de la Sierra', residencia: 'Los Azahares', salud: 'Santa Lucía',
+  farmacia: 'Farmacia de la Plaza', estacion: 'Estación de la Sierra', teatro: 'Teatro de la Zarzuela', cineverano: 'Cine Azahar', museo: 'Museo de la Sierra', futbol: 'La Encina', hotel: 'Hotel de la Sierra',
+  tienda: 'Casa Lola', bar: 'Bar Antonio', horno: 'Horno de Carmen', quiosco: 'La Fresa', churreria: 'La Rueda', ferreteria: 'El Tornillo', mercado: 'Mercado de la Plaza', peluqueria: 'Rizos',
+  ropa: 'La Aguja', restaurante: 'La Cuchara', libreria: 'El Marcapáginas', super: 'La Cesta', caja: 'La Hucha', cortijo: 'Cortijo de la Encina', chalet: 'Villa Rosario', patio: 'Patio de las Macetas',
+  huerto: 'El de José', almazara: 'Molino Viejo', bodega: 'Bodega Honda', dehesa: 'La Bellota',
+};
+for (const b of BUILD) if (NOM[b.id]) b.nom = NOM[b.id];
 export const byId = Object.fromEntries(BUILD.map((b) => [b.id, b]));
 export const STREETS = BUILD.filter((b) => b.street).map((b) => b.id);
 // Edificios que en pueblos antiguos ocupaban un solar de 2 × 2 y ahora son mayores (se pueden ampliar gratis)
@@ -134,12 +150,12 @@ export const price = (b, t) => (b.street ? b.cost : Math.max(1, Math.round(b.cos
 // Servicios que pide el pueblo para seguir creciendo. at: vecinos a partir de los que hace falta · per: vecinos que atiende cada uno
 export const NEEDS = [
   { at: 30, any: ['fuente', 'pozo'], per: 250, txt: 'una fuente o un pozo' },
-  { at: 50, any: ['tienda', 'horno', 'mercado', 'super'], per: 160, txt: 'una tienda de comida' },
+  { at: 50, any: ['tienda', 'horno', 'mercado', 'super', 'abastos'], per: 160, txt: 'una tienda de comida' },
   { at: 80, any: ['farmacia'], per: 320, txt: 'una farmacia' },
   { at: 110, any: ['bar', 'restaurante'], per: 180, txt: 'un bar o un restaurante' },
   { at: 150, any: ['salud'], per: 500, txt: 'un centro de salud' },
   { at: 200, any: ['escuela', 'colegio'], per: 350, txt: 'una escuela' },
-  { at: 260, any: ['super', 'mercado'], per: 500, txt: 'un supermercado o un mercado' },
+  { at: 260, any: ['super', 'mercado', 'abastos'], per: 500, txt: 'un supermercado o una plaza de abastos' },
   { at: 330, any: ['deposito'], per: 450, txt: 'un depósito de agua' },
   { at: 420, any: ['cuartel'], per: 900, txt: 'un cuartel' },
   { at: 520, any: ['residencia'], per: 700, txt: 'una residencia de mayores' },
@@ -163,8 +179,8 @@ export function growth(t) {
 
 // ---------------- Guardado ----------------
 // Formato 4: { v:4, id, name, n (orden), plata, total, harvest (último día que se recogió), hoy: { d, n } (monedas ganadas jugando ese día), dif, peak, open:[ids desbloqueados], objs:[{ b, x, y, r, v, d, c, m? }], st:{ tipo:[casillas] } }
-//   x, y: casilla de arriba a la izquierda · r: giros de 90° · c: lo que costó · m: 1 si conserva el tamaño antiguo
-//   ermita: { x, y, r, d, c }, si está hecha: va en el campo y no en objs (js/pueblo-campo.js)
+//   x, y: casilla de arriba a la izquierda · r: giros de 90° · c: lo que costó · m: 1 si conserva el tamaño antiguo · n: el nombre que se le ha puesto
+//   ermita: { x, y, r, d, c, n? }, si está hecha: va en el campo y no en objs (js/pueblo-campo.js)
 //   y el terreno (land, rel, agua, via, campo), que se explica en pueblo-terreno.js
 // El formato 3 (v2.8 a v2.12) era igual, sin terreno y con 48 × 48 casillas. Las claves que no se conocen se conservan.
 const OX = (N3 - 20) / 2; // los pueblos de 10 × 10 solares quedan en el centro
@@ -259,7 +275,7 @@ function clean(t) {
   for (const o of Array.isArray(t.objs) ? t.objs : []) {
     const b = o && byId[o.b]; if (!b || b.street) continue;
     o.r = ((num(o.r) % 4) + 4) % 4; o.x = num(o.x) | 0; o.y = num(o.y) | 0;
-    const [w, d] = objDims(o); let ok = o.x >= 0 && o.y >= 0 && o.x + w <= N && o.y + d <= N;
+    conNombre(o); const [w, d] = objDims(o); let ok = o.x >= 0 && o.y >= 0 && o.x + w <= N && o.y + d <= N;
     for (let a = 0; ok && a < w; a++) for (let e = 0; e < d; e++) if (occ[(o.y + e) * N + o.x + a]) { ok = false; break; }
     if (!ok) continue;
     for (let a = 0; a < w; a++) for (let e = 0; e < d; e++) { const i = (o.y + e) * N + o.x + a; occ[i] = 1; claim(i); }
@@ -281,6 +297,7 @@ function clean(t) {
   if (t.hoy && !(typeof t.hoy.d === 'string' && num(t.hoy.n) > 0)) delete t.hoy;
   if (!Array.isArray(t.open)) t.open = [];
   if (t.ermita && !(num(t.ermita.x, -1) >= 0 && num(t.ermita.y, -1) >= 0 && t.ermita.x < N - EW && t.ermita.y < N - EW && [0, 1, 2, 3].includes(t.ermita.r))) delete t.ermita;
+  if (t.ermita) conNombre(t.ermita);
   if (enPruebas) { t.pruebas = 1; t.plata = 99999; t.open = BUILD.map((b) => b.id); } // PRUEBAS (js/pruebas.js): monedas de sobra y todo a la vista
   for (const k of ['id', 'name']) if (typeof t[k] !== 'string') delete t[k];
   return t;
@@ -318,7 +335,7 @@ export function saveTown(t) {
 export const FIRST_NAME = 'Guadalcanal', NAME_MAX = 24;
 const NAMES = ['Fuenteclara', 'Los Azahares', 'Cerro Alto', 'Valdeolivos', 'Peña Blanca', 'La Encina', 'Las Adelfas', 'Villazahar'];
 const newId = () => Date.now().toString(36) + rv().toString(36);
-const tidy = (s) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+const tidy = (s, max = NAME_MAX) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max).trim();
 function named(t) { if (!t.id) t.id = newId(); t.name = tidy(t.name) || FIRST_NAME; return t; }
 // Los que no están abiertos. Si se cortó a mitad de un cambio y el abierto también está en la lista, manda el abierto
 function others(cur) {
@@ -361,6 +378,14 @@ export function renameTown(id, name) {
 // Solo se pueden borrar los que no están abiertos
 export function removeTown(id) { set('pueblos', others(town()).filter((t) => t.id !== id)); }
 export function setDif(id) { const t = town(); if (!lvById[id] || t.dif === id) return false; t.dif = id; saveTown(t); return true; }
+
+// ---------------- Nombres de los edificios ----------------
+// Un edificio con nombre lo lleva en n. Se enseña tal como se escribe
+export const SITIO_MAX = 30;
+function conNombre(o) { if (o.n === undefined) return; const n = typeof o.n === 'string' ? tidy(o.n, SITIO_MAX) : ''; if (n) o.n = n; else delete o.n; }
+export const llamado = (o) => o.n || (byId[o.b] || byId[ERMITA]).name; // la ermita del campo no lleva b
+// k: número del edificio, o K_ERMITA. Sin nada escrito, se queda sin nombre
+export function ponNombre(t, k, n) { const o = k === K_ERMITA ? t.ermita : t.objs[k]; if (!o) return; o.n = String(n || ''); conNombre(o); saveTown(t); }
 
 // ---------------- Vecinos ----------------
 export const capacity = (t) => popOf(t);
@@ -504,11 +529,11 @@ export function statusOf(b, t) {
   if (!b.street && t.plata < p) return { ok: false, poor: true, why: String(p), long: `${p - t.plata === 1 ? 'Te falta 1 moneda' : `Te faltan ${p - t.plata} monedas`}. Juega un poco más y vuelve.` };
   return { ok: true };
 }
-export function addObj(t, b, x, y, r, v) {
+export function addObj(t, b, x, y, r, v, n) {
   const c = price(b, t);
   t.plata -= c;
-  if (b.campo) { t.ermita = { x, y, r, d: dayKey(), c }; saveTown(t); return t.ermita; }
-  const o = { b: b.id, x, y, r, v, d: dayKey(), c };
+  if (b.campo) { t.ermita = { x, y, r, d: dayKey(), c, n }; conNombre(t.ermita); saveTown(t); return t.ermita; }
+  const o = { b: b.id, x, y, r, v, d: dayKey(), c, n }; conNombre(o);
   t.objs.push(o); saveTown(t);
   return o;
 }

@@ -1,4 +1,4 @@
-// La ermita de Guaditoca se construye como un edificio más, pero va en medio del campo: fuera del terreno del pueblo y a cierta
+// La ermita se construye como un edificio más, pero va en medio del campo: fuera del terreno del pueblo y a cierta
 // distancia. Por eso no está en objs, sino en t.ermita = { x, y, r, d, c }: casilla de arriba a la izquierda, giros, fecha y lo que costó.
 // Aquí se decide dónde cabe. No dibuja nada (eso está en js/pueblo-ermita.js).
 import { N, CELL, HALF, NP, PS, terrain, heightAt, hash2 } from './pueblo-terreno.js';

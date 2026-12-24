@@ -5,7 +5,7 @@
 import { h, tap, toast, ICON } from './ui.js';
 import { get, set, settings } from './store.js';
 import { dayKey, esc } from './util.js';
-import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, farSpot, statusOf, addObj, removeObj, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, ampliables, tieneErmita, enErmita, sitioErmita, recinto, ERMITA, K_ERMITA, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
+import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, farSpot, statusOf, addObj, removeObj, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, SITIO_MAX, llamado, ponNombre, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, ampliables, tieneErmita, enErmita, sitioErmita, recinto, ERMITA, K_ERMITA, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
 import { hogar, edificio, plano, siSeMueve } from './casa-datos.js';
 import { panelGraficos, enBreve } from './graficos.js';
 import { pasear, saludo } from './paseo.js';
@@ -290,7 +290,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   function startPlace(id, moving = -1, grow = false, sitio = null) {
     const t = town(), b = byId[id], o = moving >= 0 ? t.objs[moving] : moving === K_ERMITA ? t.ermita : null, mini = !!(o && o.m && !grow);
     const c = o ? [o.x, o.y] : spot || (view ? view.center() : [N / 2, N / 2]), m = cells(t);
-    place = { id, v: o ? o.v || 0 : rv(), m: mini ? 1 : 0, move: moving, turned: false, x: c[0], y: c[1], r: o ? o.r : 0 };
+    place = { id, n: '', v: o ? o.v || 0 : rv(), m: mini ? 1 : 0, move: moving, turned: false, x: c[0], y: c[1], r: o ? o.r : 0 };
     if (b.campo && !o) sitio = sitioErmita(t); // el mejor sitio del campo, para empezar
     if (sitio) Object.assign(place, { x: sitio.x, y: sitio.y, r: sitio.r });
     else if (!b.campo && (!o || grow)) {
@@ -299,11 +299,12 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     }
     const status = h('p', { class: 'pv-status' });
     const go = h('button', { class: 'btn pv-buildbtn', type: 'button' }); tap(go, commitPlace);
-    pUI = { status, go };
+    const nombre = b.nom && !o ? sitioBox('', b, (v) => { if (place) place.n = v; }) : null;
+    pUI = { status, go, nombre };
     clearMarks();
     openTray('place', [
-      head(o ? (grow ? `Ampliar: ${b.name}` : `Mover: ${b.name}`) : b.name, [sizeTxt(b, mini), esc(facts(b, t))].filter(Boolean).join(' · '), thumbNow(id, mini), o ? null : () => openCatalog(spot)),
-      status,
+      head(o ? `${grow ? 'Ampliar' : 'Mover'}: ${llamado(o)}` : b.name, [sizeTxt(b, mini), esc(facts(b, t))].filter(Boolean).join(' · '), thumbNow(id, mini), o ? null : () => openCatalog(spot)),
+      status, nombre,
       h('div', { class: 'pv-place' }, act(I.turn, 'Girar', turnPlace), go),
     ]);
     updatePlace();
@@ -357,16 +358,16 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     if (place.move === K_ERMITA) { Object.assign(t.ermita, { x: place.x, y: place.y, r: place.r }); saveTown(t); if (view) { view.preview(null); view.setTown(t); } closeTray(); snapSoon(); toast('La ermita ya está en su nuevo sitio.'); return; }
     const st = statusOf(b, t); if (!st.ok) { toast(st.long); return; }
     const pop0 = population(t), open0 = new Set(t.open);
-    addObj(t, b, place.x, place.y, place.r, place.v); efecto('obra');
+    const suyo = addObj(t, b, place.x, place.y, place.r, place.v, place.n).n; efecto('obra');
     if (view) { view.preview(null); view.setTown(t, { anim: true }); }
     const para = desp.mira(), last = place; let again = !para && (b.cat === 'casas' || b.cat === 'jardin') && b.w <= 2 && statusOf(b, t).ok;
     if (again) { // para poner varias seguidas: se propone el hueco de al lado
       const m = cells(t), [w, d] = dims(b, last.r), s = findSpot(t, m, b, last.x + (last.r % 2 ? (w - 1) >> 1 : w), last.y + (last.r % 2 ? d : (d - 1) >> 1), { max: 6, ...(last.turned ? { r: last.r } : {}) });
-      if (s) { place = { ...last, x: s.x, y: s.y, r: s.r, v: rv() }; updatePlace(); if (view) view.focus({ x: s.x, y: s.y, w, d }); refreshHead(true); goal.hidden = true; } else again = false;
+      if (s) { place = { ...last, n: '', x: s.x, y: s.y, r: s.r, v: rv() }; if (pUI.nombre) pUI.nombre.value = ''; updatePlace(); if (view) view.focus({ x: s.x, y: s.y, w, d }); refreshHead(true); goal.hidden = true; } else again = false;
     }
     if (!again) { closeTray(); refreshHead(true); }
     snapSoon();
-    toast(`${b.name}: ¡construido!${again ? ' Puedes poner otro.' : ''}`.replace(/construido!/, FEM.has(b.id) ? 'construida!' : 'construido!').replace(/otro\./, FEM.has(b.id) ? 'otra.' : 'otro.'));
+    if (suyo) toast(`«${suyo}» ya está en el pueblo.`); else toast(`${b.name}: ¡construido!${again ? ' Puedes poner otro.' : ''}`.replace(/construido!/, FEM.has(b.id) ? 'construida!' : 'construido!').replace(/otro\./, FEM.has(b.id) ? 'otra.' : 'otro.'));
     const pop1 = population(t), news = t.open.filter((id) => !open0.has(id)).map((id) => byId[id].name);
     if (news.length) setTimeout(() => { if (!closed) toast(`¡${pop1} vecinos! Ya puedes construir: ${news.join(', ')}.`, 4200); }, 2500);
     else if (growthNeed(b.id) && pop1 > pop0) setTimeout(() => { if (!closed) toast(`Llegan vecinos nuevos: ya son ${pop1}.`, 3000); }, 2500);
@@ -516,7 +517,16 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       if (!confirmRm) { confirmRm = true; rm.classList.add('pv-confirm'); rm.querySelector('span').textContent = `Sí, quitar (+${back})`; return; }
       const y = town(); if (!y.ermita) return; const c = removeObj(y, K_ERMITA); if (view) view.setTown(y); closeTray(); refreshHead(true); snapSoon(); toast(`Quitada. Te devuelvo ${coinsTxt(c)}.`);
     }, 'pv-rm');
-    openTray('info', [head(b.name, esc(`De aquí sale la romería · ${sizeTxt(b)}`), thumbNow(ERMITA)), h('p', { class: 'pv-desc' }, `${b.desc}${e.d ? ` Está aquí desde el ${fechaCorta(e.d)}.` : ''}`), h('div', { class: 'pv-acts' }, act(I.move, 'Mover', () => startPlace(ERMITA, K_ERMITA)), rm)]);
+    openTray('info', [head(llamado(e), esc(`${e.n ? `${b.name} · ` : ''}De aquí sale la romería · ${sizeTxt(b)}`), thumbNow(ERMITA)), h('p', { class: 'pv-desc' }, `${b.desc}${e.d ? ` Está aquí desde el ${fechaCorta(e.d)}.` : ''}`), h('div', { class: 'pv-acts' }, act(I.move, 'Mover', () => startPlace(ERMITA, K_ERMITA)), act(I.pen, 'Nombre', () => openNombre(K_ERMITA)), rm)]);
+  }
+
+  // ---------- ponerle nombre a un edificio ----------
+  const sitioBox = (v, b, alEscribir) => h('input', { class: 'pv-name pv-sitio', type: 'text', value: v, maxlength: SITIO_MAX, placeholder: `Nombre, si quieres. Ej.: ${b.nom}`, 'aria-label': `Nombre para ${FEM.has(b.id) ? 'la' : 'el'} ${b.name.toLowerCase()}, si quieres`, autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done', oninput: (e) => { if (alEscribir) alEscribir(e.target.value); }, onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } });
+  function openNombre(k) {
+    const t = town(), o = k === K_ERMITA ? t.ermita : t.objs[k]; if (!o) return; const b = byId[k === K_ERMITA ? ERMITA : o.b], ficha = () => (k === K_ERMITA ? openErmita() : openInfo(k)), caja = sitioBox(o.n || '', b);
+    const pon = (n) => { const y = town(), antes = (k === K_ERMITA ? y.ermita : y.objs[k]) || {}; if ((antes.n || '') !== n.trim()) { ponNombre(y, k, n); if (view) view.setTown(y); } ficha(); };
+    const ok = h('button', { class: 'btn pv-buildbtn', type: 'button' }, 'Guardar'); tap(ok, () => pon(caja.value)); const fuera = o.n ? act(I.remove, 'Sin nombre', () => pon('')) : null;
+    openTray('info', [head(`Nombre: ${b.name.toLowerCase()}`, 'Se verá encima cuando mires de cerca o pasees', null, ficha), caja, fuera ? h('div', { class: 'pv-place pv-dejar' }, fuera, ok) : ok]);
   }
 
   // ---------- edificio ya construido ----------
@@ -540,6 +550,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       }
       toast('Aquí no cabe girado. Muévelo a un sitio más ancho.');
     }), act(I.move, 'Mover', () => startPlace(o.b, k)));
+    if (b.nom) acts.push(act(I.pen, 'Nombre', () => openNombre(k)));
     const rm = act(I.remove, 'Quitar', () => {
       if (!confirmRm) { confirmRm = true; rm.classList.add('pv-confirm'); rm.querySelector('span').textContent = `Sí, quitar (+${back})`; return; }
       const y = town(); if (!y.objs[k] || y.objs[k].b !== o.b) return;
@@ -549,7 +560,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     acts.push(rm);
     const since = o.d ? fechaCorta(o.d) : '';
     openTray('info', [
-      head(suya ? `${b.name}, tu casa` : b.name, esc([facts(b, t) || 'Adorna el pueblo', sizeTxt(b, !!o.m)].join(' · ')), thumbNow(o.b, !!o.m)),
+      head(suya ? `${llamado(o)}, tu casa` : llamado(o), esc([o.n ? b.name : '', facts(b, t) || (o.n ? '' : 'Adorna el pueblo'), sizeTxt(b, !!o.m)].filter(Boolean).join(' · ')), thumbNow(o.b, !!o.m)),
       h('p', { class: 'pv-desc' }, b.desc + (since ? ` Está aquí desde el ${since}.` : '') + (VECINOS[o.q] ? ` Lo pidió ${VECINOS[o.q].n}.` : '')),
       canGrow(o) ? h('p', { class: 'pv-small' }, `Ahora puede ser más grande (${b.w} × ${b.d} casillas). Ampliar es gratis.`) : null,
       vale ? (() => { const v = h('button', { class: 'btn sec small', type: 'button' }, 'Vivir en esta'); tap(v, () => { const y = town(); hogar(y).ed = [o.x, o.y]; saveTown(y); toast('Ahora vives aquí. La casa por dentro es la misma.'); openInfo(k); }); return v; })() : null,
@@ -605,7 +616,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       head('Cómo funciona tu pueblo'),
       h('div', { class: 'pv-help' },
         h('p', {}, h('b', {}, 'Mirar: '), 'arrastra con un dedo para mover el terreno. Con dos dedos, sepáralos para acercar, gíralos para girar el pueblo y súbelos o bájalos juntos para inclinarlo.'),
-        h('p', {}, h('b', {}, 'Construir: '), 'toca «Construir» o un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo.'),
+        h('p', {}, h('b', {}, 'Construir: '), 'toca «Construir» o un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo. A la iglesia, la ermita, las plazas, las tiendas y muchos más puedes ponerles nombre, al construirlos o después.'),
         h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y traza la calle con el dedo. Los vecinos pasean por ellas.'),
         h('p', {}, h('b', {}, 'Terreno: '), 'toca el campo de alrededor para ampliar el pueblo hacia donde quieras. En «Construir», «Terreno», también puedes hacer cerros y ríos. Las calles cruzan el agua con puentes.'),
         h('p', {}, h('b', {}, 'Pasear: '), 'bajas a la calle y ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar.'),
@@ -751,7 +762,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     document.documentElement.classList.remove('pv-open');
   };
 }
-const FEM = new Set(['casita', 'casa', 'casa2', 'casona', 'patio', 'escuela', 'farmacia', 'bus', 'biblioteca', 'gasolinera', 'residencia', 'estacion', 'peluqueria', 'libreria', 'caja', 'fuente', 'plaza', 'ermita', ERMITA, 'iglesia', 'caseta', 'torre', 'hermandad', 'noria', 'piscina', 'almazara', 'bodega', 'dehesa', 'encina', 'farolita', 'estatua']);
+const FEM = new Set(['casita', 'casa', 'casa2', 'casona', 'patio', 'escuela', 'farmacia', 'bus', 'biblioteca', 'gasolinera', 'residencia', 'estacion', 'peluqueria', 'libreria', 'caja', 'fuente', 'plaza', 'ermita', ERMITA, 'iglesia', 'caseta', 'torre', 'hermandad', 'noria', 'piscina', 'abastos', 'churreria', 'ferreteria', 'ropa', 'bodega', 'dehesa', 'encina', 'farolita', 'estatua']);
 const growthNeed = (id) => Math.max(0, ...NEEDS.filter((n) => n.any.includes(id)).map((n) => n.per));
 
 function fechaCorta(k) {
@@ -783,8 +794,8 @@ function flatView(stage, opts) {
     g.fillStyle = '#6CA3B8'; for (const i of t.agua || []) g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S);
     for (const k of STREETS) { g.fillStyle = SC[k]; for (const i of t.st[k] || []) g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 9px sans-serif';
-    t.objs.forEach((o, k) => { if (ghost && ghost.hide === k) return; const [x, y, w, d] = rectOf(o, o.m); g.fillStyle = COL[byId[o.b].cat]; g.fillRect(x + 1, y + 1, w - 2, d - 2); g.fillStyle = '#333'; g.fillText(byId[o.b].name.split(' ')[0], x + w / 2, y + d / 2, w - 4); });
-    if (t.ermita && !(ghost && ghost.hide === K_ERMITA)) { const q = recinto(t.ermita); g.fillStyle = COL.ocio; g.fillRect(q.x * S + 1, q.y * S + 1, q.w * S - 2, q.d * S - 2); g.fillStyle = '#333'; g.fillText('Ermita', (q.x + q.w / 2) * S, (q.y + q.d / 2) * S); }
+    t.objs.forEach((o, k) => { if (ghost && ghost.hide === k) return; const [x, y, w, d] = rectOf(o, o.m); g.fillStyle = COL[byId[o.b].cat]; g.fillRect(x + 1, y + 1, w - 2, d - 2); g.fillStyle = '#333'; g.fillText(o.n || byId[o.b].name.split(' ')[0], x + w / 2, y + d / 2, w - 4); });
+    if (t.ermita && !(ghost && ghost.hide === K_ERMITA)) { const q = recinto(t.ermita); g.fillStyle = COL.ocio; g.fillRect(q.x * S + 1, q.y * S + 1, q.w * S - 2, q.d * S - 2); g.fillStyle = '#333'; g.fillText(t.ermita.n || 'Ermita', (q.x + q.w / 2) * S, (q.y + q.d / 2) * S, q.w * S - 4); }
     for (const [p, c] of lots) { const [x, y] = parcelXY(p); g.fillStyle = c === 'sel' ? 'rgba(79,185,124,.75)' : 'rgba(255,255,255,.35)'; g.fillRect(x * S + 2, y * S + 2, PS * S - 4, PS * S - 4); }
     for (const [i, c] of marks) { g.fillStyle = c === 'ok' ? 'rgba(63,166,107,.6)' : c === 'agua' ? 'rgba(63,143,196,.7)' : 'rgba(210,73,58,.6)'; g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S); }
     if (ghost) { const [x, y, w, d] = rectOf(ghost, ghost.m); g.fillStyle = ghost.ok ? 'rgba(63,166,107,.7)' : 'rgba(210,73,58,.7)'; g.fillRect(x, y, w, d); }

@@ -102,7 +102,7 @@ van en la copia de seguridad. Un encargo nuevo es una línea en `js/encargos-dat
 
 El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),
 elegir una fiesta en cualquier época o ninguna. Están la Navidad, la Noche de Reyes, la Semana Santa, la romería y la feria. Dos piden un
-edificio: sin iglesia no hay Semana Santa y sin la ermita de Guaditoca no hay romería (`pide`, en `js/fiestas.js`). Si falta, los ajustes lo
+edificio: sin iglesia no hay Semana Santa y sin la ermita no hay romería (`pide`, en `js/fiestas.js`). Si falta, los ajustes lo
 explican y ofrecen construirlo, y la fiesta empieza en cuanto está. En Navidad, desde el 8 de
 diciembre, hay arcos de luces en las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con
 vecinos, un coro, un puesto de castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay
@@ -129,10 +129,15 @@ monta lo que quepa: portada, casetas con farolillos, tablao, paseo de caballos, 
 casillas del pueblo guardado: si se construye allí, se cambia de sitio o se hace más pequeña. Los caballos, y los bueyes de la romería, están
 en `js/pueblo-caballos.js`; los de cada clase se dibujan juntos y los mueve la gráfica.
 
-La ermita de Guaditoca (`js/pueblo-ermita.js`) se construye como un edificio más, pero fuera del pueblo, en medio del campo: dónde cabe
+La ermita (`js/pueblo-ermita.js`; por dentro, `guaditoca`) se construye como un edificio más, pero fuera del pueblo, en medio del campo: dónde cabe
 lo dice `js/pueblo-campo.js`, y se guarda aparte de los demás edificios (`ermita`, dentro de cada pueblo). El camino hasta la primera calle se
 traza solo. Las parcelas donde está no se pueden añadir al pueblo mientras no se mueva. La «Capilla» del catálogo es otra cosa: la pequeña, de
-dentro del pueblo, que hasta la 6.3 se llamaba «Ermita» y conserva su nombre interno, `ermita`.
+dentro del pueblo, que hasta la 6.3 se llamaba «Ermita» y conserva su nombre interno, `ermita`. El «Molino» se llamó «Almazara» hasta la 6.5 y por dentro sigue
+siendo `almazara`: los nombres internos no se cambian, porque están en los pueblos guardados.
+
+A la iglesia, la ermita, las plazas, las tiendas y otros muchos se les puede poner nombre, al construirlos o después. Va en `n`, dentro de
+cada edificio, y en la copia de seguridad. En `js/pueblo-datos.js`, la lista `NOM` dice a cuáles y qué ejemplo se da en cada uno;
+`llamado()` devuelve el nombre o, si no tiene, qué edificio es. Encima de cada uno lo enseña `rotulaSitios()`, en `js/pueblo3d.js`.
 
 La romería (`js/pueblo-romeria.js`) es de viernes a domingo, dos veces al año: el último sábado de abril la Virgen baja de la ermita al pueblo y
 el último de septiembre vuelve. Fuera de su fecha se elige cuál en los ajustes (`nuria.puebloRomeria`). Van el estandarte, jinetes, la Virgen a
@@ -187,7 +192,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `musica/` | Las nueve piezas de fondo, ya preparadas (19 MB en total; cada una se descarga solo cuando suena y ya no se vuelve a pedir). Se hacen con `tools/musica/`. Si se rehace una, hay que darle otro nombre de archivo |
 | `js/iconos.js` | El icono de cada juego, dibujado en SVG a varios colores. Los colores salen de `tools/make_temas.py` |
 | `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
-| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
+| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
 | `js/fiestas.js`, `js/semana-santa.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/pueblo-colgaduras.js`, `js/pueblo-luces.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y qué ropa lleva |

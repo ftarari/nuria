@@ -360,11 +360,11 @@ MODELS.super = (b) => { // supermercado 4 × 3 con aparcamiento
   b.lamp(0.88, 0.62, 0.4);
 };
 MODELS.peluqueria = (b) => {
-  shop(b, { text: 'PELUQUERIA', bg: 0x7A4B78, zc: 0xB28BB0, door: 0x7A4B78, trim: 0x5E3A5C, awn: [0xB28BB0, PAL.blanco], h: 0.62 });
+  shop(b, { text: 'PELUQUERÍA', bg: 0x7A4B78, zc: 0xB28BB0, door: 0x7A4B78, trim: 0x5E3A5C, awn: [0xB28BB0, PAL.blanco], h: 0.62 });
   for (let i = 0; i < 6; i++) b.cyl(0.022, 0.022, 0.03, 8, 0.43, 0.14 + i * 0.03, 0.2, [0xC8323A, PAL.blanco, 0x2F6FA8][i % 3], NO);
 };
 MODELS.libreria = (b) => {
-  shop(b, { text: 'LIBRERIA', bg: 0x2C4A6E, zc: PAL.anil, door: 0x2C4A6E, trim: 0x2C4A6E, awn: [0x2C4A6E, 0xE9DFC8], shut: 0x3E5F7C });
+  shop(b, { text: 'LIBRERÍA', bg: 0x2C4A6E, zc: PAL.anil, door: 0x2C4A6E, trim: 0x2C4A6E, awn: [0x2C4A6E, 0xE9DFC8], shut: 0x3E5F7C });
   b.box(0.26, 0.08, 0.12, 0.2, 0.01, 0.32, PAL.madera2, NO); for (let i = 0; i < 9; i++) b.box(0.018, 0.055, 0.08, 0.1 + i * 0.024, 0.09, 0.32, [0xB23A2E, 0xE0B03C, 0x2F6B4F, 0x4A6C94, PAL.cal][i % 5], NO);
 };
 MODELS.caja = (b) => { // caja de ahorros
@@ -542,3 +542,5 @@ MODELS.parque = (b) => { // 4 × 4, con estanque y paseos
   for (const [x, z, w, d] of [[0.3, 0.34, 0.2, 0.2], [-0.3, -0.34, 0.2, 0.2]]) { b.box(w, 0.05, d, x, 0, z, PAL.cal, NO); b.box(w - 0.03, 0.03, d - 0.03, x, 0.05, z, PAL.hoja, NO); for (let i = 0; i < 9; i++) b.ico(0.02, x - 0.06 + (i % 3) * 0.06, 0.09, z - 0.06 + Math.floor(i / 3) * 0.06, [PAL.geranio, PAL.rosa, PAL.blanco][i % 3], { noao: true, keep: i % 4 === 0 }); }
   for (const [x, z, r] of [[0.18, 0.62, PI / 2], [-0.18, -0.62, -PI / 2], [0.62, 0.18, 0], [-0.62, -0.18, PI]]) b.bench(x, z, r); for (const [x, z] of [[0.18, 0.88], [-0.18, -0.88], [0.88, 0.18], [-0.88, -0.18]]) b.lamp(x, z, 0.34);
 };
+
+export { sides, row, awning, sign, table, person, clock, shop }; // para js/pueblo-modelos3.js

@@ -33,7 +33,7 @@ export function pasear({ root, view, t, casa, desde, titulo, en = null, alEntrar
     if (v.quien && v.quien.puesto && v.quien.puesto.callado) { const que = v.quien.puesto.callado; toast(`${v.nombre || 'Nazareno'}: ${que === 1 ? 'va en la procesión y no puede pararse.' : que}`, 2200); return; }
     const [k, x] = contesta(v.quien); toast(con(v.nombre, x), 2200); if (habla && v.quien) habla(v.quien, [k]);
   };
-  const ok = view.andar({ k: casa, en, desde, cuadro: () => mira(), vecino, edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o) toast(k === casa ? 'Tu casa.' : byId[o.b].name, 1800); } });
+  const ok = view.andar({ k: casa, en, desde, cuadro: () => mira(), vecino, edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o) toast(k === casa ? 'Tu casa.' : o.n ? `${o.n} · ${byId[o.b].name}` : byId[o.b].name, 1800); } });
   if (!ok) { toast('Todavía no hay calles por las que pasear.'); return null; }
   const aj = afina && h('button', { class: 'pv-tool cs-afina', type: 'button', 'aria-label': 'Calidad de los gráficos', html: AFINA }); if (aj) { tap(aj, afina); root.append(aj); }
   root.classList.add('pv-pie'); root.append(letrero, hud); ponPalo(palo, () => view.pie && view.pie.paseo, () => { voy = false; }); titulo('A pie');

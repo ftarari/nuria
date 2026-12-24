@@ -1,4 +1,4 @@
-// La ermita de Guaditoca: sola, en medio del campo, con su explanada y el camino que la une al pueblo. Se construye como un edificio
+// La ermita: sola, en medio del campo, con su explanada y el camino que la une al pueblo. Se construye como un edificio
 // más, pero fuera del terreno del pueblo (dónde cabe, en js/pueblo-campo.js), y sin ella no hay romería (js/pueblo-romeria.js): la
 // Virgen sale de aquí o vuelve aquí. El camino se hace solo. Del santuario de verdad son el pórtico, la nave única, la cúpula con linterna, el
 // camarín, la plazuela con portales y el pilar con la cruz; la cal y la espadaña son suposiciones. La usa js/pueblo3d.js.

@@ -83,6 +83,7 @@
 .gt-nombres span{position:absolute;left:0;top:0;padding:3px 9px 4px;border-radius:999px;background:var(--deep,var(--night));color:#fff;font:700 .78rem/1.15 var(--sans);white-space:nowrap;opacity:0;transition:opacity .25s;will-change:transform;box-shadow:0 1px 5px rgba(20,28,50,.25)}
 .gt-nombres span.yo{background:var(--fill,var(--green))}
 .gt-nombres span.on{opacity:.94}
+.gt-nombres.sitios span{padding:4px 10px 5px;border-radius:9px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .gt-nombres span.punto{width:14px;height:14px;padding:0;font-size:0;border:2.5px solid #fff}
 .rm .gt-nombres span{transition:none}
 .gt-tarjeta{position:absolute;z-index:5;left:12px;right:12px;top:calc(82px + var(--safe-t,0px));max-width:430px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:10px 8px;align-items:start;padding:12px 12px 13px 16px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:var(--shadow);animation:gt-sale .24s ease-out}

@@ -322,13 +322,14 @@ export class Builder {
     this.pop();
     return this;
   }
-  // Letrero con letras de 3 × 5 puntos en un muro que mira a +Z; (x, y) = centro
+  // Letrero con letras de 3 × 5 puntos (y tilde, si la llevan) en un muro que mira a +Z; (x, y) = centro
   text(str, x, y, z, hh, col) {
     if (this.lite) return this;
     const u = hh / 5, W = (str.length * 4 - 1) * u;
     for (let n = 0; n < str.length; n++) {
-      const g = FONT[str[n]]; if (!g) continue;
+      const tilde = 'ÁÉÍÓÚ'.indexOf(str[n]), g = FONT[tilde < 0 ? str[n] : 'AEIOU'[tilde]]; if (!g) continue;
       const x0 = x - W / 2 + n * 4 * u;
+      if (tilde >= 0) { const t = y + hh / 2; this.quad([x0 + u, t + u * 0.35, z], [x0 + u * 1.9, t + u * 0.35, z], [x0 + u * 2.8, t + u * 1.35, z], [x0 + u * 1.7, t + u * 1.35, z], col, [x0, t, z - 1], { noao: true }); }
       for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
         if (g[r * 3 + c] !== '1') continue;
         let e = c; while (e < 2 && g[r * 3 + e + 1] === '1') e++;

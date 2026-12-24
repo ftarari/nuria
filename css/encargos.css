@@ -15,7 +15,7 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 .gt-nombres span.pide i{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2.5px solid #fff;box-shadow:0 2px 7px rgba(20,28,50,.32)}
 .gt-nombres span.pide i svg{width:20px;height:20px}
 .gt-nombres span.pide.on{opacity:1}
-.gt-nombres span.pide.tras{opacity:.55}
+.gt-nombres span.pide.on.tras{opacity:.55}
 .gt-nombres span.pide.punto{width:34px;height:34px;padding:0;border:0;gap:0;font-size:0;background:none;box-shadow:none}
 .gt-nombres span.pide.nuevo i{animation:en-late 2.6s ease-in-out infinite}
 .rm .gt-nombres span.pide i{animation:none}

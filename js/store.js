@@ -91,6 +91,20 @@ function junta() {
     if (tiene(du.lv)) { du.lv.formar ||= du.lv.atril || du.lv.vecinas; } ['lv', 'opts', 'save'].forEach((k) => { if (tiene(du[k])) quita(du[k]); });
     if (JSON.stringify(du) !== antes) set('duelos', du);
   }
+  aVarios();
+}
+// Hasta la 7.2, los juegos a dos guardaban lo suyo en «duelos». Ahora van con los de mesa, en «clasicos»: pasan los nombres, el nivel del
+// rival y las partidas ganadas; las que estaban a medias se pierden
+function aVarios() {
+  const du = get('duelos', null); if (!isObj(du)) return;
+  const x = get('clasicos', null) || {}, llano = (n) => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const nombres = (Array.isArray(du.names) ? du.names : []).filter((n) => typeof n === 'string' && n.trim());
+  if (nombres.length) { const l = x.nombres || []; x.nombres = [...l, ...nombres.filter((n) => !l.some((y) => llano(y) === llano(n)))]; }
+  for (const [id, n] of Object.entries(du.lv || {})) if (n >= 1 && n <= 5) (x.lv ||= {})[id] ||= n;
+  const suma = (id, quien, van, gana) => { const c = (x.cuenta ||= {})[id] ||= {}, r = c[quien] ||= [0, 0]; r[0] += van; r[1] += gana; };
+  for (const [par, juegos] of Object.entries(du.dos || {})) for (const [id, r] of Object.entries(juegos || {})) { const van = Object.values(r).reduce((a, n) => a + (+n || 0), 0); for (const q of par.split('|')) suma(id, q, van, +r[q] || 0); }
+  if (nombres[0]) for (const [id, l] of Object.entries(du.bot || {})) for (const r of Object.values(l || {})) if (Array.isArray(r)) suma(id, llano(nombres[0]), r.reduce((a, n) => a + (+n || 0), 0), +r[0] || 0);
+  set('clasicos', x); del('duelos');
 }
 
 // Estado del día. Cada día se empieza con un calentamiento: dos niveles por debajo

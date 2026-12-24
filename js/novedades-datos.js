@@ -12,8 +12,15 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '8.1', cosas: [
+    ['pueblo', 'Cada sitio suena a lo suyo', 'La iglesia, el bar, el mercado, la escuela, el campo de fútbol…'],
+    ['tablero', 'Entre varios', 'Ocho juegos, de dos a cuatro personas. También con quien esté lejos.'],
+    ['musica', 'Cada voz, a su volumen', 'En Opciones de la partitura. Y un botón lleva al principio.'],
+    ['musica', 'Partituras, más claras', 'Te dice cuáles puede leer y qué compases conviene mirar en el papel.'],
+    ['nuria', 'Inicio, más a mano', 'El pueblo y la Sala de música, juntos. «Juegos al azar», en Juegos.'],
+  ] },
   { v: '8.0', cosas: [
-    ['musica', 'Mi voz en el coro', 'Aprende a leer partituras desde cero y ensaya cada obra con tu voz.'],
+    ['musica', 'Sala de música', 'Aprende a leer partituras desde cero y ensaya cada obra con tu voz.'],
     ['gente', 'Más pelo, ropa y complementos', 'Peinados, vestidos, abrigos y trajes de flamenca para los personajes.'],
     ['calle', 'Ir paseando', 'Elige un sitio en el mapa y ve a pie hasta él, o míralo desde arriba.'],
     ['fiesta', 'Tu película, en el cine', 'Toca el cine, «Poner una mía», y elige un vídeo de tu aparato.'],

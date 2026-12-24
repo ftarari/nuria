@@ -20,8 +20,23 @@ async function leePdf(bytes) {
   const r = JSON.parse(new TextDecoder().decode(new Uint8Array(m.memory.buffer, q + 4, l)));
   m.suelta(p, n); m.suelta(q, l + 4);
   if (r.no) return { no: r.no };
-  const sin = r.reading.unread, vozs = new Set(r.marks.map((x) => x.staff)).size || 1;
-  return { xml: r.reading.musicxml, compases: r.reading.bars, huecos: sin.map((u) => u.bar), partes: r.reading.bars * vozs };
+  const vozs = new Set(r.marks.map((x) => x.staff)).size || 1, cual = new Map(r.bars.map((b, i) => [b.bar, i + 1])); // hay partituras que empiezan a contar en 0
+  return { xml: r.reading.musicxml, compases: r.reading.bars, huecos: r.reading.unread.map((u) => cual.get(String(u.bar)) || +u.bar), partes: r.reading.bars * vozs, sospechas: sospechas(r) };
+}
+// Compases (el primero es el 1) en los que el lector no avisa, pero puede haberse equivocado
+function sospechas(r) {
+  const de = r.bars.map((b) => new Set(b.staves.map((s) => s[0]))), todos = new Set(de.flatMap((s) => [...s])), sale = new Set(), tinta = {};
+  // Trazos que no son de ninguna nota, a la vez en la mitad de los pentagramas o más: ahí falta algo
+  for (const q of r.questions) if (q.kind === 'ink') (tinta[q.bar] ||= new Set()).add(q.staves.join());
+  r.bars.forEach((b, i) => { if (tinta[b.bar] && tinta[b.bar].size >= Math.max(2, todos.size / 2)) sale.add(i + 1); });
+  // Un renglón que esconde voces y solo enseña el sistema de dos pentagramas, cuando ese sistema también es de voces: pueden ser otras
+  const doble = [...todos].filter((s) => s.includes('.')), sueltas = [...todos].filter((s) => !s.includes('.'));
+  if (doble.length && sueltas.length) {
+    const golpes = {}; for (const m of r.marks) if (doble.includes(m.staff)) { const k = `${m.bar}|${m.staff}|${Math.round(m.at[0])}`; golpes[k] = (golpes[k] || 0) + 1; }
+    const l = Object.values(golpes), acordes = l.filter((n) => n > 1).length / Math.max(1, l.length); // un piano toca acordes; las voces, casi nunca
+    if (acordes < 0.1) de.forEach((s, i) => { if (!sueltas.some((x) => s.has(x)) && [...s].some((x) => doble.includes(x))) sale.add(i + 1); });
+  }
+  return [...sale];
 }
 
 let dibujante = null;

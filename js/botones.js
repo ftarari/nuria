@@ -2,7 +2,7 @@
 //   «Borrar» (el primero): un toque quita lo último que se ha puesto; si se mantiene pulsado, todo lo que aún no se ha enviado.
 //      En los juegos con teclado hace lo mismo la tecla ⌫, que lleva el mismo dibujo.
 //   «Terminar» (el último): acaba la partida y enseña el resultado. Pide un segundo toque si aún queda algo por hacer.
-//   La ✕ de la cabecera (main.js y duelo/nucleo.js) sale.
+//   La ✕ de la cabecera (main.js y clasicos/nucleo.js) sale.
 // Donde no se pone nada, sino que se hacen jugadas (solitario, escalera de letras), en el sitio de «Borrar» va «Deshacer».
 import { h, tap, toast, openSheet, hideSheet } from './ui.js';
 import { touch } from './anim.js';

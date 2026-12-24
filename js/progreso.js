@@ -138,7 +138,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
   // ---------- Pantalla principal ----------
   function main() {
     const days = all(), best = get('best', {}), today = dayKey(), st = streak();
-    const w = layout({ bar: appbar({ title: 'Tu progreso', sub: 'Solo se guarda en este móvil' }), tab: 'estadisticas', cls: 'fill progress' });
+    const w = layout({ bar: appbar({ title: 'Tu progreso', sub: 'Solo se guarda en este móvil', back: () => go('inicio') }), tab: 'inicio', cls: 'fill progress' });
     const pages = [];
     const redraw = () => pages.forEach((f) => f());
     // Las páginas con selector de días se rehacen juntas al cambiarlo
@@ -225,7 +225,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
     const canPlay = kind === 'juego' && games.includes(id) && !settings().off[id];
     const again = canPlay ? h('button', { class: 'pillbtn', type: 'button' }, 'Jugar') : null;
     if (again) tap(again, () => go('juego/' + id));
-    const w = layout({ bar: appbar({ title: name, sub, back: () => go('estadisticas'), right: again, cls: name.length > 15 ? 'largo' : '' }), tab: 'estadisticas', cls: 'fill progress' });
+    const w = layout({ bar: appbar({ title: name, sub, back: () => go('estadisticas'), right: again, cls: name.length > 15 ? 'largo' : '' }), tab: 'inicio', cls: 'fill progress' });
     const pickX = (A) => (kind === 'juego' ? A.ex[id] : kind === 'tipo' ? A.fam[id] : A.th[id]);
     const T = sum(days, Object.keys(days));
     const pages = [];

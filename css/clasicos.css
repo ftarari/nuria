@@ -14,7 +14,7 @@
 .me-letra{background:var(--pc);color:var(--pt);font:600 1.3rem/1 var(--serif);box-shadow:inset 0 0 0 2px rgb(255 255 255 / .35)}
 .me-mas{color:var(--pc);box-shadow:none;background:color-mix(in srgb,var(--pc) 16%,transparent)}.me-mas svg{width:22px;height:22px}
 /* «Empezar», siempre a la vista: con cuatro sitios y varias opciones, en el móvil no cabe todo */
-.de-mesa .wrap>.btn,.de-mesa>.btn{position:sticky;bottom:12px;z-index:3;flex:none;box-shadow:0 0 0 10px var(--bg),0 14px 0 10px var(--bg)}
+.de-mesa .wrap>.btn,.de-mesa>.btn,.wrap:has(>.gs-body.de-mesa:not([hidden]))>.btn{position:sticky;bottom:12px;z-index:3;flex:none;box-shadow:0 0 0 10px var(--bg),0 14px 0 10px var(--bg)}
 .me-parte{break-inside:avoid}.gamestart .me-parte>.section{margin-top:18px}.gamestart .me-parte:first-child>.section{margin-top:8px}
 @media (min-width:760px) and (min-height:521px){.gamestart .me-parte>.section{margin-top:22px}.gamestart .me-parte:first-child>.section{margin-top:0}}
 .me-sitio small{white-space:normal}

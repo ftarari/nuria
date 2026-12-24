@@ -164,22 +164,22 @@ export function earnMission(results, days) {
     days > 1 && [`${days} días seguidos jugando`, DAY_COINS * Math.min(days, DAY_MAX)],
   ]), what: `Misión de ${n} retos` };
 }
-// Partidas a dos o contra el móvil de los juegos de siempre (los de mesa y de cartas dan retales: retales.js). Valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra el móvil,
-// ganar da el total y perder por poco también da algo; a dos, lo mismo gane quien gane. No cuentan para los logros,
+// Partidas entre varios de los juegos de siempre (los de mesa y de cartas dan retales: retales.js). Valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra los
+// vecinos, ganar da el total y perder por poco también da algo; con más personas, lo mismo gane quien gane. No cuentan para los logros,
 // pero sí para el plus por variar: también es un juego que se ha elegido.
 export const RIVAL_LV = [2, 4, 6, 8, 10], DUO_LV = 5; // a qué nivel de los juegos equivale cada rival
 export const DUO = 0.75, WIN = 1, TIE = 0.8, LOSE = 0.7; // resultado, de 0 a 1 (al perder, por lo cerca que se ha quedado)
 const duelValue = (secs, rival) => coinsFor(lengthFor(secs), rival ? RIVAL_LV[rival - 1] : DUO_LV);
-// Lo más que se puede ganar con el juego id. rival: de 1 a 5, o null a dos
+// Lo más que se puede ganar con el juego id. rival: de 1 a 5, o null si hay más de una persona
 export const duelWorth = (id, secs, rival) => { const p = share(resultOf(rival ? WIN : DUO)); return p ? withPlus(pct(duelValue(secs, rival), p), plusOf(id)) : 0; };
-// mine y other: puntos de quien juega contra el móvil y del móvil; a dos, los de cada uno
+// mine y other: puntos de quien juega y del mejor de los vecinos. Con más personas, 1 y 1, o 0 y 0 si nadie ha hecho nada
 export function earnDuel({ id, secs, rival, name, mine, other }) {
   const some = rival ? mine > 0 : mine > 0 || other > 0; // sin haber puntuado nada no hay monedas
   const score = !some ? 0 : !rival ? DUO : mine > other ? WIN : mine === other ? TIE : (LOSE * mine) / other;
   const plus = plusOf(id), r = settle(duelValue(secs, rival), score, (base) => [plus && [`Por variar (+${plus} %)`, pct(base, plus)]]);
   if (r.base) { const L = get('logros', {}); gasta(L.us, id); set('logros', L); }
   return { ...r, duel: !rival ? 'Partida jugada' : mine > other ? 'Victoria' : mine === other ? 'Empate' : 'Derrota',
-    what: rival ? `Partida contra ${name}` : 'Partida a dos' };
+    what: rival ? `Partida contra ${name}` : 'Partida entre personas' };
 }
 export const ARTICLE = 200;
 export const earnArticle = (ok, q) => ({ ...settle(ARTICLE, ok / q, () => []), what: 'Artículo del día' });

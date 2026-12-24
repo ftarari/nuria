@@ -1,4 +1,4 @@
-// Azulejos en hilera: reglas y dibujo comunes a la partida en solitario (hilera.js) y a la de dos (duelo/hilera.js).
+// Azulejos en hilera: reglas y dibujo comunes a la partida en solitario (hilera.js) y a la de varios (duelo/hilera.js).
 // El tablero es una lista de W × H números: -9, hueco de la silueta; -1, vacío (va a caer uno); si no, dibujo + 10 × poder.
 // Poderes: 1 quita su fila · 2, su columna · 3, los de alrededor · 4 (sin dibujo, vale 49), todos los de un dibujo.
 import { h } from '../ui.js';
@@ -118,17 +118,18 @@ export function caer(g, b, nuevo) {
   }
   return drop;
 }
-export function repartir(b, n) {
+// azar(n) y baraja(lista): en las partidas entre varios, los de sus reglas, para que salga lo mismo en todos los aparatos
+export function repartir(b, n, azar = rnd) {
   for (let t = 0; t < 400; t++) {
     const g = b.vale.map((ok) => (ok ? NADA : HUECO));
-    for (let p = 0; p < g.length; p++) if (b.vale[p]) { let v, k = 0; do { v = rnd(n); g[p] = v; } while (k++ < 30 && hileras(g, b).some((x) => x.p.includes(p))); }
+    for (let p = 0; p < g.length; p++) if (b.vale[p]) { let v, k = 0; do { v = azar(n); g[p] = v; } while (k++ < 30 && hileras(g, b).some((x) => x.p.includes(p))); }
     if (!hileras(g, b).length && hayCambio(g, b)) return g;
   }
   return null;
 }
-export function mezclar(g, b) {
+export function mezclar(g, b, baraja = shuffle) {
   const idx = g.map((_, p) => p).filter((p) => b.vale[p]);
-  for (let t = 0; t < 400; t++) { const v = shuffle(idx.map((p) => g[p])); idx.forEach((p, i) => (g[p] = v[i])); if (!hileras(g, b).length && hayCambio(g, b)) return true; }
+  for (let t = 0; t < 400; t++) { const v = baraja(idx.map((p) => g[p])); idx.forEach((p, i) => (g[p] = v[i])); if (!hileras(g, b).length && hayCambio(g, b)) return true; }
   return false;
 }
 

@@ -1,5 +1,5 @@
 // Formar palabras: por rondas, unas veces con fichas sueltas (un atril) y otras uniendo letras que se tocan (un cuadro).
-// Las piezas de las dos, `fichas` y `cuadro`, las usa también la partida a dos (js/duelo/letras.js).
+// Las piezas de las dos, `fichas` y `cuadro`, las usa también la partida entre varios (js/duelo/formar.js).
 import { h, tap, toast, sinToast, fit, rules } from '../ui.js';
 import { gbar, gbtn, borrar, terminar } from '../botones.js';
 import { pick, shuffle, tier, esc, rnd, listaY } from '../util.js';
@@ -40,7 +40,7 @@ function plantPath(n, len, taken) {
   }
   return null;
 }
-function boardWords(grid, n, dict, minLen) {
+export function boardWords(grid, n, dict, minLen) {
   const pre = dict.prefixes();
   const found = new Set();
   const seen = new Array(n * n).fill(false);

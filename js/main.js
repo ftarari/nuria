@@ -16,17 +16,17 @@ import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen 
 import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
 import { end as audioEnd, stopAll as audioStop } from './sonido.js';
 import { anim, deal, pop, burst, confetti, countUp, coinRain, clearFx, enter, watchPhases, buzz, canBuzz } from './anim.js';
-import { empieza as empiezaMusica } from './musica-fondo.js';
+import { empieza as empiezaMusica, calla as callaMusica } from './musica-fondo.js';
 import { enBreve as sonidoEnBreve, pantallaSonido } from './ajustes-sonido.js';
 import { stopwatch, fmtClock, canClock, CLOCK } from './reloj.js';
 import { progressScreens } from './progreso.js';
 import { offerInstall, installButton } from './instalar.js';
 import { creaVisitas } from './visita.js';
 import { initFavoritos, isFav, favs, starBtn, favRow, favButton, favScreen } from './favoritos.js';
-import { preparaMesa, abreMesa, reglasMesa, valeMesa, creaLejos, sabeMesa, CLASICOS_HELP } from './clasicos/nucleo.js';
+import { preparaMesa, abreMesa, reglasMesa, valeMesa, creaLejos, sabeMesa, MESA_HELP } from './clasicos/nucleo.js';
 import { hayNube, abre as abreSala, hojaEntrar, lista as listaLejos, aviso as avisoLejos, deFallo } from './juntos/pantalla.js';
 import { CLASICO, CLASICOS, DE_CARTAS } from './clasicos/fichas.js';
-import { hasDuel, duelGames, duelDesc, duelSetup, duelRules, runDuel, DUEL_ICON, DUEL_HELP } from './duelo/nucleo.js';
+import { DUELO, DUELOS, VARIOS } from './duelo/juegos.js';
 import * as mio from './mio.js';
 import { mioScreen, MIO } from './mio-pantalla.js';
 import { cuantas } from './mio-entrada.js';
@@ -36,7 +36,7 @@ import { VERSION } from './version.js';
 import { GAME_ICONS } from './iconos.js';
 import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
-import { solfeoCard, solfeoScreen, solfeoCreditos } from './solfeo/entrada.js';
+import { solfeoTile, solfeoScreen, preparaSolfeo, solfeoCreditos } from './solfeo/entrada.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 import { hayNovedades, ofreceNovedades, verNovedades } from './novedades.js';
 
@@ -57,13 +57,16 @@ const curRoute = () => (location.hash || '').slice(1) || 'inicio';
 let origin = 'juegos';
 // Desde dónde se ha abierto «Las monedas»: Juegos o Ajustes
 let monDe = 'juegos';
+// Desde dónde se ha entrado en «Juegos al azar»: su sitio es Juegos, pero también se llega al acabar la misión, desde Inicio
+let azarDe = 'juegos';
+const alAzar = (de) => { azarDe = de; go('libre'); };
 const verMonedas = (de) => { monDe = de; go('monedas'); };
 const fromFav = (r) => r.startsWith('juego/') || r === 'favoritos';
 let quien = null, alguien = null; // el personaje que se abre en el editor, y al que se acompaña por el pueblo
 let entraAndando = false, saleAndando = false; // se entra en casa por la puerta, o se sale por ella al pueblo
 // Botón de volver del pueblo y de la casa: paseando, primero deja el paseo (la pantalla pone en antes() qué hacer; true si ya está hecho)
 const volverDe = (txt, a) => { const b = iconBtn(ICON.back, txt, () => { if (!(b.antes && b.antes())) go(a); }); return b; };
-const parentOf = (r) => r === 'inicio' ? null : r.startsWith('solfeo/') ? 'solfeo' : r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r.startsWith('solfeo/') ? 'solfeo' : r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'libre' ? azarDe : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
 const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
 const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
 // Sentido de la animación al cambiar de pantalla: entrar (de derecha a izquierda), volver, o pestaña
@@ -135,10 +138,11 @@ function route(dir = 'fade') {
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     audioEnd();
     const r = curRoute();
+    callaMusica('coro', r.startsWith('solfeo')); // en «Sala de música» no hay música de fondo, suene algo o no
     if (!fromFav(r)) origin = 'juegos'; if (r !== 'pueblo' && !r.startsWith('juego/')) olvidaVuelta(); // al volver de un encargo, al mismo sitio
     app.innerHTML = '';
     if (r.startsWith('partida/')) { history.replaceState(history.state, '', '#juegos'); verDeMesa(); games(); if (hayNube()) conCodigo(r.slice(8)); }
-    else if (r.startsWith('juego/') && CLASICO[r.slice(6)]) mesaClasica(r.slice(6));
+    else if (r.startsWith('juego/') && (CLASICO[r.slice(6)] || (remota && DUELO[r.slice(6)]))) mesaClasica(r.slice(6));
     else if (r.startsWith('juego/') && exercise(r.slice(6))) play('game', r.slice(6));
     else if (r.startsWith('solfeo')) leaveCurrent = solfeoScreen(r.slice(7), { layout, appbar, pager, go });
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
@@ -166,13 +170,13 @@ function route(dir = 'fade') {
 const TAB_IC = {
   inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg>',
   juegos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>',
-  estadisticas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-9"/></svg>',
   pueblo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20v-8l4.5-4L14 12v8"/><path d="M14 13V6l3-2.5L20 6v14M8.5 20v-4h2v4"/></svg>',
+  solfeo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5v-11l10-2v11"/><circle cx="6.6" cy="17.5" r="2.4"/><circle cx="16.6" cy="15.5" r="2.4"/></svg>',
   ajustes: ICON.gear,
 };
 // El pueblo ocupa la pantalla entera, sin esta barra: se entra desde aquí y se sale con su botón de volver
-const TABS = [['inicio', 'Inicio'], ['juegos', 'Juegos'], ['pueblo', 'Pueblo'], ['estadisticas', 'Progreso'], ['ajustes', 'Ajustes']];
-const tabOf = (r) => (r === 'favoritos' || r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r.startsWith('progreso/') ? 'estadisticas' : r !== 'pueblo' && TABS.some(([t]) => t === r) ? r : null);
+const TABS = [['inicio', 'Inicio'], ['juegos', 'Juegos'], ['pueblo', 'Pueblo'], ['solfeo', 'Música'], ['ajustes', 'Ajustes']];
+const tabOf = (r) => (r === 'favoritos' || r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'libre' ? azarDe : r === 'creditos' || r.startsWith('ajustes') ? 'ajustes' : r === 'estadisticas' || r.startsWith('progreso/') ? 'inicio' : r !== 'pueblo' && TABS.some(([t]) => t === r) ? r : null);
 function tabbar(cur) {
   const nav = h('nav', { class: 'tabbar', 'aria-label': 'Secciones' });
   for (const [r, lab] of TABS) {
@@ -265,8 +269,8 @@ function home() {
   const salir = h('button', { class: 'pillbtn', type: 'button', 'aria-label': 'Salir de NurIA', html: HOME_IC.salir + '<span>Salir</span>' });
   tap(salir, exitApp);
   const racha = h('button', { class: 'pillbtn streak' + (st ? ' on' : ''), type: 'button', 'aria-label': `${st} ${st === 1 ? 'día seguido' : 'días seguidos'}. Ver tu progreso`, html: HOME_IC.racha + `<b>${st}</b>` });
-  tap(racha, () => go('estadisticas'));
-  const bar = h('header', { class: 'appbar home' }, h('div', { class: 'brand' }, brandmark(30), wordmark()), h('div', { class: 'grow' }), racha, salir);
+  const prog = h('button', { class: 'pillbtn prog', type: 'button', 'aria-label': 'Tu progreso', html: HOME_IC.progreso + '<span>Progreso</span>' }); for (const b of [racha, prog]) tap(b, () => go('estadisticas'));
+  const bar = h('header', { class: 'appbar home' }, h('div', { class: 'brand' }, brandmark(30), wordmark()), h('div', { class: 'grow' }), racha, prog, salir);
   const w = layout({ bar, tab: 'inicio', cls: 'home' });
   w.append(prepBanner);
   if (hayNube()) w.append(avisoLejos((f) => { origin = 'inicio'; aDistancia(f); }, () => { verDeMesa(); go('juegos'); }));
@@ -279,7 +283,7 @@ function home() {
   const dots = h('div', { class: 'dots' });
   for (let i = 0; i < len; i++) dots.append(h('i', { class: i < idx ? (d.mission.results[i] >= 0.6 ? 'on' : 'half') : '' }));
   const mbtn = h('button', { class: 'btn', type: 'button' }, mdone ? (art ? 'Seguir' : 'Seguir con juegos al azar') : idx > 0 ? (art ? 'Continuar' : `Continuar (${idx} de ${len})`) : 'Empezar');
-  tap(mbtn, () => go(mdone ? 'libre' : 'mision'));
+  tap(mbtn, () => (mdone ? alAzar('inicio') : go('mision')));
   const hero = h('section', { class: 'hero' + (mdone ? ' done' : '') + (art ? ' mini' : '') });
   hero.append(h('div', { class: 'hero-body' },
     mdone && !art ? h('div', { class: 'kick' }, '¡Completada!') : null,
@@ -289,17 +293,14 @@ function home() {
   w.append(hero);
   const favRowEl = favRow();
   if (favRowEl) w.append(favRowEl);
-  // Accesos: juegos al azar y pueblo
-  const libre = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro'));
-  tap(libre, () => go('libre'));
-  w.append(h('div', { class: 'tiles' }, libre, townTile(go)));
-  w.append(solfeoCard(go));
+  // Accesos: el pueblo y la sala de música, a medias
+  w.append(h('div', { class: 'tiles' }, townTile(go), solfeoTile(go)));
   fitHome(w);
 }
 // Aprieta el inicio por pasos (.t1 a .t5) hasta que cabe en la pantalla; se repite si cambia el alto (barra del navegador, aviso de arriba)
 function fitHome(w) {
-  const v = w.parentElement, T = ['t1', 't2', 't3', 't4', 't5'];
-  const fit = () => { w.classList.remove(...T); for (const t of T) { if (v.scrollHeight <= v.clientHeight + 1) break; w.classList.add(t); } };
+  const v = w.parentElement, T = ['t1', 't2', 't3', 't4', 't5'], bar = v.previousElementSibling, B = ['b1', 'b2', 'b3']; // en la cabecera se quitan letras: primero «Progreso»; después, aire; por último, «Salir»
+  const fit = () => { bar.classList.remove(...B); for (const b of B) { const [x, z] = [bar.firstElementChild, bar.lastElementChild]; if (z.offsetTop < x.offsetTop + x.offsetHeight) break; bar.classList.add(b); } w.classList.remove(...T); for (const t of T) { if (v.scrollHeight <= v.clientHeight + 1) break; w.classList.add(t); } };
   fit();
   const ro = new ResizeObserver(() => { if (!v.isConnected) { ro.disconnect(); return; } fit(); });
   ro.observe(v); ro.observe(prepBanner); const a = w.querySelector('.jn-aviso'); if (a) ro.observe(a);
@@ -308,6 +309,7 @@ function fitHome(w) {
 const HOME_IC = {
   salir: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10"/><path d="M15.5 7.5L20 12l-4.5 4.5M20 12H9.5"/></svg>',
   libre: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"/><g fill="currentColor" stroke="none"><circle cx="8.6" cy="8.6" r="1.45"/><circle cx="15.4" cy="8.6" r="1.45"/><circle cx="12" cy="12" r="1.45"/><circle cx="8.6" cy="15.4" r="1.45"/><circle cx="15.4" cy="15.4" r="1.45"/></g></svg>',
+  progreso: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 20v-8M12 20V5M19 20v-9"/></svg>',
   racha: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 2.8c.4 3-1.6 4.6-3 6.3C8.3 10.7 7 12.4 7 15a5 5 0 0 0 10 0c0-2.1-.9-3.7-2-5 .1 1.4-.4 2.6-1.4 3.1.3-3.7-.6-7.3-1-10.3z" fill="currentColor"/></svg>',
 };
 // Sello del final de la misión y de los juegos al azar
@@ -371,7 +373,7 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('online', () => { if (C.db) lookForNews(); });
 
 // ---------------- Juego ----------------
-let duelHow = 'solo'; // cómo se abre la próxima pantalla previa de un juego: 'solo' | 'dos' | 'bot'
+let entreVarios = false; // la próxima pantalla previa de un juego se abre para jugar entre varios
 // Nivel propio de cada juego elegido desde «Juegos» (se adapta igual que el del día)
 function gameLevel(id) { const m = get('gameLv', {}); return m[id] || { level: 3, lowRun: 0 }; }
 // El nivel, entero, con el que se empezaría ahora
@@ -450,7 +452,7 @@ function play(mode, gameId) {
   const s = settings();
   const d = day();
   if (mode === 'mission') {
-    if (d.mission.done) { go('libre'); return; }
+    if (d.mission.done) { alAzar('inicio'); return; }
     if (!d.mission.plan) { d.mission.plan = missionPlan(s.retos); d.mission.ms = 0; saveDay(d); }
   }
   const sessionWatch = stopwatch(null, { sheets: false }); // tiempo de uso, sin contar la aplicación en segundo plano
@@ -470,9 +472,9 @@ function play(mode, gameId) {
     const what = mode === 'mission' ? 'La misión queda guardada y puedes seguirla cuando quieras.' : mode === 'free' ? 'Lo que has jugado hasta ahora queda guardado.' : running.guarda ? 'Lo que llevas hecho queda guardado: puedes seguirlo otro día en este mismo nivel.' : 'Esta partida se quedará a medias y no puntuará. Todo lo anterior sigue guardado.';
     const box = h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, what));
     const keep = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando');
-    const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Salir y ver el resumen' : mode === 'game' ? 'Salir del juego' : 'Salir al inicio');
+    const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Salir y ver el resumen' : mode === 'game' ? 'Salir del juego' : mode === 'free' && azarDe === 'juegos' ? 'Volver a los juegos' : 'Salir al inicio');
     tap(keep, hideSheet);
-    tap(out, () => { hideSheet(); if (mode === 'free' && session.n) freeSummary(); else go(mode === 'game' ? origin : 'inicio'); });
+    tap(out, () => { hideSheet(); if (mode === 'free' && session.n) freeSummary(); else go(mode === 'game' ? origin : mode === 'free' ? azarDe : 'inicio'); });
     box.append(keep, out);
     openSheet(box);
   };
@@ -482,7 +484,8 @@ function play(mode, gameId) {
     screenBack = null;
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     app.innerHTML = '';
-    const w = layout({ bar: closeBar(mode === 'mission' ? 'Misión de hoy' : 'Juegos al azar', fechaLarga(), 'Volver al inicio', () => go('inicio')), cls: 'summary-view' });
+    const vuelve = mode === 'free' ? azarDe : 'inicio', deVuelta = VOLVER[vuelve] || 'Volver al inicio';
+    const w = layout({ bar: closeBar(mode === 'mission' ? 'Misión de hoy' : 'Juegos al azar', fechaLarga(), deVuelta, () => go(vuelve)), cls: 'summary-view' });
     w.append(h('div', { class: 'summary' }, h('div', { class: 'seal', html: SEAL }), h('h2', {}, title), ...kids), h('div', { class: 'sumbtns' }, ...buttons));
     anim(w.querySelector('.seal'), [{ scale: .2, rotate: '-50deg', opacity: 0 }, { scale: 1.12, rotate: '6deg', opacity: 1, offset: .7 }, { scale: 1, rotate: '0deg', opacity: 1 }], { duration: 620 });
     burst(w.querySelector('.seal'), { n: 20, spread: 90, delay: 420 });
@@ -492,14 +495,14 @@ function play(mode, gameId) {
   }
   function freeSummary() {
     const dd = day();
-    const b = h('button', { class: 'btn', type: 'button' }, 'Volver al inicio'); tap(b, () => go('inicio'));
+    const b = h('button', { class: 'btn', type: 'button' }, VOLVER[azarDe] || 'Volver al inicio'); tap(b, () => go(azarDe));
     summaryScreen('Un buen rato de juego', [h('div', { class: 'kpis' }, kpi(session.n, session.n === 1 ? 'juego' : 'juegos'), kpi(fmtPct(session.n ? session.s / session.n : 0), 'acierto medio'), kpi(Math.floor(freeLevel(dd)), 'nivel alcanzado'))], [b]);
   }
   function missionSummary(won) {
     const dd = day();
     const res = dd.mission.results;
     const ok = res.filter((x) => x >= 0.6).length;
-    const b1 = h('button', { class: 'btn', type: 'button' }, 'Seguir con juegos al azar'); tap(b1, () => go('libre'));
+    const b1 = h('button', { class: 'btn', type: 'button' }, 'Seguir con juegos al azar'); tap(b1, () => alAzar('inicio'));
     const b3 = h('button', { class: 'btn sec', type: 'button' }, 'Ir a mi pueblo'); tap(b3, () => go('pueblo'));
     const b2 = h('button', { class: 'btn ghost', type: 'button' }, 'Volver al inicio'); tap(b2, () => go('inicio'));
     summaryScreen('¡Misión completada!', [
@@ -626,7 +629,7 @@ function play(mode, gameId) {
     const dd = day();
     let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
     app.innerHTML = '';
-    const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go('inicio')), cls: 'freestart' });
+    const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go(azarDe)), cls: 'freestart' });
     w.append(h('p', { class: 'fs-que' }, 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, ` Estos juegos dan un ${PLUS_AZAR} % más de monedas.`)));
     w.append(h('h2', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
     w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Después se adapta solo: sube si te sale bien y baja si cuesta.`));
@@ -650,7 +653,7 @@ function play(mode, gameId) {
     const lv0 = lv;
     if (!themes.includes(pinned)) pinned = null;
     app.innerHTML = '';
-    const w = layout({ bar: closeBar(ex.name, desc, origin === 'juegos' ? 'Volver a los juegos' : origin === 'lomio' ? 'Volver a «Lo mío»' : origin === 'pueblo' ? 'Volver al pueblo' : origin === 'monedas' ? 'Volver a «Las monedas»' : 'Volver al inicio', () => go(origin), [starBtn(gameId), helpBtn(ex, null, null, () => { if (duelConf) duelRules({ lrow }, gameId, duelConf()); return !!duelConf; })]), cls: 'gamestart' });
+    const w = layout({ bar: closeBar(ex.name, desc, origin === 'juegos' ? 'Volver a los juegos' : origin === 'lomio' ? 'Volver a «Lo mío»' : origin === 'pueblo' ? 'Volver al pueblo' : origin === 'monedas' ? 'Volver a «Las monedas»' : 'Volver al inicio', () => go(origin), [starBtn(gameId), helpBtn(ex, null, null, () => { if (elegido) reglasMesa({ lrow }, gameId, elegido()); return !!elegido; })]), cls: 'gamestart' });
     // Grupo de botones de los que solo uno está elegido
     const choose = (cls, list, cur, onPick) => {
       const box = h('div', { class: cls, role: 'group' });
@@ -661,23 +664,19 @@ function play(mode, gameId) {
       }
       return box;
     };
-    // A dos o contra el móvil: otra preparación y otra pantalla de juego (ver js/duelo/)
-    const how0 = hasDuel(gameId) ? duelHow : 'solo';
-    duelHow = 'solo';
-    let duelConf = null;
-    const solo = h('div', { class: 'gs-body' }), duo = h('div', { class: 'gs-body' });
-    const startDuel = (conf) => {
-      sessionWatch.stop(); // las partidas a dos no cuentan en Progreso
-      leaveCurrent = runDuel({ app, layout, closeBtn, lrow, go, back: () => go(origin), pueblo: origin === 'pueblo', setBack: (f) => { screenBack = f; }, options: (m) => { duelHow = m; go('juego/' + gameId); }, encargo: resultadoJuego }, gameId, conf);
+    // Entre varios: la preparación y la partida son las de los juegos de mesa (ver js/duelo/juegos.js)
+    const varios0 = !!DUELO[gameId] && entreVarios;
+    entreVarios = false;
+    let elegido = null, abre = null;
+    const solo = h('div', { class: 'gs-body' }), grupo = h('div', { class: 'gs-body de-mesa' });
+    const setHow = (varios) => {
+      solo.hidden = varios; grupo.hidden = !varios;
+      elegido = varios ? preparaMesa(grupo, gameId, { lrow, choiceSheet, worth: say }, abre) : null;
+      if (!varios) vale();
     };
-    const setHow = (m) => {
-      solo.hidden = m !== 'solo'; duo.hidden = m === 'solo';
-      duelConf = m === 'solo' ? null : duelSetup(duo, gameId, m, { lrow, choiceSheet, worth: say }, startDuel);
-      if (m === 'solo') vale();
-    };
-    if (hasDuel(gameId)) w.append(h('div', { class: 'gs-how' }, seg([['solo', 'En solitario'], ['dos', 'A dos'], ['bot', 'Contra el móvil']], how0, setHow)));
+    if (DUELO[gameId]) w.append(h('div', { class: 'gs-how' }, seg([[false, 'En solitario'], [true, 'Entre varios']], varios0, setHow)));
     const pedido = bandaJuego(gameId); if (pedido) w.append(pedido);
-    w.append(solo, duo);
+    w.append(solo, grupo);
     // Con una foto elegida en «Lo mío» no hay temática que elegir, salvo que se quite
     const foto = mio.elegida() && mio.item(mio.elegida());
     if (foto) {
@@ -708,7 +707,8 @@ function play(mode, gameId) {
       for (const x of [t, t.replace(' por variar', ''), t.replace(/ \(\+.*\)$/, '')]) { el.textContent = x; if (el.offsetHeight <= una) break; }
     };
     const vale = () => say(`Hasta ${coinsTxt(upTo(gameId, lv))}${plusTxt(gameId)}`);
-    tap(start, () => { if (duelConf) { startDuel(duelConf()); return; } if (lv !== lv0) saveGameLevel(gameId, { level: lv, lowRun: 0 }); next(); });
+    abre = abreEn(gameId, start, w, () => sessionWatch.stop()); // las partidas entre varios no cuentan en Progreso
+    tap(start, () => { if (elegido) { abre(elegido()); return; } if (lv !== lv0) saveGameLevel(gameId, { level: lv, lowRun: 0 }); next(); });
     const gap = h('div', { class: 'grow' });
     w.append(gap, start);
     // Las instrucciones salen aquí si caben enteras; si no (los juegos con temática casi no dejan hueco), en una pantalla
@@ -719,7 +719,7 @@ function play(mode, gameId) {
       if (gap.offsetHeight < 24) card.remove(); // un poco de margen: el texto del nivel puede crecer una línea al cambiarlo
       else told.add(gameId);
     }
-    setHow(how0);
+    setHow(varios0);
   }
   if (mode === 'free') freeStart(); else if (mode === 'game') gameStart(); else next();
 }
@@ -733,26 +733,29 @@ async function aDistancia(ficha, sala = null) {
   const de = curRoute();
   try { sala = sala || await abreSala(ficha); } catch (e) { toast(e.message === 'ya no está' ? 'Esa partida ya no existe.' : deFallo(e), 3600); if (curRoute() === de) route('fade'); return; }
   if (curRoute() !== de) return; // se ha ido a otra pantalla mientras se abría
-  const s = sabeMesa(ficha.juego, sala.cab.sv); if (s !== true) { toast(s, 5000); return; }
+  const s = sabeMesa(ficha.juego, sala.cab.sv, sala.cab.opts); if (s !== true) { toast(s, 5000); return; }
   remota = { ficha, sala }; go('juego/' + ficha.juego);
 }
 const conCodigo = (codigo = '') => hojaEntrar(aDistancia, { codigo, sabe: sabeMesa });
+// Abre una partida con lo elegido. Si es a distancia, primero se crea en la nube, y mientras tanto lo dice el botón (start)
+const abreEn = (id, start, w, antes = null) => async (conf) => {
+  if (conf.yo != null) { // sale un código para los demás
+    const t = start.firstChild, dice = t.firstChild.data; start.disabled = true; t.firstChild.data = 'Creando la partida…';
+    try { conf = await creaLejos(id, conf); } catch (e) { toast(deFallo(e), 3600); start.disabled = false; t.firstChild.data = dice; return; }
+    if (!w.isConnected) return; // se ha salido mientras tanto: queda en la lista de partidas
+  }
+  if (antes) antes();
+  leaveCurrent = abreMesa({ app, layout, closeBtn, lrow, go, back: () => go(origin), pueblo: origin === 'pueblo', setBack: (f) => { screenBack = f; }, options: () => { entreVarios = true; go('juego/' + id); }, encargo: DUELO[id] ? resultadoJuego : null }, id, conf);
+};
 function mesaClasica(id) {
-  const ex = CLASICO[id];
+  const ex = CLASICO[id] || DUELO[id];
   clearFx();
   let elegido = null;
   const ayuda = h('button', { class: 'iconbtn helpbtn', type: 'button', 'aria-label': 'Cómo se juega' }, '?');
   tap(ayuda, () => reglasMesa({ lrow }, id, elegido()));
   const w = layout({ bar: closeBar(ex.name, ex.desc, VOLVER[origin] || 'Volver al inicio', () => go(origin), [starBtn(id), ayuda]), cls: 'gamestart de-mesa' });
   const caja = h('div', { class: 'gs-body' }), start = h('button', { class: 'btn', type: 'button' }, h('span', {}, 'Empezar', h('small', { class: 'gs-worth' })));
-  const abre = async (conf) => {
-    if (conf.yo != null) { // sale un código para los demás
-      const t = start.firstChild, antes = t.firstChild.data; start.disabled = true; t.firstChild.data = 'Creando la partida…';
-      try { conf = await creaLejos(id, conf); } catch (e) { toast(deFallo(e), 3600); start.disabled = false; t.firstChild.data = antes; return; }
-      if (!w.isConnected) return; // se ha salido mientras tanto: queda en la lista de partidas
-    }
-    leaveCurrent = abreMesa({ app, layout, closeBtn, lrow, go, back: () => go(origin), pueblo: origin === 'pueblo', setBack: (f) => { screenBack = f; }, options: () => go('juego/' + id) }, id, conf);
-  };
+  const abre = abreEn(id, start, w);
   if (remota) { const x = remota; remota = null; elegido = () => null; abre(x); return; }
   w.append(caja, h('div', { class: 'grow' }), start);
   elegido = preparaMesa(caja, id, { lrow, choiceSheet, worth: (t) => { start.querySelector('small').textContent = t; } }, abre);
@@ -798,17 +801,21 @@ function games() {
       h('b', {}, exercise(id).name), h('small', {}, desc), plusTag(plus(id)));
     tap(b, open); return b;
   };
-  // Los que se pueden jugar entre dos (o contra el móvil), juntos en su propia pestaña
-  const duelPage = (page) => {
-    const l = duelGames();
-    page.append(h('p', { class: 'gnote' }, 'Para jugar con alguien en este mismo móvil, o contra el móvil.'),
-      h('div', { class: 'games sduo' }, ...l.map((id) => gcard(id, duelDesc(id), null, 'Para dos', () => { duelHow = 'dos'; go('juego/' + id); }))));
+  // Los de los otros grupos que también se juegan entre varios, juntos en su propia pestaña
+  const deVarios = DUELOS.filter((id) => !off[id] && !(settings().sound === false && exercise(id).sound));
+  const variosPage = (page) => {
+    if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
+    page.append(h('p', { class: 'gnote' }, 'De dos a cuatro, con personas o con vecinos del pueblo. Dan monedas.'),
+      h('div', { class: 'games sduo' }, ...deVarios.map((id) => gcard(id, DUELO[id].desc, null, 'Entre varios', () => { entreVarios = true; go('juego/' + id); }))));
   };
   const levelCard = (id, desc) => {
-    if (CLASICO[id]) { const n = CLASICO[id].juego.sitios; return gcard(id, desc, h('span', { class: 'glv gjug' }, h('span', { class: 'gduo', html: DUEL_ICON }), n.nombres.length > n.min ? `${n.min} a ${n.nombres.length}` : String(n.min)), 'Juego de mesa', () => go('juego/' + id)); }
-    const lv = gameNow(id), duo = hasDuel(id) ? h('span', { class: 'gduo', html: DUEL_ICON }) : null;
-    return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También para dos' : ''}`, () => { set('nivelVisto', 1); go('juego/' + id); });
+    if (CLASICO[id]) { const n = CLASICO[id].juego.sitios; return gcard(id, desc, h('span', { class: 'glv gjug' }, h('span', { class: 'gduo', html: VARIOS }), n.nombres.length > n.min ? `${n.min} a ${n.nombres.length}` : String(n.min)), 'Juego de mesa', () => go('juego/' + id)); }
+    const lv = gameNow(id), duo = DUELO[id] ? h('span', { class: 'gduo', html: VARIOS }) : null;
+    return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También entre varios' : ''}`, () => { set('nivelVisto', 1); go('juego/' + id); });
   };
+  // Un modo aparte, encima de las pestañas: no es de ningún grupo
+  const azar = h('button', { class: 'gazar', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('span', { class: 'gazar-t' }, h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro, sin tener que elegir')), h('span', { class: 'chev', html: ICON.chev }));
+  tap(azar, () => alAzar('juegos')); w.append(azar);
   // Los favoritos, los primeros. Sin favoritos no hay pestaña
   const favPage = (page) => {
     const grid = h('div', { class: 'games favg' + (fav.length > MANY ? ' many' : fav.length <= 4 ? ' few' : '') });
@@ -838,7 +845,7 @@ function games() {
       if (exercise(id)) grid.append(levelCard(id, desc));
     }
     page.append(grid);
-  }])).concat(duelGames().length ? [['Para dos', duelPage]] : []), fav.length ? 'juegos-fav' : 'juegos');
+  }])).concat(deVarios.length ? [['Entre varios', variosPage]] : []), fav.length ? 'juegos-fav' : 'juegos');
   // La primera vez se explica qué es el nivel y, después, por qué unos dan más monedas. Va por encima de las tarjetas, para no quitarles sitio
   const explica = () => {
     const [k, ...txt] = !get('nivelVisto', 0) ? ['nivelVisto', h('b', {}, 'Tu nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.']
@@ -981,7 +988,7 @@ const SUBSETTINGS = {
     row('Retos de memoria', 'Enseñan unas imágenes o palabras y luego las tapan para que las recuerdes.', MEM_TIME, s.memTime, (x, v) => { x.memTime = v; });
     row('Elegir una respuesta', 'Cuando hay varias respuestas para elegir.', [[false, 'Al tocar', 'Vale la primera respuesta que toques.'], [true, 'Con «Enviar»', 'Puedes cambiar de idea: no vale hasta que pulses «Enviar».']], !!s.confirm, (x, v) => { x.confirm = v; });
     row('Tiempo jugado', 'En la misión y en los juegos al azar. No hay límite.', [[false, 'Oculto', 'No se ve ningún reloj.'], [true, 'A la vista', 'Arriba ves lo que llevas en cada reto y, al acabar, lo que ha durado la misión.']], !!s.showTimer, (x, v) => { x.showTimer = v; });
-    const ids = [...HOW_IDS, ...DUEL_HELP, ...CLASICOS_HELP], ocultas = ids.filter((id) => s.noHelp[id]).length;
+    const ids = [...HOW_IDS, ...MESA_HELP], ocultas = ids.filter((id) => s.noHelp[id]).length;
     row('Instrucciones', 'Las reglas de cada juego, antes de empezarlo.', [
       ['si', 'Al empezar', 'Salen siempre, hasta que las ocultas en un juego.'],
       ...(ocultas && ocultas < ids.length ? [['mix', 'En algunos', `Ocultas en ${ocultas} de ${ids.length}. En los demás salen al empezar.`]] : []),
@@ -1223,11 +1230,14 @@ async function credits() {
     })));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Melodías de ópera'), h('p', { class: 'note' }, 'Son de dominio público. Las partituras vienen de Mutopia Project (Carmen, licencia CC BY-SA), de la colección PDMX (CC BY 4.0) y del corpus de music21.')));
   w.append(solfeoCreditos());
-  const { AUTORES } = await import('./ambiente-lista.js');
+  const [{ AUTORES }, { DE_QUIEN }] = await Promise.all([import('./ambiente-lista.js'), import('./ambiente-sitios-lista.js')]);
+  const deQuien = (l) => l.map(([quien, lic, x]) => h('details', {}, h('summary', {}, `${quien} (${x.length})`), h('p', { class: 'note' }, 'Licencia: ', cc(lic), '.'), h('p', { class: 'note' }, ...x.flatMap(([n, u], i) => [i ? ', ' : '', enlace(u, n)]), '.')));
   w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Sonidos del pueblo'),
     h('p', { class: 'note' }, 'Son grabaciones de campos, pueblos y animales, casi todas hechas en España, tomadas de ', enlace('https://aporee.org/maps/', 'radio aporee'), ' y ', enlace('https://freesound.org', 'Freesound'), '. Están recortadas, limpias de ruido e igualadas de volumen. Cada una conserva la licencia de su original.'),
-    ...AUTORES.map(([quien, lic, l]) => h('details', {}, h('summary', {}, `${quien} (${l.length})`), h('p', { class: 'note' }, 'Licencia: ', cc(lic), '.'), h('p', { class: 'note' }, ...l.flatMap(([n, u], i) => [i ? ', ' : '', enlace(u, n)]), '.'))),
+    ...deQuien(AUTORES),
     h('p', { class: 'note' }, 'Las voces de los vecinos son sintéticas. Se han hecho con ', enlace('https://huggingface.co/hexgrad/Kokoro-82M', 'Kokoro'), ', de hexgrad (Apache 2.0). Para el acento se han tomado como referencia las entrevistas de Berlanga y Alanís del ', enlace('https://corpusrural.es', 'Corpus Oral y Sonoro del Español Rural'), ', dirigido por Inés Fernández-Ordóñez; en la app no hay nada de ellas.')));
+  w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Sonidos de dentro de los edificios'),
+    h('p', { class: 'note' }, 'También son de radio aporee y de Freesound, recortados e igualados de volumen, y cada uno conserva la licencia de su original. El órgano de las iglesias se ha calculado para la app; el órgano y el coro tocan corales de J. S. Bach.'), ...deQuien(DE_QUIEN)));
   const { PIEZAS } = await import('./musica-lista.js');
   w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Música de fondo'),
     h('p', { class: 'note' }, 'Las obras son de dominio público, y las grabaciones, de dominio público o con licencias libres. Están recortadas e igualadas de volumen, y cada una conserva la licencia de su original.'),
@@ -1297,6 +1307,6 @@ async function boot() {
   // Las imágenes, después: mientras la pantalla está descargando, Chrome recién abierto deja para luego la versión nueva
   await Promise.race([lookForNews(), new Promise((ok) => setTimeout(ok, 8000))]);
   prepareImages();
-  prepareArticles();
+  prepareArticles(); setTimeout(() => preparaSolfeo().catch(() => {}), 3000);
 }
 boot();

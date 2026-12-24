@@ -1,4 +1,8 @@
-/* Partidas a dos y contra el móvil (js/duelo/). El jugador 0 va con el color principal de la paleta y el 1 con el dorado */
+/* Partidas entre varios de los juegos de siempre (js/duelo/). El primer sitio va con el color principal de la paleta, el segundo con el
+   dorado y los otros dos con estos, que cambian donde se confundirían con el principal. --pc es el color de cada jugador */
+:root{--p2:#2E6DA4;--p3:#A8443A}
+html:is([data-paleta=azulejo],[data-paleta=rio]){--p2:#7A4A8C}
+html:is([data-paleta=terciopelo],[data-paleta=buganvilla]){--p3:#2F7A57}
 .gs-how{margin:2px 0 6px}
 .gs-how .seg{display:flex;width:100%}
 .gs-how .seg button{flex:1 1 auto;padding:0 6px;font-size:.93rem;line-height:1.15}
@@ -12,8 +16,9 @@
 .sduo .gic{margin:0}
 .sduo .gcard b{font-size:1rem;grid-column:2}
 .sduo .gcard small{grid-column:2;margin:0;align-self:start}
-@media (max-height:789px){.sduo .gcard b{grid-row:1/3}}
+@media (max-height:789px) and (max-width:759px){.sduo .gcard b{grid-row:1/3}}
 @media (max-height:740px){.games.sduo .gcard{min-height:70px;padding:8px 10px}}
+@media (max-height:660px) and (max-width:759px){.games.sduo{gap:6px 8px}.games.sduo .gcard{min-height:61px;padding:6px 10px}}
 .gnote{margin:0 2px 10px;color:var(--muted);font-size:.92rem;line-height:1.35}
 .re-nota{display:flex;align-items:center;gap:8px}.re-nota svg{flex:none;width:22px;height:22px}.re-nota b{color:var(--ink);white-space:nowrap}
 
@@ -22,13 +27,9 @@
 .du-resume .lt{flex:1}.du-resume b,.du-resume small{display:block;line-height:1.25}
 .du-resume small{color:var(--gold-ink);font-weight:650;font-size:.9rem}
 .du-resume .chev svg{width:20px;height:20px;display:block;color:var(--gold-ink)}
-.du-names{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.du-name{display:flex;align-items:center;gap:9px;padding:0 12px;min-height:54px;border-radius:16px;background:var(--paper);border:2px solid var(--pc)}
-.du-name i{flex:none;width:14px;height:14px;border-radius:50%;background:var(--pc)}
-.du-name input{flex:1;width:100%;min-width:0;border:0;background:transparent;outline:0;font-weight:750;font-size:1.06rem;padding:10px 0}
-.p0{--pc:var(--fill);--ps:var(--green-soft)} .p1{--pc:var(--gold-fill);--ps:var(--gold-soft)}
 .du-note,.du-about,.du-hist{margin:7px 2px 0;font-size:.9rem;line-height:1.35;color:var(--muted)}
 .du-about{min-height:2.7em}
+.gs-body.de-mesa{flex:none}
 .du-about b{color:var(--ink)}
 .du-hist{font-weight:650}
 .du-lv,.du-opt{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px}
@@ -41,47 +42,41 @@
 .du-lv button:active,.du-opt button:active{transform:scale(.97)}
 
 /* ---- Marcador ---- */
-.du-top{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch;margin:0 0 8px}
-.du-p{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:54px;padding:4px 13px 5px;border-radius:17px;border:2px solid var(--pc);background:var(--paper);transition:background .25s,color .25s,opacity .25s}
-.du-p.p1{align-items:flex-end}
-.du-n{display:flex;align-items:center;gap:4px;max-width:100%;font-weight:700;font-size:.86rem;line-height:1.15}
-.du-n>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.du-ic{flex:none;width:17px;height:17px}.du-ic svg{display:block;width:100%;height:100%}
-.du-p>b{font-family:var(--serif);font-weight:600;font-size:1.5rem;line-height:1.05;font-variant-numeric:tabular-nums}
-.du-p.on{background:var(--pc);color:#fff;box-shadow:0 4px 14px rgb(var(--sh) / .18)}
-.du-p:not(.on){opacity:.82}
-.du-think{position:absolute;left:14px;bottom:12px;display:none;gap:4px}
-.du-think i{width:5px;height:5px;border-radius:50%;background:#fff;animation:du-dot 1s infinite ease-in-out}
-.du-think i:nth-child(2){animation-delay:.15s}.du-think i:nth-child(3){animation-delay:.3s}
-.du-p.think .du-think{display:flex}
-@keyframes du-dot{0%,60%,100%{opacity:.35;transform:none}30%{opacity:1;transform:translateY(-2px)}}
+.du-marca{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch;margin:0 0 8px}
+.du-marca .me-j{min-height:56px;min-width:0;padding:4px 9px 7px 8px}
+.du-marca.n2 .me-j{display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 9px;align-content:center}
+.du-marca.n2 .me-cara{grid-row:1/3}.du-marca.n2 .me-quien>b{-webkit-line-clamp:1}.du-marca.n2 .me-hueco{line-height:1}
+.du-marca .me-j .me-cara{width:38px;height:38px}.du-marca .me-j .me-letra{font-size:1.12rem}
+.du-marca .me-quien>small{display:none}
+.du-pt{font-family:var(--serif);font-weight:600;font-size:1.55rem;line-height:1.05;font-variant-numeric:tabular-nums}
+.du-marca:is(.n3,.n4){gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.du-marca.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.du-marca:is(.n3,.n4) .me-j{display:grid;grid-template-columns:auto minmax(0,1fr);gap:1px 5px;align-content:center;padding:4px 7px 7px;border-radius:15px}
+.du-marca:is(.n3,.n4) .me-quien{grid-column:1/3;grid-row:1}
+.du-marca:is(.n3,.n4) .me-quien>b{-webkit-line-clamp:1;font-size:min(.84rem,3.5vw)}
+.du-marca:is(.n3,.n4) .me-j .me-cara{width:22px;height:22px;box-shadow:0 0 0 1.5px var(--pc)}.du-marca:is(.n3,.n4) .me-j .me-letra{font-size:.8rem}
+.du-marca:is(.n3,.n4) .me-hueco{justify-content:flex-end}
+.du-marca:is(.n3,.n4) .du-pt{font-size:1.3rem}
 /* Tiempo del turno: una barra tranquila al pie de la tarjeta de quien juega; al final se hace más gruesa y respira */
 .du-time{position:absolute;left:12px;right:12px;bottom:4px;height:3px;border-radius:3px;background:rgb(255 255 255 / .3);overflow:hidden;opacity:0;transition:height .4s,opacity .25s}
 .du-time i{display:block;height:100%;border-radius:inherit;background:#fff;transform-origin:0 50%;transition:transform .25s linear}
-.p1 .du-time i{transform-origin:100% 50%}
-.du-p.on .du-time{opacity:1}
-.du-p.on.fin .du-time{height:6px}
-.du-p.on.fin .du-time i{animation:du-fin 2s infinite ease-in-out}
 @keyframes du-fin{50%{opacity:.6}}
 .du-mid{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:54px;max-width:86px;text-align:center;line-height:1.1}
 .du-mid b{font-size:1.05rem;color:var(--ink)}
 .du-mid span{font-size:.74rem;color:var(--muted);font-weight:600}
-.du-say{display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;justify-content:center;align-content:center;text-align:center;min-height:3.05em;margin:0 0 8px;padding:5px 12px;border-radius:13px;background:var(--paper);border:1px solid var(--line);font-size:.92rem;line-height:1.3;color:var(--muted)}
-.du-say{display:block}
-.du-say b{color:var(--ink)}
-.du-say.big{color:var(--ink);font-size:.98rem}
-.du-say.warn{background:var(--gold-soft);border-color:var(--gold-line);color:var(--gold-ink)}
-.du-say:has(.mw){display:flex}
+/* Con más de dos, lo que queda de partida va en el borde de la línea de abajo, sin quitarle alto al tablero */
+.du-dice{position:relative}
+.du-dice>.du-mid{position:absolute;z-index:2;left:50%;top:-8px;translate:-50% 0;flex-direction:row;gap:4px;max-width:none;padding:1px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.du-dice>.du-mid b{font-size:.82rem}.du-dice>.du-mid span{font-size:.76rem}
+.duel>.du-dice>.me-di{padding:10px 12px 3px;min-height:3.65em}
+.duel .me-di{min-height:3.05em;margin:0 0 8px;padding:5px 12px;border-radius:13px;font-size:.92rem;line-height:1.3}
+.duel .me-di.aviso b{color:inherit}
+.duel .me-di:has(.mw){display:flex;flex-wrap:wrap;gap:3px 5px;align-items:center;justify-content:center;align-content:center}
 .du-flash{position:absolute!important;z-index:8;left:50%;top:42%;width:auto!important;min-width:62%;max-width:92%;translate:-50% -50%;padding:16px 26px 18px;border-radius:24px;background:var(--pc);color:#fff;text-align:center;box-shadow:0 14px 44px rgb(var(--sh) / .35);pointer-events:none}
 .du-flash span{display:block;font-size:.95rem;font-weight:650;opacity:.9}
 .du-flash b{display:block;font-family:var(--serif);font-weight:600;font-size:1.9rem;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---- Final y reglas ---- */
-.du-res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 10px}
-.du-res>div{border-radius:18px;border:2px solid var(--pc);padding:8px 12px 10px;text-align:center;background:var(--paper)}
-.du-res span{display:block;font-weight:700;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.du-res b{font-family:var(--serif);font-weight:600;font-size:2.2rem;line-height:1.05;font-variant-numeric:tabular-nums}
-.du-res .win{background:var(--pc);color:#fff}
 .du-end .ex{margin:4px 0 6px}.du-end .reward{margin:6px 0 12px}.du-end .du-hist{margin:0 0 4px}
 .du-end .gbar{margin-top:8px}
 .du-rules .howto{margin:12px 0 16px}
@@ -93,8 +88,10 @@
 .du-rules .list{margin-bottom:14px}
 
 /* ---- Palabras de cada uno ---- */
-.du-lists{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
-.du-words{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;min-height:62px;max-height:92px;overflow-y:auto;scrollbar-width:none;padding:6px;border-radius:14px;background:var(--ps)}
+.du-lists{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}
+.du-lists:is(.n3,.n4){grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.du-lists.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.du-lists:is(.n3,.n4) .du-words{padding:5px 4px;gap:3px;max-height:79px}.du-lists:is(.n3,.n4) .du-w{padding:0 6px;font-size:.74rem;letter-spacing:0;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.du-words{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start;min-height:62px;max-height:92px;overflow-y:auto;scrollbar-width:none;padding:6px;border-radius:14px;background:color-mix(in srgb,var(--pc) 13%,var(--paper))}
 .du-w{padding:1px 8px;border-radius:999px;background:var(--pc);color:#fff;font-weight:700;font-size:.84rem;letter-spacing:.03em;line-height:1.6}
 .du-w.star{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--gold)}
 .du-hint{margin:0 0 8px;padding:7px 12px;font-size:.92rem;line-height:1.3}
@@ -102,18 +99,18 @@
 .duel .vec-cur{min-height:46px;padding:2px 8px;font-size:1.4rem}
 
 /* ---- Cada juego ---- */
-.duel .scell.found.p0,.duel .scell.found.p1{background:var(--pc)}
+.duel .sgrid{margin-bottom:0}
+.duel .scell.found{background:var(--pc)}
 .duel .sw small{margin-left:4px;font-size:.72em;font-weight:700;color:var(--muted)}
-.duel .sw.done.p0{color:var(--green)}.duel .sw.done.p1{color:var(--gold-ink)}
+.duel .sw.done{color:color-mix(in srgb,var(--pc) 76%,var(--ink))}
 .duel .vgrid{gap:min(8px,2.2cqmin)}
 .duel .vcell{min-height:0;line-height:1;font-size:min(1.7rem,10cqmin);border-radius:min(14px,4cqmin)}
 .du-cards{gap:8px}
 .du-cards .mcard{aspect-ratio:var(--car,.8)}
 .du-cards .mcard .f::after{width:38%}
 .du-cards .mcard.won .b::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 4px var(--pc),inset 0 0 0 6px rgba(255,255,255,.75)}
-.du-cards .mcard.o0{--pc:var(--fill)}.du-cards .mcard.o1{--pc:var(--gold-fill)}
 .du-cards .mcard.won .b img,.du-cards .mcard.won .b .ph{opacity:.72}
-.mrack.p0,.mrack.p1{box-shadow:inset 0 2px 8px rgba(0,0,0,.28),0 0 0 2px var(--pc)}
+.duel .mrack{box-shadow:inset 0 2px 8px rgba(0,0,0,.28),0 0 0 2px var(--pc)}
 .mtile.back{background:var(--fill) var(--pat-card) center/40px;box-shadow:0 2px 0 rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,255,255,.28)}
 .duel .mtool:disabled{opacity:.42}
 .du-dots{min-height:18px;align-items:center}
@@ -130,10 +127,9 @@
 .du-pass span{font-weight:650;opacity:.92}.du-pass b{display:block;font-family:var(--serif);font-weight:600;font-size:2.3rem;line-height:1.15;margin:2px 0 10px}
 .du-pass p{margin:0;opacity:.92}
 @media (max-height:740px){
-  .du-p{min-height:50px}.du-p>b{font-size:1.36rem}.du-top{margin-bottom:6px}
-  .du-say{min-height:2.95em;padding:3px 10px;margin-bottom:6px;font-size:.89rem}
-  .du-words{min-height:54px;max-height:62px}
-  .du-names .du-name{min-height:48px}
+  .du-marca{margin-bottom:6px}.du-marca .me-j{min-height:52px}.du-pt{font-size:1.4rem}
+  .duel .me-di{min-height:2.95em;padding:3px 10px;margin-bottom:6px;font-size:.89rem}
+  .du-words{min-height:54px;max-height:62px}.du-lists:is(.n3,.n4) .du-words{min-height:55px;max-height:55px}
 }
 /* Letra muy grande: el tablero manda y los textos que lo rodean se aprietan */
 .ts3 .mtool{font-size:min(.78rem,3.1vw)}
@@ -149,21 +145,17 @@
   .du-words{min-height:36px;max-height:40px}
   .duel .vec-cur{min-height:38px;font-size:1.2rem}
 }
-/* Pantallas muy bajas: la preparación más larga (Palabra escondida, a dos) cabe sin la nota */
-@media (max-height:740px){.gamestart .largo .du-note{display:none}}
 @media (max-height:740px){
-  .ts3 .gamestart .du-note,.ts3 .gamestart .largo .du-opt small{display:none}
   .ts3 .gamestart .gs-how~.gs-body .section{margin-top:8px;margin-bottom:4px}
   .ts3 .gamestart .gs-how~.gs-body .lrow{min-height:42px;padding-block:3px}
-  .ts3 .gamestart .gs-how~.gs-body .lrow b{font-size:.92rem}.ts3 .gamestart .largo~.btn small{font-size:.76rem}
+  .ts3 .gamestart .gs-how~.gs-body .lrow b{font-size:.92rem}
   .ts3 .du-rules .howto{gap:5px;margin:8px 0 10px;font-size:.9rem;line-height:1.3}
 }
 @media (max-height:660px){
-  .gamestart .du-note{display:none}
-  .gamestart .largo .section{margin-top:8px;margin-bottom:4px}
-  .gamestart .largo .list{margin-top:8px}.gamestart .largo .lrow{min-height:42px;padding-block:3px}
   .du-rules .howto{gap:6px;margin:8px 0 12px;font-size:.93rem;line-height:1.33}
   .duel .swords{gap:2px 12px}
 }
 /* Con el selector de arriba, la preparación en solitario también tiene que caber en 360 × 700 */
 @media (max-height:740px){.gs-how~.gs-body .lvends{display:none}.gs-how~.gs-body .gs-th button{min-height:42px;padding-block:3px}.gs-how~.gs-body .lvinfo{gap:4px 6px}.gs-how~.gs-body .lvinfo span{padding-block:2px}.gs-how~.gs-body .list{margin-top:9px}.gs-how~.btn,.gs-how~.gs-body .btn{margin-top:10px;min-height:54px;padding-block:6px}}
+/* El final con tres o cuatro jugadores, en un móvil bajo */
+@media (max-height:700px) and (max-width:759px){.me-final .me-orden{gap:4px;margin:8px 0 6px}.me-final .me-orden li{padding-block:2px}.me-final .me-orden .me-cara{width:30px;height:30px}.me-final .btn{min-height:50px}}

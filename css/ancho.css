@@ -169,21 +169,21 @@ body:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .toast{top:68px
 .view.home .wrap>.prep{grid-column:1/3;margin-bottom:16px}
 .view.home .wrap>.art-card{grid-area:2/1/5/2;max-height:none}
 .view.home .wrap>.hero{grid-area:2/2;max-height:none}
-.view.home .wrap>.favs{grid-area:3/2;margin-top:18px}
+.view.home .wrap>.favs-c{grid-area:3/2;margin-top:18px}
 .view.home .wrap>.tiles{grid-area:4/2;margin-top:18px}
 .view.home .wrap:not(:has(>.art-card))>.hero{grid-area:2/1/5/2}
-.view.home .wrap:not(:has(>.art-card))>.favs{grid-area:2/2;margin-top:0}
+.view.home .wrap:not(:has(>.art-card))>.favs-c{grid-area:2/2;margin-top:0}
 .art-txt{padding:20px 24px 22px}.art-txt>small{font-size:.86rem}.art-txt>b{font-size:2rem;margin:4px 0 12px}.art-meta .chip,.art-st{font-size:.98rem}
 .hero.mini{display:flex;border-radius:28px}
 .hero.mini .hero-body{display:block;padding:24px 26px 26px}
 .hero.mini h2{font-size:2rem}.hero.mini .sub{margin:4px 0 16px;font-size:1.12rem}
 .hero.mini .dots{margin:0 0 18px}.hero.mini .btn{width:auto;min-width:180px;font-size:1.15rem}
 .favs{gap:12px}.fav{min-height:104px;padding:12px 6px 10px;gap:6px}.fav .gic{width:48px;height:48px}.fav b{font-size:.9rem}
-.tiles{gap:16px}.tile{padding:20px}.tile b{font-size:1.2rem;margin-top:14px}.tile small{font-size:.98rem}.tile:not(.tt)>b{margin-top:auto;padding-top:14px}
-.tile .aic{width:56px;height:56px;border-radius:17px}.tile .aic svg{width:32px;height:32px}
-.tt-art,.tt-photo{flex:1 1 auto;height:auto;min-height:62px}.tt-photo{height:0}.tt-txt{padding:12px 20px 18px;width:100%}.tt-txt b{margin:0}.tt-txt .coins{font-size:1rem}
+.tiles{gap:16px}.tile{padding:20px}.tile b{font-size:1.2rem;margin-top:14px}.tile small{font-size:.98rem}
+.view.home .wrap .tt-art{flex:1 1 auto;height:auto;min-height:62px}.view.home .wrap .tt-photo{flex:1 1 auto;height:0;min-height:62px}.favs-t{margin:0 0 6px}.favs-t h2{font-size:.86rem}.favs-e{font-size:1rem}.tt-txt{padding:12px 20px 18px;width:100%}.tt-txt b{margin:0}.tt-txt .coins{font-size:1rem}
 
 /* Juegos: más tarjetas por fila, con su dibujo grande y una línea que dice de qué va */
+.gazar{align-self:flex-start;width:auto;gap:12px;padding-right:14px;margin-bottom:12px}.gazar-t{display:flex;align-items:baseline;gap:12px}.gazar-t small{display:block;font-size:.95rem}
 .segtabs{gap:10px}.segtab{flex:0 1 170px;font-size:1.02rem;min-height:46px}
 .games,.games.many{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px;grid-auto-rows:1fr}
 .gcard,.games.many .gcard{padding:16px 16px 17px;border-radius:22px;justify-content:flex-start;gap:3px}
@@ -260,10 +260,12 @@ body:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .toast{top:68px
 html:not(:has(.pv)){font-size:112.5%}html.ts2:not(:has(.pv)){font-size:125%}html.ts3:not(:has(.pv)){font-size:137.5%}
 #app{--pw:1320px}
 }
-/* Partidas a dos sin tablero: el marcador va encima y quita sitio */
+/* Partidas entre varios sin tablero: el marcador va encima y quita sitio */
 .duel:not(:has(>:is(.fit,.du-w-hold))){--pt:0px}
 .duel .mu-tower{padding:22px 24px 18px;gap:16px 18px}.duel .mu-bell svg{max-width:calc(min(150px,16dvh)*var(--z,1))}
-.du-n{font-size:.95rem}.du-p>b{font-size:1.7rem}.du-mid span{font-size:.84rem}
+.du-marca .me-j{min-height:64px}.du-marca .me-j .me-cara{width:40px;height:40px}.du-marca .me-quien>b{font-size:1.02rem}.du-pt{font-size:1.75rem}.du-mid span{font-size:.84rem}
+.stage:has(>:is(.fit,.du-w-hold))>.du-marca:is(.n3,.n4){grid-template-columns:1fr 1fr;gap:8px}.du-marca:is(.n3,.n4) .me-j{padding:6px 11px 9px}.du-marca:is(.n3,.n4) .me-j .me-cara{width:28px;height:28px}.du-marca:is(.n3,.n4) .du-pt{font-size:1.5rem}
+.duel .me-di{font-size:1rem;min-height:3.4em}.duel>.du-dice>.me-di{padding:14px 14px 6px;min-height:4.1em}
 
 /* Ventanas bajas: todo un poco más junto */
 @media (max-height:680px){

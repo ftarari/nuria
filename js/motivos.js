@@ -1,5 +1,5 @@
 // Dibujos de los azulejos: diez por temática, de colores vivos y con una forma reconocible también en pequeño.
-// Los usan Fichas gemelas, Azulejos en hilera (también a dos) y el Sudoku con dibujos. Son nuestros (sin licencias de nadie).
+// Los usan Fichas gemelas, Azulejos en hilera (también entre varios) y el Sudoku con dibujos. Son nuestros (sin licencias de nadie).
 // Los colores son fijos, no variables: los azulejos son siempre claros, también en modo oscuro.
 //   n: nombre (para quien usa lector de pantalla) · c: color que lo distingue (el del azulejo en la hilera) · d: dibujo en 100 × 100
 const G = '#0B6B43', L = '#3E9E62', N = '#1F3A68', A = '#2F74B5', R = '#C2382E', r = '#E8705A', O = '#D2952A', o = '#F3C75F', M = '#6B3A78', m = '#A273AE',

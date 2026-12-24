@@ -1,11 +1,10 @@
 // Juegos favoritos: se marcan con una estrella y salen en Inicio y en la primera pestaña de Juegos.
 // Se guardan en los ajustes (settings.fav, en el orden en que se han marcado), así que van en la copia de seguridad.
-import { h, tap, toast, iconBtn } from './ui.js';
+import { h, tap, toast, iconBtn, ICON } from './ui.js';
 import { settings, saveSettings } from './store.js';
 import { pop, burst } from './anim.js';
 
 const STAR = '<svg viewBox="0 0 24 24" class="star" aria-hidden="true"><path d="M12 3.4l2.65 5.5 6 .85-4.35 4.2 1.05 6L12 17.1l-5.35 2.85 1.05-6-4.35-4.2 6-.85z"/></svg>';
-const EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg>';
 
 // Piezas de main.js: sections() da los grupos de juegos que se ven ahora ([título, [[id, frase]…]]), name(id) e icon(id)
 let app = null;
@@ -37,19 +36,21 @@ export function starBtn(id) {
 }
 
 const gic = (id) => h('span', { class: 'gic', html: app.icon(id) });
-// Fila de Inicio: hasta tres llenan el ancho; con más, se desliza y asoma el siguiente. Sin favoritos no hay fila
+// Fila de Inicio, con su rótulo y «Elegir» siempre a la vista: hasta cuatro llenan el ancho; con más, se desliza y asoma el siguiente.
+// Sin favoritos no hay fila
 export function favRow() {
   const list = favs(); if (!list.length) return null;
-  const row = h('div', { class: 'favs' + (list.length > 3 ? ' many' : ''), role: 'group', 'aria-label': 'Tus juegos favoritos' });
+  const row = h('div', { class: 'favs' + (list.length > 4 ? ' many' : '') });
   for (const { id } of list) {
     const b = h('button', { class: 'fav', type: 'button', lang: 'es' }, gic(id), h('b', {}, app.name(id)));
     tap(b, () => app.open('juego/' + id));
     row.append(b);
   }
-  const edit = h('button', { class: 'fav edit', type: 'button', 'aria-label': 'Elegir tus juegos favoritos' }, h('span', { class: 'gic', html: EDIT }), h('b', {}, 'Elegir'));
+  // Con ratón no se desliza con el dedo: lo hace la rueda
+  row.addEventListener('wheel', (e) => { if (row.scrollWidth > row.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { row.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  const edit = h('button', { class: 'favs-e', type: 'button', 'aria-label': 'Elegir tus juegos favoritos', html: '<span>Elegir</span>' + ICON.chev });
   tap(edit, () => app.open('favoritos'));
-  row.append(edit);
-  return row;
+  return h('section', { class: 'favs-c', 'aria-label': 'Tus juegos favoritos' }, h('div', { class: 'favs-t' }, h('h2', {}, 'Tus favoritos'), edit), row);
 }
 
 // Botón de la cabecera de Juegos

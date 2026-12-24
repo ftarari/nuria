@@ -98,7 +98,7 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 .sheet .in .btn+.btn.sec{margin-top:8px}
 .tile.tt{position:relative}
 .tt-en{position:absolute;right:7px;top:7px;max-width:calc(100% - 14px);padding:4px 9px;border-radius:999px;background:#F2B632;color:#3A2A06;font:700 .76rem/1.15 var(--sans);box-shadow:0 1px 5px rgba(20,28,50,.25)}
-/* Con la elección de solo, a dos o contra el móvil no sobra alto: una sola línea, y lo demás algo más junto */
+/* Con la elección de solo o entre varios no sobra alto: una sola línea, y lo demás algo más junto */
 @media (max-height:860px){
   .gamestart .gs-how~.en-banda{gap:8px;margin-bottom:4px;padding:4px 12px 4px 6px;border-radius:12px;white-space:nowrap}
   .gamestart .gs-how~.en-banda .en-foto{width:28px;height:28px}

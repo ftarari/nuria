@@ -1,0 +1,43 @@
+// Los sonidos de dentro de los edificios. Lo escribe tools/ambiente/sitios.py: no se toca a mano.
+// nombre: [número del archivo (sonidos/<nombre>-<número>.bin), segundos, 1 si se repite sin fin]
+export const CABECERA = 16; // bytes que hay delante de cada mp3
+export const CLIPS = {'sala': [1, 24.5, 1], 'aire': [1, 9.0, 1], 'bar': [1, 26.5, 1], 'cubiertos': [1, 20.5, 1], 'abastos': [1, 26.5, 1], 'bullicio': [1, 24.5, 1], 'caja': [1, 26.5, 1], 'ventanilla': [1, 26.5, 1], 'aula': [1, 24.5, 1], 'piscina': [1, 24.5, 1], 'anden': [1, 26.5, 1], 'grada': [1, 28.5, 1], 'maquinas': [1, 18.5, 1], 'goteo': [1, 21.5, 1], 'freir': [1, 20.5, 1], 'motor': [1, 8.0, 1], 'tictac': [1, 8.0, 1], 'campanilla': [1, 4.6], 'registradora': [1, 4.15], 'monedas': [1, 2.65], 'tijeras1': [1, 2.55], 'tijeras2': [1, 2.9], 'secador': [1, 9.0], 'tazas1': [1, 2.35], 'tazas2': [1, 2.7], 'tazas3': [1, 1.85], 'brindis': [1, 1.95], 'cafetera': [1, 4.885], 'telefono': [1, 3.6], 'escribir1': [1, 4.7], 'escribir2': [1, 3.37], 'coser1': [1, 6.0], 'coser2': [1, 5.0], 'tos': [1, 3.1], 'puerta': [1, 3.6], 'hojas1': [1, 3.1], 'hojas2': [1, 1.95], 'madera1': [1, 2.8], 'madera2': [1, 2.05], 'llaves': [1, 2.6], 'tiza1': [1, 2.65], 'tiza2': [1, 3.15], 'naipes1': [1, 2.0], 'naipes2': [1, 1.6], 'domino1': [1, 2.55], 'domino2': [1, 2.3], 'chapuzon': [1, 2.4], 'tren': [1, 15.0], 'ovacion': [1, 7.3], 'aplausos': [1, 6.5], 'afinan': [1, 11.5], 'coro1': [1, 14.5], 'coro2': [1, 13.1], 'organo1': [1, 13.469], 'organo2': [1, 16.699]};
+// De quién son: autor, licencia y [sonido, página original]
+export const DE_QUIEN = [
+  ['OR poiesis', 'Dominio público', [['sala de lectura', 'https://archive.org/details/aporee_17582_20460'], ['aire de una sala vacía', 'https://archive.org/details/aporee_17451_20307']]],
+  ['maciej janasik', 'Dominio público', [['un bar de Madrid', 'https://archive.org/details/aporee_26359_30449'], ['un mercado de Madrid', 'https://archive.org/details/aporee_26259_30348'], ['un supermercado', 'https://archive.org/details/aporee_28241_32534']]],
+  ['daniel.daguerre', 'Dominio público', [['una cafetería de Madrid', 'https://archive.org/details/aporee_42185_48087']]],
+  ['udo noll', 'CC BY-SA 3.0', [['una oficina de correos', 'https://archive.org/details/aporee_15300_17835'], ['la grada de un estadio', 'https://archive.org/details/aporee_14231_16569']]],
+  ['mapa.sonoro@montser...', 'Dominio público', [['una escuela infantil', 'https://archive.org/details/aporee_29022_33417']]],
+  ['Felix BLUME', 'Dominio público', [['una piscina de verano', 'https://archive.org/details/aporee_44036_50103']]],
+  ['ryuken1000@gma...', 'Dominio público', [['la estación de Valencia', 'https://archive.org/details/aporee_27610_31830']]],
+  ['Felicity Ford', 'CC BY-SA 3.0', [['máquinas de un molino', 'https://archive.org/details/aporee_16852_19600']]],
+  ['roscoetoon', 'CC BY 3.0', [['gotas en una cueva', 'https://freesound.org/s/27151/']]],
+  ['buzzmsc', 'CC BY 3.0', [['algo friéndose', 'https://freesound.org/s/428863/']]],
+  ['Tomlija', 'CC BY 3.0', [['el motor de una nevera', 'https://freesound.org/s/98220/']]],
+  ['UncleSigmund', 'CC0', [['un reloj', 'https://freesound.org/s/46722/'], ['un secador de pelo', 'https://freesound.org/s/31465/']]],
+  ['maisonsonique', 'CC BY 3.0', [['la campanilla de una puerta', 'https://freesound.org/s/196377/']]],
+  ['cognito perceptu', 'CC0', [['una caja registradora', 'https://freesound.org/s/83915/']]],
+  ['Rainkiljoy', 'CC0', [['monedas', 'https://freesound.org/s/268824/']]],
+  ['lawnjelly', 'CC BY 3.0', [['unas tijeras', 'https://freesound.org/s/156887/']]],
+  ['dobroide', 'CC BY 3.0', [['tazas y cucharillas', 'https://freesound.org/s/94405/']]],
+  ['Holly6674', 'CC0', [['una cucharilla', 'https://freesound.org/s/366205/']]],
+  ['redafs', 'CC BY 3.0', [['un brindis', 'https://freesound.org/s/379506/']]],
+  ['gerardcatala', 'CC0', [['el vapor de una cafetera', 'https://freesound.org/s/153290/']]],
+  ['Ndheger', 'CC BY 3.0', [['un teléfono antiguo', 'https://freesound.org/s/118107/']]],
+  ['juskiddink', 'CC BY 3.0', [['una máquina de escribir', 'https://freesound.org/s/75105/'], ['una máquina de coser Singer', 'https://freesound.org/s/56537/'], ['una máquina de coser Singer', 'https://freesound.org/s/56538/']]],
+  ['graveyard love', 'CC0', [['alguien que tose', 'https://freesound.org/s/181171/']]],
+  ['cosmician', 'CC0', [['una puerta', 'https://freesound.org/s/194238/']]],
+  ['bbrocer', 'CC0', [['las hojas de un libro', 'https://freesound.org/s/382654/']]],
+  ['vacuumfan7072', 'CC0', [['madera que cruje', 'https://freesound.org/s/265754/']]],
+  ['romulofs', 'CC0', [['un manojo de llaves', 'https://freesound.org/s/127558/']]],
+  ['Sirderf', 'CC BY 3.0', [['una tiza en la pizarra', 'https://freesound.org/s/332287/']]],
+  ['DavidFrbr', 'CC0', [['una baraja', 'https://freesound.org/s/327515/']]],
+  ['Jean-François CAVRO', 'Dominio público', [['fichas de dominó', 'https://archive.org/details/aporee_65743_75935']]],
+  ['Cribbler', 'CC0', [['un chapuzón', 'https://freesound.org/s/396311/']]],
+  ['HerbertBoland', 'CC BY 3.0', [['un tren en la estación de Valladolid', 'https://freesound.org/s/28138/']]],
+  ['Veridiansunrise', 'CC BY 3.0', [['una grada que celebra', 'https://freesound.org/s/350714/']]],
+  ['klankbeeld', 'CC BY 3.0', [['aplausos', 'https://freesound.org/s/189837/']]],
+  ['Cunningar0807', 'CC0', [['músicos afinando', 'https://freesound.org/s/353884/']]],
+  ['Frank Wen', 'CC BY 3.0', [['las notas del coro', 'https://github.com/gleitz/midi-js-soundfonts']]],
+];

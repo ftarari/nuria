@@ -1,4 +1,4 @@
-// Las canciones de «Lo mío» en «Parejas de sonidos» (js/ex/musica.js), a solas y a dos.
+// Las canciones de «Lo mío» en «Parejas de sonidos» (js/ex/musica.js), a solas y entre varios.
 import * as mio from './mio.js';
 import { settings } from './store.js';
 import { shuffle, pick } from './util.js';

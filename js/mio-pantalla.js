@@ -80,8 +80,8 @@ alCambiar((c, fin) => {
 // Lo que queda a medias con una foto borrada ya no se puede seguir
 function olvida(ids) {
   for (const k of ['puzle', 'colorear']) { const g = get(k, null); if (g && ids.includes(g.pic)) set(k, null); }
-  const d = get('duelos', null);
-  if (d && d.save) { let n = 0; for (const k of Object.keys(d.save)) { const t = JSON.stringify(d.save[k].spec || {}); if (ids.some((id) => t.includes(id))) { delete d.save[k]; n++; } } if (n) set('duelos', d); }
+  const d = get('clasicos', null);
+  if (d && d.save) { let n = 0; for (const k of Object.keys(d.save)) { const t = JSON.stringify(d.save[k].opts || {}); if (ids.some((id) => t.includes(id))) { delete d.save[k]; n++; } } if (n) set('clasicos', d); }
 }
 function borra(ids, fotos, luego) {
   const n = ids.length, que = fotos ? (n === 1 ? 'esta foto' : `${n} fotos`) : (n === 1 ? 'esta canción' : `${n} canciones`);

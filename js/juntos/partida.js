@@ -8,13 +8,13 @@
 //   rehecha  (estado): hay que dibujarlo de nuevo entero (otro aparato se adelantó, o han llegado muchas jugadas a la vez)
 //   cuenta   (antes, jugada, despues, i) → lo que ha pasado, en una frase, para la lista de partidas
 //   cambia   (): ya se ha enseñado todo lo que había y ha cambiado el turno, la conexión, quién está sentado o si ya se puede jugar (toca)
+//   muchas   con más jugadas atrasadas que estas no se enseñan una a una
 //   piensa   milisegundos que tarda un rival automático, o una función que devuelve una promesa
 //   falla    (error): la partida no se puede seguir (por ejemplo, se empezó con otras reglas)
 import { azarDe } from './azar.js';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
-const MUCHAS = 40; // con más jugadas atrasadas no se enseñan una a una
 
-export function partida(reglas, datos, { mios = [], sala = null, desde = null, cola = [], pinta = async () => {}, rehecha = () => {}, cambia = () => {}, cuenta = () => '', piensa = 700, relevo = 6000, falla = (e) => { throw e; } } = {}) {
+export function partida(reglas, datos, { mios = [], sala = null, desde = null, cola = [], pinta = async () => {}, rehecha = () => {}, cambia = () => {}, cuenta = () => '', piensa = 700, relevo = 6000, muchas = 40, falla = (e) => { throw e; } } = {}) {
   const n = datos.sitios.length, bot = (i) => i >= 0 && datos.sitios[i].tipo === 'movil';
   const lista = sala ? sala.jugadas : null; // las que ya están en la nube, de todos
   const quien = [], mas = []; // de las jugadas hechas aquí: quién, a quién le toca después y qué ha pasado
@@ -60,7 +60,7 @@ export function partida(reglas, datos, { mios = [], sala = null, desde = null, c
       do {
         repasar = false;
         if (lista) {
-          if (choca() || lista.length - hechas.length > MUCHAS) { await mandando; if (!viva) return; mando = false; rehaz(lista.map((x) => x.j)); rehecha(e); cambia(); }
+          if (choca() || lista.length - hechas.length > muchas) { await mandando; if (!viva) return; mando = false; rehaz(lista.map((x) => x.j)); rehecha(e); cambia(); }
           while (viva && hechas.length < lista.length && !choca()) { const x = lista[hechas.length], antes = e; debe(x.j); mando = sala.mia(x); await pinta(antes, x.j, e, x.i); cambia(); }
           if (choca()) { repasar = true; continue; }
           if (!mandando) mandadas = Math.max(mandadas, Math.min(lista.length, hechas.length));

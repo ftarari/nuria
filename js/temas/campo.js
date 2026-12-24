@@ -35,7 +35,7 @@ function redes() {
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); geo.setIndex(I); return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false }));
 }
 function bola() {
-  const g = new THREE.IcosahedronGeometry(0.135, 2).toNonIndexed(), p = g.attributes.position, c = new Float32Array(p.count * 3), V = new THREE.Vector3(), PENT = []; const f = (1 + Math.sqrt(5)) / 2; for (const a of [-1, 1]) for (const b of [-1, 1]) PENT.push(new THREE.Vector3(0, a, b * f), new THREE.Vector3(a, b * f, 0), new THREE.Vector3(b * f, 0, a)); PENT.forEach((q) => q.normalize());
+  const g = new THREE.IcosahedronGeometry(0.135, 2), p = g.attributes.position, c = new Float32Array(p.count * 3), V = new THREE.Vector3(), PENT = []; const f = (1 + Math.sqrt(5)) / 2; for (const a of [-1, 1]) for (const b of [-1, 1]) PENT.push(new THREE.Vector3(0, a, b * f), new THREE.Vector3(a, b * f, 0), new THREE.Vector3(b * f, 0, a)); PENT.forEach((q) => q.normalize());
   for (let i = 0; i < p.count; i += 3) { V.set(0, 0, 0); for (let k = 0; k < 3; k++) V.x += p.getX(i + k), V.y += p.getY(i + k), V.z += p.getZ(i + k); V.normalize(); const n = PENT.some((q) => q.dot(V) > 0.955) ? 0.03 : 0.92; for (let k = 0; k < 9; k++) c[i * 3 + k] = n; } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.computeVertexNormals(); return new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
 }
 

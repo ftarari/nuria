@@ -1,4 +1,4 @@
-«Mi voz en el coro»: piezas de otros y sus licencias
+«Sala de música»: piezas de otros y sus licencias
 ====================================================
 
 lector-1.bin (WebAssembly comprimido con gzip)

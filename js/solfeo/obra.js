@@ -197,10 +197,26 @@ export function normaliza(texto) {
     hijos(x.p, 'measure').forEach((c, j) => { if (i === 0) c.setAttribute('id', 'c' + j); else c.removeAttribute('id'); });
     return { ...nombres[i], notas: k, min, max, pentas: x.pentas };
   });
+  partes.forEach((x) => sinRayas(x.p));
   const cs = hijos(partes[0].p, 'measure');
   let cuantos = 4, de = 4; const pulsos = cs.map((c) => { const x = c.querySelector('attributes>time'); if (x) { cuantos = num(x, 'beats', 4); de = num(x, 'beat-type', 4); } return [cuantos, de]; });
   const tempo = !!raiz.querySelector('metronome per-minute') || !!raiz.querySelector('sound[tempo]');
   return { xml: new XMLSerializer().serializeToString(d), voces, compases: cs.map((c) => c.getAttribute('number') || ''), pulsos, titulo, autor, tempo };
+}
+
+// La raya que alarga una sílaba solo vale si detrás hay notas sin letra y su estrofa sigue después; si no, el dibujo la lleva hasta el final, encima de las notas
+function sinRayas(p) {
+  const ns = [...p.querySelectorAll('note')].filter((n) => !hijo(n, 'chord') && !hijo(n, 'grace'));
+  let sigue = null; // la próxima nota con letra
+  for (let i = ns.length - 1; i >= 0; i--) {
+    const ls = hijos(ns[i], 'lyric'), otra = ns[i + 1];
+    for (const l of ls) {
+      const e = hijo(l, 'extend'); if (!e) continue;
+      const v = l.getAttribute('number') || '1', larga = otra && hijo(otra, 'pitch') && !hijo(otra, 'lyric');
+      if (!larga || (sigue && !hijos(sigue, 'lyric').some((y) => (y.getAttribute('number') || '1') === v))) e.remove();
+    }
+    if (ls.length) sigue = ns[i];
+  }
 }
 
 // La que se dibuja: todas las voces o solo una, con el nombre de sus notas si se quiere

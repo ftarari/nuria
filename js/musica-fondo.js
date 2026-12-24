@@ -1,5 +1,5 @@
-// Música tranquila de fondo, por toda la app. Empieza con el primer toque y se calla sola en el pueblo, en los juegos de
-// música y cuando suenan las canciones propias; al acabar eso, sigue por donde iba.
+// Música tranquila de fondo, por toda la app. Empieza con el primer toque y se calla sola en el pueblo, en «Mi voz en el
+// coro», en los juegos de música y cuando suenan las canciones propias; al acabar eso, sigue por donde iba.
 // Cada pieza (musica/<id>.bin, unos 2 MB) se descarga cuando le toca y se queda guardada en el móvil (sw.js). Dentro lleva mp3
 // de 12 segundos, y solo se descomprimen dos o tres a la vez: así ocupa unos 15 MB de memoria y no 80.
 import { get, set, settings } from './store.js';
@@ -11,7 +11,7 @@ const DESCANSO = 9;        // segundos entre pieza y pieza
 const ESPERA = 1200;       // milisegundos desde que se puede hasta que empieza: que no salte al pasar de una pantalla a otra
 const ANTES = 40;          // con cuántos segundos de adelanto se pide la pieza siguiente
 
-const motivos = new Set(); // por qué está callada: 'juego', 'pueblo'
+const motivos = new Set(); // por qué está callada: 'juego', 'pueblo', 'coro'
 let pieza = null, luego = null, pos = 0;  // la que suena, la siguiente (promesa) y por qué segundo va cuando está parada
 let t0 = 0, vez = 0, suena = false;       // hora del altavoz en que cae el segundo 0; cambia con cada arranque o parada
 let sale = null, baja = null, vivos = new Map(), reloj = 0, cuenta = 0, tocado = false, falla = 0;
@@ -129,7 +129,7 @@ function revisa() {
 }
 
 // ---------- Desde fuera ----------
-// Callarla por algo ('juego', 'pueblo') o dejar de hacerlo
+// Callarla por algo ('juego', 'pueblo', 'coro') o dejar de hacerlo
 export function calla(motivo, si) { if (si === motivos.has(motivo)) return; if (si) motivos.add(motivo); else motivos.delete(motivo); revisa(); }
 // Después de cambiar un ajuste
 export function ajusta() { falla = 0; if (suena && quiere() && sale && pieza) sube(.3); revisa(); }

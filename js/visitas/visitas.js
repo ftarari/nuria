@@ -65,8 +65,12 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto }) {
     if (!m) for (const s of V.asientos) { if (A.gente.lista.some((p) => p.silla === s)) continue; const y = V.alto(s.x, s.z) + s.y + 0.1, t = (s.x - o.x) * w.x + (y - o.y) * w.y + (s.z - o.z) * w.z; if (t > 0.4 && t < 15 && (!m || t < m.t) && Math.hypot(s.x - o.x - w.x * t, y - o.y - w.y * t, s.z - o.z - w.z * t) < 0.24 + Math.max(0, t - 5) * 0.015 && (t < 7 || V.salaEn(s.x, s.z) === V.salaEn(o.x, o.z))) m = { t, asiento: silla(s) }; }
     return m;
   }
+  // Para el sonido (js/ambiente.js): en qué sitio y en qué sala, a cuántos metros de la puerta y quién hay. donde(p): dónde está alguien de dentro, en metros del pueblo, y su sala
+  function sitio(x, z) {
+    if (!A || !cerca(x, z, 8)) return null; const [u, v] = de(x, z), V = A.V, s = V.salaEn(u, v); return { b: A.rec.o.b, k: A.c.id, dentro: V.dentro(u, v), sala: s ? s.id : null, puerta: Math.min(...V.puertas.map((h) => Math.hypot(h.o[0] - u, h.o[2] - v))), gente: A.gente.lista, donde(p) { const q = aW(p.x, p.z), r = V.salaEn(p.x, p.z); return [q[0] / E, q[1] / E, r ? r.id : null]; } };
+  }
   const banda = () => { const b = A && !quieto && A.gente.baile; if (!b) return null; const p = aW(b[0], b[1]); return { x: p[0], z: p[1], toque: 'sevillanas' }; };
-  return { mirando, banda, abre, cierra, paso, es, cerca, umbral, libre, suelo, altura, pisa() {}, zaguan, calle, escalera: () => null, estado, toca, llama: (p) => A && A.gente.llama(p), frase: (p) => (A ? A.gente.frase(p) : null), luz(v, dir) { lamp = v; LUZ.uLampara.value = v; if (dir) { sol[0] = dir.x; sol[1] = dir.y; sol[2] = dir.z; } alumbra(); }, get abierta() { return A; }, get haciendo() { return haciendo && haciendo.id; }, get pies() { return 0; }, set pies(v) { void v; }, get vivo() { return !!A && (A.vivo || A.anima); } };
+  return { mirando, banda, sitio, abre, cierra, paso, es, cerca, umbral, libre, suelo, altura, pisa() {}, zaguan, calle, escalera: () => null, estado, toca, llama: (p) => A && A.gente.llama(p), frase: (p) => (A ? A.gente.frase(p) : null), luz(v, dir) { lamp = v; LUZ.uLampara.value = v; if (dir) { sol[0] = dir.x; sol[1] = dir.y; sol[2] = dir.z; } alumbra(); }, get abierta() { return A; }, get haciendo() { return haciendo && haciendo.id; }, get pies() { return 0; }, set pies(v) { void v; }, get vivo() { return !!A && (A.vivo || A.anima); } };
 }
 
 // Las dos maneras de entrar, detrás de la misma puerta. calidad(): { fino, interior, gente } · quieto: sin animaciones
@@ -81,6 +85,8 @@ export function crearEntradas({ grupo, mat, renderer, lote, cambia, calidad, qui
     adentro(r) { const p = !r.libre && visitable(r.o) && SITIOS[r.o.b].en; if (!p) return null; const c = Math.cos(r.a), s = Math.sin(r.a); return [r.x + (p[0] * c + p[1] * s) * E, r.z + (p[1] * c - p[0] * s) * E]; },
     // Dónde se baila, para que suene (js/ambiente.js)
     banda: () => (sitios.abierta ? sitios.banda() : null),
+    // En qué edificio se está, para que suene a lo que es (js/ambiente.js)
+    sitio(x, z) { if (sitios.abierta) return sitios.sitio(x, z); const s = casas.abierta && casas.estado(x, z); if (!s || !s.dentro || s.azotea || s.sala === 'patio') return null; const h = casas.calle(x, z); return { b: 'casa', k: s.id, dentro: true, sala: null, puerta: s.k ? 99 : Math.hypot(h.x - x, h.z - z) / E, gente: [], donde: () => null }; },
     // Tras cambiar el pueblo: si el edificio abierto ya no está, o ya no es igual, se cierra. Los que siguen, sin su dibujo de siempre
     repasa(recs, objs) { const a = T().abierta; if (!a) return; if (a.rec) { if (recs.includes(a.rec)) a.rec.hide = true; else sitios.cierra(false); } else if (!objs.some((o) => o.L && o.L.id === a.c.id && firma(o.L) === a.f)) casas.cierra(false); },
     get visita() { return sitios.abierta && sitios.abierta.rec; }, get vivo() { return sitios.vivo; }, get abierta() { return T().abierta; }, get haciendo() { return sitios.haciendo; }, get pies() { return T().pies; }, set pies(v) { T().pies = v; },

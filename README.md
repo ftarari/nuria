@@ -8,7 +8,7 @@ nunca hace falta saber nada de antemano.
 
 - Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
 - Una misión distinta cada día, una sección con los 30 juegos para elegir, los clásicos de mesa y «Juegos al azar»: cualquiera de los 30, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
-- Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
+- Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Pueblo, Música y Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
 - Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de fondo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
 - Las instrucciones de cada juego salen antes de empezarlo, hasta que se pulsa «Ocultar en adelante». Después quedan en el botón «?», y en Ajustes → Cómo se juega se puede pedir que vuelvan a salir.
@@ -273,8 +273,9 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
 | `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |
-| `js/ambiente*.js` | El sonido del pueblo: `ambiente.js` (reproduce y mezcla), `ambiente-mezcla.js` (qué se oye según lo que se ve, la hora y el mes), `ambiente-volumen.js` (el ajuste) y `ambiente-lista.js` (índice de los paquetes, que se genera) |
+| `js/ambiente*.js` | El sonido del pueblo: `ambiente.js` (reproduce y mezcla), `ambiente-mezcla.js` (qué se oye según lo que se ve, la hora y el mes), `ambiente-volumen.js` (el ajuste) `ambiente-lista.js` (índice de los paquetes, que se genera) y, por dentro de los edificios, `ambiente-sitios.js` (a qué suena cada uno, sala por sala: cuánto entra de la calle, el eco, los fondos y lo que se oye de vez en cuando) y `ambiente-sitios-lista.js` (índice de `sonidos/`, que se genera) |
 | `ambiente/` | Los sonidos y las voces ya preparados (5,5 MB). Se hacen con `tools/ambiente/` |
+| `sonidos/` | Lo que suena dentro de los edificios: 55 archivos sueltos, 2,9 MB en total. Cada uno se descarga la primera vez que se entra donde suena (entre 0,1 y 0,4 MB por edificio) y se queda guardado. Se hacen con `tools/ambiente/sitios.py`; si cambia uno, cambia el número de su nombre |
 | `js/calidad.js`, `js/graficos.js`, `js/acabado.js` | Con cuánto detalle se dibujan el pueblo, el paseo y la casa en cada aparato: siete niveles, por partes (edificios, campo, personajes, luz, nitidez e interiores), y la medida de la fluidez; la pantalla para elegirlos; y el tratamiento de la imagen ya dibujada (sombra de rincón y brillo) en los dos niveles más altos |
 | `js/vias/`, `css/vias.css`, `vias/` | «Ferrocarriles del Sur», juego propio de trenes: mapa, cartas, reglas y dibujos hechos para NurIA. Las costas, ríos y fronteras salen de [Natural Earth](https://www.naturalearthdata.com) (dominio público) y el relieve, de [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (SRTM, EU-DEM de Copernicus y otros). El mapa se rehace con `tools/vias/mapa/`; las reglas se comprueban con `node tools/vias/prueba.mjs` |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usan el pueblo y la casa |
@@ -291,7 +292,7 @@ Para publicar una versión:
 
 1. Poner el número en `js/version.js`. Si necesita contenido nuevo para funcionar, poner su fecha en `NEED` (`js/content.js`).
 2. Añadir los archivos nuevos a la lista `FILES` de `sw.js` (los de `gente/`, a `PERSONAS`, y los de `ambiente/`, a `SONIDOS`: van en
-   cajas aparte y solo se vuelven a descargar cuando cambian). Los de `musica/` no van en ninguna lista: se guardan al sonar.
+   cajas aparte y solo se vuelven a descargar cuando cambian). Los de `musica/` y `sonidos/` no van en ninguna lista: se guardan al sonar.
 3. Escribir sus novedades en `js/novedades-datos.js`, arriba del todo: es lo que se lee al entrar por primera vez tras actualizar.
    Sin ellas, el paso siguiente se para y lo dice.
 4. Lo último, `python3 tools/sellar.py`: comprueba las listas y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
@@ -324,6 +325,8 @@ Los fragmentos se cortan, se limpian y se igualan de volumen con `tools/make_aud
 
 Los sonidos del pueblo (`ambiente/`) son grabaciones de campo de dominio público o con licencias CC0, CC BY o CC BY-SA, y las voces de
 los vecinos son sintéticas, con el acento de la zona. Autores y licencias, en `tools/ambiente/CREDITOS.md`; cómo se rehacen, en `tools/ambiente/LEEME.md`.
+Los de dentro de los edificios (`sonidos/`) tienen las mismas licencias; el órgano y el coro de las iglesias están hechos para la app y tocan
+corales de J. S. Bach. Autores y licencias, en `tools/ambiente/CREDITOS-SITIOS.md`.
 
 La música de fondo (`musica/`) son grabaciones de dominio público o con licencias CC0, CC BY o CC BY-SA, casi todas de
 [Musopen](https://musopen.org). Autores y licencias, en `tools/musica/CREDITOS.md`; cómo se preparan, en `tools/musica/bajar.py` y `piezas.py`.

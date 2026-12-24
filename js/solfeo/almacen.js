@@ -20,6 +20,6 @@ export const guarda = (f, xml) => cambia((a, b) => { a.put(f); b.put(xml, f.id);
 export const nombra = (f) => cambia((a) => a.put(f));
 export const quita = (id) => cambia((a, b) => { a.delete(id); b.delete(id); });
 
-const DE_SERIE = { voz: 'contralto', timbre: 'coro', vel: 80, mezcla: 'fuerte', solo: 0, nombres: 1, cuenta: 1, golpe: 0, talla: 1, lec: {} };
+const DE_SERIE = { voz: 'contralto', timbre: 'coro', vel: 80, mezcla: 'fuerte', vols: null, mano: null, solo: 0, nombres: 1, cuenta: 1, golpe: 0, talla: 1, lec: {} };
 export const lo = () => ({ ...DE_SERIE, ...get('solfeo', {}) });
 export const pon = (x) => { const v = { ...lo(), ...x }; set('solfeo', v); return v; };

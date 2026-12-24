@@ -28,7 +28,7 @@ export const miNombre = () => datos().yo;
 
 export const separa = (c) => c.slice(0, 3) + ' ' + c.slice(3);
 const enlace = (c) => `${location.origin}${location.pathname}#partida/${c}`;
-export const deFallo = (e) => (e && e.que === 'red' ? 'No hay conexión con la partida. Prueba otra vez dentro de un momento.' : 'Algo ha fallado al leer la partida. Prueba otra vez.');
+export const deFallo = (e) => (e && e.que === 'reparto' ? 'Este juego no se puede preparar ahora mismo. Prueba con otra temática.' : e && e.que === 'red' ? 'No hay conexión con la partida. Prueba otra vez dentro de un momento.' : 'Algo ha fallado al leer la partida. Prueba otra vez.');
 const gente = (p) => p.flatMap((x, i) => (x && x.tipo === 'persona' ? [i] : []));
 const con = (f) => listaY(gente(f.puestos).filter((i) => !f.mios.includes(i)).map((i) => f.puestos[i].nombre));
 
@@ -105,7 +105,7 @@ export function hojaEntrar(alEntrar, { codigo = '', sabe = () => true } = {}) {
       const sala = await entraSala(c);
       if (!box.isConnected) return;
       if (!sala) { mal.textContent = 'No hay ninguna partida con ese código. Míralo otra vez.'; return; }
-      const s = sabe(sala.cab.juego, sala.cab.sv);
+      const s = sabe(sala.cab.juego, sala.cab.sv, sala.cab.opts);
       if (s !== true) { mal.textContent = s; return; }
       if (suya) { hideSheet(); alEntrar(suya, sala); return; }
       hojaQuien(sala, alEntrar);

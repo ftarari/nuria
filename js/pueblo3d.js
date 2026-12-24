@@ -214,6 +214,8 @@ export function createView(host, opts = {}) {
     const mov = casa.paso(dt, e.x, e.z, camera, size.h); if (casa.vivo) dirty = true; if (mov) { shadowsDirty = true; dirty = true; } if (!pie.meta && !casa.cerca(e.x, e.z, 14)) casa.cierra(); // al alejarse, vuelve a ser una más
     const s = C || casa.estado(e.x, e.z), f = JSON.stringify(s); if (f !== pie.era) { const den = pie.era && JSON.parse(pie.era); pie.era = f; if (!!den !== !!s || (den && s && den.dentro !== s.dentro)) shadowsDirty = binDirty = true; if (pie.cb.casa) pie.cb.casa(s); } return mov;
   }
+  // Dónde se está, para el sonido: en el campo de fútbol, dentro de un edificio o delante de su puerta; null si en ninguno
+  const sitioDe = (e) => (temas.campo.estado(e.x, e.z) ? { b: 'futbol', k: 'futbol', dentro: true, sala: null, puerta: 99, gente: [], donde: () => null } : casa.sitio(e.x, e.z));
   const enCasa = () => !!pie && !!casa.abierta && casa.es(pie.paseo.e.x, pie.paseo.e.z);
   // Lo que hay en un sitio que se visita: alguien, un asiento o algo que se usa
   function toca2(q) { if (q.persona) { casa.llama(q.persona); if (pie.cb.vecino) pie.cb.vecino({ nombre: q.persona.nombre, quien: q.persona, dice: casa.frase(q.persona) }); } else if (q.hace) q.hace(); else pie.paseo.sienta(q.asiento); }
@@ -1043,7 +1045,7 @@ export function createView(host, opts = {}) {
     setTown, draft, select, preview, mark, focus, frente, thumbCasa, marca(o) { elegida = false; marcas.pon(o); }, get suelto() { return suelto; }, plots(l) { land.plots(l); dirty = true; }, harvestFx, thumb, snapshot, showGrid,
     andar, get pie() { return pie; }, entrar(k) { const r = pie && todos().find((q) => q.k === k); return !!r && !!casa.ficha(r) && entrar(r); }, salir, planta, casa, get dentro() { return enCasa(); },
     // Lo que tiene cerca quien mira, para el sonido (js/ambiente.js). Las personas, en metros; lo demás, en unidades del pueblo
-    oye: () => ({ t: T, pie: pie && pie.paseo.e, cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: (pie && casa.banda()) || (fiestas ? fiestas.banda() : null), campo: temas.campo.suena(), sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
+    oye: () => ({ t: T, pie: pie && pie.paseo.e, sitio: pie && sitioDe(pie.paseo.e), cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: (pie && casa.banda()) || (fiestas ? fiestas.banda() : null), campo: temas.campo.suena(), sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
     // Dónde cae en la pantalla la puerta de un edificio, y a qué distancia: para el letrero de «Tu casa»
     letrero(k) { const r = recs.find((q) => q.k === k); if (!r || !pie) return null; const q = pie.puerta(r) || { x: r.x, z: r.z }, v = new THREE.Vector3(q.x, r.y + 0.27, q.z), d = Math.hypot(q.x - camera.position.x, q.z - camera.position.z); v.applyMatrix4(camera.matrixWorldInverse); const de = v.z < -0.02; v.applyMatrix4(camera.projectionMatrix); return { x: ((v.x + 1) / 2) * size.w, y: ((1 - v.y) / 2) * size.h, de, d, p: q }; },
     setInset(px) { if (pie) return; insetGoal = Math.max(0, px); if (reduce) { inset = insetGoal; applyProjection(); placeCamera(); } binDirty = dirty = true; },

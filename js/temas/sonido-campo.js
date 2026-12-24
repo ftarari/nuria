@@ -1,5 +1,5 @@
 // Lo que se oye en el campo de fútbol: el murmullo de la grada, los golpes al balón, el silbato y el gol. No son grabaciones: se calculan
-// la primera vez que hacen falta. Lo usa js/ambiente.js, que decide el volumen según lo cerca que se esté.
+// la primera vez que hacen falta. A pie y con público, el murmullo y las ovaciones son de una grada de verdad (js/ambiente.js). Lo usa js/ambiente.js, que decide el volumen según lo cerca que se esté.
 const PI2 = Math.PI * 2;
 function haz(hz) {
   const ruido = (n) => { const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = Math.random() * 2 - 1; return x; };
@@ -15,18 +15,18 @@ function haz(hz) {
 }
 const VOL = { gol: 1, uy: 0.55, pita: 0.3, pitalargo: 0.32, golpe: 0.5, palmas: 0.7 };
 
-// ac: el AudioContext · sale: a dónde va · eco: el rebote de las calles
-export function crearSonidoCampo(ac, sale, eco) {
+// ac: el AudioContext · sale: a dónde va · eco: el rebote de las calles · clamor(k, v, en): toca la grabación de esa ovación, si está; si no, false
+export function crearSonidoCampo(ac, sale, eco, clamor = () => false) {
   const hz = 22050, g = ac.createGain(), f = ac.createBiquadFilter(), l = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(), e = ac.createGain(), fondo = ac.createGain(); let B = null, bucle = null, calla = 0; const van = new Set();
   g.gain.value = 0; fondo.gain.value = 0; f.type = 'lowpass'; e.gain.value = 0.35; fondo.connect(f); f.connect(g); g.connect(l); l.connect(sale); g.connect(e); e.connect(eco);
-  const da = (k, v = 1, en = 0) => { const s = ac.createBufferSource(), q = ac.createGain(); s.buffer = B[k]; s.playbackRate.value = k === 'golpe' ? 0.9 + Math.random() * 0.2 : 1; q.gain.value = v * VOL[k]; s.connect(q); q.connect(f); s.start(ac.currentTime + en); van.add(s); s.onended = () => { van.delete(s); q.disconnect(); }; };
+  const da = (k, v = 1, en = 0) => { if (clamor(k, v, en)) return; const s = ac.createBufferSource(), q = ac.createGain(); s.buffer = B[k]; s.playbackRate.value = k === 'golpe' ? 0.9 + Math.random() * 0.2 : 1; q.gain.value = v * VOL[k]; s.connect(q); q.connect(f); s.start(ac.currentTime + en); van.add(s); s.onended = () => { van.delete(s); q.disconnect(); }; };
   return {
-    // cada cuarto de segundo · c: lo que pasa en el campo (suena(), en js/temas/campo.js), o null · v: volumen · pan: a qué lado · corte: hercios
-    paso(c, v, pan, corte) {
+    // cada cuarto de segundo · c: lo que pasa en el campo (suena(), en js/temas/campo.js), o null · v: volumen · pan: a qué lado · corte: hercios · poco: cuánto del murmullo calculado, si ya suena uno de verdad
+    paso(c, v, pan, corte, poco = 1) {
       const t = ac.currentTime, oye = !!c && v > 0.006; g.gain.setTargetAtTime(oye ? v : 0, t, 0.25); f.frequency.setTargetAtTime(corte, t, 0.2); if (l.pan) l.pan.setTargetAtTime(pan, t, 0.15);
       if (!oye) { if (c) for (const q of c.sucesos) q.sono = 1; if (bucle && ++calla > 12) { bucle.stop(); bucle = null; } return; } calla = 0;
       if (!B) { B = haz(hz); for (const k in B) { const b = ac.createBuffer(1, B[k].length, hz); b.getChannelData(0).set(B[k]); B[k] = b; } for (const q of c.sucesos) q.sono = 1; }
-      if (c.hay && !bucle) { bucle = ac.createBufferSource(); bucle.buffer = B.murmullo; bucle.loop = true; bucle.connect(fondo); bucle.start(0, Math.random() * 5); } fondo.gain.setTargetAtTime(c.hay ? 0.16 + c.animo * 0.4 : 0, t, 0.4);
+      if (c.hay && !bucle) { bucle = ac.createBufferSource(); bucle.buffer = B.murmullo; bucle.loop = true; bucle.connect(fondo); bucle.start(0, Math.random() * 5); } fondo.gain.setTargetAtTime(c.hay ? (0.16 + c.animo * 0.4) * poco : 0, t, 0.4);
       for (const q of c.sucesos) if (!q.sono) {
         q.sono = 1; if (q.q === 'gol') { if (c.hay) { da('gol'); da('palmas', 1, 1.2); } da('pita', 0.8, 0.5); } else if (q.q === 'tiro') da('golpe', 1); else if (q.q === 'toque') da('golpe', 0.4); else if (q.q === 'palo') { da('golpe', 0.7); if (c.hay) da('uy', 1, 0.15); } else if (q.q === 'parada') { da('golpe', 0.6); if (c.hay) { da('uy', 0.7, 0.1); da('palmas', 0.4, 0.8); } }
         else if (q.q === 'descanso' || q.q === 'final') { da('pita', 1); da('pita', 1, 0.6); da('pitalargo', 1, 1.2); if (c.hay) da('palmas', 0.9, 1.6); } else if (['saque', 'vuelve', 'pita'].includes(q.q)) da('pita', 1);

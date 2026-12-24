@@ -1,0 +1,1154 @@
+{
+ "_": "Los sonidos de dentro de los edificios. Mismas claves que fuentes.json; «es»: cómo se llama en los créditos. Los corta sitios.py.",
+ "sonidos": {
+  "sala": {
+   "f": "aporee_17582_20460.mp3",
+   "autor": "OR poiesis",
+   "titulo": "National and University Library, Ljubljana, Slovenia - reading room",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_17582_20460",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    240,
+    266
+   ],
+   "es": "sala de lectura",
+   "bajo": 160,
+   "alto": 7000,
+   "lufs": -27
+  },
+  "aire": {
+   "f": "aporee_17451_20307.mp3",
+   "autor": "OR poiesis",
+   "titulo": "museum for contemporary art, ljubljana - inside",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_17451_20307",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 24,
+   "cruce": 1.5,
+   "de": [
+    2,
+    24
+   ],
+   "es": "aire de una sala vacía",
+   "bajo": 90,
+   "alto": 6000,
+   "textura": 9,
+   "lufs": -28
+  },
+  "bar": {
+   "f": "aporee_26359_30449.mp3",
+   "autor": "maciej janasik",
+   "titulo": "Madrid, Bar Cruz - razor clams",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_26359_30449",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    36,
+    64
+   ],
+   "es": "un bar de Madrid",
+   "bajo": 110
+  },
+  "cubiertos": {
+   "f": "aporee_42185_48087.mp3",
+   "autor": "daniel.daguerre",
+   "titulo": "Calle Marx, 1, 28049 Madrid, España - Snack Bar",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_42185_48087",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    95,
+    117
+   ],
+   "es": "una cafetería de Madrid",
+   "bajo": 110
+  },
+  "abastos": {
+   "f": "aporee_26259_30348.mp3",
+   "autor": "maciej janasik",
+   "titulo": "Marid, Plaza San Miguel - Mercado de San Miguel",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_26259_30348",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    201,
+    229
+   ],
+   "es": "un mercado de Madrid",
+   "bajo": 120
+  },
+  "bullicio": {
+   "f": "aporee_26259_30348.mp3",
+   "autor": "maciej janasik",
+   "titulo": "Marid, Plaza San Miguel - Mercado de San Miguel",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_26259_30348",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    296,
+    322
+   ],
+   "es": "un mercado de Madrid",
+   "bajo": 120
+  },
+  "caja": {
+   "f": "aporee_28241_32534.mp3",
+   "autor": "maciej janasik",
+   "titulo": "Funchal, Pingo Doce Supermarket - at checkout",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_28241_32534",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    60,
+    88
+   ],
+   "es": "un supermercado",
+   "bajo": 140
+  },
+  "ventanilla": {
+   "f": "aporee_15300_17835.mp3",
+   "autor": "udo noll",
+   "titulo": "post office, Slovenska cesta, Ljubljana - post office ambience",
+   "lic": "CC BY-SA 3.0",
+   "url": "https://archive.org/details/aporee_15300_17835",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    62,
+    90
+   ],
+   "es": "una oficina de correos",
+   "bajo": 130
+  },
+  "aula": {
+   "f": "aporee_29022_33417.mp3",
+   "autor": "mapa.sonoro@montser...",
+   "titulo": "46192 Monserrat, Valencia, España - Escoleta Infantil",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_29022_33417",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    78,
+    104
+   ],
+   "es": "una escuela infantil",
+   "bajo": 180,
+   "alto": 7000
+  },
+  "piscina": {
+   "f": "aporee_44036_50103.mp3",
+   "autor": "Felix BLUME",
+   "titulo": "Bains de la motta, Fribourg - Swimming Pool during summer in Switzerland (Fribourg, Bains de la Motta)",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_44036_50103",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    204,
+    230
+   ],
+   "es": "una piscina de verano",
+   "bajo": 130
+  },
+  "anden": {
+   "f": "aporee_27610_31830.mp3",
+   "autor": "ryuken1000@gma...",
+   "titulo": "Ruzafa, Valencia, Valencia, España - Estación de Valencia",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_27610_31830",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    102,
+    130
+   ],
+   "es": "la estación de Valencia",
+   "bajo": 110
+  },
+  "grada": {
+   "f": "aporee_14231_16569.mp3",
+   "autor": "udo noll",
+   "titulo": "Maribor, stadium, soccer match - Maribor - Dudelange",
+   "lic": "CC BY-SA 3.0",
+   "url": "https://archive.org/details/aporee_14231_16569",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 48,
+   "cruce": 1.5,
+   "de": [
+    150,
+    180
+   ],
+   "es": "la grada de un estadio",
+   "bajo": 110
+  },
+  "maquinas": {
+   "f": "aporee_16852_19600.mp3",
+   "autor": "Felicity Ford",
+   "titulo": "Uffculme, Devon EX15, UK - Spinning machinery at Coldharbour Mill",
+   "lic": "CC BY-SA 3.0",
+   "url": "https://archive.org/details/aporee_16852_19600",
+   "via": "radio aporee",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    20,
+    40
+   ],
+   "es": "máquinas de un molino",
+   "bajo": 90,
+   "alto": 5000
+  },
+  "goteo": {
+   "f": "27151.wav",
+   "autor": "roscoetoon",
+   "titulo": "water_drip-echo2.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/27151/",
+   "via": "Freesound",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 2,
+   "de": [
+    1.5,
+    25
+   ],
+   "es": "gotas en una cueva",
+   "bajo": 120
+  },
+  "freir": {
+   "f": "428863.wav",
+   "autor": "buzzmsc",
+   "titulo": "onion_frying.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/428863/",
+   "via": "Freesound",
+   "tipo": "fondo",
+   "sr": 32000,
+   "kbps": 40,
+   "cruce": 1.5,
+   "de": [
+    4,
+    26
+   ],
+   "es": "algo friéndose",
+   "bajo": 250
+  },
+  "motor": {
+   "f": "98220.wav",
+   "autor": "Tomlija",
+   "titulo": "refrigerator motor.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/98220/",
+   "via": "Freesound",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 24,
+   "cruce": 1.5,
+   "de": [
+    1,
+    8
+   ],
+   "es": "el motor de una nevera",
+   "bajo": 60,
+   "alto": 1400,
+   "textura": 8,
+   "lufs": -28
+  },
+  "tictac": {
+   "f": "46722.wav",
+   "autor": "UncleSigmund",
+   "titulo": "littleclock.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/46722/",
+   "via": "Freesound",
+   "tipo": "fondo",
+   "sr": 24000,
+   "kbps": 40,
+   "cruce": 0.12,
+   "de": [
+    6.0,
+    14.12
+   ],
+   "es": "un reloj",
+   "bajo": 90,
+   "lufs": -26
+  },
+  "campanilla": {
+   "f": "196377.wav",
+   "autor": "maisonsonique",
+   "titulo": "Doorbell Pull with pull Store Bell 06.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/196377/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    0,
+    4.6
+   ],
+   "es": "la campanilla de una puerta",
+   "orla": [
+    0.004,
+    1.4
+   ],
+   "lufs": -19
+  },
+  "registradora": {
+   "f": "83915.wav",
+   "autor": "cognito perceptu",
+   "titulo": "cash register.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/83915/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    2.75,
+    6.9
+   ],
+   "es": "una caja registradora",
+   "bajo": 120,
+   "orla": [
+    0.02,
+    0.3
+   ],
+   "lufs": -20
+  },
+  "monedas": {
+   "f": "268824.wav",
+   "autor": "Rainkiljoy",
+   "titulo": "Coins.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/268824/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    0.85,
+    3.5
+   ],
+   "es": "monedas",
+   "bajo": 150,
+   "orla": [
+    0.01,
+    0.5
+   ],
+   "lufs": -21
+  },
+  "tijeras1": {
+   "f": "156887.wav",
+   "autor": "lawnjelly",
+   "titulo": "scissors_multiple.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/156887/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    13.95,
+    16.5
+   ],
+   "es": "unas tijeras",
+   "bajo": 300,
+   "orla": [
+    0.02,
+    0.1
+   ],
+   "lufs": -22
+  },
+  "tijeras2": {
+   "f": "156887.wav",
+   "autor": "lawnjelly",
+   "titulo": "scissors_multiple.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/156887/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    17.3,
+    20.2
+   ],
+   "es": "unas tijeras",
+   "bajo": 300,
+   "orla": [
+    0.02,
+    0.1
+   ],
+   "lufs": -22
+  },
+  "secador": {
+   "f": "31465.wav",
+   "autor": "UncleSigmund",
+   "titulo": "hairdryer1.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/31465/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 40,
+   "de": [
+    3,
+    12
+   ],
+   "es": "un secador de pelo",
+   "bajo": 120,
+   "orla": [
+    0.7,
+    0.9
+   ],
+   "lufs": -24
+  },
+  "tazas1": {
+   "f": "94405.wav",
+   "autor": "dobroide",
+   "titulo": "20100402.Brugge.teahouse.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/94405/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    5.45,
+    7.8
+   ],
+   "es": "tazas y cucharillas",
+   "bajo": 250,
+   "orla": [
+    0.01,
+    0.3
+   ],
+   "lufs": -20
+  },
+  "tazas2": {
+   "f": "94405.wav",
+   "autor": "dobroide",
+   "titulo": "20100402.Brugge.teahouse.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/94405/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    8.4,
+    11.1
+   ],
+   "es": "tazas y cucharillas",
+   "bajo": 250,
+   "orla": [
+    0.01,
+    0.3
+   ],
+   "lufs": -20
+  },
+  "tazas3": {
+   "f": "366205.wav",
+   "autor": "Holly6674",
+   "titulo": "Spoon and Cup.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/366205/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    4.75,
+    6.6
+   ],
+   "es": "una cucharilla",
+   "bajo": 250,
+   "orla": [
+    0.01,
+    0.4
+   ],
+   "lufs": -22
+  },
+  "brindis": {
+   "f": "379506.wav",
+   "autor": "redafs",
+   "titulo": "Clinking Glasses",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/379506/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    1.05,
+    3.0
+   ],
+   "es": "un brindis",
+   "bajo": 250,
+   "orla": [
+    0.004,
+    0.5
+   ],
+   "lufs": -20
+  },
+  "cafetera": {
+   "f": "153290.wav",
+   "autor": "gerardcatala",
+   "titulo": "Coffee machine steam",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/153290/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    0,
+    4.9
+   ],
+   "es": "el vapor de una cafetera",
+   "bajo": 200,
+   "orla": [
+    0.25,
+    0.9
+   ],
+   "lufs": -23
+  },
+  "telefono": {
+   "f": "118107.wav",
+   "autor": "Ndheger",
+   "titulo": "Old Style Phone Ringing -- Rings Three Times.WAV",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/118107/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    6.0,
+    9.6
+   ],
+   "es": "un teléfono antiguo",
+   "bajo": 250,
+   "alto": 6500,
+   "orla": [
+    0.01,
+    0.5
+   ],
+   "lufs": -21
+  },
+  "escribir1": {
+   "f": "75105.wav",
+   "autor": "juskiddink",
+   "titulo": "Old typewriter.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/75105/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    1.65,
+    6.35
+   ],
+   "es": "una máquina de escribir",
+   "bajo": 120,
+   "orla": [
+    0.02,
+    0.12
+   ],
+   "lufs": -20
+  },
+  "escribir2": {
+   "f": "75105.wav",
+   "autor": "juskiddink",
+   "titulo": "Old typewriter.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/75105/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    6.78,
+    10.15
+   ],
+   "es": "una máquina de escribir",
+   "bajo": 120,
+   "orla": [
+    0.02,
+    0.12
+   ],
+   "lufs": -20
+  },
+  "coser1": {
+   "f": "56537.wav",
+   "autor": "juskiddink",
+   "titulo": "Freesound Singer SK29.july08.3of6.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/56537/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    2,
+    8
+   ],
+   "es": "una máquina de coser Singer",
+   "bajo": 170,
+   "orla": [
+    0.15,
+    0.25
+   ],
+   "lufs": -21
+  },
+  "coser2": {
+   "f": "56538.wav",
+   "autor": "juskiddink",
+   "titulo": "Freesound Singer SK29.july08.4of6.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/56538/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    12,
+    17
+   ],
+   "es": "una máquina de coser Singer",
+   "bajo": 170,
+   "orla": [
+    0.15,
+    0.25
+   ],
+   "lufs": -21
+  },
+  "tos": {
+   "f": "181171.wav",
+   "autor": "graveyard love",
+   "titulo": "cough in a hallway.mp3",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/181171/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    1.5,
+    4.6
+   ],
+   "es": "alguien que tose",
+   "bajo": 120,
+   "orla": [
+    0.01,
+    0.6
+   ],
+   "lufs": -21
+  },
+  "puerta": {
+   "f": "194238.wav",
+   "autor": "cosmician",
+   "titulo": "Opening the door with a key - a large reverberation and closing doors.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/194238/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    1.8,
+    5.4
+   ],
+   "es": "una puerta",
+   "bajo": 80,
+   "orla": [
+    0.02,
+    0.8
+   ],
+   "lufs": -20
+  },
+  "hojas1": {
+   "f": "382654.wav",
+   "autor": "bbrocer",
+   "titulo": "Paper Fluttering.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/382654/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    6.75,
+    9.85
+   ],
+   "es": "las hojas de un libro",
+   "bajo": 250,
+   "orla": [
+    0.03,
+    0.2
+   ],
+   "lufs": -22
+  },
+  "hojas2": {
+   "f": "382654.wav",
+   "autor": "bbrocer",
+   "titulo": "Paper Fluttering.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/382654/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    2.35,
+    4.3
+   ],
+   "es": "las hojas de un libro",
+   "bajo": 250,
+   "orla": [
+    0.03,
+    0.2
+   ],
+   "lufs": -22
+  },
+  "madera1": {
+   "f": "265754.wav",
+   "autor": "vacuumfan7072",
+   "titulo": "creaky_Stairs.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/265754/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    7.5,
+    10.3
+   ],
+   "es": "madera que cruje",
+   "bajo": 90,
+   "orla": [
+    0.05,
+    0.4
+   ],
+   "lufs": -21
+  },
+  "madera2": {
+   "f": "265754.wav",
+   "autor": "vacuumfan7072",
+   "titulo": "creaky_Stairs.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/265754/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    3.9,
+    5.95
+   ],
+   "es": "madera que cruje",
+   "bajo": 90,
+   "orla": [
+    0.05,
+    0.4
+   ],
+   "lufs": -21
+  },
+  "llaves": {
+   "f": "127558.wav",
+   "autor": "romulofs",
+   "titulo": "Keys.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/127558/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    0,
+    2.6
+   ],
+   "es": "un manojo de llaves",
+   "bajo": 250,
+   "orla": [
+    0.02,
+    0.4
+   ],
+   "lufs": -21
+  },
+  "tiza1": {
+   "f": "332287.wav",
+   "autor": "Sirderf",
+   "titulo": "Chalk - Writing - 01.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/332287/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    0.8,
+    3.45
+   ],
+   "es": "una tiza en la pizarra",
+   "bajo": 170,
+   "orla": [
+    0.03,
+    0.2
+   ],
+   "lufs": -21
+  },
+  "tiza2": {
+   "f": "332287.wav",
+   "autor": "Sirderf",
+   "titulo": "Chalk - Writing - 01.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/332287/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    6.4,
+    9.55
+   ],
+   "es": "una tiza en la pizarra",
+   "bajo": 170,
+   "orla": [
+    0.03,
+    0.2
+   ],
+   "lufs": -21
+  },
+  "naipes1": {
+   "f": "327515.wav",
+   "autor": "DavidFrbr",
+   "titulo": "Shuffling Cards OWI.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/327515/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    1.75,
+    3.75
+   ],
+   "es": "una baraja",
+   "bajo": 170,
+   "orla": [
+    0.02,
+    0.15
+   ],
+   "lufs": -21
+  },
+  "naipes2": {
+   "f": "327515.wav",
+   "autor": "DavidFrbr",
+   "titulo": "Shuffling Cards OWI.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/327515/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    16.7,
+    18.3
+   ],
+   "es": "una baraja",
+   "bajo": 170,
+   "orla": [
+    0.02,
+    0.15
+   ],
+   "lufs": -21
+  },
+  "domino1": {
+   "f": "aporee_65743_75935.mp3",
+   "autor": "Jean-François CAVRO",
+   "titulo": "59 Peña Pobre, La Habana, Cuba - La partie de domino",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_65743_75935",
+   "via": "radio aporee",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    16.2,
+    18.75
+   ],
+   "es": "fichas de dominó",
+   "bajo": 170,
+   "orla": [
+    0.02,
+    0.2
+   ],
+   "lufs": -20
+  },
+  "domino2": {
+   "f": "aporee_65743_75935.mp3",
+   "autor": "Jean-François CAVRO",
+   "titulo": "59 Peña Pobre, La Habana, Cuba - La partie de domino",
+   "lic": "Dominio público",
+   "url": "https://archive.org/details/aporee_65743_75935",
+   "via": "radio aporee",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    98.3,
+    100.6
+   ],
+   "es": "fichas de dominó",
+   "bajo": 170,
+   "orla": [
+    0.02,
+    0.2
+   ],
+   "lufs": -20
+  },
+  "chapuzon": {
+   "f": "396311.wav",
+   "autor": "Cribbler",
+   "titulo": "watersplash.WAV",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/396311/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    1.9,
+    4.3
+   ],
+   "es": "un chapuzón",
+   "bajo": 100,
+   "orla": [
+    0.03,
+    0.4
+   ],
+   "lufs": -21
+  },
+  "tren": {
+   "f": "28138.wav",
+   "autor": "HerbertBoland",
+   "titulo": "Valladolid station2_kort.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/28138/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 24000,
+   "kbps": 40,
+   "de": [
+    0,
+    15
+   ],
+   "es": "un tren en la estación de Valladolid",
+   "bajo": 80,
+   "orla": [
+    1.5,
+    3
+   ],
+   "lufs": -20
+  },
+  "ovacion": {
+   "f": "350714.wav",
+   "autor": "Veridiansunrise",
+   "titulo": "Cornell Big Cheer",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/350714/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    0.1,
+    7.4
+   ],
+   "es": "una grada que celebra",
+   "bajo": 130,
+   "orla": [
+    0.12,
+    2.4
+   ],
+   "lufs": -16
+  },
+  "aplausos": {
+   "f": "189837.wav",
+   "autor": "klankbeeld",
+   "titulo": "audience clapping 07 130525_13.wav",
+   "lic": "CC BY 3.0",
+   "url": "https://freesound.org/s/189837/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 48,
+   "de": [
+    1,
+    7.5
+   ],
+   "es": "aplausos",
+   "bajo": 150,
+   "orla": [
+    0.4,
+    2.2
+   ],
+   "lufs": -19
+  },
+  "afinan": {
+   "f": "353884.wav",
+   "autor": "Cunningar0807",
+   "titulo": "Chamber Ensemble Tuning 3.wav",
+   "lic": "CC0",
+   "url": "https://freesound.org/s/353884/",
+   "via": "Freesound",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 40,
+   "de": [
+    1.5,
+    13
+   ],
+   "es": "músicos afinando",
+   "bajo": 80,
+   "orla": [
+    0.5,
+    1.5
+   ],
+   "lufs": -21
+  },
+  "coro1": {
+   "f": "coral-coro1.wav",
+   "autor": "Frank Wen",
+   "titulo": "FluidR3 GM, choir aahs",
+   "lic": "CC BY 3.0",
+   "url": "https://github.com/gleitz/midi-js-soundfonts",
+   "via": "midi-js-soundfonts",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 40,
+   "de": [
+    0,
+    14.5
+   ],
+   "es": "las notas del coro",
+   "orla": [
+    0.02,
+    0.6
+   ],
+   "lufs": -20
+  },
+  "coro2": {
+   "f": "coral-coro2.wav",
+   "autor": "Frank Wen",
+   "titulo": "FluidR3 GM, choir aahs",
+   "lic": "CC BY 3.0",
+   "url": "https://github.com/gleitz/midi-js-soundfonts",
+   "via": "midi-js-soundfonts",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 40,
+   "de": [
+    0,
+    13.1
+   ],
+   "es": "las notas del coro",
+   "orla": [
+    0.02,
+    0.6
+   ],
+   "lufs": -20
+  },
+  "organo1": {
+   "f": "coral-organo1.wav",
+   "autor": "NurIA",
+   "titulo": "Órgano calculado",
+   "lic": "",
+   "url": "",
+   "via": "",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 40,
+   "de": [
+    0,
+    13.5
+   ],
+   "es": "órgano",
+   "orla": [
+    0.02,
+    0.5
+   ],
+   "lufs": -20
+  },
+  "organo2": {
+   "f": "coral-organo2.wav",
+   "autor": "NurIA",
+   "titulo": "Órgano calculado",
+   "lic": "",
+   "url": "",
+   "via": "",
+   "tipo": "suelto",
+   "sr": 32000,
+   "kbps": 40,
+   "de": [
+    0,
+    16.7
+   ],
+   "es": "órgano",
+   "orla": [
+    0.02,
+    0.5
+   ],
+   "lufs": -20
+  }
+ }
+}

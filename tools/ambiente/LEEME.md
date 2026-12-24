@@ -25,3 +25,15 @@ cambiar el otro. Las charlas entre vecinos solo están aquí.
 
 **Volumen.** Los que se repiten sin fin quedan a −24 LUFS y ningún momento sobresale más de 5 LU; los sueltos, a −18 LUFS en su momento más fuerte.
 Lo que suena cada uno en la app se decide en `js/ambiente-mezcla.js`.
+
+## Lo que suena dentro de los edificios
+
+Está en `sonidos/`, un archivo por sonido, y se descarga al entrar donde suena. Cuál suena en cada sitio y cuánto, en `js/ambiente-sitios.js`.
+
+1. `python3 sitios.py ORIGINALES [nombres]` recorta y nivela lo que dice `fuentes-sitios.json`, escribe `sonidos/*.bin`, `js/ambiente-sitios-lista.js`
+   y `CREDITOS-SITIOS.md`. Los originales se bajan a mano de las direcciones de los créditos (radio aporee, de archive.org/cors/; Freesound, de FSD50K).
+2. `python3 coral.py` hace antes el coro y el órgano: corales de Bach de las partituras de la app, el coro con las notas de `musica/solfeo/`
+   y el órgano calculado.
+
+El móvil guarda cada archivo para siempre: **si cambia un sonido, hay que subir el número de su nombre** en `fuentes-sitios.json` (`bar-1.bin`,
+`bar-2.bin`…), o quien ya lo tenga seguirá oyendo el viejo. Los `.bin` son mp3 con 16 bytes delante (`CABECERA`).

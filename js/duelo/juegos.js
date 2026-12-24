@@ -12,10 +12,10 @@
 //   sv        versión de los datos guardados: se sube si cambian, para no recuperar partidas viejas que ya no encajan
 import { tablero } from './tablero.js';
 import { escondida } from './escondida.js';
-import { atril, vecinas } from './letras.js';
+import { formar } from './letras.js';
 import { sopa } from './sopa.js';
 import { hilera } from './hilera.js';
 import { parejas, parejasSon } from './parejas.js';
 import { eco } from './eco.js';
 
-export const DUELS = { tablero, escondida, atril, vecinas, sopa, hilera, parejas, parejas_son: parejasSon, eco };
+export const DUELS = { tablero, escondida, formar, sopa, hilera, parejas, parejas_son: parejasSon, eco };

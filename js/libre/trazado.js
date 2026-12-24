@@ -165,8 +165,11 @@ export function normalEn(l, s, ancho = 2.6) {
   let x = 0, z = 0; const topa = (sg) => { let m = ancho; for (const e of l.esq) { if (e.k === 'rin') continue; let d = vuelta(l, (e.s - s) * sg); if (d < 1e-6) d = 0; if (l.L - d < 1e-6) d = 0; if (d < m) m = d; } return m; }, a = topa(-1), b = topa(1), m = Math.min(a, b) < 0.05 ? Math.max(a, b) : Math.min(a, b), n = 8;
   const de = a < 0.05 ? 0 : -m, hasta = b < 0.05 ? 0 : m; if (hasta - de < 0.02) return haciaDentro(dirEn(l, s)); for (let i = 0; i < n; i++) { const d = dirEn(l, s + lerp(de, hasta, (i + 0.5) / n)); x += d[0]; z += d[1]; } return haciaDentro(uni(x, z));
 }
+// El contorno dado la vuelta entera y lo que abarca: con muchas casas se pregunta por él miles de veces, y así los que quedan lejos no se recorren
+const vueltaDe = new WeakMap();
+function cerrado(l) { let v = vueltaDe.get(l.p); if (!v) { const X = l.p.map((q) => q[0]), Z = l.p.map((q) => q[1]); v = { p: [...l.p, l.p[0]], caja: [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)] }; vueltaDe.set(l.p, v); } return v; }
 // Sitio de un contorno más cercano a un punto: { l, s, d, q }
-export function enLazo(lazos, x, z, tope = 1e9) { let m = null; for (const l of lazos) { const c = cercaDe([...l.p, l.p[0]], x, z); if (c.d < tope) { tope = c.d; m = { l, s: vuelta(l, c.s), d: c.d, q: c.q }; } } return m; }
+export function enLazo(lazos, x, z, tope = 1e9) { let m = null; for (const l of lazos) { const v = cerrado(l), [x0, z0, x1, z1] = v.caja; if (x < x0 - tope || x > x1 + tope || z < z0 - tope || z > z1 + tope) continue; const c = cercaDe(v.p, x, z); if (c.d < tope) { tope = c.d; m = { l, s: vuelta(l, c.s), d: c.d, q: c.q }; } } return m; }
 // Avance de a a b en el sentido del contorno
 export const avance = (l, a, b) => vuelta(l, b - a);
 

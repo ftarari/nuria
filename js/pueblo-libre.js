@@ -1,6 +1,6 @@
 // Las calles y casas sin cuadrícula del pueblo de la app: une los datos guardados (pueblo-datos.js) con el trazado libre (js/libre/).
 // Aquí se decide qué se puede hacer, qué cuesta y cómo se guarda. No dibuja nada. Las medidas del trazado, en metros.
-import { byId, dims, dePlaza, objDims, STREETS, LIBRE, CUESTA, plantaDe, polyDe, level, cells, terrain, population, saveTown, costeVias, costeCasa, mideCasa, sueloCasa, paid, toCell } from './pueblo-datos.js';
+import { byId, dims, dePlaza, objDims, STREETS, LIBRE, CUESTA, LIMITE, plantaDe, polyDe, level, cells, terrain, population, saveTown, costeVias, costeCasa, mideCasa, sueloCasa, paid, toCell } from './pueblo-datos.js';
 import { N, heightAt } from './pueblo-terreno.js';
 import { dayKey } from './util.js';
 import { Pueblo } from './libre/pueblo.js';
@@ -12,6 +12,7 @@ import { solarDe, alPatio, aspecto } from './libre/hogar.js';
 import { hogar, miCasa, edificio, plano, salaEn } from './casa-datos.js';
 
 const copia = (v) => JSON.parse(JSON.stringify(v)), en = (x, z) => { const a = casillaDe(x), b = casillaDe(z); return a < 0 || b < 0 || a >= N || b >= N ? -1 : b * N + a; };
+const sinMundo = (q) => Math.max(Math.abs(q[0]), Math.abs(q[1])) > LIMITE - 0.5; // en el borde mismo del mundo no se pone nada: al volver a abrir, lo que pasa de ahí no se admite y se perdería
 export const PORQUE = {
   corta: 'Arrastra un poco más para trazar la calle.', encima: 'Ahí ya hay una calle. Trázala un poco más lejos.', fuera: 'Se sale de tu terreno. Se puede ampliar en Construir, Terreno.',
   edificio: 'Ahí hay un edificio en medio.', cuesta: 'Hay demasiada cuesta. Busca un sitio más llano o allánalo en Construir, Terreno.', agua: 'Una calle puede cruzar el río, pero no ir por dentro.', pobre: 'No te llegan las monedas.', lejos: 'Tiene que dar a una calle.', mia: 'Por ahí está tu casa. Muévela antes.',
@@ -25,16 +26,16 @@ export function trazado(t, menos = -1) { // menos: un edificio que se está movi
   const m = cells(t), g = terrain(t), plaza = new Set(t.objs.map((o, k) => (o.b === 'plaza' && o.g == null ? k + 1 : 0)).filter(Boolean)), girados = t.objs.map((o, k) => (o.g != null && k !== menos ? { o, P: polyDe(o) } : null)).filter(Boolean), viejas = callesViejas((i) => (m[i] < 0 && m[i] !== LIBRE) || plaza.has(m[i]));
   const deCasillas = (i) => m[i] > 0 && m[i] !== menos + 1 && !plantaDe(t.objs[m[i] - 1]), H = (x, z) => heightAt(g.H, x / 10, z / 10) * 10; let porque = null;
   const estorba = (P) => { // el agua, lo de fuera, los edificios por casillas y la cuesta
-    porque = null; for (const [i, p] of pisadas(P)) { if (p < 0.04) continue; if (!g.mine(i % N, Math.floor(i / N))) { porque = 'fuera'; return true; } if (g.wet[i]) { porque = 'agua'; return true; } if (deCasillas(i)) { porque = 'edificio'; return true; } }
+    porque = null; if (P.some(sinMundo)) { porque = 'fuera'; return true; } for (const [i, p] of pisadas(P)) { if (p < 0.04) continue; if (!g.mine(i % N, Math.floor(i / N))) { porque = 'fuera'; return true; } if (g.wet[i]) { porque = 'agua'; return true; } if (deCasillas(i)) { porque = 'edificio'; return true; } }
     if (girados.some((q) => solape(P, q.P) > 0.22)) { porque = 'edificio'; return true; }
     if (sueloCasa(g.H, { poly: P }).off > CUESTA) { porque = 'cuesta'; return true; } return false;
   };
   const calle = (c) => { // ¿puede ir por ahí esta calle?
-    if (esPlaza(c)) return plazaEn(c); const e = eje(c), f = TIPOS[c.t].f; let agua = 0, antes = null;
+    if (esPlaza(c)) return plazaEn(c); const e = eje(c), f = TIPOS[c.t].f; if (c.p.some(sinMundo)) return { mal: 'fuera' }; let agua = 0, antes = null;
     for (let i = 0; i < e.length - 1; i++) { const l = dist(e[i], e[i + 1]), n = Math.max(1, Math.ceil(l / 1.5)), u0 = [(e[i + 1][0] - e[i][0]) / l, (e[i + 1][1] - e[i][1]) / l]; for (let k = 0; k <= n; k++) { const q = mezcla(e[i], e[i + 1], k / n); for (const s of [0, -f + 0.3, f - 0.3]) { const j = en(q[0] - u0[1] * s, q[1] + u0[0] * s); if (j < 0 || !g.mine(j % N, Math.floor(j / N))) return { mal: 'fuera' }; if ((deCasillas(j) && !plaza.has(m[j])) || girados.some((u) => dentroDe(u.P, q[0] - u0[1] * s, q[1] + u0[0] * s))) return { mal: 'edificio' }; if (!s) { if (g.wet[j]) { agua += l / (n + 1); if (agua > 34) return { mal: 'agua' }; } else agua = 0; } } const h = H(q[0], q[1]); if (antes && dist(q, antes.q) > 4) { if (Math.abs(h - antes.h) / dist(q, antes.q) > 0.3) return { mal: 'cuesta' }; antes = { q, h }; } else if (!antes) antes = { q, h }; } } return null;
   };
   const plazaEn = (c) => { // ¿y esta plaza? Lo que se puede poner en ella (bancos, árboles, fuentes) se queda dentro
-    const e = eje(c), [x0, z0, x1, z1] = cajaDe(e); for (const [i, k] of pisadas(e)) { if (k < 0.04) continue; if (!g.mine(i % N, Math.floor(i / N))) return { mal: 'fuera' }; if (g.wet[i]) return { mal: 'rio' }; }
+    const e = eje(c), [x0, z0, x1, z1] = cajaDe(e); if (c.p.some(sinMundo)) return { mal: 'fuera' }; for (const [i, k] of pisadas(e)) { if (k < 0.04) continue; if (!g.mine(i % N, Math.floor(i / N))) return { mal: 'fuera' }; if (g.wet[i]) return { mal: 'rio' }; }
     if (p.edificios().some((q) => !dePlaza(byId[q.o.b]) && mete(e, q.P))) return { mal: 'edificio' };
     for (let x = x0; x < x1; x += 4) for (let z = z0; z < z1; z += 4) if (aContorno(e, x, z) < 0) { const h = H(x, z); if (Math.abs(H(x + 4, z) - h) > 0.8 || Math.abs(H(x, z + 4) - h) > 0.8) return { mal: 'torcida' }; } return null;
   };

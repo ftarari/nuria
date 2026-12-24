@@ -239,7 +239,8 @@ export function mideGiro(o) { const [x0, z0, x1, z1] = cajaDe(polyDe(o)); o.x = 
 export const centroEn = (b, x, y, r, mini) => { const [w, d] = dims(b, r, mini); return { X: (x + w / 2) * CAS - (N * CAS) / 2, Z: (y + d / 2) * CAS - (N * CAS) / 2, g: (r * Math.PI) / 2 }; };
 export const casillasEn = (b, X, Z, g, mini) => { const r = ((Math.round(g / (Math.PI / 2)) % 4) + 4) % 4, [w, d] = dims(b, r, mini), en = (v, s) => Math.max(0, Math.min(N - s, Math.round((v + (N * CAS) / 2) / CAS - s / 2))); return { x: en(X, w), y: en(Z, d), r }; };
 export function mideCasa(o) { const [x0, z0, x1, z1] = cajaDe(o.L.poly), a = o.L.poly[0], b = o.L.poly[1]; o.x = casillaDe(x0); o.y = casillaDe(z0); o.cw = casillaDe(x1) - o.x + 1; o.cd = casillaDe(z1) - o.y + 1; o.r = ((Math.round(Math.atan2(-(b[1] - a[1]), b[0] - a[0]) / (Math.PI / 2)) % 4) + 4) % 4; return o; }
-const LIMITE = (N * 5) / 2 - 6, punto = (q) => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) && Math.abs(q[0]) < LIMITE && Math.abs(q[1]) < LIMITE;
+export const LIMITE = (N * 5) / 2 - 6; // hasta dónde llegan, en metros desde el centro, las calles y las casas libres
+const punto = (q) => Array.isArray(q) && isFinite(q[0]) && isFinite(q[1]) && Math.abs(q[0]) < LIMITE && Math.abs(q[1]) < LIMITE;
 const buenaCasa = (L) => !!L && typeof L === 'object' && Number.isInteger(L.id) && Array.isArray(L.poly) && L.poly.length > 2 && L.poly.length < 9 && L.poly.every(punto) && convexo(L.poly) && L.nf >= 1 && L.nf < L.poly.length, buenaVia = (c) => !!c && Number.isInteger(c.id) && !!TIPOS[c.t] && Array.isArray(c.p) && c.p.length > (esPlaza(c) ? 2 : 1) && c.p.every(punto);
 
 // Pueblos de la v2.7 y anteriores: una lista de solares (6 × 8 o 10 × 10). No se pierde nada:

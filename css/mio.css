@@ -68,7 +68,7 @@
 .gs-foto :is(b,small){display:block;line-height:1.25}
 .gs-foto small{color:var(--muted);margin-top:3px}
 .gs-foto .pillbtn span{flex:none}
-/* Orden de aparición con fotos sin nombre: en cuadrícula, con su número encima */
+/* Imágenes que hay que ordenar: en cuadrícula, con su número encima */
 .olist.fotos{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%;max-width:min(100%,44dvh);margin-inline:auto}
 .olist.fotos.tres{grid-template-columns:repeat(3,minmax(0,1fr));max-width:min(100%,60dvh)}
 .olist.fotos .oitem{position:relative;aspect-ratio:1;min-height:0;padding:0;overflow:hidden}

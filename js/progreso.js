@@ -4,7 +4,7 @@
 import { lasFotos, lasCanciones } from './mio.js';
 import { MIO } from './mio-pantalla.js';
 import { h, tap, ICON } from './ui.js';
-import { get, day, streak, settings, THEMES, FAMS } from './store.js';
+import { get, day, streak, settings, ahora, THEMES, FAMS } from './store.js';
 import { EXERCISES, exercise } from './engine.js';
 import { dayKey, addDays, parseDay, fmtPct, clamp, MESES } from './util.js';
 import { fmtClock } from './reloj.js';
@@ -45,7 +45,7 @@ function sum(days, keys) {
   for (const k of keys) {
     const D = days[k]; if (!D) continue;
     A.dur += D.dur || 0;
-    for (const [id, v] of Object.entries(D.ex || {})) { put(A.ex, id, v, k); put(A, 'all', v, k); }
+    for (const [id, v] of Object.entries(D.ex || {})) { put(A.ex, ahora(id), v, k); put(A, 'all', v, k); }
     for (const [id, v] of Object.entries(D.fam || {})) put(A.fam, id, v, k);
     // Lo que no lleva temática es el resto (antes de la v2.8 no se apuntaba)
     const rest = { n: 0, s: 0, l: 0, t: 0, mx: 0 };
@@ -56,9 +56,9 @@ function sum(days, keys) {
       rest.n -= v.n; rest.s -= v.s; rest.l -= v.l || 0; rest.t -= v.t ?? v.ms ?? 0;
     }
     if (rest.n > 0) put(A.th, 'sin', { ...rest, s: clamp(rest.s, 0, rest.n), t: Math.max(0, rest.t) }, k);
-    for (const [id, o] of Object.entries(D.xt || {})) for (const [t, [n, s, l]] of Object.entries(o)) put(A.xt[id] || (A.xt[id] = {}), t, { n, s, l }, k);
+    for (const [id, o] of Object.entries(D.xt || {})) for (const [t, [n, s, l]] of Object.entries(o)) put(A.xt[ahora(id)] || (A.xt[ahora(id)] = {}), t, { n, s, l }, k);
     for (const [m, [n, s, t]] of Object.entries(D.md || {})) put(A.md, m, { n, s, t }, k);
-    for (const [id, [n, t]] of Object.entries(D.ab || {})) { const x = A.ex[id] || (A.ex[id] = zero()); x.ab += n; x.abt += t; }
+    for (const [id, [n, t]] of Object.entries(D.ab || {})) { const x = A.ex[ahora(id)] || (A.ex[ahora(id)] = zero()); x.ab += n; x.abt += t; }
   }
   return A;
 }

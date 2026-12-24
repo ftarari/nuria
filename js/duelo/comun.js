@@ -30,7 +30,7 @@ export const MAXLEN = [4, 5, 8, 9, 99]; // palabras más largas que ve, por nive
 
 const LETRAS = [[0, 0.6], [0, 0.7], [0.62, 0.96], [0.86, 0.99], [1, 1]];
 
-// Elección de palabra en los juegos por letras (Atril y Letras vecinas): cuentan más las largas
+// Elección de palabra en Formar palabras: cuentan más las largas
 export function botWord(words, lv, value = (w) => w.length) {
   words = words.filter((w) => !abrev(w));
   let l = words.filter((w) => knows(w, lv) && w.length <= MAXLEN[lv - 1]);

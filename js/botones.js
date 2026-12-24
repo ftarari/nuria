@@ -73,15 +73,16 @@ function askAll(text, all) {
 }
 
 // fn: acaba la partida y enseña el resultado. ready(): ya no queda nada por hacer (meta conseguida), así que no se pregunta
-export function terminar(fn, { ready = () => false, tool = false } = {}) {
-  let timer = 0;
-  const calm = () => { clearTimeout(timer); timer = 0; b.classList.remove('ask'); setLab(b, 'Terminar'); };
+// sigue: en los juegos por rondas, si quedan más, se llama «Siguiente» y pasa a la que viene
+export function terminar(fn, { ready = () => false, tool = false, sigue = false } = {}) {
+  let timer = 0; const lab = sigue ? 'Siguiente' : 'Terminar';
+  const calm = () => { clearTimeout(timer); timer = 0; b.classList.remove('ask'); setLab(b, lab); };
   const press = () => {
     if (timer || ready()) { calm(); fn(); return; }
     b.classList.add('ask'); setLab(b, '¿Seguro?');
-    toast('Toca «¿Seguro?» para acabar la partida y ver el resultado.', 3000);
+    toast(`Toca «¿Seguro?» para ${sigue ? 'dejar esta ronda y pasar a la siguiente' : 'acabar la partida y ver el resultado'}.`, 3000);
     timer = setTimeout(calm, 3500);
   };
-  const b = tool ? mtool('Terminar', press, 'terminar') : gbtn('Terminar', press, 'ghost', 'terminar');
+  const b = tool ? mtool('Terminar', press, 'terminar') : gbtn(lab, press, 'ghost', sigue ? 'pasar' : 'terminar');
   return b;
 }

@@ -7,6 +7,7 @@ import MEM from './ex/mem.js';
 import LOGICA from './ex/logica.js';
 import PUZLE from './ex/puzle.js';
 import PALABRAS from './ex/palabras.js';
+import LETRAS from './ex/letras.js';
 import CRUCI from './ex/crucigrama.js';
 import TABLERO from './ex/tablero.js';
 import IMAGEN from './ex/imagen.js';
@@ -18,7 +19,7 @@ import { weighted, clamp, pick, shuffle } from './util.js';
 import * as mio from './mio.js';
 import { CLASICO } from './clasicos/fichas.js';
 
-export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...CRUCI, ...MESA, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...MUSICA];
+export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...LETRAS, ...CRUCI, ...MESA, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...MUSICA];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 // Los juegos de mesa clásicos no son retos: no están en EXERCISES, pero se abren y se llaman igual (con clasico: true)
 export const exercise = (id) => byId[id] || CLASICO[id];

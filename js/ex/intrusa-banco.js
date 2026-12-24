@@ -1,200 +1,204 @@
-// Palabra intrusa: dificultad|palabras que van juntas|intrusas|qué tienen en común las demás|razón falsa que tienta|por qué sobra la intrusa
-// Todas parecen encajar: la gracia está en dar con lo que las une. En cada partida salen unas cuantas de las buenas y una intrusa.
-// Lo que une a un grupo no puede valer para la intrusa, ni la razón falsa ser verdad de todas las buenas y solo de ellas.
+// Palabra intrusa: dificultad|palabras que van juntas|intrusas, cada una con su porqué|qué tienen en común las demás|razón falsa que tienta|nota
+// Las intrusas van separadas por punto y coma, y su porqué, detrás de dos puntos. La nota no hace falta: «palabra: aclaración», y sale solo si
+// esa palabra está en la partida. Todas parecen encajar: la gracia está en dar con lo que une a las que van juntas.
+// Lo que une a un grupo no puede valer para ninguna intrusa, ni la razón falsa ser verdad de todas las buenas. Cuantas más buenas tenga un
+// grupo, a más niveles llega: en el 10 salen nueve buenas y tres intrusas (NIVELES, en intrusa.js).
 export const BANCO = `
-1|peine, ajo, sierra, cremallera, tenedor, engranaje|martillo|Tienen dientes|Son herramientas|El martillo tiene mango y cabeza, pero no dientes
-1|aguja, queso, puente, cerradura, huracán, tigre|botón|Tienen ojo, o más de uno|Se usan para coser|El botón tiene agujeros, no ojos
-1|libro, árbol, puerta, ventana, cuaderno, cuchillo|pincel|Tienen hojas|Se hacen con madera|El pincel tiene pelos y mango, pero no hojas
-1|mesa, silla, araña, cangrejo, cama, banco|serpiente|Tienen patas|Son muebles|La serpiente se arrastra: no tiene patas
-1|botella, camisa, jirafa, jersey, vasija|pantalón|Tienen cuello|Son prendas de vestir|El pantalón tiene cintura y perneras, no cuello
-1|lámpara, página, montaña, copa, foto|mesa|Tienen pie|Están en el salón|La mesa tiene patas, no pie
-1|alfiler, clavo, ajo, cerilla, tornillo|aguja|Tienen cabeza|Pinchan|La aguja tiene ojo y punta, pero no cabeza
-1|avión, mosca, sombrero, ángel, palacio|cometa|Tienen alas|Van por el aire|La cometa vuela, pero no tiene alas
-1|piano, avión, perro, cometa, vestido de novia|violín|Tienen cola|Son instrumentos|El violín tiene mástil y cuerdas, no cola
-1|sillón, río, cruz, grúa, candelabro|taburete|Tienen brazos|Sirven para sentarse|El taburete no tiene brazos ni respaldo
-1|tío, primo, abuelo, sobrino, hermano, nieto|cuñado, suegro, yerno|Son familia de sangre|Son mayores que tú|Ese parentesco viene de una boda, no de la sangre
-1|delfín, ballena, foca, orca, manatí|tiburón|Son mamíferos|Son peces|El tiburón es un pez y respira por branquias
-1|hormiga, abeja, mosca, escarabajo, libélula, grillo|araña|Son insectos, con seis patas|Todos vuelan|La araña tiene ocho patas y no es un insecto
-1|un paseo, un beso, un susto, la lata, una vuelta|una siesta|Van detrás de «dar»|Son cosas agradables|La siesta se echa o se duerme, no se da
-1|la mesa, la lavadora, la tele, pegas, un huevo|la cama|Van detrás de «poner»|Son tareas de la casa|La cama se hace, no se pone
-1|la cama, la compra, la maleta, cola, las paces|la mesa|Van detrás de «hacer»|Son tareas de la casa|La mesa se pone o se quita, no se hace
-1|el tren, la paciencia, el hilo, la cabeza, el norte|la risa|Van detrás de «perder»|Son viajes|La risa da o entra, no se pierde
-1|enero, marzo, mayo, julio, agosto, octubre|septiembre, junio, noviembre|Tienen treinta y un días|Son meses de calor|Ese mes solo tiene treinta días
-1|naranja, rosa, violeta, lila, malva|margarita|También son nombres de colores|Son flores|La margarita es blanca y amarilla, pero no da nombre a un color
-1|rosa, pilar, consuelo, dolores, ángel, mercedes|clavel|También son nombres de persona|Son cosas de iglesia|Nadie se llama Clavel
-1|lustro, década, siglo, quincena, milenio, semestre|docena|Miden el tiempo|Son grupos de diez|La docena cuenta cosas, no tiempo
-1|ladrar, maullar, relinchar, balar, croar, mugir|galopar|Son voces de animales|Son cosas de caballos|Galopar es correr, no una voz
-1|potro, ternero, cachorro, lechón, cordero, pollito|mulo|Son crías|Son animales de carga|El mulo es un animal adulto
-1|higuera, nogal, peral, olivo, almendro, naranjo|castaña|Son árboles|Son frutos de otoño|La castaña es el fruto; el árbol es el castaño
-1|gorra, boina, sombrero, turbante, montera|bufanda|Se llevan en la cabeza|Son de abrigo|La bufanda va al cuello
-1|silla, sofá, taburete, butaca, mecedora, banco|repisa|Sirven para sentarse|Tienen respaldo|En la repisa se ponen cosas, no personas
-1|freír, cocer, asar, guisar, hornear|amasar|Se hacen con calor|Se hacen con aceite|Para amasar solo hacen falta las manos
-1|llovizna, chaparrón, aguacero, chubasco, tormenta|escarcha|Son formas de llover|Son cosas del invierno|La escarcha es rocío helado: no cae como la lluvia
-1|rebaño, enjambre, manada, bandada, piara, jauría|establo|Son grupos de animales|Son sitios donde viven animales|El establo es el lugar, no el grupo
-1|sardina, merluza, dorada, atún, lenguado|gamba|Son pescados|Son mariscos|La gamba es un marisco
-1|volante, freno, embrague, claxon, retrovisor|timón|Son partes del coche|Sirven para girar|El timón es del barco
-1|lápiz, tiza, bolígrafo, pluma, rotulador|goma|Sirven para escribir|Se guardan en un estuche|La goma sirve para borrar lo escrito
-1|codo, rodilla, muñeca, tobillo, hombro|muslo|Son articulaciones: por ahí nos doblamos|Son partes de la pierna|El muslo es un músculo entre dos articulaciones
-1|violín, guitarra, arpa, bandurria, laúd|flauta|Tienen cuerdas|Se tocan con los dedos|La flauta es de viento
-1|perejil, laurel, orégano, tomillo, romero|sal|Son hojas o plantas para dar sabor|Son picantes|La sal es un mineral, no una planta
-1|reír, llorar, gritar, suspirar, bostezar|estornudo|Son verbos|Se hacen con la boca|«Estornudo» es un nombre; el verbo es «estornudar»
-1|zapatilla, bota, sandalia, alpargata, zueco|calcetín|Son calzado|Se llevan en verano|El calcetín va dentro del calzado
-1|la pata, prisa, miedo, un gol, ruido|la mesa|Van detrás de «meter»|Son cosas del fútbol|La mesa se pone
-1|cocina, dormitorio, salón, pasillo, baño|azotea|Están dentro de la casa|Tienen puerta|La azotea está al aire libre
-1|leche, zumo, caldo, café, vinagre|harina|Son líquidos|Se toman en el desayuno|La harina es un polvo
-1|ayer, anteayer, anoche, antaño, antes|mañana|Hablan de lo que ya ha pasado|Son días de la semana|Mañana está por llegar
-1|centímetro, kilómetro, milímetro, decámetro, hectómetro|termómetro|Miden lo largo que es algo|Son aparatos de medir|El termómetro es un aparato y mide la temperatura
-1|uñas, pelo, bigote, barba, flequillo|orejas|Se cortan cuando crecen|Están en la cabeza|Las orejas no se cortan, por suerte
-1|nevera, hielo, abanico, ventilador, sombra|manta|Sirven para estar o ponerse más frescos|Son aparatos de la casa|La manta da calor
-1|tambor, campana, maracas, castañuelas, pandereta|trompeta|Suenan al golpearlas o agitarlas|Son instrumentos de cuerda|A la trompeta hay que soplarle
-1|pan, barro, ladrillo, bizcocho, cerámica|helado|Pasan por el horno|Son cosas de comer|El helado va al congelador
-1|globo, neumático, colchoneta, balón, flotador|cometa|Se hinchan|Son juguetes|La cometa solo necesita viento
-1|faro, vela, bombilla, linterna, farola|espejo|Dan luz propia|Son cosas del mar|El espejo solo devuelve la luz que le llega
-1|rey, dama, caballo, torre, alfil, peón|sota|Son piezas del ajedrez|Son cartas de la baraja|La sota es de la baraja
-1|guante, calcetín, zapato, pendiente, manopla|bufanda|Van a pares|Son de invierno|Bufanda se lleva solo una
-1|hielo, mantequilla, vela, chocolate, nieve|papel|Se derriten con el calor|Son cosas frías|El papel arde, pero no se derrite
-1|cuchilla, navaja, bisturí, tijeras, guadaña|martillo|Cortan|Son herramientas del campo|El martillo golpea
-2|agua, alma, águila, hacha, aula|aroma|Son femeninas, aunque lleven «el»|Se pueden oler|«El aroma» es masculino de verdad: los aromas
-2|problema, mapa, clima, planeta, día|diadema|Son masculinas, aunque acaben en «a»|Tienen que ver con la Tierra|Se dice «la diadema»
-2|mano, moto, foto, polio, libido|faro|Son femeninas, aunque acaben en «o»|Son palabras recortadas|«El faro» es masculino
-2|paraguas, crisis, lunes, virus, abrelatas|autobús|Se escriben igual en singular y en plural|Son palabras compuestas|El plural es «autobuses»
-2|sierra, lima, gato, pico, paleta, llave|cabra|Son también herramientas|Son también animales|La cabra es solo un animal
-2|falda, manga, capa, chaqueta, solapa, cuello|collar|Son prendas o partes de una prenda|Rodean el cuello|El collar es una joya
-2|capital, cura, cometa, orden, frente, pendiente|cantante|Cambian de significado con «el» y con «la»|Son personas|«El cantante» y «la cantante» hacen lo mismo
-2|término, depósito, círculo, diálogo, capítulo|sábado|Sin tilde también son una palabra: «termino», «circulo»|Son partes de un libro|«Sabado», sin tilde, no existe
-2|vaca, hola, tuvo, hierba, votar|vela|Suenan igual que otra palabra que se escribe distinto|Se escriben con uve|No hay ninguna «bela»
-2|inútil, incapaz, injusto, inmóvil, infeliz|inquilino|El «in-» del principio quiere decir «no»|Describen a personas|En «inquilino» no se niega nada
-2|deshacer, desatar, desmontar, destapar, desandar|desear|El «des-» del principio quita o da marcha atrás|Se hacen con las manos|Desear no es dar marcha atrás a nada
-2|sacacorchos, rascacielos, saltamontes, girasol, cortacésped|sacerdote|Están hechas con dos palabras|Sirven para cortar o sacar|«Sacerdote» no es «sacar» más otra palabra
-2|parasol, paragolpes, paracaídas, paraguas, pararrayos|paraíso|Sirven para parar algo|Protegen de la lluvia|El paraíso no para nada
-2|corazón, jabón, melón, camión, ratón|sillón|Parecen aumentativos, pero no lo son|Son cosas pequeñas|El sillón sí es una silla más grande
-2|delito, apetito, requisito, favorito, circuito|pajarito|Parecen diminutivos, pero no lo son|Son cosas prohibidas|Un pajarito sí es un pájaro pequeño
-2|toro, caballo, carnero, hombre, yerno|león|Su femenino es otra palabra distinta|Son animales de granja|Del león sale «leona», casi la misma palabra
-2|vino, río, traje, nada, cuento, camino|puente|También son formas de un verbo|Tienen que ver con el agua|No hay ningún verbo que dé «puente»
-2|dominó, reloj, mirada, farola, solapa|camino|Empiezan por una nota musical|Llevan una nota al final|Ninguna nota empieza por «ca»
-2|globo, prisa, plata, coro, trama|cielo|Sin la primera letra queda otra palabra|Tienen cinco letras|«Ielo» no significa nada
-2|amor, azar, animal, sabor, asir, abad|color|Al revés se lee otra palabra|Acaban en erre o en ele|«Roloc» no significa nada
-2|oso, reconocer, radar, somos, seres, salas|sosas|Se leen igual del derecho y del revés|Llevan alguna ese|Del revés se lee «sasos»
-2|murciélago, eucalipto, educación, republicano, ayuntamiento|mariposa|Llevan las cinco vocales|Son animales o plantas|A la mariposa le faltan la «e» y la «u»
-2|bronceado, entonces, doncella, concejo, concepto|cuento|Esconden el número once|Empiezan por «con»|Dentro de «cuento» no hay ningún once
-2|familia, milagro, similar, humilde, asimilar|minuto|Esconden el número mil|Empiezan por «mi»|En «minuto» no hay ningún mil
-2|paciente, ciencia, suficiente, conciencia, eficiencia|quinientos|Esconden el número cien|Son cosas de médicos|En «quinientos» no aparece «cien»
-2|vacaciones, pulgada, zapato, toronja, monosílabo, osadía|gallina|Esconden un animal que no tiene nada que ver|Son animales de granja|La gallina no esconde nada: ella es el animal
-2|hermano, manopla, caracol, codorniz, bocadillo|rodeo|Esconden una parte del cuerpo|Son animales|En «rodeo» no hay ninguna parte del cuerpo
-2|el sol, el pelo, café, nota, una decisión|un vistazo|Van detrás de «tomar»|Se hacen por la mañana|El vistazo se echa
-2|una siesta, una mano, raíces, humo, la culpa|un paseo|Van detrás de «echar»|Son cosas del campo|El paseo se da
-2|el hielo, una promesa, el silencio, un récord, filas|un secreto|Van detrás de «romper»|Se hacen en silencio|El secreto se guarda o se cuenta, no se rompe
-2|silencio, cama, rencor, las apariencias, un secreto|memoria|Van detrás de «guardar»|Son cosas de enfermos|Memoria se hace
-2|razón, gafas, la contraria, la cuenta, ventaja|caso|Van detrás de «llevar»|Se hacen en una discusión|Caso se hace
-2|peligro, riesgo, la voz, las cortinas, prisa|pena|Van detrás de «correr»|Son cosas malas|Pena se da
-2|el pelo, el césped, la luz, por lo sano, la leche|el viento|Van detrás de «cortar»|Son cosas naturales|El viento sopla o amaina: nadie lo corta
-2|página, lista, hambre, el rato, la aspiradora|asco|Van detrás de «pasar»|Son cosas del colegio|El asco se da o se tiene
-2|la voz, el castigo, sospechas, la sesión, pesas|confianza|Van detrás de «levantar»|Son cosas de un juez|La confianza se da o se gana
-2|la toalla, la basura, un dado, un penalti, una piedra|un gol|Van detrás de «tirar»|Son cosas del deporte|El gol se marca o se mete
-2|pocilga, gallinero, cuadra, perrera, palomar|madriguera|Las construyen las personas|Son sitios donde duermen animales|La madriguera la hace el propio animal
-2|brisa, cierzo, levante, poniente, tramontana|marea|Son vientos|Son cosas del mar|La marea es la subida y la bajada del agua
-2|carpintero, ebanista, tonelero, tallista, leñador|herrero|Trabajan con madera|Hacen muebles|El herrero trabaja el hierro
-2|buey, juez, diez, fiel, miau|país|Tienen una sola sílaba|Tienen cuatro letras|«País» tiene dos: pa-ís
-2|joven, imagen, examen, crisis, virus|reloj|Se pronuncian con fuerza en la penúltima sílaba|Son cosas de médicos|En «reloj» la fuerza va en la última
-2|pared, feliz, ciudad, papel, amistad|árbol|Se pronuncian con fuerza en la última sílaba|Acaban en ele o en de|En «árbol» la fuerza va en la primera
-2|sábana, batalla, campana, cáscara, palabra|panorama|Solo llevan la vocal «a»|Llevan tilde|En «panorama» hay una «o»
-2|marea, marino, marisma, marejada, submarino|marido|Vienen de «mar»|Son cosas de barcos|El marido no viene del mar, salvo que sea marinero
-2|panadero, empanada, panecillo, panera, compañero|pantalla|Vienen de «pan»|Son cosas de comer|«Pantalla» no viene del pan; «compañero» sí: es con quien se comparte
-2|librería, librero, libreta, librito, librillo|libertad|Vienen de «libro»|Vienen de «libre»|«Libertad» viene de «libre», no de «libro»
-2|fila, taquilla, butaca, entreacto, telón|partitura|Son cosas de un teatro|Son partes del escenario|La partitura es de los músicos, no de la sala
-2|corona, libra, peso, real, duro|quintal|También son monedas|Son medidas de peso|El quintal es una medida de peso y nada más
-2|piña, manzana, granada, mora, lima|ciruela|También significan otra cosa que no se come|Son frutas de verano|La ciruela es solo una fruta
-2|muñeca, planta, palma, gemelo, yema|tobillo|Son partes del cuerpo y también otra cosa|Son partes de la pierna|«Tobillo» solo es una parte del cuerpo
-2|ratón, ventana, red, nube, virus|gaviota|Son también cosas de la informática|Son cosas del aire|La gaviota sigue siendo solo un pájaro
-2|estrella, planeta, cometa, luna, satélite|horizonte|Son cuerpos del cielo|Brillan con luz propia|El horizonte es una línea que no está en ningún sitio
-2|vela, ancla, mástil, quilla, timón|remolque|Son partes de un barco|Se usan en el puerto|El remolque va detrás, no es parte del barco
-2|coser, zurcir, hilvanar, bordar, pespuntear|planchar|Se hacen con aguja e hilo|Se hacen con la ropa mojada|Para planchar no hace falta hilo
-2|susurrar, murmurar, musitar, cuchichear, bisbisear|vocear|Son hablar bajito|Son hablar mal de alguien|Vocear es dar voces
-2|trotar, correr, galopar, esprintar, volar|pasear|Son ir deprisa|Son cosas de caballos|Pasear es ir sin prisa
-2|tulipán, clavel, azucena, jazmín, geranio|hiedra|Dan flores que se regalan o se lucen|Trepan por la pared|De la hiedra se lucen las hojas, no las flores
-2|alcalde, juez, rey, presidente, director|vecino|Son cargos|Son personas elegidas por votación|Ser vecino no es un cargo
-2|puntual, casual, genial, normal, mortal|señal|Sirven para describir a alguien o algo|Son cosas buenas|«Señal» es un nombre: no se puede ser «muy señal»
-2|colofón, epílogo, desenlace, remate, broche|prólogo|Van al final|Son partes de un libro|El prólogo va al principio
-2|alba, aurora, amanecer, albor, madrugada|ocaso|Son del principio del día|Son horas con el cielo rojo|El ocaso es la puesta de sol
-2|cabezota, bocazas, manazas, narizotas, orejudo|zampabollos|Llaman a alguien por una parte de su cuerpo|Son personas que comen mucho|«Zampabollos» va por lo que come
-2|cardiólogo, geólogo, biólogo, zoólogo, psicólogo|diálogo|Son personas que estudian algo|Son médicos|El diálogo es una conversación
-2|pluma, cabo, banco, bota, cola, copa|bolígrafo|Tienen varios significados|Sirven para escribir|Un bolígrafo es solo un bolígrafo
-2|zorro, lince, burro, gallina, víbora, cerdo|cebra|Se usan para decir cómo es una persona|Son animales de granja|De nadie se dice que sea una cebra
-2|cebolla, alcachofa, lechuga, repollo, puerro|patata|Están hechas de capas|Hacen llorar|La patata es toda igual por dentro
-2|zanahoria, rábano, remolacha, nabo, boniato|calabacín|Crecen bajo tierra|Son de color rojo o naranja|El calabacín crece al aire, junto a la flor
-2|ajedrez, damas, parchís, oca, tres en raya|dominó|Se juegan en un tablero|Se juegan con dados|El dominó se juega sobre la mesa, sin tablero
-2|fútbol, baloncesto, balonmano, hockey, waterpolo|voleibol|Se marca metiendo la pelota en un sitio|Se juegan con las manos|En el voleibol hay que tirarla al suelo del otro campo
-2|tenis, pádel, bádminton, pimpón, frontenis|golf|Se juegan con raqueta o con pala|Se juegan con una red en medio|En el golf se usa un palo
-2|sombra, eco, humo, luz, voz|arena|No se pueden coger con la mano|Son cosas de la noche|Un puñado de arena sí se puede coger
-2|cima, cumbre, cúspide, cénit, apogeo|ladera|Son el punto más alto|Son partes de una montaña|La ladera es la cuesta que lleva arriba
-2|abismo, sima, precipicio, barranco, despeñadero|colina|Tienen una buena caída|Son sitios altos|La colina es una cuesta suave
-2|fulgor, destello, resplandor, centelleo, brillo|penumbra|Son luz|Son cosas del cielo de noche|La penumbra es casi oscuridad
-2|remiendo, parche, arreglo, apaño, reparación|adorno|Sirven para lo que está roto|Son cosas de costura|El adorno se pone donde no hacía falta nada
-2|médico, doctor, cirujano, galeno, pediatra|boticario|Tratan a los enfermos|Trabajan en la farmacia|El boticario prepara y vende las medicinas
-3|locuaz, parlanchín, hablador, charlatán, dicharachero|elocuente|Hablan mucho|Hablan bien|El elocuente habla bien, aunque diga poco
-3|avaro, tacaño, roñoso, cicatero, agarrado|austero|No sueltan un euro por egoísmo|Viven con poco|El austero vive con poco porque quiere, y no por tacañería
-3|efímero, fugaz, pasajero, transitorio, momentáneo|repentino|Duran poco|Llegan de golpe|Lo repentino llega sin avisar, pero puede durar mucho
-3|terco, obstinado, tozudo, testarudo, contumaz|taciturno|No dan su brazo a torcer|Están de mal humor|El taciturno habla poco, pero puede ceder
-3|lacónico, conciso, escueto, sucinto, parco|prolijo|Usan pocas palabras|Usan palabras difíciles|El prolijo se extiende demasiado
-3|indolente, holgazán, gandul, haragán, vago|lento|No quieren trabajar|Van despacio|El lento tarda, pero trabaja
-3|ira, cólera, furia, rabia, enojo|rencor|Son enfados del momento|Son enfados que duran años|El rencor se guarda mucho tiempo
-3|cauto, precavido, prudente, cauteloso, previsor|tímido|Miran bien antes de actuar|Tienen miedo de la gente|El tímido no calcula riesgos: le da vergüenza
-3|aroma, fragancia, perfume, bálsamo, esencia|tufo|Huelen bien|Se compran en frascos|El tufo huele mal
-3|diminuto, minúsculo, ínfimo, exiguo, menudo|angosto|Son muy pequeños|Son muy finos|Angosto es estrecho, y puede ser larguísimo
-3|astuto, sagaz, ladino, pícaro, taimado|erudito|Tienen picardía|Han leído mucho|El erudito sabe mucho, pero igual lo engañan
-3|colosal, ingente, descomunal, titánico, gigantesco|grandilocuente|Son enormes de tamaño|Son importantes|Grandilocuente es una forma de hablar
-3|diáfano, nítido, claro, cristalino, transparente|brillante|Dejan ver bien|Dan luz|Lo brillante deslumbra, y a veces no deja ver
-3|perplejo, atónito, estupefacto, pasmado, boquiabierto|despistado|Se han quedado asombrados|No se enteran de nada|El despistado no está asombrado, sino en otra cosa
-3|vetusto, añejo, arcaico, ancestral, remoto|raído|Son muy antiguos|Están estropeados|Lo raído está gastado, aunque sea de ayer
-3|ímprobo, arduo, penoso, trabajoso, laborioso|prolongado|Cuestan mucho esfuerzo|Tardan mucho|Lo prolongado dura, pero puede no costar nada
-3|mendaz, embustero, trolero, falaz, farsante|escéptico|Engañan|No se fían de nadie|El escéptico duda de lo que oye, no miente
-3|altivo, soberbio, engreído, arrogante, altanero|ambicioso|Se creen más que los demás|Quieren tener más que nadie|El ambicioso quiere más, pero no por eso se cree mejor
-3|añorar, extrañar, echar de menos, echar en falta, suspirar por|envidiar|Son sentir la falta de algo o de alguien|Son querer lo que es de otro|Se envidia lo que tiene otro, no lo que falta
-3|mitigar, aliviar, paliar, atenuar, calmar|curar|Hacen que duela menos|Quitan el mal del todo|Curar acaba con el mal; las demás solo lo suavizan
-3|otear, divisar, avistar, columbrar, vislumbrar|intuir|Se hacen con los ojos|Son adivinar algo|Intuir es sospecharlo sin haber visto nada
-3|asentir, acceder, consentir, transigir, conceder|disentir|Son decir que sí|Son cosas del corazón|Disentir es no estar de acuerdo
-3|hojear, ojear, leer, repasar, consultar|escribir|Se hacen con un libro ya hecho|Se hacen deprisa|Escribir es hacerlo, no usarlo
-3|nupcias, víveres, enseres, añicos, andurriales|pantalones|Solo se usan en plural|Son cosas de una casa|«Pantalón» también se dice en singular
-3|hola, hasta, hecho, honda, hojear, huso|huevo|Sin la hache también son una palabra: «ola», «asta»|Son formas de un verbo|«Uevo» no existe
-3|público, líquido, médico, cálculo, árbitro, número|plátano|Si la tilde cambia de sitio, salen otras palabras: «publico», «publicó»|Son cosas de la escuela|No existen «platano» ni «platanó»
-3|sobre, bajo, para, entre, contra|desde|Son preposiciones y, además, otra cosa: un sobre, el piso bajo|Dicen dónde está algo|«Desde» solo es una preposición
-3|luna de miel, media naranja, cabeza de turco, patas de gallo, lengua de gato|zumo de naranja|No son lo que dicen al pie de la letra|Se comen o se beben|El zumo de naranja es justo eso
-3|tomar el pelo, meter la pata, estirar la pata, costar un ojo, dar la lata|cortar el pelo|No quieren decir lo que parecen|Son cosas del cuerpo|Cortar el pelo es, sin más, cortar el pelo
-3|dar calabazas, poner verde, hacer novillos, ir al grano, irse por las ramas|regar las plantas|No tienen nada que ver con el campo|Son tareas del huerto|Regar las plantas sí es regarlas
-3|pan comido, coser y cantar, chupado, tirado, sencillo|en ayunas|Quieren decir que algo es fácil|Tienen que ver con la comida|Estar en ayunas es no haber comido
-3|en un santiamén, en un periquete, volando, de golpe, enseguida|de higos a brevas|Quieren decir «muy deprisa»|Tienen que ver con la comida|«De higos a brevas» es muy de tarde en tarde
-3|a cántaros, a mares, a chuzos, a chorros, con ganas|a cuentagotas|Sirven para decir que llueve mucho|Llevan agua|A cuentagotas es muy poco a poco
-3|estar en Babia, estar en la luna, estar en las nubes, estar a por uvas, pensar en musarañas|estar al loro|Son andar distraído|Son estar lejos de casa|Quien está al loro no se distrae
-3|caer redondo, quedarse frito, planchar la oreja, echar una cabezada, coger el sueño|quedarse helado|Son dormir|Son ponerse enfermo|Quedarse helado es de frío o de sorpresa
-3|no pegar ojo, contar ovejas, dar mil vueltas, desvelarse, estar en vela|echar una cabezada|Son no poder dormir|Son dormir poco rato|Echar una cabezada sí es dormir
-3|hablar por los codos, no callar, dar la paliza, enrollarse, irse de la lengua|morderse la lengua|Son hablar de más|Son hacerse daño|Morderse la lengua es callarse
-3|estar sin blanca, no tener un duro, estar a dos velas, andar justo, estar pelado|estar forrado|Son no tener dinero|Son tener frío|Estar forrado es tener de sobra
-3|jamás, nunca, nadie, tampoco, ninguno|apenas|Niegan del todo|Hablan del tiempo|Apenas es casi nada, no nada
-3|quizá, acaso, tal vez, igual, a lo mejor|sin duda|Dejan la duda abierta|Son formas de decir que no|«Sin duda» lo da por seguro
-3|sin embargo, aunque, pero, no obstante, ahora bien|por eso|Llevan la contraria a lo que se acaba de decir|Suman una idea más|«Por eso» saca una consecuencia
-3|caducar, prescribir, vencer, expirar, cumplirse|ganar|Son llegar al final del plazo|Son cosas de un combate|Ganar no tiene que ver con ningún plazo
-3|biblioteca, discoteca, filmoteca, pinacoteca, hemeroteca|hipoteca|Son sitios donde se guardan cosas|Son sitios para leer|La hipoteca se paga; no es ningún sitio
-3|telaraña, bocacalle, sobremesa, mediodía, altavoz|maravilla|Están hechas con dos palabras|Son lugares|«Maravilla» no es la unión de «mar» y «villa»
-3|submarino, subterráneo, subsuelo, subrayar, subtítulo|subida|El «sub-» del principio quiere decir «debajo»|Son cosas del mar|«Subida» viene de «subir»: no es ir por debajo
-3|bisabuelo, bisnieto, bimestre, bicicleta, bilingüe|bisagra|El principio de la palabra quiere decir «dos»|Son cosas de familia|En «bisagra» no hay dos de nada
-3|enjuto, escuálido, esmirriado, demacrado, chupado|esbelto|Están demasiado delgados|Son altos y delgados|El esbelto es delgado, pero tiene buena figura
-3|vilipendiar, denostar, injuriar, difamar, ultrajar|contradecir|Son ofender a alguien|Son llevar la contraria|Se puede contradecir a alguien con toda educación
-3|elogiar, alabar, ensalzar, encomiar, loar|agradecer|Son hablar bien de alguien|Son devolver un favor|Agradecer es dar las gracias, no echar flores
-3|dilapidar, derrochar, despilfarrar, malgastar, fundir|invertir|Son gastar sin cabeza|Son gastar mucho dinero|Quien invierte espera recuperarlo
-3|sosiego, calma, quietud, serenidad, placidez|pereza|Son tranquilidad|Son no hacer nada|La pereza son pocas ganas, no paz
-3|vacilar, titubear, dudar, no decidirse, darle vueltas|negarse|Son no acabar de decidirse|Son decir que no|Quien se niega ya lo ha decidido
-3|ecuánime, imparcial, justo, objetivo, neutral|indiferente|Juzgan sin ponerse de parte de nadie|No les importa lo que pase|Al indiferente le da igual, y ni siquiera juzga
-3|ingenuo, cándido, crédulo, incauto, inocente|ignorante|Se lo creen todo|No han estudiado|El ignorante no sabe, pero puede ser desconfiado
-3|nómada, errante, ambulante, itinerante, trashumante|forastero|No paran en un sitio|Vienen de fuera|El forastero es de otro lugar, pero puede haber venido para quedarse
-3|eco, reflejo, sombra, huella, retrato|espejo|Son la copia o la señal de otra cosa|Necesitan luz|El espejo no es la copia: es donde se ve
-3|lapso, plazo, periodo, intervalo, rato|instante|Tienen principio y final|Son muy cortos|El instante es un punto: casi no dura
-3|bumerán, péndulo, yoyó, marea, golondrina|flecha|Van y vuelven|Se lanzan con la mano|La flecha solo va
-3|poeta, bardo, trovador, rapsoda, juglar|novelista|Son gente de versos|Son gente de la Edad Media|El novelista escribe en prosa
-3|abogado, letrado, jurista, notario, fiscal|testigo|Han estudiado leyes|Hablan en los juicios|El testigo solo cuenta lo que vio
-3|tibio, templado, moderado, suave, comedido|insípido|No llegan a los extremos|No saben a nada|Insípido es sin sabor, no a medio camino
-3|recalcar, subrayar, insistir, remarcar, hacer hincapié|repetir|Son decir que algo importa|Son decirlo dos veces|Se puede repetir sin darle importancia
-3|escabullirse, escaquearse, zafarse, escurrir el bulto, hacer mutis|esconderse|Son quitarse de en medio para no hacer algo|Son no dejarse ver|Quien se esconde puede hacerlo por juego
-3|improvisar, repentizar, inventar, salir del paso, sobre la marcha|ensayar|Se hacen sin preparar|Son cosas de músicos|Ensayar es prepararlo antes
-3|rozar, acariciar, palpar, tantear, tocar|agarrar|Se hacen sin sujetar|Se hacen a oscuras|Agarrar es coger con fuerza
-3|suponer, sospechar, creer, imaginar, barruntar|comprobar|Se hacen sin estar seguro|Son pensar mal de alguien|Comprobar es salir de dudas
+1|peine, ajo, sierra, cremallera, tenedor, engranaje, rastrillo, cocodrilo|martillo: tiene mango y cabeza; cuchara: es lisa; destornillador: acaba en punta|Tienen dientes|Son herramientas
+1|aguja, queso, puente, cerradura, huracán, tigre, pan|botón: tiene agujeros, que no se llaman ojos; dedal: tiene hoyitos, no ojos; túnel: tiene boca, no ojos|Tienen ojo, o más de uno|Se usan para coser
+1|libro, árbol, puerta, ventana, cuaderno, cuchillo, espada, lechuga|pincel: tiene pelos y mango; cajón: se abre, pero no tiene hojas; lápiz: tiene mina y punta|Tienen hojas|Se hacen con madera
+1|mesa, silla, araña, cangrejo, cama, banco, gallina, taburete|serpiente: se arrastra; alfombra: va pegada al suelo; delfín: tiene aletas|Tienen patas|Son muebles
+1|botella, camisa, jirafa, jersey, vasija, cisne, abrigo, garrafa|pantalón: tiene cintura y perneras; falda: tiene cintura y vuelo; plato: es llano|Tienen cuello|Son prendas de vestir
+1|lámpara, página, montaña, copa, foto, micrófono, escalera, sombrilla|caballo: tiene patas y cascos; mosca: tiene seis patas; pelota: es redonda y rueda|Tienen pie|Están en el salón
+1|alfiler, clavo, ajo, cerilla, tornillo, martillo, chincheta|aguja: tiene ojo y punta; tijeras: tienen ojos y filo; sierra: tiene dientes|Tienen cabeza|Pinchan
+1|avión, mosca, sombrero, ángel, palacio, mariposa, gallina, murciélago|cometa: vuela con el viento; globo: sube porque pesa poco; nube: flota sola|Tienen alas|Van por el aire
+1|piano, avión, perro, cometa, vestido de novia, lagartija, sirena, caballo|violín: tiene mástil y cuerdas; tambor: solo tiene parches; rana: la perdió cuando dejó de ser renacuajo|Tienen cola|Son instrumentos
+1|sillón, río, cruz, grúa, candelabro, balanza, tocadiscos|taburete: no tiene ni brazos ni respaldo; cojín: es blando y sin partes; alfombra: va pegada al suelo|Tienen brazos|Sirven para sentarse
+1|tío, primo, abuelo, sobrino, hermano, nieto, padre, bisabuelo|cuñado: llega por una boda; suegro: llega con la boda; yerno: es el marido de una hija|Son familia de sangre|Son mayores que tú
+1|delfín, ballena, foca, orca, manatí, morsa, cachalote, nutria|tiburón: es un pez y respira por branquias; pulpo: es un molusco; atún: es un pez|Son mamíferos|Son peces
+1|hormiga, abeja, mosca, escarabajo, libélula, grillo, mariposa, mosquito|araña: tiene ocho patas; ciempiés: tiene muchas más; escorpión: tiene ocho patas, como las arañas|Son insectos, con seis patas|Todos vuelan
+1|un paseo, un beso, un susto, la lata, una vuelta, las gracias, un portazo, palmas|un favor: se hace o se pide; la compra: se hace; las paces: se hacen|Van detrás de «dar»|Son cosas agradables
+1|la mesa, la lavadora, la tele, pegas, un huevo, una multa, atención, un ejemplo|la cama: se hace; la compra: se hace; la basura: se saca|Van detrás de «poner»|Son tareas de la casa
+1|la cama, la compra, la maleta, cola, las paces, deporte, ruido, un favor|la mesa: se pone o se quita; la basura: se saca; la tele: se pone o se ve|Van detrás de «hacer»|Son tareas de la casa
+1|el tren, la paciencia, el hilo, la cabeza, el norte, los nervios, el tiempo, la memoria|la risa: da o entra; un paseo: se da; una vuelta: se da|Van detrás de «perder»|Son viajes
+1|enero, marzo, mayo, julio, agosto, octubre, diciembre|septiembre: solo tiene treinta; junio: solo tiene treinta; noviembre: solo tiene treinta; abril: solo tiene treinta|Tienen treinta y un días|Son meses de calor
+1|naranja, rosa, violeta, lila, malva, fucsia, salmón, granate, turquesa|margarita: no da nombre a ningún color; clavel: los hay de muchos colores; amapola: es roja, pero no hay un color «amapola»|También son nombres de colores|Son flores
+1|rosa, pilar, consuelo, dolores, ángel, mercedes, esperanza, rocío, luz|clavel: nadie se llama Clavel; cirio: nadie se llama Cirio; altar: nadie se llama Altar|También son nombres de persona|Son cosas de iglesia
+1|lustro, década, siglo, quincena, milenio, semestre, trimestre, minuto|docena: cuenta cosas; centenar: cuenta cosas; decena: cuenta cosas|Miden el tiempo|Son grupos de diez
+1|ladrar, maullar, relinchar, balar, croar, mugir, rebuznar, piar|galopar: es correr; trotar: es una forma de andar; embestir: es atacar con los cuernos|Son voces de animales|Son cosas de caballos
+1|potro, ternero, cachorro, lechón, cordero, pollito, osezno, lobezno|mulo: es un animal adulto; buey: es un animal adulto; asno: es un animal adulto|Son crías|Son animales de carga
+1|higuera, nogal, peral, olivo, almendro, naranjo, encina, ciruelo|castaña: es el fruto del castaño; nuez: es el fruto del nogal; bellota: es el fruto de la encina|Son árboles|Son frutos de otoño
+1|gorra, boina, sombrero, turbante, montera, casco, corona, mantilla|bufanda: va al cuello; guantes: van en las manos; chal: va en los hombros|Se llevan en la cabeza|Son de abrigo
+1|silla, sofá, taburete, butaca, mecedora, banco, sillón, trono|repisa: es para poner cosas; mesilla: es para la lámpara; cómoda: es para la ropa, aunque se llame así|Sirven para sentarse|Son de madera
+1|freír, cocer, asar, guisar, hornear, tostar, hervir, gratinar|amasar: bastan las manos; pelar: basta un cuchillo; batir: basta un tenedor|Se hacen con calor|Se hacen con aceite
+1|llovizna, chaparrón, aguacero, chubasco, tormenta, diluvio, tromba, calabobos|escarcha: es rocío helado; niebla: es una nube a ras de suelo; rocío: sale por la noche sin que llueva|Son formas de llover|Son cosas del invierno
+1|rebaño, enjambre, manada, bandada, piara, jauría, recua, camada|establo: es el lugar; colmena: es la casa de las abejas; nido: es la casa de los pájaros|Son grupos de animales|Son sitios donde viven animales
+1|sardina, merluza, dorada, atún, lenguado, bacalao, lubina, trucha|gamba: es un marisco; pulpo: es un molusco; mejillón: es un molusco|Son pescados|Son mariscos
+1|volante, freno, embrague, claxon, retrovisor, maletero, parabrisas, guantera|timón: es del barco; manillar: es de la bicicleta; sillín: es de la bicicleta|Son partes del coche|Sirven para girar
+1|lápiz, tiza, bolígrafo, pluma, rotulador, portaminas, teclado|goma: borra; sacapuntas: afila; regla: mide|Sirven para escribir|Se guardan en un estuche
+1|codo, rodilla, muñeca, tobillo, hombro, cadera, nudillo|muslo: está entre dos articulaciones; gemelo: es un músculo; espinilla: es la parte de delante de la pierna|Son articulaciones: por ahí nos doblamos|Son partes de la pierna
+1|violín, guitarra, arpa, bandurria, laúd, violonchelo, contrabajo, piano|flauta: es de viento; acordeón: suena con aire; trompeta: es de viento|Tienen cuerdas|Se tocan con los dedos
+1|perejil, laurel, orégano, tomillo, romero, albahaca, hierbabuena, cilantro|sal: es un mineral; vinagre: sale del vino; mostaza: se hace con semillas|Son hojas para dar sabor|Son picantes
+1|reír, llorar, gritar, suspirar, bostezar, toser, silbar, cantar|estornudo: es un nombre, y el verbo es «estornudar»; carcajada: es un nombre; mordisco: es un nombre|Son verbos|Se hacen con la boca
+1|zapatilla, bota, sandalia, alpargata, zueco, mocasín, chancla, botín|calcetín: va dentro del calzado; media: va dentro del calzado; tobillera: rodea el tobillo|Son calzado|Se llevan en verano
+1|la pata, prisa, miedo, un gol, ruido, cizaña, baza, la mano|la mesa: se pone o se quita; la cama: se hace; un partido: se juega|Van detrás de «meter»|Son cosas del fútbol
+1|cocina, dormitorio, salón, pasillo, baño, despensa, comedor, recibidor|azotea: está al aire libre; jardín: está al aire libre; balcón: da a la calle|Están dentro de la casa|Tienen puerta
+1|leche, zumo, caldo, café, vinagre, aceite, vino, gazpacho|harina: es un polvo; azúcar: va en granitos; galleta: se moja, pero es sólida|Son líquidos|Se toman en el desayuno
+1|ayer, anteayer, anoche, antaño, antes, antiguamente, hace un rato|mañana: está por llegar; pasado mañana: lleva «pasado», pero está por llegar; luego: está por llegar|Hablan de lo que ya ha pasado|Son días de la semana
+1|centímetro, kilómetro, milímetro, decámetro, hectómetro, metro, legua, milla|termómetro: mide la temperatura; cronómetro: mide el tiempo; taxímetro: dice lo que cuesta el viaje|Miden lo largo que es algo|Son aparatos de medir
+1|uñas, pelo, bigote, barba, flequillo, melena, césped, seto|orejas: no se cortan, por suerte; dientes: si se cortan, no vuelven a crecer; nariz: no se corta|Se cortan cuando crecen|Están en la cabeza
+1|nevera, hielo, abanico, ventilador, sombra, botijo, piscina, toldo|manta: da calor; brasero: da calor; estufa: da calor|Sirven para estar o ponerse más frescos|Son aparatos de la casa
+1|tambor, campana, maracas, castañuelas, pandereta, bombo, cascabel, sonajero|trompeta: hay que soplarle; clarinete: hay que soplarle; gaita: hay que soplarle|Suenan al golpearlas o agitarlas|Son instrumentos de cuerda
+1|pan, barro, ladrillo, bizcocho, cerámica, magdalena, porcelana, galleta|helado: va al congelador; gazpacho: va a la nevera; churro: va a la sartén|Pasan por el horno|Son cosas de comer
+1|globo, neumático, colchoneta, balón, flotador, manguitos, salvavidas|cometa: solo necesita viento; peonza: solo necesita una cuerda; canica: es maciza|Se hinchan|Son juguetes
+1|faro, vela, bombilla, linterna, farola, luciérnaga, hoguera, antorcha|espejo: solo devuelve la que le llega; luna: refleja la del sol; ventana: solo la deja pasar|Dan luz propia|Son cosas del mar
+1|rey, dama, caballo, torre, alfil, peón|sota: es de la baraja; as: es de la baraja; comodín: es de la baraja|Son piezas del ajedrez|Son cartas
+1|guante, calcetín, zapato, pendiente, manopla, patín, esquí, zueco|bufanda: se lleva solo una; gorro: se lleva solo uno; abrigo: se lleva solo uno|Van a pares|Son de invierno
+1|hielo, mantequilla, vela, chocolate, nieve, queso, helado, plomo|papel: arde, pero no se derrite; madera: arde, pero no se derrite; mármol: aguanta el calor|Se derriten con el calor|Son cosas frías
+1|cuchilla, navaja, bisturí, tijeras, guadaña, sierra, hacha, hoz|martillo: golpea; pala: saca tierra; rastrillo: recoge|Cortan|Son herramientas del campo
+2|agua, alma, águila, hacha, aula, arma, ancla, hada, ala|aroma: es masculina, «los aromas»; aire: es masculina, «los aires»; abrigo: es masculina, «los abrigos»|Son femeninas, aunque lleven «el»|Se pueden oler
+2|problema, mapa, clima, planeta, día, idioma, poema, fantasma, sofá|diadema: se dice «la diadema»; crema: se dice «la crema»; alarma: se dice «la alarma»|Son masculinas, aunque acaben en «a»|Tienen que ver con la Tierra
+2|mano, moto, foto, polio, libido, nao, dinamo|faro: se dice «el faro»; piano: se dice «el piano»; metro: se dice «el metro»|Son femeninas, aunque acaben en «o»|Son palabras recortadas
+2|paraguas, crisis, lunes, virus, abrelatas, tesis, atlas, cactus, oasis|autobús: el plural es «autobuses»; compás: el plural es «compases»; mes: el plural es «meses»|Se escriben igual en singular y en plural|Son palabras compuestas
+2|sierra, lima, gato, pico, paleta, llave, cepillo, sargento, prensa|perro: es solo un animal; naranja: es solo una fruta y un color; capitán: es solo un mando|Son también herramientas|Son también animales|sargento: es la herramienta con la que el carpintero sujeta las piezas
+2|falda, manga, capa, chaqueta, solapa, cuello, puño, bolsillo, chaleco|collar: es una joya; pulsera: es una joya; peluca: es pelo postizo|Son prendas o partes de una prenda|Rodean el cuello
+2|capital, cura, cometa, orden, frente, pendiente, corte, editorial, cólera|cantante: hace lo mismo con «el» que con «la»; artista: hace lo mismo con «el» que con «la»; testigo: hace lo mismo con «el» que con «la»|Cambian de significado con «el» y con «la»|Son personas
+2|término, depósito, círculo, diálogo, capítulo, ánimo, límite, título, hábito|sábado: «sabado» no existe; pájaro: «pajaro» no existe; bolígrafo: «boligrafo» no existe|Sin tilde también son una palabra: «termino», «circulo»|Son partes de un libro
+2|vaca, hola, tuvo, hierba, votar, vello, barón, honda, basto|vela: no hay ninguna «bela»; vino: no hay ningún «bino»; verano: no hay ningún «berano»|Suenan igual que otra palabra que se escribe distinto|Se escriben con uve
+2|inútil, incapaz, injusto, inmóvil, infeliz, incómodo, inquieto, invisible, incierto|inquilino: no se niega nada; ingeniero: no se niega nada; inteligente: no es lo contrario de nada|El «in-» del principio quiere decir «no»|Describen a personas
+2|deshacer, desatar, desmontar, destapar, desandar, descoser, desabrochar, desenredar, desconectar|desear: no es dar marcha atrás a nada; desfilar: es ir en fila; desesperar: es perder la paciencia|El «des-» del principio quita o da marcha atrás|Se hacen con las manos
+2|sacacorchos, rascacielos, saltamontes, girasol, cortacésped, aguafiestas, pasatiempo, abrebotellas, trabalenguas|sacerdote: no es «sacar» más otra palabra; cortesía: no es «cortar» más otra palabra; lavanda: no es «lavar» más otra palabra|Están hechas con dos palabras|Sirven para cortar o sacar
+2|parasol, paragolpes, paracaídas, paraguas, pararrayos, parabrisas, parachoques|paraíso: no para nada; parásito: vive a costa de otro; paralelo: va siempre a la misma distancia|Sirven para parar algo|Protegen de la lluvia
+2|corazón, jabón, melón, camión, ratón, limón, botón, salmón, algodón|sillón: es una silla más grande; cucharón: es una cuchara más grande; portón: es una puerta más grande|Parecen aumentativos, pero no lo son|Son cosas pequeñas
+2|delito, apetito, requisito, favorito, circuito, infinito, distrito, erudito, grafito|pajarito: es un pájaro pequeño; librito: es un libro pequeño; cochecito: es un coche pequeño|Parecen diminutivos, pero no lo son|Son cosas prohibidas
+2|toro, caballo, carnero, hombre, yerno, padre, macho, padrino, marido|león: su femenino es «leona»; gato: su femenino es «gata»; conejo: su femenino es «coneja»|Su femenino es otra palabra distinta|Son animales de granja
+2|vino, río, traje, nada, cuento, camino, vela, sueño, juego|puente: ningún verbo da «puente»; barco: ningún verbo da «barco»; playa: ningún verbo da «playa»|También son formas de un verbo|Tienen que ver con el agua
+2|dominó, reloj, mirada, farola, solapa, lagarto, sirena, fábrica, doctor|camino: ninguna nota empieza por «ca»; tambor: ninguna nota empieza por «ta»; corneta: ninguna nota empieza por «co»|Empiezan por una nota musical|Acaban en una nota musical
+2|globo, prisa, plata, coro, trama, broca, cola, plomo, grasa|cielo: «ielo» no significa nada; hierro: «ierro» no significa nada; puente: «uente» no significa nada|Sin la primera letra queda otra palabra|Son cosas de metal
+2|amor, azar, animal, sabor, abad, saco, saeta, rama, rata|color: «roloc» no significa nada; calor: «rolac» no significa nada; dolor: «rolod» no significa nada|Al revés se lee otra palabra|Acaban en erre o en ele
+2|oso, reconocer, radar, somos, seres, salas, rotor, ojo, rapar|sosas: del revés se lee «sasos»; casas: del revés se lee «sacas»; orar: del revés se lee «raro»|Se leen igual del derecho y del revés|Llevan alguna ese
+2|murciélago, eucalipto, educación, republicano, abuelito, orquídea, arquitecto, escuálido, aceituno|mariposa: le faltan la «e» y la «u»; camaleón: le faltan la «i» y la «u»; golondrina: le faltan la «e» y la «u»|Llevan las cinco vocales|Son animales o plantas
+2|bronceado, entonces, doncella, concejo, concepto, conceder, concentrar, inconcebible, desconcertar|conejo: no lleva la ce que hace falta; cuento: no hay ningún once; concilio: se queda en «onci»|Esconden el número once|Empiezan por «con»
+2|familia, milagro, similar, humilde, asimilar, militar, camilla, semilla, milímetro|minuto: no hay ningún mil; camino: no hay ningún mil; mineral: las letras no van seguidas|Esconden el número mil|Empiezan por «mi»
+2|paciente, ciencia, suficiente, conciencia, eficiente, reciente, deficiente, naciente, paciencia|quinientos: no aparece «cien»; pendiente: no aparece «cien»; corriente: no aparece «cien»|Esconden el número cien|Son cosas de médicos
+2|vacaciones, pulgada, zapato, toronja, monosílabo, osadía, tropezar, patología, galeón|maleta: no esconde ningún animal; billete: no esconde ningún animal; camino: no esconde ningún animal|Esconden un animal que no tiene nada que ver|Son cosas de un viaje|tropezar: lleva un pez dentro
+2|hermano, manopla, caracol, codorniz, bocadillo, piedra, cerrojo, pelota, enojo|tortuga: no esconde ninguna; perdiz: no esconde ninguna; paloma: no esconde ninguna|Esconden una parte del cuerpo|Son animales
+2|el sol, el pelo, café, nota, una decisión, partido, la palabra, medidas, el fresco|un paseo: se da; la siesta: se echa; la cama: se hace|Van detrás de «tomar»|Se hacen por la mañana
+2|una siesta, una mano, raíces, humo, la culpa, de menos, a perder, un vistazo, la llave|un paseo: se da; la cama: se hace; un susto: se da|Van detrás de «echar»|Son cosas del campo
+2|el hielo, una promesa, el silencio, un récord, filas, relaciones, a llorar, la racha|un secreto: se guarda o se cuenta; un castigo: se pone o se levanta; un vistazo: se echa|Van detrás de «romper»|Se hacen en silencio
+2|silencio, cama, rencor, las apariencias, un secreto, la línea, cola, las distancias, reposo|fiebre: se tiene; ruido: se hace o se mete; tos: se tiene|Van detrás de «guardar»|Son cosas de enfermos
+2|razón, gafas, la contraria, la cuenta, ventaja, prisa, la batuta, el compás|caso: se hace; ganas: se tienen; un grito: se da|Van detrás de «llevar»|Se hacen en una discusión
+2|peligro, riesgo, la voz, las cortinas, prisa, el cerrojo, mundo, aventuras|pena: se da; miedo: se tiene o se mete; lástima: se da|Van detrás de «correr»|Son cosas malas
+2|el pelo, el césped, la luz, por lo sano, la leche, el bacalao, el tráfico, la baraja|el calor: aprieta o afloja; la lluvia: cae o amaina; la niebla: se levanta|Van detrás de «cortar»|Son cosas naturales
+2|página, lista, hambre, el rato, la aspiradora, de largo, la gorra, frío, revista|asco: se da o se tiene; atención: se presta; razón: se tiene o se da|Van detrás de «pasar»|Son cosas del colegio
+2|la voz, el castigo, sospechas, la sesión, pesas, la mano, el vuelo, la vista, acta|confianza: se da o se gana; una condena: se cumple; un permiso: se pide o se da|Van detrás de «levantar»|Son cosas de un juez
+2|la toalla, la basura, un dado, un penalti, una piedra, los tejos, un tabique, un cohete|un gol: se marca o se mete; un partido: se juega; un récord: se bate|Van detrás de «tirar»|Son cosas del deporte
+2|pocilga, gallinero, cuadra, perrera, palomar, establo, pajarera, corral, redil|madriguera: la hace el propio animal; hormiguero: lo hacen las hormigas; nido: lo hacen los pájaros|Las construyen las personas|Son sitios donde duermen animales
+2|brisa, cierzo, levante, poniente, tramontana, siroco, alisio, mistral, galerna|marea: es la subida y la bajada del agua; oleaje: es cosa del agua; bajamar: es la marea baja|Son vientos|Son cosas del mar
+2|carpintero, ebanista, tonelero, tallista, leñador, aserrador, lutier, barnizador|herrero: trabaja el hierro; tapicero: trabaja las telas; vidriero: trabaja el vidrio|Trabajan con madera|Hacen muebles
+2|buey, juez, pie, fiel, miau, pan, flor, tren, cruz|país: tiene dos, «pa-ís»; raíz: tiene dos, «ra-íz»; tía: tiene dos, «tí-a»; leer: tiene dos, «le-er»|Tienen una sola sílaba|Llevan dos vocales juntas
+2|joven, imagen, examen, crisis, virus, lunes, útil, césped, lápiz|doctor: la fuerza va en la última; reloj: la fuerza va en la última; médico: la fuerza va en la primera de tres|Se pronuncian con fuerza en la penúltima sílaba|Son cosas de médicos
+2|pared, feliz, ciudad, papel, amistad, motor, jardín, nariz, virtud|árbol: la fuerza va en la primera; cárcel: la fuerza va en la primera; césped: la fuerza va en la primera|Se pronuncian con fuerza en la última sílaba|Acaban en ele o en de
+2|sábana, batalla, campana, cáscara, palabra, salsa, bandada, cabaña, lámpara|panorama: lleva una «o»; caramelo: lleva una «e» y una «o»; sandalia: lleva una «i»|Solo llevan la vocal «a»|Llevan tilde
+2|marea, marino, marisma, marejada, submarino, marinero, maremoto, marisco, ultramar|marido: no viene del mar, salvo que sea marinero; martes: es el día de Marte; mármol: es una piedra|Vienen de «mar»|Son cosas de barcos
+2|panadero, empanada, panecillo, panera, compañero, panadería, empanadilla, empanar|pantalla: no viene del pan; pantano: no viene del pan; pandereta: no viene del pan|Vienen de «pan»|Son cosas de comer|compañero: es con quien se comparte el pan
+2|librería, librero, libreta, librito, librillo, audiolibro, libraco, libresco|libertad: viene de «libre»; liberar: viene de «libre»; libélula: es un insecto|Vienen de «libro»|Vienen de «libre»
+2|fila, taquilla, butaca, entreacto, telón, palco, camerino, bambalinas, foso|púlpito: es de la iglesia; estrado: es del juzgado; andén: es de la estación|Son cosas de un teatro|Son partes del escenario
+2|corona, libra, peso, real, duro, marco, franco, sol, escudo|quintal: es solo una medida de peso; tonelada: es solo una medida de peso; gramo: es solo una medida de peso|También son monedas|Son medidas de peso|sol: es la moneda del Perú
+2|china, chile, cuba, panamá, malta, granada, india, jamaica|pimienta: ningún país se llama así; cebada: ningún país se llama así; sidra: ningún país se llama así|También son nombres de países|Son cosas de comer o de beber|cuba: es también un tonel
+2|piña, manzana, granada, mora, lima, naranja, mango, kiwi, castaña|ciruela: es solo una fruta; melocotón: es solo una fruta; sandía: es solo una fruta|También significan otra cosa que no se come|Son frutas de verano|kiwi: es también un pájaro
+2|muñeca, planta, palma, gemelo, yema, frente, lengua, espinilla, pupila|tobillo: es solo una parte del cuerpo; rodilla: es solo una parte del cuerpo; muslo: es solo una parte del cuerpo|Son partes del cuerpo y también otra cosa|Son partes de la pierna|pupila: es también la chica que tiene un tutor
+2|ratón, ventana, red, nube, virus, carpeta, archivo, menú, escritorio|grapadora: es solo de la oficina; perchero: es solo de la oficina; paraguas: solo sirve cuando llueve|Son también cosas del ordenador|Son cosas de una oficina
+2|estrella, planeta, cometa, luna, satélite, asteroide, meteoro, sol, galaxia|horizonte: es una línea que no está en ningún sitio; nube: es agua y está a dos pasos; arcoíris: es la luz del sol en las gotas de lluvia|Son cuerpos del espacio|Brillan con luz propia
+2|vela, ancla, mástil, quilla, timón, proa, popa, cubierta, camarote|muelle: es donde se amarra; grúa: está en el puerto; faro: está en la costa|Son partes de un barco|Se quedan en el puerto
+2|coser, zurcir, hilvanar, bordar, pespuntear, remendar, sobrehilar, embastar|planchar: se hace con la plancha; teñir: se hace con tinte; tender: se hace con pinzas|Se hacen con aguja e hilo|Se hacen con la ropa mojada
+2|susurrar, murmurar, musitar, cuchichear, bisbisear, mascullar, secretear, hablar al oído|vocear: es dar voces; pregonar: es anunciarlo a voces; discursear: es hablar ante mucha gente|Son hablar bajito|Son hablar mal de alguien
+2|trotar, correr, galopar, esprintar, volar, apresurarse, acelerar, salir pitando|pasear: es ir sin prisa; deambular: es ir sin rumbo ni prisa; remolonear: es no arrancar nunca|Son ir deprisa|Son cosas de caballos
+2|tulipán, clavel, azucena, jazmín, geranio, petunia, gladiolo, camelia, hortensia|hiedra: de ella se lucen las hojas; helecho: no da flores; musgo: no da flores|Dan flores que se lucen|Se ponen en el balcón
+2|alcalde, juez, rey, presidente, director, ministro, gobernador, embajador, rector|vecino: no es un cargo; votante: solo vota; invitado: no manda en nada|Son cargos|Son personas elegidas por votación
+2|puntual, casual, genial, normal, mortal, formal, leal, cordial, natural|señal: no se puede ser «muy señal»; hospital: no se puede ser «muy hospital»; cristal: no se puede ser «muy cristal»|Sirven para describir a alguien o algo|Son cosas buenas
+2|colofón, epílogo, desenlace, remate, broche, postre, clausura, despedida, posdata|prólogo: va al principio; portada: va delante; prefacio: va al principio|Van al final|Son partes de un libro
+2|alba, aurora, amanecer, albor, madrugada, alborada, primera hora, canto del gallo|ocaso: es la puesta de sol; anochecer: es el final del día; atardecer: es el final del día|Son del principio del día|Son horas con el cielo rojo
+2|cabezota, bocazas, manazas, narizotas, orejudo, barrigón, caradura, patilargo, bigotudo|zampabollos: va por lo que come; aguafiestas: va por lo que hace; metomentodo: va por lo que hace|Llaman a alguien por una parte de su cuerpo|Son personas que comen mucho
+2|cardiólogo, geólogo, biólogo, zoólogo, psicólogo, arqueólogo, meteorólogo, filólogo, sociólogo|diálogo: es una conversación; catálogo: es una lista de cosas; prólogo: es el principio de un libro|Son personas que estudian algo|Son médicos
+2|pluma, cabo, banco, bota, cola, copa, hoja, sierra, carta|bolígrafo: es solo eso; lapicero: es solo eso; cuaderno: es solo eso|Tienen varios significados|Sirven para escribir
+2|zorro, lince, burro, gallina, víbora, cerdo, buitre, rata, loro|cebra: de nadie se dice que sea una cebra; castor: de nadie se dice que sea un castor; pingüino: de nadie se dice que sea un pingüino|Se usan para decir cómo es una persona|Son animales de granja
+2|cebolla, alcachofa, lechuga, repollo, puerro, escarola, endibia, hojaldre|tomate: por dentro es carne y pepitas; pepino: es todo igual por dentro; zanahoria: es todo igual por dentro|Están hechas de capas u hojas|Son para la ensalada
+2|zanahoria, rábano, remolacha, nabo, boniato, patata, trufa, cacahuete, ajo|calabacín: crece al aire, junto a la flor; tomate: cuelga de la mata; pimiento: cuelga de la mata|Crecen bajo tierra|Son de color rojo o naranja
+2|ajedrez, damas, parchís, oca, tres en raya, backgammon, reversi|dominó: se juega sobre la mesa; mus: se juega con cartas; brisca: se juega con cartas|Se juegan en un tablero|Se juegan con dados
+2|fútbol, baloncesto, balonmano, hockey, waterpolo, golf, futbolín, polo|voleibol: hay que tirarla al suelo del otro campo; tenis: hay que pasarla por encima de la red; frontón: hay que darle contra la pared|Se marca metiendo la pelota en un sitio|Se juegan con las manos
+2|tenis, pádel, bádminton, pimpón, frontenis, squash, palas de playa|golf: se usa un palo; hockey: se usa un palo; béisbol: se usa un bate|Se juegan con raqueta o con pala|Se juegan con una red en medio
+2|sombra, eco, humo, luz, voz, silencio, viento, niebla, reflejo|arena: un puñado sí se puede; nieve: un puñado sí se puede; ceniza: un puñado sí se puede|No se pueden coger con la mano|Son cosas de la noche
+2|cima, cumbre, cúspide, cénit, apogeo, ápice, clímax, culmen|ladera: es la cuesta que lleva arriba; falda: es la parte de abajo; cueva: está dentro|Son el punto más alto|Son partes de una montaña
+2|abismo, sima, precipicio, barranco, despeñadero, acantilado, tajo|colina: es una cuesta suave; loma: es una cuesta suave; meseta: es alta, pero llana|Tienen una buena caída|Son sitios altos
+2|fulgor, destello, resplandor, centelleo, brillo, chispa, claridad, relámpago, fogonazo|penumbra: es casi oscuridad; tiniebla: es oscuridad; sombra: es donde no llega la luz|Son luz|Son cosas del cielo de noche
+2|remiendo, parche, arreglo, apaño, reparación, zurcido, compostura, soldadura|adorno: se pone donde no hacía falta nada; lazo: es un adorno; volante: es un adorno|Sirven para lo que está roto|Son cosas de costura
+2|médico, doctor, cirujano, galeno, pediatra, anestesista, dermatólogo, oculista|boticario: prepara y vende las medicinas; celador: acompaña a los enfermos; óptico: hace las gafas|Tratan a los enfermos|Trabajan en la farmacia
+3|locuaz, parlanchín, hablador, charlatán, dicharachero, cotorra, verboso, parlero, sacamuelas|elocuente: habla bien, aunque diga poco; orador: habla en público; políglota: habla varios idiomas; sincero: dice lo que piensa|Hablan mucho|Hablan bien|sacamuelas: antes vendían sus remedios a gritos por las plazas
+3|avaro, tacaño, roñoso, cicatero, agarrado, rácano, mezquino, avariento, roñica|austero: vive con poco porque quiere; ahorrador: guarda para cuando haga falta; pobre: no tiene, que es distinto|No sueltan un euro por egoísmo|Viven con poco
+3|efímero, fugaz, pasajero, transitorio, momentáneo, temporal, breve, provisional, perecedero|repentino: llega sin avisar, pero puede durar mucho; súbito: llega sin avisar, pero puede durar mucho; inesperado: nadie contaba con él|Duran poco|Llegan de golpe
+3|terco, obstinado, tozudo, testarudo, contumaz, cabezota, pertinaz, porfiado, empecinado|taciturno: habla poco, pero puede ceder; huraño: huye de la gente; gruñón: protesta, pero puede ceder|No dan su brazo a torcer|Están de mal humor
+3|lacónico, conciso, escueto, sucinto, parco, breve, sobrio, telegráfico, resumido|prolijo: se extiende demasiado; farragoso: es largo y confuso; ampuloso: adorna más de la cuenta|Usan pocas palabras|Usan palabras difíciles
+3|indolente, holgazán, gandul, haragán, vago, perezoso, remolón, zángano, poltrón|lento: tarda, pero trabaja; torpe: lo hace mal, pero lo hace; cansado: ya ha trabajado|No quieren trabajar|Van despacio
+3|ira, cólera, furia, rabia, enojo, enfado, irritación, arrebato, berrinche|rencor: se guarda mucho tiempo; odio: dura mucho tiempo; resentimiento: se guarda mucho tiempo|Son enfados del momento|Son enfados que duran años
+3|cauto, precavido, prudente, cauteloso, previsor, circunspecto, prevenido, juicioso, sensato|tímido: le da vergüenza la gente; cobarde: huye, y a veces sin motivo; asustadizo: se sobresalta por todo|Miran bien antes de actuar|Tienen miedo
+3|aroma, fragancia, perfume, bálsamo, esencia, colonia, incienso, azahar, lavanda|tufo: huele mal; hedor: huele mal; peste: huele mal; tintura: da color, no olor|Huelen bien|Se compran en frascos
+3|diminuto, minúsculo, ínfimo, exiguo, menudo, microscópico, enano, chico, liliputiense|angosto: es estrecho, y puede ser larguísimo; estrecho: puede ser larguísimo; afilado: corta, sea grande o pequeño|Son muy pequeños|Son muy finos
+3|astuto, sagaz, ladino, pícaro, taimado, zorro, cuco, avispado, pillo|erudito: sabe mucho, pero igual lo engañan; culto: sabe mucho, pero igual lo engañan; estudioso: se pasa el día con los libros|Tienen picardía|Han leído mucho
+3|colosal, ingente, descomunal, titánico, gigantesco, monumental, inmenso, ciclópeo, enorme|célebre: es muy conocido; influyente: manda mucho; magnánimo: es muy generoso|Son enormes de tamaño|Son importantes
+3|diáfano, nítido, claro, cristalino, transparente, límpido, limpio, despejado|brillante: deslumbra, y a veces no deja ver; reluciente: brilla; cegador: no deja ver nada|Dejan ver bien|Dan luz
+3|perplejo, atónito, estupefacto, pasmado, boquiabierto, patidifuso, anonadado, maravillado, alucinado|despistado: está en otra cosa; distraído: está en otra cosa; ausente: tiene la cabeza en otro sitio|Se han quedado asombrados|No se enteran de nada
+3|vetusto, añejo, arcaico, ancestral, remoto, antiguo, milenario, inmemorial, prehistórico|raído: está gastado, aunque sea de ayer; roto: puede haberse roto hoy; averiado: puede ser nuevo|Son muy antiguos|Están estropeados
+3|ímprobo, arduo, penoso, trabajoso, laborioso, fatigoso, agotador, extenuante, duro|prolongado: dura, pero puede no costar nada; tardío: llega tarde; lento: va despacio, pero puede no costar nada|Cuestan mucho esfuerzo|Tardan mucho
+3|mendaz, embustero, trolero, falaz, farsante, mentiroso, impostor, embaucador, tramposo|escéptico: duda de lo que oye, pero no miente; receloso: sospecha, pero no miente; incrédulo: no se cree nada, pero no miente|Engañan|No se fían de nadie
+3|altivo, soberbio, engreído, arrogante, altanero, presuntuoso, vanidoso, petulante, endiosado|ambicioso: quiere más, pero no por eso se cree mejor; codicioso: quiere más dinero; envidioso: le duele lo que tienen otros|Se creen más que los demás|Quieren tener más que nadie
+3|añorar, extrañar, echar de menos, echar en falta, suspirar por, tener morriña, sentir nostalgia, notar un vacío|envidiar: es querer lo que tiene otro; codiciar: es querer lo que tiene otro; despedirse: es decir adiós, y la falta viene después|Son sentir la falta de algo o de alguien|Son querer lo que es de otro
+3|mitigar, aliviar, paliar, atenuar, calmar, suavizar, amortiguar, aplacar, moderar|curar: acaba con el mal; sanar: acaba con el mal; extirpar: lo arranca de raíz|Hacen que algo sea menos fuerte|Quitan el mal del todo
+3|otear, divisar, avistar, columbrar, vislumbrar, mirar, observar, contemplar, atisbar|intuir: es saberlo sin haberlo visto; presentir: es notar que va a pasar; adivinar: es acertar sin verlo|Se hacen con los ojos|Son saber algo sin pruebas
+3|asentir, acceder, consentir, transigir, conceder, aceptar, aprobar, admitir, dar permiso|disentir: es no estar de acuerdo; presentir: es notar que va a pasar; discrepar: es no estar de acuerdo|Son decir que sí|Son cosas del corazón
+3|hojear, ojear, leer, repasar, consultar, releer, subrayar, prestar, devorar|escribir: es hacerlo; redactar: es hacerlo; imprimir: es hacerlo|Se hacen con un libro ya hecho|Se hacen deprisa
+3|nupcias, víveres, enseres, añicos, andurriales, exequias, albricias, entendederas, trizas|bodas: también se dice «boda»; muebles: también se dice «mueble»; alimentos: también se dice «alimento»|Solo se usan en plural|Son cosas de una casa
+3|hola, hasta, hecho, honda, hojear, huso, hala, hora, herrar|huevo: «uevo» no existe; hielo: «ielo» no existe; humo: «umo» no existe|Sin la hache también son una palabra: «ola», «asta»|Son formas de un verbo
+3|público, líquido, médico, cálculo, árbitro, número, depósito, círculo, título|plátano: no existen «platano» ni «platanó»; pájaro: no existen «pajaro» ni «pajaró»; bolígrafo: no existen «boligrafo» ni «boligrafó»|Si la tilde cambia de sitio, salen otras palabras: «publico», «publicó»|Son cosas de la escuela
+3|sobre, bajo, para, entre, contra, ante, salvo|desde: es solo una preposición; hacia: es solo una preposición; hasta: es solo una preposición|Son preposiciones y, además, otra cosa: un sobre, el piso bajo|Dicen dónde está algo|ante: es también una piel
+3|granada, león, cuenca, palma, ronda, toro, cabra, baza, vera, águilas|tigre: ninguna se llama así; gallina: ninguna se llama así; conejo: ninguna se llama así|También son ciudades de España|Son animales|baza: está en la provincia de Granada
+3|luna de miel, media naranja, cabeza de turco, patas de gallo, lengua de gato, ojo de buey, cabello de ángel, diente de león, boca de lobo|zumo de naranja: es justo eso; tarro de miel: es justo eso; ala de pollo: es justo eso|No son lo que dicen al pie de la letra|Se comen o se beben
+3|tomar el pelo, meter la pata, estirar la pata, costar un ojo, dar la lata, empinar el codo, echar una mano, dormir la mona, sacar los colores|cortar el pelo: es, sin más, cortarlo; vendar un codo: es, sin más, vendarlo; pintarse las uñas: es, sin más, pintárselas|No quieren decir lo que parecen|Son cosas del cuerpo
+3|dar calabazas, poner verde, hacer novillos, ir al grano, irse por las ramas, estar en el ajo, montar un pollo, echar raíces, subirse a la parra|regar las plantas: es, sin más, regarlas; coger fresas: es, sin más, cogerlas; podar la viña: es, sin más, podarla|No tienen nada que ver con el campo|Son tareas del huerto
+3|pan comido, coser y cantar, chupado, tirado, sencillo, cosa de niños, un paseo, fácil, elemental|en ayunas: es no haber comido; de rechupete: es que está muy rico; a palo seco: es sin acompañamiento|Quieren decir que algo cuesta poco|Tienen que ver con la comida
+3|en un santiamén, en un periquete, volando, de golpe, enseguida, en un pispás, a la carrera, al instante, en un soplo|de higos a brevas: es muy de tarde en tarde; de uvas a peras: es muy de tarde en tarde; a paso de tortuga: es muy despacio|Quieren decir «muy deprisa»|Dicen cada cuánto pasa algo
+3|a cántaros, a mares, a chuzos, a chorros, con ganas, a jarros, a manta, sin parar, a base de bien|a cuentagotas: es muy poco a poco; a sorbos: así se bebe; gota a gota: es muy poco a poco|Sirven para decir que llueve mucho|Llevan agua
+3|en Babia, en la luna, en las nubes, a por uvas, en la inopia, en otro mundo, despistado, ausente, ido|al loro: así no se escapa nada; ojo avizor: así no se escapa nada; de viaje: está lejos, pero puede estar atento|Así está quien anda distraído|Así está quien no está en casa
+3|caer redondo, quedarse frito, planchar la oreja, echar una cabezada, coger el sueño, dormitar, roncar, echar la siesta, no abrir el ojo|quedarse helado: es de frío o de sorpresa; quedarse de piedra: es de sorpresa; caer enfermo: es ponerse malo|Son dormir|Son ponerse malo
+3|no pegar ojo, contar ovejas, dar mil vueltas, desvelarse, estar en vela, trasnochar, mirar el techo, tener insomnio, velar|echar una cabezada: es dormir un poco; dormitar: es dormir un poco; madrugar: es levantarse pronto, después de dormir|Son no dormir|Son dormir poco rato
+3|hablar por los codos, no callar, dar la paliza, enrollarse, irse de la lengua, cotorrear, dar la tabarra, soltar un rollo, no cerrar el pico|morderse la lengua: es callarse; cerrar el pico: es callarse; sacar la lengua: es hacer burla|Son hablar de más|Son cosas de la boca
+3|sin blanca, sin un duro, a dos velas, pelado, sin un real, en números rojos, en la ruina, arruinado, tieso|forrado: tiene de sobra; helado: tiene frío; destemplado: tiene frío|Así está quien no tiene dinero|Así está quien tiene frío
+3|jamás, nunca, nadie, tampoco, ninguno, nada, ni hablar, de ningún modo, no|apenas: es casi nada, pero algo; raramente: alguna vez sí; casi: le falta poco|Niegan del todo|Hablan del tiempo
+3|quizá, acaso, tal vez, igual, a lo mejor, posiblemente, puede, quién sabe, a saber|sin duda: lo da por seguro; por supuesto: lo da por seguro; de eso nada: es que no|Dejan la duda abierta|Son formas de decir que no
+3|sin embargo, aunque, pero, no obstante, ahora bien, a pesar de, con todo, en cambio, y eso que|por eso: saca una consecuencia; además: suma otra idea; así que: saca una consecuencia|Llevan la contraria a lo que se acaba de decir|Suman una idea más
+3|caducar, prescribir, vencer, expirar, cumplirse, terminar, concluir, extinguirse, finalizar|ganar: no tiene que ver con ningún plazo; derrotar: es vencer, pero a otro; triunfar: no tiene que ver con ningún plazo|Son llegar al final del plazo|Son cosas de un combate
+3|biblioteca, discoteca, filmoteca, pinacoteca, hemeroteca, fonoteca, videoteca, ludoteca, mediateca|hipoteca: se paga; manteca: se come; azteca: es de un pueblo de México|Son sitios donde se guardan cosas|Son sitios para leer
+3|telaraña, bocacalle, sobremesa, mediodía, altavoz, pelirrojo, baloncesto, bienvenida, puntapié|maravilla: no es la unión de «mar» y «villa»; bocadillo: no es la unión de «boca» y otra; sobrino: no es la unión de «sobre» y otra|Están hechas con dos palabras|Son lugares
+3|submarino, subterráneo, subsuelo, subrayar, subtítulo, subacuático, subdirector, subcutáneo, subíndice|subida: viene de «subir»; subibaja: viene de «subir»; súbito: quiere decir «de repente»|El «sub-» del principio quiere decir «debajo»|Son cosas del mar
+3|bisabuelo, bisnieto, bimestre, bicicleta, bilingüe, bípedo, bimotor, bianual, bíceps|bisagra: no hay dos de nada; biberón: no hay dos de nada; billar: no hay dos de nada|El principio de la palabra quiere decir «dos»|Son cosas de familia|bíceps: es el músculo de dos cabezas
+3|enjuto, escuálido, esmirriado, demacrado, chupado, esquelético, famélico, raquítico, flacucho|esbelto: tiene buena figura; espigado: es alto, y le sienta bien; estilizado: tiene buena figura|Están demasiado delgados|Son altos y delgados
+3|vilipendiar, denostar, injuriar, difamar, ultrajar, insultar, agraviar, vejar, calumniar|contradecir: se puede hacer con toda educación; discutir: se puede hacer con toda educación; replicar: es contestar|Son ofender a alguien|Son llevar la contraria
+3|elogiar, alabar, ensalzar, encomiar, loar, aplaudir, enaltecer, halagar, piropear|agradecer: es dar las gracias; recompensar: es dar un premio; corresponder: es devolver lo recibido|Son hablar bien de alguien|Son devolver un favor
+3|dilapidar, derrochar, despilfarrar, malgastar, fundir, pulirse, malbaratar, desperdiciar, tirar|invertir: es esperar recuperarlo; pagar: es dar lo que se debe; donar: es dárselo a quien lo necesita|Son gastar sin cabeza|Son gastar mucho dinero
+3|sosiego, calma, quietud, serenidad, placidez, paz, tranquilidad, reposo, relajación|pereza: son pocas ganas, no paz; apatía: es que todo da igual; aburrimiento: es no encontrar qué hacer|Son tranquilidad|Son falta de ganas
+3|vacilar, titubear, dudar, no decidirse, darle vueltas, pensárselo, no saber qué hacer, sopesarlo, estar en un mar de dudas|negarse: ya lo ha decidido; rechazar: ya lo ha decidido; renunciar: ya lo ha decidido|Son no acabar de decidirse|Son decir que no
+3|ecuánime, imparcial, justo, objetivo, neutral, equitativo, recto, ponderado, equilibrado|indiferente: le da igual y ni siquiera juzga; apático: no tiene ganas de nada; insensible: no siente nada por nadie|Juzgan sin ponerse de parte de nadie|No les importa lo que pase
+3|ingenuo, cándido, crédulo, incauto, inocente, candoroso, pardillo, confiado, primo|ignorante: igual desconfía; inculto: igual desconfía; analfabeto: igual desconfía|Se lo creen todo|No han estudiado|primo: es también a quien engañan fácilmente
+3|nómada, errante, ambulante, itinerante, trashumante, trotamundos, vagabundo, andariego, feriante|forastero: es de otro sitio, pero puede quedarse; extranjero: es de otro país, pero puede quedarse; veraneante: va siempre al mismo pueblo|No paran en un sitio|Vienen de fuera
+3|eco, reflejo, sombra, huella, retrato, calco, fotografía, imitación, réplica|espejo: es donde se ve la copia; pantalla: es donde se ve la imagen; cámara: hace la copia, pero no lo es|Son la copia o la señal de otra cosa|Necesitan luz
+3|lapso, plazo, periodo, intervalo, rato, temporada, época, jornada, etapa|instante: es un punto y casi no dura; eternidad: no se acaba nunca; siempre: no se acaba nunca|Son un tiempo con principio y final|Son muy cortos
+3|bumerán, péndulo, yoyó, marea, golondrina, cigüeña, columpio, ola, mecedora|flecha: solo va; bala: solo va; dardo: solo va|Van y vuelven|Se lanzan con la mano
+3|poeta, bardo, trovador, rapsoda, juglar, vate, sonetista, rimador, coplero|novelista: escribe en prosa; cronista: escribe en prosa; escudero: servía a un caballero|Son gente de versos|Son gente de la Edad Media
+3|abogado, letrado, jurista, notario, fiscal, juez, procurador, magistrado, registrador|testigo: solo cuenta lo que vio; acusado: solo se defiende; jurado: puede tocarle a cualquiera|Han estudiado leyes|Hablan en los juicios
+3|tibio, templado, moderado, suave, comedido, mesurado, equilibrado, mediano, intermedio|insípido: es sin sabor; soso: le falta sal; insulso: le falta gracia o sal|No llegan a los extremos|No saben a nada
+3|recalcar, subrayar, insistir, remarcar, hacer hincapié, acentuar, resaltar, destacar, enfatizar|repetir: se puede hacer sin darle importancia; copiar: es escribirlo otra vez; repasar: es mirarlo otra vez|Son decir que algo importa|Son decirlo dos veces
+3|escabullirse, escaquearse, zafarse, escurrir el bulto, hacer mutis, hacerse el loco, escurrirse, librarse, eludirlo|esconderse: puede ser por juego; camuflarse: es confundirse con lo de alrededor; disfrazarse: puede ser por carnaval|Son quitarse de en medio para no hacer algo|Son no dejarse ver
+3|sobre la marcha, a bote pronto, al tuntún, a lo loco, a ojo, sin pensar, a voleo, según venga, de improviso|de memoria: hay que habérselo aprendido; de carrerilla: hay que habérselo aprendido; con partitura: hay que habérsela estudiado|Así se hacen las cosas sin preparar|Así tocan los músicos
+3|rozar, acariciar, palpar, tantear, tocar, pasar la mano, hacer cosquillas, dar golpecitos, masajear|agarrar: es coger con fuerza; empuñar: es coger por el puño; sujetar: es que no se escape|Se hacen sin coger|Se hacen a oscuras
+3|suponer, sospechar, creer, imaginar, barruntar, conjeturar, figurarse, presumir, olerse|comprobar: es salir de dudas; averiguar: es salir de dudas; demostrar: es dejarlo claro del todo|Se hacen sin estar seguro|Son pensar mal de alguien
 `;

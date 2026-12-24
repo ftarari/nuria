@@ -2,7 +2,7 @@
 // Se entra tocando siete veces la versión en Ajustes > Acerca de NurIA, y se sale solo al cerrar la app.
 // Mientras dura, el progreso, los pueblos y las monedas se leen y se guardan aparte (nuria.pruebas.…, en js/store.js): los de verdad no se tocan.
 //
-// Para quitarlo del todo: borrar este archivo, su nombre en FILES (sw.js), su bloque de css/app.css y las líneas marcadas
+// Para quitarlo del todo: borrar este archivo y js/pruebas-pueblo.js, sus nombres en FILES (sw.js), su bloque de css/app.css y las líneas marcadas
 // con PRUEBAS en js/pueblo-datos.js, js/main.js y js/store.js (ahí, get, set y del vuelven a usar P + k). Quedaría en el aparato lo guardado aparte, que no estorba.
 import { h, tap, toast } from './ui.js';
 import { dayKey } from './util.js';
@@ -12,6 +12,13 @@ import { NOMBRES, general } from './calidad.js';
 
 const SESION = 'nuria.pruebas';
 export const TAMANOS = [['Un pueblo grande', 8, 500], ['Un pueblo enorme', 14, 1500], ['Todo el terreno ocupado', 24, 4500]]; // parcelas por lado · edificios que salen, más o menos
+// Los de sin cuadrícula (js/pruebas-pueblo.js). k: edificios que salen, más o menos · anillos: a cuántos metros del centro va cada ronda de calles · sem: con qué semilla sale todo
+//   borde: parcelas de campo que se añaden alrededor · campo: huertas, olivares y demás · x: cuánto se corre el centro hacia el este, para que quepa el río
+export const SIERRA = [
+  { n: 'Un pueblo de la sierra', k: 650, anillos: [60, 103, 146], sem: 7, borde: 2, campo: 90, x: 20 },
+  { n: 'Un pueblo grande de la sierra', k: 1450, anillos: [60, 102, 144, 186, 228], sem: 7, borde: 1, campo: 110, x: 22 },
+];
+const NOMBRE = 'Pueblo de pruebas';
 const num = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.');
 
 // ---- Entrar y salir. Se vuelve a cargar la app para que no quede en memoria nada del otro lado ----
@@ -52,10 +59,13 @@ export function pantallaPruebas(w, { go, group, lrow }) {
     w.append(h('div', { class: 'card' }, h('p', {}, 'Abre un pueblo aparte donde se puede construir de todo, sin gastar monedas ni esperar a tener vecinos. También puedes llenarlo de golpe, para ver cómo va la app con el pueblo grande.'), h('p', {}, 'Tus pueblos, tus monedas y tu progreso no se tocan. Al salir, o al cerrar la app, todo vuelve a estar como estaba.')), boton('Entrar en el modo de pruebas', entra)); return;
   }
   const t = town(), n = t.objs.length;
-  const llenar = ([titulo, lado, k]) => lrow({ title: titulo, sub: `Unos ${num(k)} edificios`, onTap: () => { toast('Construyendo…', 9000); setTimeout(() => { const k = llena(lado, 'Pueblo de pruebas'); toast(k ? `Hecho: ${num(k)} edificios.` : 'No queda sitio en este aparato.'); if (k) go('pueblo'); }, 120); } });
+  const hace = (f) => { toast('Construyendo…', 9000); setTimeout(async () => { let k = 0; try { k = await f(); } catch (e) { toast('No se ha podido hacer.'); return; } toast(k ? `Hecho: ${num(k)} edificios.` : 'No queda sitio en este aparato.'); if (k) go('pueblo'); }, 120); };
+  const llenar = ([titulo, lado, k]) => lrow({ title: titulo, sub: `Unos ${num(k)} edificios`, onTap: () => hace(() => llena(lado, NOMBRE)) });
+  const delCampo = (q) => lrow({ title: q.n, sub: `Unos ${num(q.k)} edificios`, onTap: () => hace(() => import('./pruebas-pueblo.js').then((m) => m.puebla(q, NOMBRE))) });
   w.append(...group(null, lrow({ icon: 'pueblo', title: 'Ir al pueblo de pruebas', sub: `${num(n)} ${n === 1 ? 'edificio' : 'edificios'} y ${num(population(t))} vecinos`, onTap: () => go('pueblo') })),
-    ...group('Llenarlo de golpe', ...TAMANOS.map(llenar), lrow({ title: 'Empezar de cero', sub: 'Solo la primera casa', onTap: () => { const v = towns(); if (newTown('Pueblo de pruebas', 'normal', 'todo')) { for (const x of v) removeTown(x.id); go('pueblo'); } } })),
-    nota('Cada vez se hace uno distinto y se quita el que hubiera. La franja de arriba dice con qué calidad se dibuja y cuántas imágenes por segundo da.'),
+    ...group('Sin cuadrícula, con casas a medida', ...SIERRA.map(delCampo)), ...group('En cuadrícula', ...TAMANOS.map(llenar)),
+    ...group(null, lrow({ title: 'Empezar de cero', sub: 'Solo la primera casa', onTap: () => { const v = towns(); if (newTown(NOMBRE, 'normal', 'todo')) { for (const x of v) removeTown(x.id); go('pueblo'); } } })),
+    nota('Al hacer uno se quita el que hubiera. Los de sin cuadrícula salen siempre iguales, así que sirven para comparar un aparato con otro. La franja de arriba dice con qué calidad se dibuja y cuántas imágenes por segundo da.'),
     boton('Salir del modo de pruebas', () => sale(), 'btn mt'), boton('Borrar el pueblo de pruebas y salir', () => sale(true), 'btn ghost mt'));
 }
 

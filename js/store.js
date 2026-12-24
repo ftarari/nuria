@@ -70,6 +70,36 @@ export function settings() {
 }
 export function saveSettings(s) { set('settings', s); }
 
+// Desde la 7.1 algunos juegos son uno solo: aquí está en cuál han quedado los de antes. Lo que se había elegido en ellos (favorito,
+// quitado, reloj, nivel) pasa al nuevo una vez, al abrir la app o al recuperar una copia; el historial se queda como estaba y se suma
+// al leerlo (progreso.js)
+export const JUNTOS = { recordar: 'memoria', emparejar: 'memoria', donde: 'memoria', secuencia_img: 'memoria', atril: 'formar', vecinas: 'formar' };
+export const ahora = (id) => JUNTOS[id] || id;
+function junta() {
+  const s = get('settings', null), lv = get('gameLv', null), du = get('duelos', null), viejos = Object.keys(JUNTOS), nuevos = [...new Set(Object.values(JUNTOS))];
+  const tiene = (o) => isObj(o) && viejos.some((id) => id in o), quita = (o) => viejos.forEach((id) => delete o[id]), de = (n) => viejos.filter((id) => JUNTOS[id] === n);
+  if (isObj(s) && ((Array.isArray(s.fav) && s.fav.some((id) => JUNTOS[id])) || tiene(s.off) || tiene(s.clock) || tiene(s.noHelp))) {
+    if (Array.isArray(s.fav)) s.fav = [...new Set(s.fav.map(ahora))];
+    // Solo se queda quitado si lo estaban todos; las instrucciones, que son otras, vuelven a salir
+    if (isObj(s.off)) { nuevos.forEach((n) => { if (de(n).every((id) => s.off[id])) s.off[n] = 1; }); quita(s.off); }
+    if (isObj(s.clock)) { if (de('formar').some((id) => s.clock[id])) s.clock.formar = 1; quita(s.clock); }
+    if (isObj(s.noHelp)) quita(s.noHelp);
+    set('settings', s);
+  }
+  if (tiene(lv)) {
+    // Se empieza en la media de los niveles que se llevaban. En el de memoria, uno menos: pregunta por más cosas a la vez
+    nuevos.forEach((n) => { const l = de(n).map((id) => lv[id] && +lv[id].level).filter((x) => x > 0); if (l.length && !lv[n]) lv[n] = { level: Math.max(1, Math.round(l.reduce((a, x) => a + x, 0) / l.length) - (n === 'memoria' ? 1 : 0)), lowRun: 0 }; });
+    quita(lv); set('gameLv', lv);
+  }
+  // Partidas a dos: se suman las ganadas, empatadas y perdidas, y las que estaban a medias se pierden
+  const suma = (o) => { if (!tiene(o)) return; for (const id of viejos) for (const k in o[id] || {}) { const n = o[ahora(id)] ||= {}, v = o[id][k]; n[k] = Array.isArray(v) ? v.map((x, i) => x + ((n[k] || [])[i] || 0)) : v + (n[k] || 0); } quita(o); };
+  if (isObj(du)) {
+    const antes = JSON.stringify(du); suma(du.bot); Object.values(du.dos || {}).forEach(suma);
+    if (tiene(du.lv)) { du.lv.formar ||= du.lv.atril || du.lv.vecinas; } ['lv', 'opts', 'save'].forEach((k) => { if (tiene(du[k])) quita(du[k]); });
+    if (JSON.stringify(du) !== antes) set('duelos', du);
+  }
+}
+
 // Estado del día. Cada día se empieza con un calentamiento: dos niveles por debajo
 // del más alto que salió bien la última vez (entre 2 y 7), y desde ahí sube deprisa.
 export function day() {
@@ -225,4 +255,6 @@ export function importProgress(obj) {
   checkBackup(obj);
   for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else if (!NUEVAS.has(k)) del(k); }
   for (const k of ['puebloFoto', 'pueblosFotos']) del(k); // eran las de los pueblos que había antes; se hacen otras al entrar
+  junta();
 }
+junta();

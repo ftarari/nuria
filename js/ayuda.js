@@ -15,23 +15,23 @@ import { nivelSdk } from './ex/sudoku.js';
 import { ladoMos } from './ex/nonograma.js';
 import { NIVELES } from './ex/logica.js';
 import { casillas } from './ex/bloques-formas.js';
-import { conRazon } from './ex/intrusa.js';
+import { conRazon, NIVELES as INTRUSA } from './ex/intrusa.js';
 import { NIVELES as NIV_SIN } from './ex/sinonimos.js';
 import { NIVELES as NIV_ANA } from './ex/anagrama.js';
 import { NIVELES as NIV_AGI } from './ex/analogias.js';
-import { RECORDAR, PAREJAS_IMG, NOMBRES } from './ex/mem.js';
+import { MEMORIA, callaCuantas, PAREJAS_IMG } from './ex/mem.js';
+import { NIVELES as FORMAR, cuantasFichas, ladoCuadro } from './ex/letras.js';
 import { h, adapta } from './ui.js';
 
 // Qué cambia en cada juego de palabras si se elige una temática (d: «del cine», «de la música»…)
 const CON_TEMA = {
-  escondida: (d) => `una palabra ${d}`, tablero: (d) => `las palabras ${d} valen el doble`, atril: (d) => `fichas de una palabra ${d}`,
-  vecinas: (d) => `con palabras ${d} escondidas`, crucigrama: (d) => `con palabras ${d}`, sopa: (d) => `solo palabras ${d}`,
+  escondida: (d) => `una palabra ${d}`, tablero: (d) => `las palabras ${d} valen el doble`, formar: (d) => `con letras de palabras ${d}`,
+  crucigrama: (d) => `con palabras ${d}`, sopa: (d) => `solo palabras ${d}`,
   gemelas: (d) => `con dibujos ${d}`, hilera: (d) => `con dibujos ${d}`, sudoku: (d) => `con dibujos ${d}`, logica: (d) => `con una situación ${d}`, anagrama: (d) => `palabras ${d}`,
 };
 // Lo que pone debajo de «Automática» en los juegos en los que la temática solo cuenta si se elige
 const AUTO = { gemelas: 'Dibujos de todas', hilera: 'Una en cada partida', sudoku: 'Con números', logica: 'Situaciones de cada día', anagrama: 'Palabras corrientes', parejas_son: 'Ópera, zarzuela y lo tuyo' };
 export const autoTheme = (id, elegida) => (elegida ? AUTO[id] || 'Todas las palabras' : 'Va cambiando sola');
-const META = 'Las palabras que se piden son la meta, no el máximo: arriba pone cuántas se pueden formar. Al conseguirla puedes pulsar «Terminar» o seguir: cada palabra más da monedas extra.';
 const DOS_DEDOS = 'Si las casillas te quedan pequeñas, amplía el tablero con dos dedos.';
 
 const VER = 'Para ver mejor las imágenes, amplíalas con dos dedos.';
@@ -49,11 +49,7 @@ const COMO = {
     'Usar las siete fichas en una jugada da 25 puntos más.',
     'Valen las palabras del diccionario y las de todas las temáticas. Si eliges una, las suyas valen el doble.',
     DOS_DEDOS],
-  atril: ['Forma palabras con las fichas. En cada palabra, cada ficha se usa una vez.', 'Toca una ficha para usarla y vuelve a tocarla para devolverla. «Borrar» quita la última y, si lo mantienes pulsado, todas. Cuando tengas la palabra, pulsa «Enviar».', META, 'Vale cualquier palabra del diccionario o de las temáticas que tenga las letras que se piden. Si eliges una temática, las fichas salen de una palabra suya.'],
-  vecinas: ['Forma palabras uniendo letras que se toquen, también en diagonal.', 'Ve tocando las letras o pasa el dedo de una a otra. Una línea une las que llevas. «Borrar» quita la última y, si lo mantienes pulsado, todas. Cuando tengas la palabra, pulsa «Enviar».', META,
-    'Aparte de la meta hay un extra: una palabra escondida, con su pista. No hace falta encontrarla, pero cuenta como una más y también da monedas.',
-    'Vale cualquier palabra del diccionario o de las temáticas que tenga las letras que se piden. Si eliges una temática, en el cuadro hay escondidas palabras suyas.'],
-  crucigrama: ['Toca una casilla y escribe la palabra que responde a la definición de abajo.', 'Toca otra vez la misma casilla para cambiar entre horizontal y vertical. Todas las letras sirven para dos palabras.', 'Con las flechas pasas a otra definición. Si tocas la definición, sale la lista entera.', '«Una letra» pone la de la casilla elegida, y «Ver fallos» marca en rojo las que no van.', 'Las tildes no cuentan. Si eliges una temática, muchas de las palabras y de las definiciones son suyas.', DOS_DEDOS],
+  formar: ['Va por rondas. En cada una hay que formar las palabras que se piden, que son una meta: se pueden formar muchas más.', 'Unas veces son fichas sueltas: tócalas en el orden que quieras. En cada palabra, cada ficha se usa una vez.', 'Otras es un cuadro, y hay que unir letras que se toquen, también en diagonal. Ve tocándolas o pasa el dedo de una a otra. Suele haber una palabra escondida, con su pista: es un extra.', 'Cuando tengas la palabra, pulsa «Enviar». Desde el nivel 4, alguna tiene que ser larga.', 'Al llegar a la meta puedes seguir: cada palabra más da monedas extra.'],
   sopa: ['Busca en el cuadro las palabras de la lista.', 'Pasa el dedo de la primera letra a la última, o toca una y después la otra.', 'Si eliges una temática, todas las palabras son de ella.', DOS_DEDOS],
   // Fichas y lógica
   gemelas: ['Retira los azulejos de dos en dos: tienen que ser iguales y estar libres.', 'Un azulejo está libre si no tiene otro encima y le queda libre un lado, el izquierdo o el derecho.', 'Cada partida tiene una forma distinta. Si te quedas sin parejas, «Mezclar» cambia de sitio los que quedan.', DOS_DEDOS],
@@ -62,8 +58,8 @@ const COMO = {
   combinar: ['Desliza el dedo hacia un lado: todas las fichas se mueven a la vez.', 'Cuando chocan dos letras iguales se convierten en la siguiente: dos A forman una B, dos B una C…', 'Arriba ves hasta qué letra hay que llegar.'],
   sudoku: ['Rellena el cuadro de modo que cada número salga una sola vez en cada fila, en cada columna y en cada recuadro.', 'Toca una casilla vacía y después el número. Los que se repiten se marcan en rojo.', 'Con «Notas» puedes apuntar en pequeño los que podrían ir en una casilla.', 'Arriba puedes cambiar los números por dibujos. El juego es el mismo.', DOS_DEDOS],
   nonograma: ['Los números dicen cuántas casillas seguidas se pintan en cada fila y en cada columna. «3 1» son tres seguidas, al menos un hueco y una más.', 'Hay dos lápices: «Se pinta» y «No se pinta». Con un toque marcas «quizá»; con otro toque en la misma casilla, seguro; con el tercero se quita. También puedes pasar el dedo por varias seguidas.',
-    'Para usar el otro lápiz sin cambiarlo, deja el dedo quieto en la casilla un momento.', 'El mosaico está resuelto cuando todos los números cuadran, aunque queden casillas en «quizá».', DOS_DEDOS],
-  caminos: ['Une cada punto con el otro de su color: arrastra el dedo de uno a otro.', 'Los caminos no se pueden cruzar.', 'Lo mejor es que, al terminar, no quede ninguna casilla vacía.', DOS_DEDOS],
+    'Para usar el otro lápiz sin cambiarlo, deja el dedo quieto en la casilla un momento.', 'Está resuelto cuando todos los números cuadran, aunque queden casillas en «quizá». Entonces se ve qué dibujo era.', DOS_DEDOS],
+  caminos: ['Une cada pareja de azulejos del mismo color y dibujo: arrastra el dedo de uno a otro.', 'Los caminos no se pueden cruzar.', 'Lo mejor es que, al terminar, no quede ninguna casilla vacía.', DOS_DEDOS],
   logica: ['A cada persona le toca una cosa distinta de cada columna. Con las pistas se averigua todo, sin tener que adivinar.', 'Toca una casilla y elige debajo la respuesta. Las letras pequeñas son las iniciales de las que aún pueden ser.',
     'Para descartar una, mantenla pulsada o usa «Tachar».', 'Cuando ya no necesites una pista, tócala: se encoge y deja sitio. Si vuelves a tocarla, se ve entera.'],
   bloques: ['Encaja todas las piezas sin dejar huecos. El tablero puede tener cualquier forma, y también agujeros: esos se quedan vacíos.', 'Arrastra cada pieza a su sitio. Para girarla, tócala: vale abajo y también cuando ya está en el tablero.', 'Mientras la arrastras, también gira si tocas la pantalla con otro dedo.', 'Si una pieza no cabe, se queda levantada hasta que la gires o la muevas. Para quitarla, arrástrala fuera.'],
@@ -81,14 +77,11 @@ const COMO = {
   palmas: ['Escucha el ritmo y repítelo tocando el recuadro grande.', 'Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo.'],
   distinto: ['Vas a oír varias versiones de una melodía. Todas dicen lo mismo menos una, que cambia en un solo punto.', 'El instrumento y el tono pueden variar de una a otra: eso no cuenta. Fíjate en si la melodía sube, baja y dura lo mismo.', 'Toca un número para volver a escuchar esa versión y, cuando lo tengas claro, pulsa «Enviar».', 'Desde el nivel 4, si aciertas hay que decir también en qué nota está el cambio.'],
   // Más de palabras y de memoria
-  intrusa: ['Todas las palabras parecen encajar, pero hay una que no comparte algo que tienen las demás. Toca la que sobra. Son cinco rondas.', 'A veces es por lo que significan y a veces por cómo se escriben: míralas de las dos maneras.', 'Desde el nivel 4 hay que decir también qué tienen en común las otras. Vale un tercio de los puntos.'],
+  intrusa: ['Todas las palabras parecen encajar, pero alguna no comparte algo que tienen las demás. Toca la que sobra. Son cinco rondas.', 'Desde el nivel 5 sobran dos, y desde el 8, tres: señálalas todas y toca «Enviar».', 'A veces es por lo que significan y a veces por cómo se escriben: míralas de las dos maneras.', 'Desde el nivel 4 hay que decir también qué tienen en común las otras. Vale un tercio de los puntos.'],
   sinonimos: ['Hay dos tableros. En el primero se juntan las palabras que significan lo mismo; en el segundo, las que significan lo contrario.', 'Toca una palabra y después la otra. Si son pareja, se retiran.', 'Desde el nivel 2 sobran algunas, que están para despistar.', 'Los puntos de arriba son los fallos que te quedan. Si se acaban, se pasa al tablero siguiente.'],
   anagrama: ['Cada fila es una palabra con las letras revueltas. Toca las letras de abajo en su orden para formarla. La definición te ayuda.', 'Toca otra fila si quieres empezar por ella. Para quitar una letra ya puesta, tócala.', 'Las letras que caen en los círculos pasan abajo, también revueltas. Con ellas se forma la última palabra.', '«Una letra» pone la siguiente que toca, y resta algo de puntos. En los niveles más altos la definición no se ve hasta que la pides con «Pista».', 'Las tildes no cuentan. Si eliges una temática, las palabras son suyas.'],
   analogias: ['Cada línea compara dos parejas de palabras que se parecen en lo mismo. En «pez es a agua como pájaro es a aire», por dónde se mueve cada uno.', 'Toca un hueco y después la palabra que falta. Para quitarla, toca la línea.', 'Sobran palabras: tienen que ver con el asunto, pero no guardan la misma relación.', 'Cuando estén todas, pulsa «Enviar». Los puntos de arriba son las veces que puedes hacerlo; las que estén bien se quedan puestas.'],
-  recordar: ['Primero mira bien unas imágenes. Después tendrás que reconocerlas entre otras: tócalas y pulsa «Enviar».', 'Desde el nivel 6 no se dice cuántas eran, y resta marcar una que no estaba.', VER],
-  emparejar: ['Primero fíjate en el nombre de cada imagen. Si son muchas, salen en varias tandas.', 'Después sale cada imagen y hay que elegir su nombre. Entre las respuestas hay también nombres que no has visto.', 'Desde el nivel 4, a veces es al revés: se dice el nombre y se busca la imagen.', VER],
-  donde: ['Recuerda en qué sitio está cada imagen. Después se tapan, y hay que decir dónde estaba cada una.', VER],
-  secuencia_img: ['Las imágenes aparecen de una en una. Después, tócalas en el mismo orden. Para corregir, pulsa «Borrar».', VER],
+  memoria: ['Las imágenes salen de una en una, con su nombre, y cada una se queda en un sitio. Fíjate en todo.', 'Después se pregunta, sin que sepas antes por qué: cuáles eran, dónde estaban, en qué orden han salido o cómo se llamaban.', 'Con «Siguiente» pasan más deprisa. Al acabar puedes tocar cualquiera para verla otra vez, o pulsar «Verlas salir» si no recuerdas el orden.', 'Desde el nivel 6 hay dos preguntas en cada ronda y no se dice cuántas imágenes eran.', VER],
 };
 
 const o = (a, b) => (a === b ? String(a) : `${a} o ${b}`);
@@ -98,8 +91,7 @@ const LET = 'ABCDEFGHI';
 const NIVEL = {
   escondida: (l) => [`${o(...tier(l, [[5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [6, 6], [6, 7], [6, 7], [7, 7], [7, 7]]))} letras`, l <= 1 ? '7 intentos' : '6 intentos', l <= 2 ? 'pista a la vista' : 'pista si la pides', l <= 2 ? 'palabras más corrientes' : l <= 5 ? 'más términos propios' : 'más términos propios y nombres'],
   tablero: (l) => { const x = levelOf(l); return [`tablero de ${cuadro(x.n)}`, `${x.turns} turnos`, `meta: ${x.goal} puntos`, x.blanks ? pl(x.blanks, 'comodín', 'comodines') : 'sin comodines', x.hints === Infinity ? 'pistas sin límite' : pl(x.hints, 'pista', 'pistas')]; },
-  atril: (l) => [`meta: ${tier(l, [4, 5, 5, 6, 6, 7, 8, 8, 9, 10])} palabras`, `de ${l <= 1 ? 3 : 4} letras o más`, `${l <= 2 ? '6 o 7' : '7 u 8'} fichas`],
-  vecinas: (l) => [`tablero de ${cuadro(l <= 4 ? 4 : 5)}`, `meta: ${tier(l, [5, 5, 6, 6, 7, 7, 8, 8, 9, 10])} palabras`, `de ${l <= 2 ? 3 : 4} letras o más`],
+  formar: (l) => { const [r, n, m, g, k] = tier(l, FORMAR), [a, b] = cuantasFichas(l); return [`${r} rondas de ${n} palabras`, `de ${m} letras o más`, g ? `${g > 1 ? 'dos' : 'una'}, de ${k} o más` : null, `${a} ${b === 8 ? 'u' : 'o'} ${b} fichas, o un cuadro de ${cuadro(ladoCuadro(l))}`]; },
   crucigrama: (l) => [`cuadro de ${tier(l, ['5 × 5', '6 × 5', '8 × 7', '8 × 8', '9 × 8', '10 × 8', '10 × 9', '10 × 9', '10 × 10', '11 × 10'])}`, `unas ${tier(l, [10, 12, 22, 26, 28, 32, 35, 35, 40, 41])} palabras`, `definiciones ${l <= 2 ? 'directas' : l <= 5 ? 'casi todas directas' : l <= 7 ? 'directas y rebuscadas' : 'casi todas rebuscadas'}`],
   sopa: (l) => [`${cuadro(tier(l, [8, 8, 9, 9, 10, 10, 10, 11, 11, 11]))} letras`, `${tier(l, [5, 6, 6, 7, 8, 8, 9, 10, 11, 12])} palabras`, l < 2 ? 'en horizontal y vertical' : l < 5 ? 'también en diagonal' : 'en diagonal y al revés'],
   gemelas: (l) => [`${gemelasN(l)} azulejos`, l <= 6 ? 'los que no están libres salen más oscuros' : 'sin marcar los que están libres'],
@@ -120,14 +112,11 @@ const NIVEL = {
   parejas_son: (l, th) => [`${PAREJAS[l - 1][0]} parejas`, th === 'mio' ? (l >= 9 ? 'dos trozos de una misma canción' : 'trozos de tus canciones') : l <= 2 ? 'músicas muy distintas' : l <= 5 ? 'músicas distintas' : l <= 8 ? 'músicas más parecidas' : 'todas del mismo tipo de voz o de orquesta'],
   melodia: (l) => [`hasta ${tier(l, [10, 14, 18, 24, 30, 36, 24, 32, 40, 48])} notas`, l >= 7 ? 'de memoria' : 'con la tecla iluminada'],
   palmas: (l) => [`${tier(l, [2, 2, 3, 3, 3, 3, 3, 4, 4, 4])} ritmos`, l <= 4 ? 'con el dibujo del ritmo a la vista' : l <= 7 ? 'el dibujo se ve solo al escuchar' : 'solo de oído'],
-  intrusa: (l) => ['5 rondas', `${l <= 1 ? 5 : 6} palabras en cada una`, conRazon(l) ? 'hay que decir qué une a las demás' : null, l <= 2 ? 'grupos claros' : l <= 6 ? 'grupos con trampa' : 'grupos con mucha trampa'],
+  intrusa: (l) => [`5 rondas de ${tier(l, INTRUSA)[0]} palabras`, tier(l, INTRUSA)[1] > 1 ? `sobran ${tier(l, INTRUSA)[1]} en cada una` : 'sobra una en cada ronda', conRazon(l) ? 'hay que decir qué une a las demás' : null, l <= 2 ? 'grupos claros' : l <= 6 ? 'grupos con trampa' : 'grupos con mucha trampa'],
   sinonimos: (l) => { const [n, d, , v] = tier(l, NIV_SIN); return [`dos tableros de ${n} parejas`, d ? (d === 1 ? 'sobra una palabra' : `sobran ${d} palabras`) : 'sin palabras de más', `${v} fallos como mucho`, l <= 2 ? 'palabras corrientes' : l <= 5 ? 'palabras menos corrientes' : 'palabras poco corrientes']; },
   anagrama: (l) => { const [n, [a, b], , d] = tier(l, NIV_ANA); return [`${n} palabras y una última`, `de ${a}${b - a > 1 ? ' a' : ' o'} ${b} letras`, d == null ? 'sin definición, salvo que la pidas' : d === 0 ? 'definiciones directas' : d < 0.6 ? 'algunas definiciones rebuscadas' : 'definiciones rebuscadas']; },
   analogias: (l) => { const [n, d, , v] = tier(l, NIV_AGI); return [`${n} a la vez`, d === 1 ? 'sobra una palabra' : `sobran ${d} palabras`, l <= 2 ? 'relaciones sencillas' : l <= 5 ? 'relaciones normales' : 'relaciones rebuscadas', v === 1 ? 'solo se puede enviar una vez' : `se puede enviar ${v} veces`]; },
-  recordar: (l) => { const [k, m] = tier(l, RECORDAR); return [`${k} imágenes`, `después, entre ${k + m}`, l >= 4 ? 'parecidas entre sí' : null, l >= 6 ? 'sin decir cuántas eran' : null]; },
-  emparejar: (l) => { const [n, , r] = tier(l, NOMBRES); return [`${n} imágenes con su nombre`, `${r} respuestas`, l >= 4 ? 'parecidas entre sí' : null]; },
-  donde: (l) => [`${tier(l, [4, 6, 6, 9, 9, 9, 12, 12, 16, 16])} imágenes`, `${l <= 2 ? 2 : l <= 7 ? 3 : 4} preguntas`],
-  secuencia_img: (l) => [`${tier(l, [4, 4, 5, 5, 6, 6, 7, 7, 8, 9])} imágenes`, l <= 1 ? 'pasan despacio' : l <= 4 ? 'pasan a ritmo normal' : 'pasan algo más deprisa'],
+  memoria: (l) => { const [n, r, q] = tier(l, MEMORIA); return [`${r} rondas de ${n} imágenes`, q > 1 ? 'dos preguntas en cada una' : 'una pregunta en cada una', l >= 4 ? 'parecidas entre sí' : null, callaCuantas(l) ? 'sin decir cuántas eran' : null]; },
   logica: (l) => { const [n, c] = tier(l, NIVELES); return [`${n} personas`, `${c} cosas de cada una`, l <= 2 ? 'con pistas directas' : l <= 4 ? 'con pistas normales' : l <= 7 ? 'con pistas que hay que combinar' : l === 9 ? 'muchas pistas que combinar' : 'casi ninguna pista directa']; },
   distinto: (l) => { const d = DISTINTO[l - 1]; return [`${d.V} versiones de ${d.k} notas`, d.tono ? 'instrumentos y tonos distintos' : d.inst ? 'instrumentos distintos' : 'el mismo instrumento', l <= 2 ? 'el cambio se nota bastante' : l <= 6 ? 'el cambio se nota menos' : 'cambios muy pequeños', d.donde && 'hay que decir qué nota cambia'].filter(Boolean); },
 };
@@ -137,11 +126,11 @@ export const HOW_IDS = Object.keys(COMO);
 // Los botones comunes de cada juego (js/botones.js), explicados al final del «?». k: tecla de borrar del teclado, b: Borrar,
 // p: Borrar en las palmas, d: Deshacer, t: Terminar, g: la partida a medias se guarda sola
 const BOTONES = {
-  escondida: 'kt', crucigrama: 'ktg', atril: 'bt', vecinas: 'bt', tablero: 'bt', sudoku: 'bt', nonograma: 'bt', caminos: 'bt', bloques: 'bt', logica: 'bt', anagrama: 'bt', analogias: 'bt', sinonimos: 't',
-  secuencia_img: 'b', escalera: 'b', palmas: 'p', solitario: 'dt', combinar: 'dt', gemelas: 'dt',
+  escondida: 'kt', crucigrama: 'ktg', formar: 'bt', tablero: 'bt', sudoku: 'bt', nonograma: 'bt', caminos: 'bt', bloques: 'bt', logica: 'bt', anagrama: 'bt', analogias: 'bt', sinonimos: 't',
+  escalera: 'b', palmas: 'p', solitario: 'dt', combinar: 'dt', gemelas: 'dt',
   sopa: 't', hilera: 't', diferencias: 't', deslizante: 't', colorear: 'tg', puzle: 'tg',
 };
-const A_DOS = { escondida: 'k', atril: 'b', vecinas: 'b', tablero: 'b' };
+const A_DOS = { escondida: 'k', formar: 'b', tablero: 'b' };
 const X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 const QUE = {
   k: [BI.borrar, 'La tecla de borrar', 'quita la última letra. Si la mantienes pulsada, la palabra entera.'],

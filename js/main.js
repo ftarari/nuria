@@ -749,14 +749,14 @@ function mesaClasica(id) {
 // ---------------- Juegos ----------------
 // [título, juegos]. Aquí están todos los ejercicios de la app: uno nuevo necesita su línea, su icono (iconos.js) y sus textos en ayuda.js
 const GAME_SECTIONS = [
-  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Con todas las letras cruzadas'], ['sopa', 'Busca las palabras escondidas'],
+  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['formar', 'Con fichas o uniendo letras'], ['crucigrama', 'Con todas las letras cruzadas'], ['sopa', 'Busca las palabras escondidas'],
     ['intrusa', '¿Cuál no encaja, y por qué?'], ['sinonimos', 'Junta iguales y contrarias'], ['anagrama', 'Ordena varias y sale otra'], ['analogias', 'Completa las comparaciones']]],
   ['Fichas y lógica', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Con números o con dibujos'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Arrastra y gira las piezas'],
     ['logica', 'Averigua qué le toca a cada persona']]],
   ['Juegos de mesa', CLASICOS.filter((id) => !DE_CARTAS.includes(id)).map((id) => [id, CLASICO[id].desc])],
   ['Juegos de cartas', DE_CARTAS.map((id) => [id, CLASICO[id].desc])],
   ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales'],
-    ['recordar', 'Míralas y después reconócelas'], ['emparejar', 'Recuerda cómo se llaman'], ['donde', 'Recuerda el sitio de cada una'], ['secuencia_img', 'Recuerda en qué orden salen']]],
+    ['memoria', 'Fíjate bien y responde']]],
   ['Música', [['eco', 'Escucha las campanas y repite el toque'], ['melodia', 'Toca melodías conocidas en un teclado'], ['palmas', 'Repite el ritmo con palmas'], ['escalera', 'Ordena campanas de grave a aguda'], ['parejas_son', 'Parejas que se escuchan'], ['distinto', 'Encuentra la versión que cambia']]],
 ];
 // Con «Sin sonido» el grupo de música se oculta

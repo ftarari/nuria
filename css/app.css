@@ -580,7 +580,7 @@ html[data-oscuro] .seg button[aria-pressed=true]{background:var(--fill);color:#f
 @keyframes pop{50%{transform:scale(1.06)}}
 @keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 
-/* atril y letras vecinas */
+/* formar palabras: fichas y cuadro */
 .atril-cur,.vec-cur{min-height:64px;border-radius:var(--r);border:2px dashed var(--line2);background:var(--paper);display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:center;padding:8px;margin-bottom:12px;font-weight:800;font-size:1.6rem;letter-spacing:.08em;color:var(--night)}
 @media (max-height:740px){.vec-cur{min-height:50px;padding:4px 8px;margin-bottom:8px}}
 .atril-cur:empty::before{content:attr(data-ph);color:var(--muted);font-size:1rem;font-weight:400;letter-spacing:0}
@@ -594,6 +594,7 @@ html[data-oscuro] .seg button[aria-pressed=true]{background:var(--fill);color:#f
 .foundhead.ok>:last-child b{color:var(--green)}
 .foundhead+.found{display:flex;flex-wrap:wrap;align-content:flex-start;gap:6px;min-height:34px;margin-bottom:10px;overflow-y:auto} /* se puede seguir tras la meta: si hay muchas palabras, se desplaza la lista y no la pantalla */
 .foundhead+.found.two{max-height:76px}
+@media (max-height:680px){.foundhead+.found.two{max-height:36px;margin-bottom:8px}}
 .foundhead+.found.fill{flex:1 1 0;min-height:76px;contain:size}
 .found-w{background:var(--night-soft);color:var(--night);letter-spacing:.04em}
 .found-w.star{background:var(--gold-fill);color:#fff}
@@ -656,13 +657,30 @@ html[data-oscuro] .seg button[aria-pressed=true]{background:var(--fill);color:#f
 
 
 /* caminos de colores */
-.flow{position:relative;max-width:400px;margin:0 auto;aspect-ratio:1}
-.fgrid{display:grid;position:absolute;inset:0;border-radius:14px;overflow:hidden;background:var(--track);gap:2px;padding:2px;touch-action:none}
-.fcell{background:var(--cell);display:grid;place-items:center;border-radius:4px}
-.fcell .dot{width:62%;height:62%;border-radius:50%;position:relative;z-index:3;box-shadow:0 0 0 3px rgba(255,255,255,.85)}
-.fsvg{position:absolute;inset:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;z-index:2}
-.fsvg polyline{fill:none;stroke-width:.34;stroke-linecap:round;stroke-linejoin:round;opacity:.9}
-.fsvg polyline.done{opacity:1}
+/* Un paño de azulejos con su cenefa alrededor. La cerámica es clara siempre, también en modo oscuro */
+.flow{--ma:clamp(7px,2.6cqw,13px);position:relative;max-width:400px;margin:0 auto;aspect-ratio:1;padding:var(--ma);border-radius:14px;background:conic-gradient(from 45deg,#E7B64A 25%,#1F3F7D 0 50%,#E7B64A 0 75%,#1F3F7D 0) 0 0/var(--ma) var(--ma);box-shadow:0 3px 10px rgba(20,25,45,.22),inset 0 0 0 1px rgba(0,0,0,.25)}
+.fpano{position:relative;width:100%;height:100%;border-radius:5px;overflow:hidden;box-shadow:0 0 0 2px #F6EBD0}
+.fgrid{display:grid;position:absolute;inset:0;background:#CFC3A8;gap:2px;padding:1px;touch-action:none;transition:background .6s}
+/* En las esquinas, un cuarto de círculo: entre cuatro azulejos se forma una rueda */
+.fcell{--t:rgba(47,95,165,.2);--b:var(--cell);border-radius:3px;background:radial-gradient(circle at 0 0,transparent 24%,var(--t) 25% 29%,transparent 30%),radial-gradient(circle at 100% 0,transparent 24%,var(--t) 25% 29%,transparent 30%),radial-gradient(circle at 0 100%,transparent 24%,var(--t) 25% 29%,transparent 30%),radial-gradient(circle at 100% 100%,transparent 24%,var(--t) 25% 29%,transparent 30%),linear-gradient(150deg,rgba(255,255,255,.5),rgba(255,255,255,0) 45%),var(--b);box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),inset 0 -2px 0 rgba(90,70,30,.14)}
+.fcell.mia{--b:color-mix(in srgb,var(--c) 22%,#FBF5E6);--t:color-mix(in srgb,var(--c) 30%,transparent)}
+.fcell.cocida{--b:var(--c);--t:rgba(255,255,255,.34);box-shadow:inset 0 0 0 1px rgba(255,255,255,.22),inset 0 -2px 0 rgba(0,0,0,.2)}
+.fsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fsvg polyline{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.fsvg .borde{stroke:color-mix(in srgb,var(--c) 62%,#10131F);stroke-width:.46}
+.fsvg .cuerpo{stroke:var(--c);stroke-width:.37}
+.fsvg .cuentas{stroke:#FFF3D2;stroke-width:.085;stroke-dasharray:0 .25}
+.fsvg .done .borde{stroke:color-mix(in srgb,var(--c) 45%,#10131F);stroke-width:.4}
+.fsvg .done .cuerpo{stroke:#FFF6E0;stroke-width:.31}
+.fsvg .done .cuentas{stroke:var(--c);stroke-width:.12}
+.fsvg .punta{fill:var(--c);stroke:#FFF6E0;stroke-width:.07}
+.fclavos{position:absolute;inset:0;pointer-events:none}
+.fclavos .dot{position:absolute;aspect-ratio:1;margin:0;border-radius:50%;translate:-50% -50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.5),rgba(255,255,255,0) 42%),var(--c);box-shadow:0 0 0 2px #FFF6E0,0 0 0 3px rgba(20,20,40,.5),0 2px 4px rgba(20,20,40,.35)}
+.fclavos .dot svg{display:block;width:100%;height:100%}
+.flow.fin .fgrid{background:#E9BE55}
+.fbrillo{position:absolute;inset:var(--ma);pointer-events:none;border-radius:5px;overflow:hidden}
+.fbrillo::before{content:"";position:absolute;inset:-20% auto -20% 0;width:45%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.62) 50%,transparent);translate:-120% 0;animation:fbrillo .95s .35s ease-in-out both}
+@keyframes fbrillo{to{translate:260% 0}}
 
 
 /* escalera de letras */

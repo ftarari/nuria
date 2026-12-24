@@ -178,6 +178,8 @@ export function toast(msg, ms = 2600) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, ms);
 }
+// Al pasar a otra pantalla del mismo juego, el aviso de la anterior sobra
+export const sinToast = () => { $('#toast').hidden = true; };
 
 // Hojas inferiores. Las «modales» oscurecen el fondo y se cierran tocándolo (como en una app);
 // la del resultado de un reto deja ver la respuesta marcada.

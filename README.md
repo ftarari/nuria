@@ -7,7 +7,7 @@ ponen las imágenes y las palabras. En los juegos los temas son solo ambientaci�
 nunca hace falta saber nada de antemano.
 
 - Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
-- Una misión distinta cada día, una sección con los 34 juegos para elegir, los clásicos de mesa y «Juegos al azar»: cualquiera de los 34, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
+- Una misión distinta cada día, una sección con los 30 juegos para elegir, los clásicos de mesa y «Juegos al azar»: cualquiera de los 30, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
 - Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
 - Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de fondo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
@@ -28,9 +28,9 @@ nunca hace falta saber nada de antemano.
 
 | Grupo | Juegos |
 | --- | --- |
-| Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Letras desordenadas, Analogías |
+| Palabras | Palabra escondida, Tablero de palabras, Formar palabras, Crucigrama, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Letras desordenadas, Analogías |
 | Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan, Problema lógico |
-| Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, Recordar imágenes, Nombres e imágenes, ¿Dónde estaba?, Orden de aparición |
+| Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, ¿Qué recuerdas? |
 | Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
 
 Las imágenes de «Las diferencias», «Colorear por números» y «Puzle» las reparte `js/laminas.js`: escenas dibujadas para NurIA
@@ -39,8 +39,8 @@ además que no sean oscuras ni grises. Los dibujos para colorear y los puzles a 
 
 ### A dos o contra el móvil
 
-Nueve de los juegos se pueden jugar también entre dos personas en el mismo móvil, por turnos, o contra el móvil, con cinco
-rivales de dificultad creciente: Tablero de palabras, Palabra escondida, Atril de letras, Letras vecinas, Sopa de letras,
+Ocho de los juegos se pueden jugar también entre dos personas en el mismo móvil, por turnos, o contra el móvil, con cinco
+rivales de dificultad creciente: Tablero de palabras, Palabra escondida, Formar palabras, Sopa de letras,
 Azulejos en hilera, Parejas, Parejas de sonidos y Eco de campanas. Se elige en la pantalla previa de cada
 juego y están juntos en Juegos → Para dos. Estas partidas no cuentan para el nivel ni para Progreso; llevan su propio
 marcador, y si se dejan a medias se pueden seguir más tarde. Todo ocurre en el móvil: no hay servidor ni cuentas.
@@ -124,7 +124,7 @@ allí. En las casas a medida se entra: tienen habitaciones, escalera y azotea.
 amueblan con más de 200 muebles y objetos, casi todos antiguos y de pueblo. Se arrastran con el dedo y se arriman solos a la pared o a
 la mesa; se pueden girar, cambiar de color, guardar en el trastero y vender por lo que costaron. También se cambian suelos, paredes, zócalos
 y cortinas, y se cuelgan pinturas o fotos de «Lo mío». Al mudarse se descuenta lo pagado por la casa anterior y los muebles van detrás. El
-apartado «Con solera» reúne los más caros, para ahorrar: cama de aros torneados, armario de dos lunas, sillas y mecedora de laca pintadas, y,
+apartado «Con solera» reúne los más caros, para ahorrar (cada uno sale también el último de su lista): cama de aros torneados, armario de dos lunas, sillas y mecedora de laca pintadas, y,
 en «Reformas», un zócalo de azulejos de lacería y dos suelos de losa hidráulica. Son dibujos propios, hechos en el momento. Se
 paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) y va en la copia de seguridad.
 
@@ -256,6 +256,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/pueblo-reyes.js`, `js/pueblo-semana.js`, `js/pueblo-pasos.js`, `js/pueblo-ruta.js`, `js/ambiente-banda.js` | Lo que recorre las calles: la cabalgata, la procesión y sus pasos, el recorrido y los tambores |
 | `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
 | `js/pruebas.js` | Modo de pruebas, provisional: un pueblo aparte, sin monedas. En la cabecera del archivo dice cómo quitarlo |
+| `js/pruebas-pueblo.js` | Los dos pueblos de muestra sin cuadrícula del modo de pruebas: calles, plazas, edificios, casas y campo, siempre iguales. Se carga solo al pedirlos |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
 | `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |

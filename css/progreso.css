@@ -82,3 +82,6 @@ html[data-oscuro] .cal i.l3,html[data-oscuro] .callegend i.l3{background:var(--g
 .timeline.best span{color:var(--gold-ink);font-weight:700}
 /* Nombres largos de juego en la cabecera del detalle: más pequeños y hasta en dos líneas */
 .appbar.largo h1{font-size:1.18rem;line-height:1.15;margin:0;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+/* Pantallas muy bajas: lo de antes de empezar, más apretado, para que se vea entero */
+@media (max-height:680px) and (max-width:759px){.gamestart .section{margin:7px 0 5px}.gamestart .lvb{min-height:42px}.gamestart .lvends{display:none}.gs-th button{min-height:42px;padding-block:2px}.gamestart .lvinfo{gap:4px 6px}.gamestart .lvinfo span{padding-block:2px}.gamestart .list{margin-top:8px}.gamestart .btn{margin-top:9px}
+  .gamestart .gs-how~.gs-body .section{margin:5px 0 4px}.gamestart .gs-how~.gs-body :is(.lvb,.gs-th button){min-height:37px}.gamestart .gs-how~.gs-body .lrow{min-height:44px;padding-block:2px}}

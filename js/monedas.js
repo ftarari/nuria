@@ -26,22 +26,21 @@ export const LENGTHS = [
 // Segundos aproximados en los niveles 1, 4, 7 y 10. Están estimados por lo que hay que hacer en cada uno
 // (fichas, casillas, preguntas, jugadas), no medidos: se pueden afinar con los tiempos que guarda Progreso.
 const SECS = {
-  intrusa: [50, 80, 100, 120], sinonimos: [50, 90, 130, 170], analogias: [50, 80, 120, 150],
+  intrusa: [45, 95, 140, 180], sinonimos: [50, 90, 130, 170], analogias: [50, 80, 120, 150],
   anagrama: [60, 120, 200, 300],
-  escondida: [120, 180, 215, 270], atril: [100, 160, 240, 330], vecinas: [120, 180, 260, 360], crucigrama: [90, 300, 480, 720],
+  escondida: [120, 180, 215, 270], formar: [130, 200, 290, 450], crucigrama: [90, 300, 480, 720],
   sopa: [100, 170, 250, 360], tablero: [480, 600, 780, 840],
-  recordar: [35, 55, 80, 120], parejas: [70, 125, 175, 250], emparejar: [45, 80, 115, 150],
-  donde: [25, 40, 55, 75], secuencia_img: [25, 35, 50, 70],
+  parejas: [70, 125, 175, 250], memoria: [80, 140, 200, 330],
   diferencias: [60, 110, 190, 330], colorear: [110, 230, 480, 900], deslizante: [75, 150, 360, 540], puzle: [60, 300, 900, 1800],
   logica: [60, 180, 420, 700],
-  gemelas: [100, 190, 290, 390], sudoku: [120, 420, 660, 900], nonograma: [90, 180, 360, 560], solitario: [300, 360, 420, 480],
+  gemelas: [100, 190, 290, 390], sudoku: [120, 420, 660, 900], nonograma: [100, 220, 420, 720], solitario: [300, 360, 420, 480],
   combinar: [45, 80, 150, 430], caminos: [40, 90, 160, 240], bloques: [30, 95, 230, 420], hilera: [50, 95, 140, 190],
   eco: [35, 65, 95, 130], escalera: [30, 45, 80, 110], parejas_son: [50, 90, 130, 190], distinto: [45, 110, 150, 210],
   melodia: [40, 110, 150, 220], palmas: [45, 65, 75, 110],
 };
 // En la misión algunos juegos largos salen recortados: cuentan como si fueran de este nivel, o este trozo de su duración
-const SHORT = { logica: 4, colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, sudoku: 1, parejas: 4, emparejar: 6 };
-const TROZO = { tablero: 0.6, solitario: 0.65 };
+const SHORT = { logica: 4, colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, sudoku: 1, parejas: 4 };
+const TROZO = { tablero: 0.6, solitario: 0.65, formar: 0.7, memoria: 0.7 };
 function seconds(id, lv, mission) {
   const s = SECS[id]; if (!s) return 60;
   let l = Math.max(1, Math.min(10, lv)), k = 1;
@@ -115,7 +114,7 @@ const gasta = (us, id) => { us[id] = [...lately(us[id]), dayKey()].slice(-PLUS.l
 // Se guardan en «logros»: nv, nivel más alto que ha salido bien en cada juego · rec, récords ya premiados · seg, retos seguidos
 // muy bien · sum, lo que valen los de esa racha
 export const NEW_LEVEL = 50, NEW_TIME = 25, NEW_RECORD = 25; // en % de lo que vale el reto
-// Atril y Letras vecinas: por cada palabra por encima de la meta, hasta un tope, y por la palabra escondida (Letras vecinas)
+// Formar palabras: por cada palabra por encima de la meta, hasta un tope, y por la palabra escondida
 export const MORE_WORD = 5, MORE_MAX = 50, HIDDEN = 15;
 export const STREAK = { 3: 15, 5: 20, 10: 25 }; // retos seguidos «Muy bien» o mejor: en % de lo que suman los de la racha, sean cortos o largos
 const pct = (value, p) => Math.max(1, Math.round((value * p) / 100));

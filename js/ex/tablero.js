@@ -1,136 +1,18 @@
-// Juegos de fichas y lógica. Aquí están Caminos de colores y Escalera de letras; los demás tienen su propio archivo.
+// Juegos de fichas y lógica. Aquí está Escalera de letras; los demás tienen su propio archivo.
 // Diseños y nombres propios; ninguno tiene cuenta atrás ni se puede «perder» de golpe.
 import { h, tap, toast, fit, rules } from '../ui.js';
-import { zoomable } from '../zoom.js';
-import { gbar, gbtn, borrar, terminar } from '../botones.js';
-import { pick, shuffle, tier, clamp } from '../util.js';
+import { gbar, gbtn, terminar } from '../botones.js';
+import { pick, tier, clamp } from '../util.js';
 import { gemelas } from './gemelas.js';
 import { hilera } from './hilera.js';
 import { solitario } from './solitario.js';
 import { sudoku } from './sudoku.js';
 import { nonograma } from './nonograma.js';
+import { caminos } from './caminos.js';
 import { bloques } from './bloques.js';
-import { still, anim, deal, flyIn, ghostFly, pop, wave, burst, touch } from '../anim.js';
+import { anim, deal, flyIn, ghostFly, pop, burst } from '../anim.js';
 
 const shake = (el) => { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); };
-// Paleta sobria compartida
-export const PAL = ['#0B5D3B', '#1F3A68', '#B7832A', '#A8443A', '#6B3A63', '#2E7D86', '#6C7A2C', '#8A5A2B'];
-
-// ======================================================================
-// Caminos de colores: unir puntos del mismo color sin cruzar caminos
-// ======================================================================
-function hamiltonPath(n) {
-  let path = [];
-  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) path.push(r * n + (r % 2 ? n - 1 - c : c));
-  const nb = (p) => { const r = Math.floor(p / n), c = p % n; return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n).map(([a, b]) => a * n + b); };
-  for (let k = 0; k < n * n * 30; k++) {
-    if (Math.random() < 0.5) path.reverse();
-    const e = path[0];
-    const cand = nb(e).filter((v) => v !== path[1]);
-    const v = pick(cand);
-    const i = path.indexOf(v);
-    path = path.slice(0, i).reverse().concat(path.slice(i));
-  }
-  return path;
-}
-const caminos = {
-  id: 'caminos', fam: 'coord', name: 'Caminos de colores', themed: false,
-  gen({ lv }) {
-    const n = tier(lv, [5, 6, 6, 6, 7, 7, 7, 8, 8, 8]);
-    const k = tier(lv, [4, 5, 5, 6, 6, 6, 7, 7, 8, 8]);
-    const path = hamiltonPath(n);
-    // Cortes en k tramos de longitud >= 3
-    const L = path.length;
-    for (let t = 0; t < 200; t++) {
-      const cuts = shuffle([...Array(L - 1).keys()].map((i) => i + 1)).slice(0, k - 1).sort((a, b) => a - b);
-      const bounds = [0, ...cuts, L];
-      let ok = true;
-      for (let i = 0; i < k; i++) if (bounds[i + 1] - bounds[i] < 3) { ok = false; break; }
-      if (!ok) continue;
-      const segs = Array.from({ length: k }, (_, i) => path.slice(bounds[i], bounds[i + 1]));
-      return { n, pairs: segs.map((sg) => [sg[0], sg[sg.length - 1]]), sol: segs, items: [] };
-    }
-    return null;
-  },
-  mount(el, s, done) {
-    const { n } = s;
-    rules(el, 'Une cada pareja de puntos del mismo color', 'Arrastra el dedo de un punto a su pareja. Los caminos no se pueden cruzar. Intenta llenar todo el tablero.');
-    const paths = s.pairs.map(() => []);
-    const endOf = {}; s.pairs.forEach(([a, b], i) => { endOf[a] = i; endOf[b] = i; });
-    const box = h('div', { class: 'flow', style: { '--n': n } });
-    const grid = h('div', { class: 'fgrid', style: { gridTemplateColumns: `repeat(${n},1fr)` } });
-    const cells = Array.from({ length: n * n }, (_, p) => { const c = h('div', { class: 'fcell', 'data-p': p }); if (endOf[p] != null) c.append(h('i', { class: 'dot', style: { background: PAL[endOf[p]] } })); grid.append(c); return c; });
-    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-    svg.setAttribute('viewBox', `0 0 ${n} ${n}`); svg.setAttribute('class', 'fsvg');
-    box.append(grid, svg);
-    const status = h('div', { class: 'count' });
-    el.append(fit(zoomable(box, { pan: () => false }), 1, 200, 470), status);
-    let cur = -1, ended = false, united = false, before = null;
-    const order = []; // caminos dibujados, del más antiguo al más reciente
-    const adj = (a, b) => (Math.abs(a - b) === 1 && Math.floor(a / n) === Math.floor(b / n)) || Math.abs(a - b) === n;
-    const owner = (p) => paths.findIndex((pt) => pt.includes(p));
-    const connected = (i) => { const pt = paths[i]; const [a, b] = s.pairs[i]; return pt.length >= 2 && ((pt[0] === a && pt[pt.length - 1] === b) || (pt[0] === b && pt[pt.length - 1] === a)); };
-    const draw = () => {
-      svg.innerHTML = '';
-      paths.forEach((pt, i) => {
-        if (pt.length < 2) return;
-        const pl = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-        pl.setAttribute('points', pt.map((p) => `${(p % n) + 0.5},${Math.floor(p / n) + 0.5}`).join(' '));
-        pl.setAttribute('stroke', PAL[i]); pl.setAttribute('class', connected(i) ? 'done' : '');
-        svg.append(pl);
-      });
-      cells.forEach((c, p) => { const o = owner(p); c.style.background = o >= 0 ? PAL[o] + '26' : ''; });
-      const nc = paths.filter((_, i) => connected(i)).length;
-      const filled = cells.filter((_, p) => owner(p) >= 0).length;
-      status.textContent = `Parejas unidas: ${nc} de ${paths.length} · Casillas: ${Math.round((100 * filled) / (n * n))} %`;
-    };
-    const check = () => {
-      if (!paths.every((_, i) => connected(i))) { if (united) { united = false; endBtn.classList.replace('sec', 'ghost'); } return; }
-      const full = cells.every((_, p) => owner(p) >= 0);
-      if (full) { ended = true; wave(cells, { step: 9, up: 6 }); burst(grid, { n: 22, spread: 130 }); setTimeout(() => done({ score: 1, text: '¡Todo unido y el tablero lleno!' }), 700); return; }
-      if (!united) { united = true; endBtn.classList.replace('ghost', 'sec'); pop(endBtn, { to: 1.08, delay: 250 }); toast('¡Todas unidas! Si puedes, llena también las casillas vacías. Si no, pulsa «Terminar».', 4200); }
-    };
-    const cellAt = (e) => { const r = grid.getBoundingClientRect(); const c = Math.floor(((e.clientX - r.left) / r.width) * n), rr = Math.floor(((e.clientY - r.top) / r.height) * n); return c >= 0 && rr >= 0 && c < n && rr < n ? rr * n + c : null; };
-    const extend = (p) => {
-      const pt = paths[cur];
-      const last = pt[pt.length - 1];
-      if (p === last) return;
-      const k = pt.indexOf(p);
-      if (k >= 0) { pt.length = k + 1; draw(); return; }
-      if (!adj(last, p)) return;
-      if (connected(cur)) return;
-      if (endOf[p] != null && endOf[p] !== cur) return;
-      const o = owner(p);
-      if (o >= 0 && o !== cur) { const op = paths[o]; op.length = op.indexOf(p); }
-      pt.push(p); draw();
-      if (connected(cur)) { touch(); s.pairs[cur].forEach((q) => pop(cells[q].firstElementChild, { to: 1.3, ms: 300 })); burst(cells[p], { n: 10, spread: 34 }); }
-    };
-    // Los caminos de la solución se dibujan de un extremo a otro
-    const trace = () => { if (still()) return; [...svg.children].forEach((pl, i) => { const L = pl.getTotalLength(); anim(pl, [{ strokeDasharray: `${L} ${L}`, strokeDashoffset: L }, { strokeDasharray: `${L} ${L}`, strokeDashoffset: 0 }], { duration: 650, delay: i * 45, easing: 'ease-in-out' }); }); };
-    const dots = () => cells.map((c) => c.firstElementChild).filter(Boolean);
-    grid.addEventListener('pointerdown', (e) => {
-      if (ended) return;
-      const p = cellAt(e); if (p == null) return;
-      e.preventDefault();
-      before = paths.map((x) => x.slice());
-      if (endOf[p] != null) { cur = endOf[p]; paths[cur] = [p]; }
-      else { const o = owner(p); if (o < 0) return; cur = o; paths[o].length = paths[o].indexOf(p) + 1; }
-      try { grid.setPointerCapture(e.pointerId); } catch (err) {}
-      draw();
-    });
-    grid.addEventListener('pointermove', (e) => { if (cur < 0 || ended) return; const p = cellAt(e); if (p != null) extend(p); });
-    const up = () => { if (cur < 0) return; const k = order.indexOf(cur); if (k >= 0) order.splice(k, 1); order.push(cur); cur = -1; draw(); check(); };
-    grid.addEventListener('pointerup', up);
-    // Toque anulado (por ejemplo, al apoyar otro dedo para ampliar): los caminos se quedan como estaban
-    grid.addEventListener('pointercancel', () => { if (cur < 0) return; paths.forEach((_, i) => { paths[i] = before[i]; }); up(); });
-    const undo = () => { if (ended) return; let i; do i = order.pop(); while (i != null && paths[i].length < 2); if (i == null) return; paths[i].length = 0; draw(); check(); };
-    const clear = () => { if (ended) return; paths.forEach((p) => (p.length = 0)); order.length = 0; draw(); check(); };
-    // Con todas las parejas unidas ya no falta más que llenar huecos; si no, se enseña una solución
-    const endBtn = terminar(() => { if (ended) return; ended = true; if (united) { done({ score: 0.8, text: 'Todas las parejas unidas. La próxima vez, intenta llenar también todo el tablero.' }); return; } s.sol.forEach((sg, i) => (paths[i] = sg.slice())); draw(); trace(); setTimeout(() => done({ score: 0.3, text: 'Esta es una forma de resolverlo.' }), 1200); }, { ready: () => united });
-    el.append(gbar(borrar(undo, clear, { ask: 'Se quitan todos los caminos que has dibujado.' }), endBtn));
-    draw(); deal(dots(), { from: 'crece', step: 40 });
-  },
-};
 
 // ======================================================================
 // Escalera de letras: juntar letras iguales para subir (A+A=B, B+B=C…)

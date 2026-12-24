@@ -1,6 +1,7 @@
 // Dibujos sueltos de la casa: alfombras, cartel de cine y lo que se ve por las ventanas. Todo se pinta aquí, sin descargar nada.
 import { rng } from './pueblo-modelos.js';
 import { Taller, mat } from './casa-taller.js';
+import { greca } from './casa-solera.js';
 const css = (h, k = 1) => { const f = (n) => Math.max(0, Math.min(255, Math.round(((h >> n) & 255) * k))); return `rgb(${f(16)},${f(8)},${f(0)})`; };
 const lienzo = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; };
 const FONDO = { granate: 0x842C30, marino: 0x2E415C, oliva: 0x5F6E46, teja: 0xA9563A, crudo: 0xE3D6BC, mostaza: 0xC9962F, rosa: 0xC98C8C };
@@ -29,7 +30,7 @@ function persa(w, h, k) {
 function jarapa(w, h, k) { const W = 512, H = Math.round((W * h) / w), [c, g] = lienzo(W, H), f = FONDO[k] || FONDO.teja, r = rng(f % 97 + 3), P = [css(f), '#EADFC6', css(f, 1.35), '#5E7F8C', '#D9A646', '#EADFC6', '#7C8C5C', css(f, 0.7), '#B8485A']; let x = 0, i = 0; while (x < W) { const q = 5 + r() * 26; g.fillStyle = P[i % 3 === 1 ? 1 : Math.floor(r() * P.length)]; g.fillRect(x, 0, q + 1, H); x += q; i++; } for (let y = 0; y < H; y += 5) for (let q = (y / 5) & 1 ? 0 : 5; q < W; q += 10) { g.fillStyle = 'rgba(0,0,0,.09)'; g.fillRect(q, y, 5, 5); } lana(g, W, H, 0.16, 6); return c; }
 function redonda(w, h, k) { const W = 512, [c, g] = lienzo(W, W), f = FONDO[k] || FONDO.crudo; g.fillStyle = css(f, 0.93); g.fillRect(0, 0, W, W); for (let q = 0; q < 15; q++) { const R = W * 0.5 * (1 - q / 15); g.fillStyle = q % 5 === 1 ? '#FBF6E9' : q % 5 === 3 ? css(f, 0.8) : css(f, q % 2 ? 0.96 : 1.03); g.beginPath(); g.arc(W / 2, W / 2, R, 0, 7); g.fill(); const n = Math.max(6, Math.round(R / 5)); for (let i = 0; i < n; i++) { const a = ((i + (q & 1) * 0.5) / n) * 6.2832; g.strokeStyle = 'rgba(60,40,20,.16)'; g.lineWidth = 2; g.beginPath(); g.arc(W / 2 + Math.cos(a) * (R - 8), W / 2 + Math.sin(a) * (R - 8), 6, a - 1.6, a + 1.6); g.stroke(); } } lana(g, W, W, 0.08, 5); return c; }
 function estera() { const W = 400, H = 280, [c, g] = lienzo(W, H); g.fillStyle = '#C9A868'; g.fillRect(0, 0, W, H); for (let x = 0; x < W; x += 14) for (let y = -10; y < H; y += 6) { const s = (x / 14) & 1 ? 1 : -1; g.strokeStyle = `rgba(${s > 0 ? '110,80,40' : '245,220,165'},.5)`; g.lineWidth = 2.4; g.beginPath(); g.moveTo(x, y + s * 4); g.lineTo(x + 14, y - s * 4); g.stroke(); } g.strokeStyle = '#8C6A36'; g.lineWidth = 9; g.strokeRect(5, 5, W - 10, H - 10); lana(g, W, H, 0.12, 2); return c; }
-export const DIBUJO = { persa, persa_g: persa, pasillo: persa, jarapa, redondal: redonda, esparto: estera };
+export const DIBUJO = { persa, persa_g: persa, pasillo: persa, jarapa, redondal: redonda, esparto: estera, greca };
 
 // Pieza de alfombra tumbada (o colgada, si v): la superficie con su dibujo, el canto y los flecos
 export function alfombraGeo(id, w, h, v) {

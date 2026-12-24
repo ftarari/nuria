@@ -385,4 +385,4 @@ function chester(t, c, w, n) {
 void patas; void rectas; void tirador; void taza; void espejoOv; void cristal; void madera; void filete;
 
 for (const k in N3) MUEBLES[k] = N3[k];
-export { MUEBLES };
+export { MUEBLES, malla, liston, punta };

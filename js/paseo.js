@@ -30,7 +30,7 @@ export function pasear({ root, view, t, casa, desde, titulo, en = null, alEntrar
     if (v.coche || v.perro || v.burro) { toast(v.coche ? 'Pasa un coche. ¡Cuidado!' : v.perro ? 'Mueve el rabo y te huele la mano.' : 'El burro ni se inmuta.', 2200); return; }
     if (v.mio && mio) { const d = dicho(v.mio, { n: suyo, saludo: saludo() }); mio(v.mio, d.texto); if (habla && v.quien) habla(v.quien, d.claves); return; }
     if (v.n >= 0 && pide && pide(v.n)) { if (habla && v.quien) habla(v.quien, [SALUDO[saludo()]]); return; }
-    if (v.quien && v.quien.puesto && v.quien.puesto.callado) { toast(`${v.nombre || 'Nazareno'}: va en la procesión y no puede pararse.`, 2200); return; }
+    if (v.quien && v.quien.puesto && v.quien.puesto.callado) { const que = v.quien.puesto.callado; toast(`${v.nombre || 'Nazareno'}: ${que === 1 ? 'va en la procesión y no puede pararse.' : que}`, 2200); return; }
     const [k, x] = contesta(v.quien); toast(con(v.nombre, x), 2200); if (habla && v.quien) habla(v.quien, [k]);
   };
   const ok = view.andar({ k: casa, en, desde, cuadro: () => mira(), vecino, edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o) toast(k === casa ? 'Tu casa.' : byId[o.b].name, 1800); } });

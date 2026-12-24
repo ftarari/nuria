@@ -19,7 +19,7 @@ import { h, adapta } from './ui.js';
 // Qué cambia en cada juego de palabras si se elige una temática (d: «del cine», «de la música»…)
 const CON_TEMA = {
   escondida: (d) => `una palabra ${d}`, tablero: (d) => `las palabras ${d} valen el doble`, atril: (d) => `fichas de una palabra ${d}`,
-  vecinas: (d) => `con palabras ${d} escondidas`, crucigrama: (d) => `solo palabras ${d}`, sopa: (d) => `solo palabras ${d}`,
+  vecinas: (d) => `con palabras ${d} escondidas`, crucigrama: (d) => `con palabras ${d}`, sopa: (d) => `solo palabras ${d}`,
   gemelas: (d) => `con dibujos ${d}`, hilera: (d) => `con dibujos ${d}`, sudoku: (d) => `con dibujos ${d}`,
 };
 // Lo que pone debajo de «Automática» en los juegos en los que la temática solo cuenta si se elige
@@ -47,7 +47,7 @@ const COMO = {
   vecinas: ['Forma palabras uniendo letras que se toquen, también en diagonal.', 'Ve tocando las letras o pasa el dedo de una a otra. Una línea une las que llevas. «Borrar» quita la última y, si lo mantienes pulsado, todas. Cuando tengas la palabra, pulsa «Enviar».', META,
     'Aparte de la meta hay un extra: una palabra escondida, con su pista. No hace falta encontrarla, pero cuenta como una más y también da monedas.',
     'Vale cualquier palabra del diccionario o de las temáticas que tenga las letras que se piden. Si eliges una temática, en el cuadro hay escondidas palabras suyas.'],
-  crucigrama: ['Toca una casilla y escribe la palabra que responde a la definición de abajo.', 'Toca otra vez la misma casilla para cambiar entre horizontal y vertical.', 'Si eliges una temática, todas las palabras son de ella.', DOS_DEDOS],
+  crucigrama: ['Toca una casilla y escribe la palabra que responde a la definición de abajo.', 'Toca otra vez la misma casilla para cambiar entre horizontal y vertical. Todas las letras sirven para dos palabras.', 'Con las flechas pasas a otra definición. Si tocas la definición, sale la lista entera.', '«Una letra» pone la de la casilla elegida, y «Ver fallos» marca en rojo las que no van.', 'Las tildes no cuentan. Si eliges una temática, muchas de las palabras y de las definiciones son suyas.', DOS_DEDOS],
   grupos: ['Hay dieciséis palabras, y van de cuatro en cuatro. Busca cuatro que tengan algo en común y pulsa «Enviar».', 'Hay trampas: muchas palabras parecen de dos o tres grupos. Piensa en sus otros significados y en frases hechas, y empieza por el grupo que solo pueda ser de una manera.', 'Solo hay una forma de repartirlas todas. «Pista» dice qué tienen en común cuatro de ellas.'],
   sopa: ['Busca en el cuadro las palabras de la lista.', 'Pasa el dedo de la primera letra a la última, o toca una y después la otra.', 'Si eliges una temática, todas las palabras son de ella.', DOS_DEDOS],
   // Fichas y lógica
@@ -109,7 +109,7 @@ const NIVEL = {
   tablero: (l) => { const x = levelOf(l); return [`tablero de ${cuadro(x.n)}`, `${x.turns} turnos`, `meta: ${x.goal} puntos`, x.blanks ? pl(x.blanks, 'comodín', 'comodines') : 'sin comodines', x.hints === Infinity ? 'pistas sin límite' : pl(x.hints, 'pista', 'pistas')]; },
   atril: (l) => [`meta: ${tier(l, [4, 5, 5, 6, 6, 7, 8, 8, 9, 10])} palabras`, `de ${l <= 1 ? 3 : 4} letras o más`, `${l <= 2 ? '6 o 7' : '7 u 8'} fichas`],
   vecinas: (l) => [`tablero de ${cuadro(l <= 4 ? 4 : 5)}`, `meta: ${tier(l, [5, 5, 6, 6, 7, 7, 8, 8, 9, 10])} palabras`, `de ${l <= 2 ? 3 : 4} letras o más`],
-  crucigrama: (l) => [`${tier(l, [5, 5, 6, 6, 7, 7, 8, 8, 9, 9])} palabras`, l >= 3 ? 'también términos propios' : 'palabras más corrientes'],
+  crucigrama: (l) => [`cuadro de ${tier(l, ['5 × 5', '6 × 5', '8 × 7', '8 × 8', '9 × 8', '10 × 8', '10 × 9', '10 × 9', '10 × 10', '11 × 10'])}`, `unas ${tier(l, [10, 12, 22, 26, 28, 32, 35, 35, 40, 41])} palabras`, `definiciones ${l <= 2 ? 'directas' : l <= 5 ? 'casi todas directas' : l <= 7 ? 'directas y rebuscadas' : 'casi todas rebuscadas'}`],
   grupos: (l) => [l <= 1 ? 'grupos muy distintos' : l <= 4 ? 'algunas palabras engañan' : l <= 7 ? 'muchas palabras engañan' : 'casi todas las palabras engañan', l <= 1 ? 'cosas de la misma clase' : l <= 3 ? 'también otros significados' : 'también frases hechas y juegos de letras'],
   sopa: (l) => [`${cuadro(tier(l, [8, 8, 9, 9, 10, 10, 10, 11, 11, 11]))} letras`, `${tier(l, [5, 6, 6, 7, 8, 8, 9, 10, 11, 12])} palabras`, l < 2 ? 'en horizontal y vertical' : l < 5 ? 'también en diagonal' : 'en diagonal y al revés'],
   gemelas: (l) => [`${gemelasN(l)} azulejos`, l <= 6 ? 'los que no están libres salen más oscuros' : 'sin marcar los que están libres'],
@@ -162,7 +162,7 @@ export const HOW_IDS = Object.keys(COMO);
 // Los botones comunes de cada juego (js/botones.js), explicados al final del «?». k: tecla de borrar del teclado, b: Borrar,
 // p: Borrar en las palmas, d: Deshacer, t: Terminar, g: la partida a medias se guarda sola
 const BOTONES = {
-  escondida: 'kt', crucigrama: 'kt', atril: 'bt', vecinas: 'bt', grupos: 'bt', tablero: 'bt', sudoku: 'bt', nonograma: 'bt', caminos: 'bt', bloques: 'bt', anagrama: 'bt',
+  escondida: 'kt', crucigrama: 'ktg', atril: 'bt', vecinas: 'bt', grupos: 'bt', tablero: 'bt', sudoku: 'bt', nonograma: 'bt', caminos: 'bt', bloques: 'bt', anagrama: 'bt',
   ordenar: 'b', cronologia: 'b', secuencia_img: 'b', escalera: 'b', palmas: 'p', solitario: 'dt', combinar: 'dt', gemelas: 'dt',
   sopa: 't', hilera: 't', diferencias: 't', deslizante: 't', colorear: 'tg', puzle: 'tg',
 };

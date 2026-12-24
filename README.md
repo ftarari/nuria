@@ -27,7 +27,7 @@ nunca hace falta saber nada de antemano.
 
 | Grupo | Juegos |
 | --- | --- |
-| Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama breve, Cuatro grupos, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Completar el refrán, Ordenar la frase, Letras desordenadas, Analogías, Encuentra las palabras, Lee y responde |
+| Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama, Cuatro grupos, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Completar el refrán, Ordenar la frase, Letras desordenadas, Analogías, Encuentra las palabras, Lee y responde |
 | Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan, Series, Problema lógico, Mayor o menor, Clasificar, Orden cronológico, Color o palabra, Tocar en orden |
 | Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, Recordar imágenes, Nombres e imágenes, Reconocer el detalle, ¿Dónde estaba?, Orden de aparición, Recuerda la ficha, Reconstruir el patrón, Repetir la secuencia, Encuentra el diferente |
 | Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
@@ -101,7 +101,9 @@ van en la copia de seguridad. Un encargo nuevo es una línea en `js/encargos-dat
 ### Fiestas
 
 El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),
-elegir una fiesta en cualquier época o ninguna. De momento están la Navidad, la Noche de Reyes y la Semana Santa. En Navidad, desde el 8 de
+elegir una fiesta en cualquier época o ninguna. Están la Navidad, la Noche de Reyes, la Semana Santa, la romería y la feria. Dos piden un
+edificio: sin iglesia no hay Semana Santa y sin la ermita de Guaditoca no hay romería (`pide`, en `js/fiestas.js`). Si falta, los ajustes lo
+explican y ofrecen construirlo, y la fiesta empieza en cuanto está. En Navidad, desde el 8 de
 diciembre, hay arcos de luces en las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con
 vecinos, un coro, un puesto de castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay
 plaza, el belén se pone en un sitio libre junto a una calle. No se guarda nada en el pueblo ni cuesta monedas: solo la elección
@@ -121,6 +123,20 @@ semana, o la que se elija en los ajustes (`nuria.puebloHermandad`). La procesió
 cabalgata (`js/pueblo-ruta.js`): cruz de guía, parejas de nazarenos, ciriales, los pasos, que andan y paran, y la banda. Los pasos y sus
 imágenes se hacen por programa en `js/pueblo-pasos.js`, con más o menos detalle según lo cerca que se miren. En los balcones, colgaduras y
 palmas (`js/pueblo-colgaduras.js`). Los tambores se calculan en `js/ambiente-banda.js`: no hay grabación ni descarga.
+
+La feria va de miércoles a domingo, la última semana de agosto. `js/pueblo-ferial.js` busca un llano junto a una calle, el mayor que haya, y
+monta lo que quepa: portada, casetas con farolillos, tablao, paseo de caballos, noria, tiovivo y puestos (`js/pueblo-feria.js`). No ocupa
+casillas del pueblo guardado: si se construye allí, se cambia de sitio o se hace más pequeña. Los caballos, y los bueyes de la romería, están
+en `js/pueblo-caballos.js`; los de cada clase se dibujan juntos y los mueve la gráfica.
+
+La ermita de Guaditoca (`js/pueblo-ermita.js`) se construye como un edificio más, pero fuera del pueblo, en medio del campo: dónde cabe
+lo dice `js/pueblo-campo.js`, y se guarda aparte de los demás edificios (`ermita`, dentro de cada pueblo). El camino hasta la primera calle se
+traza solo. Las parcelas donde está no se pueden añadir al pueblo mientras no se mueva. La «Capilla» del catálogo es otra cosa: la pequeña, de
+dentro del pueblo, que hasta la 6.3 se llamaba «Ermita» y conserva su nombre interno, `ermita`.
+
+La romería (`js/pueblo-romeria.js`) es de viernes a domingo, dos veces al año: el último sábado de abril la Virgen baja de la ermita al pueblo y
+el último de septiembre vuelve. Fuera de su fecha se elige cuál en los ajustes (`nuria.puebloRomeria`). Van el estandarte, jinetes, la Virgen a
+hombros vestida de pastora, romeros a pie y carretas de bueyes, y de vez en cuando paran a cantar y bailar.
 
 ### Personajes
 
@@ -163,6 +179,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
+| `js/ex/crucigrama*.js` | El crucigrama: el juego y cómo se elige cada uno (`crucigrama.js`), quien llena el cuadro (`-motor`), los cuadros de cada nivel (`-rejillas`), las palabras con sus definiciones (`-banco`) y las pensadas para cada tema (`-temas`) |
 | `js/laminas.js`, `js/escenas/` | De dónde salen las imágenes de los juegos que se miran despacio, y las escenas dibujadas con los cambios que admite cada una. Si se cambia un dibujo hay que rehacer `js/escenas/indice.js` con `tools/indice_escenas.mjs` |
 | `js/zonas.js`, `js/zonas-taller.js` | Convierte una imagen en zonas numeradas para colorear, en segundo plano |
 | `js/sintes.js`, `js/sonido.js`, `js/melodias.js` | Síntesis de los instrumentos, motor de sonido y melodías de dominio público |

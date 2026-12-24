@@ -3,13 +3,16 @@
 import { get, set, del, enPruebas } from './store.js';
 import { dayKey } from './util.js';
 import { N, CELL, PS, NP, STEP, FLAT, terrain, footing, CUT, heightAt, parcelOf, parcelXY, square, landscape, roads, newSeed, readRel, writeRel, cellX, toCell, shape, frontier, linked, FIELDS, fieldOf } from './pueblo-terreno.js';
+import { ERMITA, K_ERMITA, EW, ED, recinto, enErmita, susParcelas, cabeErmita, sitioErmita } from './pueblo-campo.js';
 
+export { ERMITA, K_ERMITA, recinto, enErmita, sitioErmita };
 export { N, CELL, PS, NP, STEP, cellX, toCell, parcelOf, parcelXY, terrain, shape, frontier, linked, FIELDS, fieldOf };
 const N3 = 48, OFF = (N - N3) / 2; // hasta la v2.12 el terreno era un cuadrado de 48 × 48 casillas: ahora es el centro del mundo
 
 // ---------------- Catálogo ----------------
 // w × d: casillas que ocupa (mirando de frente) · cost: plata en dificultad Fácil · pop: vecinos que caben ·
-// need: vecinos para desbloquear · crop: cosecha diaria · max: cuántos puede haber · free: no hace falta que dé a una calle
+// need: vecinos para desbloquear · crop: cosecha diaria · max: cuántos puede haber · free: no hace falta que dé a una calle ·
+// campo: va fuera del terreno del pueblo (js/pueblo-campo.js)
 export const CATS = [
   { id: 'casas', name: 'Casas' },
   { id: 'calles', name: 'Calles' },
@@ -67,9 +70,10 @@ export const BUILD = [
 
   { id: 'fuente', cat: 'ocio', name: 'Fuente', w: 2, d: 2, cost: 160, pop: 1, need: 8, free: true, desc: 'Agua fresca de la sierra, con su pilón de piedra.' },
   { id: 'plaza', cat: 'ocio', name: 'Plaza', w: 4, d: 4, cost: 240, pop: 2, need: 12, max: 3, desc: 'El corazón del pueblo: árbol, bancos y farolas.' },
-  { id: 'ermita', cat: 'ocio', name: 'Ermita', w: 3, d: 3, cost: 360, pop: 2, need: 16, max: 1, free: true, desc: 'Pequeña y blanca, con su espadaña y su campana.' },
+  { id: 'ermita', cat: 'ocio', name: 'Capilla', w: 3, d: 3, cost: 360, pop: 2, need: 16, max: 1, free: true, desc: 'Pequeña y blanca, con su espadaña y su campana.' },
   { id: 'kiosco', cat: 'ocio', name: 'Templete de música', w: 2, d: 2, cost: 240, pop: 0, need: 20, max: 1, free: true, desc: 'Para la banda en las fiestas.' },
-  { id: 'iglesia', cat: 'ocio', name: 'Iglesia', w: 4, d: 5, cost: 600, pop: 4, need: 24, max: 1, desc: 'Con su torre de campanas y un nido de cigüeñas.' },
+  { id: 'iglesia', cat: 'ocio', name: 'Iglesia', w: 4, d: 5, cost: 600, pop: 4, need: 24, max: 1, desc: 'Con su torre de campanas y un nido de cigüeñas. De aquí salen las procesiones de Semana Santa.' },
+  { id: ERMITA, cat: 'ocio', name: 'Ermita de Guaditoca', w: EW, d: ED, cost: 520, pop: 0, need: 20, max: 1, free: true, campo: true, desc: 'En medio del campo, con su plazuela y su camino hasta el pueblo. Sin ella no hay romería.' },
   { id: 'infantil', cat: 'ocio', name: 'Parque infantil', w: 3, d: 3, cost: 280, pop: 0, need: 30, free: true, desc: 'Columpios, tobogán y arenero.' },
   { id: 'caseta', cat: 'ocio', name: 'Caseta de feria', w: 2, d: 2, cost: 300, pop: 0, need: 32, free: true, desc: 'Toldo de rayas y farolillos para la feria.' },
   { id: 'torre', cat: 'ocio', name: 'Torre con cigüeñas', w: 2, d: 2, cost: 440, pop: 0, need: 44, max: 1, free: true, desc: 'Una torre antigua de piedra. Las cigüeñas vuelven cada año.' },
@@ -160,6 +164,7 @@ export function growth(t) {
 // ---------------- Guardado ----------------
 // Formato 4: { v:4, id, name, n (orden), plata, total, harvest (último día que se recogió), hoy: { d, n } (monedas ganadas jugando ese día), dif, peak, open:[ids desbloqueados], objs:[{ b, x, y, r, v, d, c, m? }], st:{ tipo:[casillas] } }
 //   x, y: casilla de arriba a la izquierda · r: giros de 90° · c: lo que costó · m: 1 si conserva el tamaño antiguo
+//   ermita: { x, y, r, d, c }, si está hecha: va en el campo y no en objs (js/pueblo-campo.js)
 //   y el terreno (land, rel, agua, via, campo), que se explica en pueblo-terreno.js
 // El formato 3 (v2.8 a v2.12) era igual, sin terreno y con 48 × 48 casillas. Las claves que no se conocen se conservan.
 const OX = (N3 - 20) / 2; // los pueblos de 10 × 10 solares quedan en el centro
@@ -275,6 +280,7 @@ function clean(t) {
   if (!lvById[t.dif]) t.dif = 'normal';
   if (t.hoy && !(typeof t.hoy.d === 'string' && num(t.hoy.n) > 0)) delete t.hoy;
   if (!Array.isArray(t.open)) t.open = [];
+  if (t.ermita && !(num(t.ermita.x, -1) >= 0 && num(t.ermita.y, -1) >= 0 && t.ermita.x < N - EW && t.ermita.y < N - EW && [0, 1, 2, 3].includes(t.ermita.r))) delete t.ermita;
   if (enPruebas) { t.pruebas = 1; t.plata = 99999; t.open = BUILD.map((b) => b.id); } // PRUEBAS (js/pruebas.js): monedas de sobra y todo a la vista
   for (const k of ['id', 'name']) if (typeof t[k] !== 'string') delete t[k];
   return t;
@@ -407,6 +413,7 @@ const REFUSE = {
 };
 // ¿Cabe aquí? skip: índice de un edificio que se está moviendo (sus casillas cuentan como libres)
 export function canPlace(t, m, b, x, y, r, { mini = false, skip = -1, street = level(t).street } = {}) {
+  if (b.campo) return cabeErmita(t, x, y, r);
   const [w, d] = dims(b, r, mini), no = (code) => ({ ok: false, code, why: REFUSE[code] });
   if (x < 0 || y < 0 || x + w > N || y + d > N) return no('out');
   const g = terrain(t); let out = false, wet = false;
@@ -440,6 +447,7 @@ export function findSpot(t, m, b, cx, cy, opts = {}) {
 }
 // Si cerca no hay hueco, el más próximo de todo el pueblo. Prueba de cerca a lejos y se queda con el primero
 export function farSpot(t, m, b, cx, cy) {
+  if (b.campo) return sitioErmita(t);
   const { mine } = terrain(t), l = [];
   for (let i = 0; i < N * N; i++) if (!m[i]) { const x = i % N, y = (i - x) / N; if (mine(x, y)) l.push([Math.hypot(x - cx, y - cy), x, y]); }
   l.sort((a, b2) => a[0] - b2[0]);
@@ -466,9 +474,12 @@ const PLOT = [60, 2, 240]; // la primera, lo que sube cada una y el tope (en Fá
 const bought = (t) => Object.values(t.land).filter((c) => c > 0).length;
 export const landPrice = (t, n = 1, k0 = bought(t)) => { let s = 0; for (let k = 0; k < n; k++) s += Math.round((Math.min(PLOT[2], PLOT[0] + PLOT[1] * (k0 + k)) * level(t).price) / 5) * 5; return s; };
 export const landLeft = (t) => NP * NP - Object.keys(t.land).length;
+// Las que se pueden añadir ahora: las que tocan al pueblo o a las elegidas (sel), menos donde está la ermita
+export function ampliables(t, sel = []) { const f = frontier(terrain(t).own, sel); for (const p of susParcelas(t)) f.delete(p); return f; }
+export const tieneErmita = (t, p) => susParcelas(t).has(p);
 // Añade las parcelas elegidas. Los caminos que pasaban por ellas vienen incluidos
 export function buyLand(t, list) {
-  const own = terrain(t).own, l = linked(own, list.filter((p) => !own[p])), k0 = bought(t), cost = landPrice(t, l.length, k0);
+  const own = terrain(t).own, e = susParcelas(t), l = linked(own, list.filter((p) => !own[p] && !e.has(p))), k0 = bought(t), cost = landPrice(t, l.length, k0);
   if (!l.length || cost > t.plata) return 0;
   const land = { ...t.land }; l.forEach((p, k) => { land[p] = landPrice(t, 1, k0 + k); });
   t.land = land; t.plata -= cost;
@@ -479,11 +490,15 @@ export function buyLand(t, list) {
 // ¿Se quedaría algún edificio torcido con estas alturas? Devuelve los que no aguantan
 export const tilted = (t, H) => { const old = terrain(t).H; return t.objs.filter((o) => { const b = byId[o.b], f = floorOf(H, b, o.x, o.y, o.r, !!o.m).off; return f > CUT && f > floorOf(old, b, o.x, o.y, o.r, !!o.m).off + 0.01; }); };
 // Cambia el campo de alrededor. Lo que ya es del pueblo se queda como está
-export function setField(t, kind) { Object.assign(t, landscape(t, kind, newSeed())); saveTown(t); }
+export function setField(t, kind) {
+  Object.assign(t, landscape(t, kind, newSeed()));
+  if (t.ermita && !cabeErmita(t, t.ermita.x, t.ermita.y, t.ermita.r).ok) { const s = sitioErmita(t); if (s) t.ermita = { ...t.ermita, ...s }; else { t.plata += t.ermita.c || 0; delete t.ermita; } } // si ahora le cae un cerro o el río encima, va a otro sitio
+  saveTown(t);
+}
 
 // ---------------- Construir, mover y quitar ----------------
 export function statusOf(b, t) {
-  const pop = population(t), have = b.street ? 0 : t.objs.filter((o) => o.b === b.id).length, p = price(b, t);
+  const pop = population(t), have = b.street ? 0 : b.campo ? (t.ermita ? 1 : 0) : t.objs.filter((o) => o.b === b.id).length, p = price(b, t);
   if (b.need > pop && !t.open.includes(b.id)) return { ok: false, lock: true, why: `Con ${b.need} vecinos`, long: `Se desbloquea cuando el pueblo tenga ${b.need} vecinos (ahora tiene ${pop}).` };
   if (b.max && have >= b.max) return { ok: false, full: true, why: b.max === 1 ? 'Ya la tienes' : `Ya tienes ${b.max}`, long: b.max === 1 ? 'Solo puede haber uno en el pueblo, y ya está puesto.' : `Solo puede haber ${b.max} en el pueblo.` };
   if (!b.street && t.plata < p) return { ok: false, poor: true, why: String(p), long: `${p - t.plata === 1 ? 'Te falta 1 moneda' : `Te faltan ${p - t.plata} monedas`}. Juega un poco más y vuelve.` };
@@ -492,11 +507,12 @@ export function statusOf(b, t) {
 export function addObj(t, b, x, y, r, v) {
   const c = price(b, t);
   t.plata -= c;
+  if (b.campo) { t.ermita = { x, y, r, d: dayKey(), c }; saveTown(t); return t.ermita; }
   const o = { b: b.id, x, y, r, v, d: dayKey(), c };
   t.objs.push(o); saveTown(t);
   return o;
 }
-export function removeObj(t, k) { const [o] = t.objs.splice(k, 1); const c = paid(o); t.plata += c; saveTown(t); return c; }
+export function removeObj(t, k) { let o = t.ermita; if (k === K_ERMITA) delete t.ermita; else [o] = t.objs.splice(k, 1); const c = paid(o); t.plata += c; saveTown(t); return c; }
 
 // Calles: camino en L de una casilla a otra
 export function line(a, b) {

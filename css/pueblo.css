@@ -49,6 +49,9 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .pv-thumb{width:64px;height:64px}
 .pv-tabs{margin:10px -14px 8px}
 .pv-tab{color:var(--ink)}
+.pv-tab.falta:not(.on){border-style:dashed;color:var(--muted)}
+.pv-obra:empty{display:none}
+.pv-obra{margin:2px 0 10px}
 .pv-tab.on,.pv-tab.on:active{background:var(--fill,var(--green));border-color:var(--fill,var(--green));color:#fff}
 .pv-cards{grid-template-columns:repeat(auto-fill,minmax(92px,1fr));grid-auto-rows:max-content}
 .pv-card{position:relative;background:var(--paper);color:var(--ink);min-height:136px;gap:1px}

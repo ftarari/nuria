@@ -4,6 +4,7 @@ import MEM from './ex/mem.js';
 import RAZON from './ex/razon.js';
 import COORD from './ex/coord.js';
 import PALABRAS from './ex/palabras.js';
+import CRUCI from './ex/crucigrama.js';
 import TABLERO from './ex/tablero.js';
 import IMAGEN from './ex/imagen.js';
 import MESA from './ex/mesa.js';
@@ -13,7 +14,7 @@ import { settings, recentSet, THEMES } from './store.js';
 import { weighted, clamp, pick } from './util.js';
 import * as mio from './mio.js';
 
-export const EXERCISES = [...LANG, ...PALABRAS, ...MESA, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD, ...MUSICA];
+export const EXERCISES = [...LANG, ...PALABRAS, ...CRUCI, ...MESA, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD, ...MUSICA];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId[id];
 

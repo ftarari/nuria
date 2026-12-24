@@ -28,7 +28,7 @@ export const LENGTHS = [
 const SECS = {
   intrusa: [12, 14, 17, 20], sinonimos: [10, 12, 16, 20], titulos: [12, 14, 17, 20], analogias: [15, 20, 25, 30],
   ordenar: [25, 32, 40, 50], anagrama: [25, 40, 60, 90], fluidez: [20, 30, 45, 60], lectura: [60, 80, 90, 130],
-  escondida: [120, 180, 215, 270], atril: [100, 160, 240, 330], vecinas: [120, 180, 260, 360], crucigrama: [150, 240, 360, 450],
+  escondida: [120, 180, 215, 270], atril: [100, 160, 240, 330], vecinas: [120, 180, 260, 360], crucigrama: [90, 300, 480, 720],
   grupos: [90, 170, 250, 330], sopa: [100, 170, 250, 360], tablero: [480, 600, 780, 840],
   recordar: [30, 45, 60, 90], parejas: [40, 75, 120, 170], emparejar: [30, 40, 55, 70], detalle: [12, 16, 20, 25],
   donde: [25, 40, 55, 75], reconocer: [30, 50, 80, 90], patron: [20, 30, 45, 60], secuencia_img: [25, 35, 50, 70],
@@ -42,7 +42,7 @@ const SECS = {
   melodia: [40, 110, 150, 220], palmas: [45, 65, 75, 110],
 };
 // En la misión algunos juegos largos salen recortados: cuentan como si fueran de este nivel, o este trozo de su duración
-const SHORT = { colorear: 1, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, grupos: 8, sudoku: 1 };
+const SHORT = { colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, grupos: 8, sudoku: 1 };
 const TROZO = { tablero: 0.6, solitario: 0.65 };
 function seconds(id, lv, mission) {
   const s = SECS[id]; if (!s) return 60;

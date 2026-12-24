@@ -33,7 +33,9 @@ function prepara(H, D) {
   return k;
 }
 const forma = (g, n) => { const h = K.H[g][n]; if (!h) return null; if (!K[g][n]) K[g][n] = { v: lee(K.D, h.v), e: h.e, j: h.j, i: h.i ? lee(K.D, h.i) : null }; return K[g][n]; };
-export const pieza = (n) => { const h = K.H.p[n]; if (!h) return null; if (!K.p[n]) { const g = (x) => (x ? lee(K.D, x) : null); K.p[n] = { ...h, t: g(h.t), bc: g(h.bc), of: g(h.of), uv: g(h.uv), si: g(h.si), sw: g(h.sw), we: g(h.we), al: g(h.al), lod: h.lod.map(g), tapa: g(h.tapa) }; } return K.p[n]; };
+export const pieza = (n) => { const h = K.H.p[n]; if (!h) return null; if (!K.p[n]) { const g = (x) => (x ? lee(K.D, x) : null); K.p[n] = { ...h, t: g(h.t), bc: g(h.bc), of: g(h.of), uv: g(h.uv), si: g(h.si), sw: g(h.sw), we: g(h.we), al: g(h.al), lod: h.lod.map(g), tapa: g(h.tapa) }; if (/^(faja|cinturon)$/.test(n)) suelta(K.p[n]); } return K.p[n]; };
+// La faja y el cinturón rozan las manos del maniquí, y una parte se iba detrás de ellas al alzar los brazos: que se queden en la cintura
+function suelta(p) { const brazo = K.huesos.map((h) => /arm|hand|dedos|pulgar/.test(h)), cintura = K.huesos.indexOf('spine_01'); for (let i = 0; i < p.si.length; i += 4) { let w = 0, m = -1; for (let k = 0; k < 4; k++) if (brazo[p.si[i + k]]) { w += p.sw[i + k]; p.sw[i + k] = 0; } else if (p.sw[i + k] && (m < 0 || p.sw[i + k] > p.sw[i + m])) m = k; if (!w) continue; if (m < 0) { m = 0; p.si[i] = cintura; } p.sw[i + m] += w; } }
 
 // Rasgos con dos sentidos: de -1 a 1
 export const RASGOS = {

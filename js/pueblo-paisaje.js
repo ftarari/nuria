@@ -258,6 +258,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
   }
   // Altura del suelo de una casilla en una esquina (la de un edificio es llana)
   const surf = (x, y, cx, cy) => { const c = cellOf(x, y); return c > 0 ? base[c - 1] : vert(cx, cy)[1]; };
+  let abierto = null; // casillas de una fiesta por las que se cruza la tapia
   // Linde: una tapia baja de piedra alrededor de lo que es del pueblo, con hueco donde pasa un camino
   function fence(S, p, q, yp, yq, nx, nz) {
     const t = 0.035, h = 0.1, L = (a, b, c) => _c.set(hash2(Math.round(a * 9), Math.round(b * 9), c) > 0.5 ? 0xE2DACA : 0xD6CCB8);
@@ -268,6 +269,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     const face = (a, b, c, d, k) => (turn ? f(a, b, c, d, k) : f(d, c, b, a, k));
     face(v(0, h), v(3, h), v(2, h), v(1, h), 1.04); face(v(1, h), v(2, h), v(2, -0.05), v(1, -0.05), 0.9); face(v(3, h), v(0, h), v(0, -0.05), v(3, -0.05), 0.9); S.capa = 0;
   }
+  const hueco = (i) => map[i] < 0 || via.has(i) || (!!abierto && abierto(i));
   function buildGround(ch) {
     const S = new Soup(fino), x0 = ch.cx * CH, y0 = ch.cy * CH;
     for (let by = y0 / 2; by < (y0 + CH) / 2; by++) for (let bx = x0 / 2; bx < (x0 + CH) / 2; bx++) {
@@ -284,11 +286,11 @@ export function createLandscape(scene, { cityMat, landMat }) {
       const i = y * N + x, me = map[i], own = g.mine(x, y), X = x * CELL - HALF, Z = y * CELL - HALF;
       if (x > 0) {
         const o = map[i - 1]; if ((me > 0 || o > 0) && me !== o) wallQuad(S, [X, Z], [X, Z + CELL], surf(x - 1, y, x, y), surf(x - 1, y, x, y + 1), surf(x, y, x, y), surf(x, y, x, y + 1), i);
-        const ow = g.mine(x - 1, y); if (own !== ow && !g.wet[i] && !g.wet[i - 1] && !((me < 0 || via.has(i)) && (o < 0 || via.has(i - 1)))) { const a = vert(x, y), b = vert(x, y + 1); fence(S, [a[0], a[2]], [b[0], b[2]], a[1], b[1], 1, 0); }
+        const ow = g.mine(x - 1, y); if (own !== ow && !g.wet[i] && !g.wet[i - 1] && !(hueco(i) && hueco(i - 1))) { const a = vert(x, y), b = vert(x, y + 1); fence(S, [a[0], a[2]], [b[0], b[2]], a[1], b[1], 1, 0); }
       }
       if (y > 0) {
         const o = map[i - N]; if ((me > 0 || o > 0) && me !== o) wallQuad(S, [X + CELL, Z], [X, Z], surf(x, y - 1, x + 1, y), surf(x, y - 1, x, y), surf(x, y, x + 1, y), surf(x, y, x, y), i + 7);
-        const ow = g.mine(x, y - 1); if (own !== ow && !g.wet[i] && !g.wet[i - N] && !((me < 0 || via.has(i)) && (o < 0 || via.has(i - N)))) { const a = vert(x, y), b = vert(x + 1, y); fence(S, [a[0], a[2]], [b[0], b[2]], a[1], b[1], 0, 1); }
+        const ow = g.mine(x, y - 1); if (own !== ow && !g.wet[i] && !g.wet[i - N] && !(hueco(i) && hueco(i - N))) { const a = vert(x, y), b = vert(x + 1, y); fence(S, [a[0], a[2]], [b[0], b[2]], a[1], b[1], 0, 1); }
       }
     }
     return S.mesh(landMat);
@@ -333,7 +335,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
   function signature(ch) {
     let a = 7, b = 11; const mix = (v) => { a = (Math.imul(a, 31) + v) | 0; b = (Math.imul(b ^ v, 16777619) + 3) | 0; };
     for (let y = Math.max(0, ch.cy * CH - 2); y < Math.min(N, ch.cy * CH + CH + 2); y++) for (let x = Math.max(0, ch.cx * CH - 2); x < Math.min(N, ch.cx * CH + CH + 2); x++) {
-      const i = y * N + x, c = map[i]; mix(c > 0 ? 1000 + Math.round(base[c - 1] * 1000) + (T.objs[c - 1].b === 'plaza' ? 7e5 : 0) + (T.objs[c - 1].x * 13 + T.objs[c - 1].y) * 1e4 : c); mix((g.wet[i] ? 1 : 0) + (g.mine(x, y) ? 2 : 0) + (via.has(i) ? 4 : 0));
+      const i = y * N + x, c = map[i]; mix(c > 0 ? 1000 + Math.round(base[c - 1] * 1000) + (T.objs[c - 1].b === 'plaza' ? 7e5 : 0) + (T.objs[c - 1].x * 13 + T.objs[c - 1].y) * 1e4 : c); mix((g.wet[i] ? 1 : 0) + (g.mine(x, y) ? 2 : 0) + (via.has(i) ? 4 : 0) + (abierto && abierto(i) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => g.mine(x + p, y + q) !== g.mine(x, y)) ? 8 : 0));
       if (!(x % 2) && !(y % 2)) mix(H[(y / 2) * K + x / 2] + 9);
     }
     for (let i = ch.cx * CH / 2; i <= (ch.cx * CH + CH) / 2; i++) { mix(H[((ch.cy * CH + CH) / 2) * K + i]); mix(H[i - ch.cx * CH / 2 + ch.cy * CH / 2 < K ? (i - ch.cx * CH / 2 + ch.cy * CH / 2) * K + (ch.cx * CH + CH) / 2 : 0]); }
@@ -434,7 +436,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
   function fillTile(tl) {
     const L = Object.fromEntries(KIND.map((k) => [k, []])), add = (k, x, z, sc, ry, y = height(x, z)) => { m4.compose(p3.set(x, y - 0.02, z), q4.setFromAxisAngle(UP, ry), s3.setScalar(sc)); L[k].push(...m4.elements); };
     const inside = (x, z) => x >= tl.x && z >= tl.z && x < tl.x + TILE && z < tl.z + TILE;
-    const cellFree = (x, z) => { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL); if (a < 0 || b < 0 || a >= N || b >= N) return exits.every((e) => nearExit(e, x, z) > e.w + 0.5) ? 1 : 0; const i = b * N + a; if (map[i] || g.wet[i] || via.has(i) || g.mine(a, b)) return 0; for (let y = b - 1; y <= b + 1; y++) for (let c = a - 1; c <= a + 1; c++) { if (isWet(c, y)) return 2; if (c >= 0 && y >= 0 && c < N && y < N && (g.mine(c, y) || via.has(y * N + c))) return 0; } return 1; };
+    const cellFree = (x, z) => { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL); if (a < 0 || b < 0 || a >= N || b >= N) return exits.every((e) => nearExit(e, x, z) > e.w + 0.5) ? 1 : 0; const i = b * N + a; if (map[i] || g.wet[i] || via.has(i) || g.mine(a, b) || (tapado && tapado(i))) return 0; for (let y = b - 1; y <= b + 1; y++) for (let c = a - 1; c <= a + 1; c++) { if (isWet(c, y)) return 2; if (c >= 0 && y >= 0 && c < N && y < N && (g.mine(c, y) || via.has(y * N + c))) return 0; } return 1; };
     const slopeAt = (x, z) => Math.hypot(height(x + 0.5, z) - height(x - 0.5, z), height(x, z + 0.5) - height(x, z - 0.5));
     const lattice = (Q, jit, sd, fn) => { for (let i = Math.floor(tl.x / Q) - 1; i <= (tl.x + TILE) / Q + 1; i++) for (let k = Math.floor(tl.z / Q) - 1; k <= (tl.z + TILE) / Q + 1; k++) { const x = (i + 0.5 + (hash2(i, k, sd) - 0.5) * jit) * Q, z = (k + 0.5 + (hash2(i, k, sd + 1) - 0.5) * jit) * Q; if (inside(x, z)) fn(x, z, hash2(i, k, sd + 2), hash2(i, k, sd + 3)); } };
     // fuera: cada cultivo con sus árboles
@@ -515,7 +517,8 @@ export function createLandscape(scene, { cityMat, landMat }) {
     // t: pueblo · m: mapa de casillas · b: altura de cada edificio. Rehace solo lo que cambia; true si ha cambiado algo
     update(t, m, b) { T = t; map = m; base = b; g = terrain(t); H = g.H; seed = (t.campo && t.campo.s) | 0; via = new Set(t.via || []); updateFar(); updateVia(); const n = updateChunks(); extra = null; return updateTiles() + n > 0; },
     // Alturas y agua de prueba mientras se da forma al terreno (sin guardar)
-    tapa(f) { tapado = f; return updateTiles() > 0; },
+    // f(i): casillas en las que hay algo de una fiesta · abre(i): aquellas en las que, además, se abre la tapia
+    tapa(f, abre = null) { tapado = f; const era = abierto; abierto = abre; return updateTiles() + (abre || era ? updateChunks() : 0) > 0; },
     clear(ex) { extra = ex && ex.size ? ex : null; return updateTiles() > 0; },
     place(x, y, z, r) { skyM.position.set(x, y, z); skyM.scale.setScalar(r); skyM.updateMatrix(); },
     destroy() { waterMat.dispose(); sombraHojas.dispose(); plotMat.dispose(); for (const k in sets) if (sets[k].im) sets[k].im.dispose(); },

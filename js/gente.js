@@ -9,7 +9,7 @@ import { crearTaller, finura } from './gente-taller.js';
 import { crearLejanos, libra } from './gente-lejos.js';
 import { deLejos } from './gente-fichas.js';
 import { vecino } from './gente-vecinos.js';
-import { abriga } from './gente-fiestas.js';
+import { abriga, deFeria } from './gente-fiestas.js';
 import { huesoDe } from './gente-andares.js';
 
 const U = 10, PI2 = Math.PI * 2, OJOS = 0.93; // metros por unidad · altura de los ojos, sobre la estatura
@@ -20,16 +20,16 @@ const ORILLA = 2.2; // por la carretera van por el borde, a esta distancia del c
 const lim = (x, a, b) => (x < a ? a : x > b ? b : x), al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)];
 
 // grupo: dónde se cuelgan · quieto: «Reducir animaciones» · avisa(): hay que volver a dibujar
-// abrigo: si van con ropa de invierno, como en Navidad · en un puesto, fuerza: a dónde apuntan sus brazos (js/gente-andares.js), y brazo: cuánto los alza el muñeco de lejos
-export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = false }) {
+// ropa: 'abrigo', con ropa de invierno, como en Navidad, o 'feria' y 'romeria', vestidos para ellas · en un puesto, fuerza: a dónde apuntan sus brazos (js/gente-andares.js), y brazo: cuánto los alza el muñeco de lejos; baja: cuánto se le hunde, a caballo
+export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null }) {
   const raiz = new THREE.Group(); raiz.scale.setScalar(1 / U); grupo.add(raiz);
   const lejos = crearLejanos(LEJANOS); raiz.add(lejos.malla, lejos.sombra);
-  let W = null, L = [], corros = [], fijos = new Map(), nivel = 3, sombras = 0, taller = null, mat = null, vivo = true, encargos = 0, reparto = 0, repone = 0, cuerpos = 0, yo = null, propios = [], ausente = null, casa = null;
+  const viste = ropa === 'abrigo' ? abriga : ropa === 'feria' || ropa === 'romeria' ? deFeria : (v) => v; let W = null, L = [], corros = [], fijos = new Map(), nivel = 3, sombras = 0, taller = null, mat = null, vivo = true, encargos = 0, reparto = 0, repone = 0, cuerpos = 0, yo = null, propios = [], ausente = null, casa = null;
 
   // ---------------- Nacer ----------------
   // mio: si es uno de los personajes creados en la app, lo que se sabe de él { id, nombre, yo, casa, f, anda, quieta }
   const nace = (n, q) => {
-    const v = q && (q.id || q.fijo) ? q : abrigo ? abriga(q || vecino(n), n) : q || vecino(n), p = crearPersona(v.f, { anda: v.anda, quieta: v.quieta, semilla: hash2(n, 7, 11) });
+    const v = q && (q.id || q.fijo) ? q : viste(q || vecino(n), n), p = crearPersona(v.f, { anda: v.anda, quieta: v.quieta, semilla: hash2(n, 7, 11) });
     return Object.assign(p, { n, nombre: v.nombre, lado: al(1, 1.95), ritmo: al(0.9, 1.06), color: libra(deLejos(v.f)), pts: null, i: 0, fin: null, para: 0, corro: null, puesto: null, visto: 0, dicho: 0, atento: 0, hola: 0, cel: -1, atasco: 0, alza: 0, gordo: 1 + Math.max(-0.12, (v.f.peso || 0) * 0.16), pide1: 0, dx: 0, dz: 0, dist: 1e9, pide2: null, viendo: false, mio: q && q.id ? q : null });
   };
   const muere = (p) => { if (p.puesto && p.puesto.corona) p.puesto.corona.removeFromParent(); if (p.fig) { raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } p.muerto = true; if (p.corro) deshace(p.corro); };
@@ -197,7 +197,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
       lejos.empieza(); const viva = sombras && pie;
       for (const p of L) {
         const m = p.fig && p.fig.malla, si = m && p.quiso && (p.viendo || (viva && p.dist < 25)); if (m) m.visible = !!si; if (p.puesto && p.puesto.corona) p.puesto.corona.visible = si || p.viendo; if (!si && !p.viendo) continue;
-        if (si) { p.fig.nivel(p.dist < CERCA[nivel] ? 0 : p.dist < MEDIO[nivel] ? 1 : 2); p.dibuja(); if (p.puesto && p.puesto.sienta) m.position.y += p.puesto.sube || 0; if (p.puesto && p.puesto.corona) corona(p, m); if (!viva) lejos.mancha(p.x, p.y, p.z, 0.34 * p.gordo); } else { if (p.puesto && p.puesto.corona) corona(p, null); lejos.pon(p.x, p.y, p.z, p.rumbo, p.alto, p.color, p.fase, p.k, p.gordo, p.puesto && p.puesto.sienta ? 1 : 0, p.gesto ? p.gesto.w * 2.3 : (p.puesto && p.puesto.brazo) || 0); if (p.px > 6) lejos.mancha(p.x, p.y, p.z, 0.32 * p.gordo); }
+        if (si) { p.fig.nivel(p.dist < CERCA[nivel] ? 0 : p.dist < MEDIO[nivel] ? 1 : 2); p.dibuja(); if (p.puesto && p.puesto.sienta) m.position.y += p.puesto.sube || 0; if (p.puesto && p.puesto.corona) corona(p, m); if (!viva) lejos.mancha(p.x, p.y, p.z, 0.34 * p.gordo); } else { if (p.puesto && p.puesto.corona) corona(p, null); lejos.pon(p.x, p.y - ((p.puesto && p.puesto.baja) || 0), p.z, p.rumbo, p.alto, p.color, p.fase, p.k, p.gordo, p.puesto && p.puesto.sienta ? 1 : 0, p.gesto ? p.gesto.w * 2.3 : (p.puesto && p.puesto.brazo) || 0); if (p.px > 6) lejos.mancha(p.x, p.y, p.z, 0.32 * p.gordo); }
       }
       lejos.acaba();
     },

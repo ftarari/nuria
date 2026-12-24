@@ -35,7 +35,7 @@ export const RANGOS = [
 // con: solo si hay alguno · calle: casillas de calle de esos tipos · tierra: parcelas · antes: se pide en cuanto se pueda
 // En los textos, {j} es el sitio de al lado («la fuente», «el bar»), {aj} «a la fuente», «al bar» y {dj} «de la fuente», «del bar»
 export const LUGAR = {
-  fuente: 'la fuente', pozo: 'el pozo', iglesia: 'la iglesia', ermita: 'la ermita', encina: 'la encina', parque: 'el parque', arbol: 'el naranjo', naranjo: 'los naranjos', escuela: 'la escuela', colegio: 'el colegio',
+  fuente: 'la fuente', pozo: 'el pozo', iglesia: 'la iglesia', ermita: 'la capilla', encina: 'la encina', parque: 'el parque', arbol: 'el naranjo', naranjo: 'los naranjos', escuela: 'la escuela', colegio: 'el colegio',
   farmacia: 'la farmacia', salud: 'el centro de salud', biblioteca: 'la biblioteca', libreria: 'la librería', plaza: 'la plaza', ayuntamiento: 'el ayuntamiento', bar: 'el bar', restaurante: 'el restaurante', bus: 'la parada del autobús',
   estacion: 'la estación', infantil: 'los columpios', castillo: 'el castillo', residencia: 'la residencia', teatro: 'el teatro', kiosco: 'el templete', cineverano: 'el cine de verano', huerto: 'el huerto', colmenas: 'las colmenas',
   ovejas: 'el corral de las ovejas', dehesa: 'la dehesa', museo: 'el museo', hotel: 'el hotel', mercado: 'el mercado', correos: 'la oficina de Correos', torre: 'la torre', piscina: 'la piscina', horno: 'el horno',
@@ -109,7 +109,7 @@ const C = [
   ['hotel', 8, { pon: 'hotel', sin: ['hotel'] }, 'Un hotel', 'Los que vienen a comer preguntan dónde dormir, y mi sofá no da para más. ¿Un hotel?', 'Ya tenemos el primer huésped. Se quedaba dos días y va por seis.'],
   ['peluqueria', 13, { pon: 'peluqueria', sin: ['peluqueria'] }, 'Una peluquería', 'Llevo un año peinándome yo sola, y se nota. ¿Ponemos una peluquería?', 'Mírame bien. ¿A que parezco otra?'],
   ['residencia', 1, { pon: 'residencia', sin: ['residencia'] }, 'Una residencia con jardín', 'Hay amigos míos que ya no se apañan solos. ¿Una residencia, con su jardín y sus bancos?', 'Ya han montado un torneo de dominó. Van a durar cien años.'],
-  ['ermita', 13, { pon: 'ermita', sin: ['ermita'] }, 'Una ermita', 'De niña subía a la ermita con mi madre. ¿Haríamos una aquí, pequeña y blanca?', 'La campana suena igual que aquella. Gracias, hija.'],
+  ['ermita', 13, { pon: 'ermita', sin: ['ermita'] }, 'Una capilla', 'De niña iba con mi madre a una capilla. ¿Haríamos una aquí, pequeña y blanca?', 'La campana suena igual que aquella. Gracias, hija.'],
   ['iglesia', 13, { pon: 'iglesia', sin: ['iglesia'] }, 'Una iglesia con campanas', 'Me guío por la luz y llego tarde a todo. ¿Y una iglesia con campanas que den la hora?', 'He oído las doce desde la cocina. Y dos veces, por si acaso.'],
   ['plaza', 1, { pon: 'plaza', sin: ['plaza'] }, 'Una plaza', 'Quedamos siempre «por ahí», y así no hay quien se encuentre. ¿Hacemos una plaza?', 'Ya podemos decir «en la plaza». Parece poco, pero no lo es.'],
   ['templete', 9, { pon: 'kiosco', sin: ['kiosco'] }, 'Un templete de música', 'El coro ensaya en un garaje y sonamos a garaje. ¿Y un templete para cantar al aire libre?', 'Qué bien suena. El domingo estrenamos, y tú en primera fila.'],

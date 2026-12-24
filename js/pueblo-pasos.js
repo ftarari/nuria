@@ -132,6 +132,14 @@ function saya(b, col, borda, faja) {
   gota(b, 0.05, 0.05, 1.05, 0.13, borda, { noao: true, sz: 0.4 });
 }
 
+// El manto corto de la pastora, desde los hombros y abierto por delante
+const ALZADA = 0.3;
+function esclavina(b, col, borda) {
+  const N = b.lite ? 10 : 24, S = [[1.465, 0.09, 0.085], [1.42, 0.19, 0.125], [1.32, 0.25, 0.17], [1.19, 0.275, 0.195], [1.05, 0.3, 0.2], [0.8, 0.345, 0.25], [0.5, 0.41, 0.32], [0.22, 0.47, 0.39], [0.12, 0.485, 0.41]].reverse(), en = (k) => S.map(([y, x, z]) => { const F = []; for (let j = 0; j <= N; j++) { const u = (j / N) * 2 - 1, a = PI + u * PI * (0.64 + 0.3 * Math.min(1, Math.max(0, (y - 1) / 0.35))), q = k * (1 + Math.sin(u * 19) * 0.022 * (1.5 - y)); F.push([Math.sin(a) * x * q, y, Math.cos(a) * z * q - 0.015]); } return F; });
+  lamina(b, en(1), (i, j) => (i < 1 || j < 1 || j > N - 2 ? borda : col), [0, 0.8, 0]); lamina(b, en(0.97), 0xDCD3C0, [0, 0.8, -9]);
+}
+function oveja(b) { const c = 0xF1EBDC, o = 0x4A3B32; for (const [x, y, z, r] of [[0, 0.42, 0, 0.2], [0, 0.44, 0.17, 0.17], [0, 0.44, -0.18, 0.18], [0.07, 0.5, 0.05, 0.14], [-0.07, 0.5, -0.06, 0.14]]) esf(b, r, x, y, z, c, NO); esf(b, 0.085, 0, 0.6, 0.38, o, { noao: true, sz: 1.35, sy: 0.95 }); esf(b, 0.1, 0, 0.66, 0.31, c, NO); for (const s of [-1, 1]) { esf(b, 0.045, s * 0.1, 0.62, 0.33, o, { noao: true, sx: 1.4, sy: 0.5 }); for (const z of [-0.18, 0.18]) tubo(b, 0.03, 0.026, 0.28, 6, s * 0.09, 0, z, o, NO); } }
+
 // ---------------- Las imágenes ----------------
 const cristo = (ropa, mas = {}) => ({ hombre: 1, edad: 1.28, peso: -0.3, musculo: 0.1, tono: [236, 210, 192], ojos: 0, pelo: ['larga', 'castano'], barba: 0.95, cejas: 1, ovalo: 5, cara: { arco: 0.8, inclina: -0.7, relleno: -0.45, pomulos: 0.4, boca: -0.2, perfil: 0.2 }, torso: !ropa.some((r) => r[0] === 'tunica'), ropa, ...mas });
 const virgen = (saya) => ({ hombre: 0, edad: 1.02, peso: -0.25, tono: 'palida', ojos: 0, pelo: ['calvo', 'castano'], labios: 0.3, cejas: 1, ovalo: 2, cara: { arco: 0.9, inclina: -0.6, cejas: 0.6, ojos: 0.35, nariz: -0.3, boca: -0.3, relleno: 0.1, menton: -0.2 }, ropa: [['tunica', saya]] });
@@ -235,6 +243,20 @@ const w = 0.12, a = [0.24, y + 1.8, 0.66], q = [0.2, y + 0.2, -2.02], v3 = (p) =
   cruz: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x1C5A38, manto: 0x174A30, tela: 0x1C5A38, flor: BLANCAS }), imagenes: [dolorosa(0xEDE6D4, ORO)] },
   amargura: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x3F2060, manto: 0x351A52, tela: 0x3C1F55, flor: BLANCAS }), imagenes: [dolorosa(0xE9DFC8, ORO, { x: -0.12 }), juan(0.62, -0.28, -0.55)] },
   dolores: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x8A1622, manto: 0x1B1D3A, tela: 0x8A1622, flor: BLANCAS }), imagenes: [dolorosa(0xF1ECDF, ORO, { x: -0.12 }), juan(0.62, -0.28, -0.55)] },
+  // La Virgen de Guaditoca, de pastora y en unas andas que se llevan a hombros (js/pueblo-romeria.js)
+  pastora: {
+    alto: 1.74, hace(b) {
+      const [c, s, r] = ORO, A = 0.5, L = 0.68; for (const x of [-1, 1]) { b.cbox(0.075, 0.075, 3.9, x * 0.37, 1.475, 0, 0x5A3823, NO); for (const z of [-1, 1]) esf(b, 0.05, x * 0.37, 1.475, z * 1.96, r, NO); } for (const z of [-0.62, 0.62]) b.cbox(0.84, 0.06, 0.08, 0, 1.475, z, 0x5A3823, NO);
+      moldura(b, A, L, [[1.5, 0.05, s], [1.54, 0.07, c], [1.6, 0.02, s], [1.68, 0.03, c], [1.73, 0.07, r], [1.76, 0.03, c], [1.76, -0.3, s]]); for (const q of contorno(A, L, 0.16)) gota(b, 0.05, q.x, 1.63, q.z, r, { noao: true, ry: q.a, sy: 1.1, sz: 0.4 });
+      flores(b, 1.74, [0xF6F2E8, 0xF2B8C0, 0xFBF8F0, 0xE9C94A, 0xF6F2E8], (x, z) => 0.05 + 0.05 * Math.max(0, 1 - Math.hypot(x, z) * 1.6), { A: 0.46, L: 0.64, n: 210, r: 0.052, libre: (x, z) => Math.hypot(x, z + 0.06) > 0.24 }); for (const x of [-1, 1]) for (const z of [-1, 1]) { b.push(x * 0.44, 1.74, z * 0.6); tubo(b, 0.055, 0.035, 0.13, 10, 0, 0, 0, PLATA[0], NO); for (let i = 0; i < (b.lite ? 5 : 16); i++) { const a = i * 2.4, k = 0.02 + suerte(i, 7) * 0.09; esf(b, 0.034, Math.sin(a) * k, 0.17 + (0.11 - k) * 1.3 + suerte(i, 9) * 0.05, Math.cos(a) * k, [0xF6F2E8, 0xF2B8C0, 0x5F7F4A, 0xFBF8F0][i % 4], NO); } b.pop(); } // las jarras, en las esquinas
+      tubo(b, 0.24, 0.29, 0.08, 12, 0, 1.74, -0.06, c, NO); tubo(b, 0.21, 0.23, 0.17, 12, 0, 1.82, -0.06, s, NO); tubo(b, 0.26, 0.22, 0.05, 12, 0, 1.99, -0.06, r, NO); // la peana
+      b.push(0, 1.74 + ALZADA, -0.06); esclavina(b, 0xF1ECDE, c); b.pop(); for (const [x, z, a] of [[-0.3, 0.32, 0.5], [0.27, 0.36, -0.7]]) { b.push(x, 1.8, z, a, 0.36); oveja(b); b.pop(); }
+    },
+    imagenes: [{ f: { ...virgen(0xF6F2E8), pelo: ['larga', 'castano'], ojos: 2 }, extra: (b) => { saya(b, 0xF6F2E8, ORO[0], 0xC79A35); }, F: [['upperarm_l', 0.42, -0.88, 0.2], ['lowerarm_l', 0.3, 0.02, 0.95, 0.4], ['hand_l', -0.1, 0.1, 0.95, 0.6], ['upperarm_r', -0.42, -0.8, 0.42], ['lowerarm_r', -0.12, 0.5, 0.85, -0.4], ['hand_r', 0, 0.6, 0.8, -0.9]], mira: [0.08, -0.12], ojos: 0.1, x: 0, y: ALZADA, z: -0.06, a: 0,
+      cabeza: (b) => { const P = 0xE3C988; b.push(0, 0.012, -0.02); b.m.multiply(new THREE.Matrix4().makeRotationX(-0.24)); tubo(b, 0.21, 0.225, 0.012, 24, 0, -0.045, 0, P, { noao: true, tapa: 1 }); tubo(b, 0.092, 0.108, 0.075, 20, 0, -0.036, 0, P, { noao: true, tapa: 1 }); tubo(b, 0.11, 0.112, 0.022, 20, 0, -0.034, 0, ORO[0], NO); for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; esf(b, 0.017, Math.sin(a) * 0.115, -0.018, Math.cos(a) * 0.115, i % 2 ? 0xF2B8C0 : 0xF6F2E8, NO); } b.pop(); },
+      junto: { hand_r: (b) => { palo(b, [0, -0.95, 0.05], [0, 0.62, 0.05], 0.013, ORO[1]); for (let i = 0; i < 9; i++) { const a = (i / 9) * PI * 1.45, e = ((i + 1) / 9) * PI * 1.45; palo(b, [0.075 - Math.cos(a) * 0.075, 0.62 + Math.sin(a) * 0.075, 0.05], [0.075 - Math.cos(e) * 0.075, 0.62 + Math.sin(e) * 0.075, 0.05], 0.012, ORO[2]); } for (const s of [-1, 1]) b.cbox(0.035, 0.2, 0.012, s * 0.028, 0.43, 0.065, 0xF6F2E8, { noao: true, rz: s * 0.22 }); }, // el cayado
+        hand_l: (b) => { b.push(0.02, 0.045, 0, -0.5, 0.88); tubo(b, 0.055, 0.1, 0.3, 12, 0, -0.06, 0, 0xF6F2E8, NO); tubo(b, 0.101, 0.103, 0.018, 12, 0, -0.06, 0, ORO[0], NO); esf(b, 0.056, 0, 0.3, 0.008, 0xEBC9A8, { noao: true, sy: 1.12 }); esf(b, 0.059, 0, 0.318, -0.008, 0x6B4526, NO); tubo(b, 0.098, 0.105, 0.008, 16, 0, 0.342, 0, 0xE3C988, { noao: true, tapa: 1 }); tubo(b, 0.045, 0.052, 0.034, 12, 0, 0.348, 0, 0xE3C988, { noao: true, tapa: 1 }); for (const s of [-1, 1]) { palo(b, [s * 0.05, 0.2, 0.01], [s * 0.1, 0.14, 0.09], 0.02, 0xF6F2E8, NO, 0.016, 7); esf(b, 0.018, s * 0.1, 0.14, 0.1, 0xEBC9A8, NO); } b.pop(); } } }], // el Niño
+  },
 };
 function palma(b) { for (let k = 0; k < 9; k++) { const t = k / 9; for (const s of [-1, 1]) b.cbox(0.012, 0.3 - t * 0.12, 0.006, s * 0.03 * (1 - t), -0.25 - t * 0.55, s * 0.01, k % 2 ? 0xE6D48A : 0xD8C36E, { noao: true, rz: s * 0.35 }); } palo(b, [0, 0.12, 0], [0, -0.95, 0], 0.008, 0xCDB765); }
 // La burra, de pie, mirando a +Z. e: su tamaño ya va en push()

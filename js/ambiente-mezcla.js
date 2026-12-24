@@ -1,6 +1,6 @@
 // Qué se oye en el pueblo según dónde se mira, lo que hay construido, la hora y el mes. Solo cuentas: el sonido lo hace js/ambiente.js.
 // Todo en metros (U por unidad del pueblo), como en js/gente.js.
-import { N, CELL, byId, dims } from './pueblo-datos.js';
+import { N, CELL, byId, dims, recinto } from './pueblo-datos.js';
 
 const U = 10, lim = (x, a, b) => Math.max(a, Math.min(b, x)), mez = (a, b, t) => a + (b - a) * t;
 // Sube de 0 a 1 entre a y b, y baja entre c y d
@@ -22,6 +22,7 @@ export function mapa(t) {
     const [w, d] = dims(b, o.r, !!o.m), x = cen(o.x + w / 2), z = cen(o.y + d / 2);
     if (s) (focos[s[0]] = focos[s[0]] || []).push([x, z, s[1]]); if (k >= 0 && k < rango) { rango = k; campana = [x, z]; }
   }
+  if (t.ermita) { hay.add('ermita'); if (!campana) { const q = recinto(t.ermita); campana = [cen(q.x + q.w / 2), cen(q.y + q.d / 2)]; } } // la del campo también toca, si no hay otra
   return { agua: (t.agua || []).map((i) => [cen((i % N) + 0.5), cen(Math.floor(i / N) + 0.5)]), focos, campana, hay };
 }
 

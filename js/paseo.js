@@ -1,8 +1,9 @@
 // Pasear por el pueblo en primera persona: la palanca, el letrero de «Tu casa» y lo que pasa al tocar un edificio o a un vecino.
 // La cámara y por dónde se puede andar están en pueblo3d.js y pueblo-pie.js. La vista es la misma del pueblo, sin cargar nada más.
+import { visitable } from './visitas/visitas.js';
 import { h, tap, toast } from './ui.js';
 import { get, set } from './store.js';
-import { byId } from './pueblo-datos.js';
+import { byId, K_ERMITA, ERMITA } from './pueblo-datos.js';
 import { ponPalo } from './andar.js';
 import { dicho, SALUDO } from './gente-tarjeta.js';
 
@@ -28,15 +29,16 @@ export function pasear({ root, view, t, casa, desde, titulo, en = null, ante = -
   const palo = h('div', { class: 'cs-palo', 'aria-hidden': 'true' }, h('i', {})), entra = h('button', { class: 'pv-build', type: 'button', hidden: true, html: `${CASA}<span>Entrar en casa</span>` }), sube = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${ARRIBA}<span>Ver desde arriba</span>` });
   const letrero = h('button', { class: 'cs-letrero', type: 'button', hidden: true }), arr = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M12 19V6M6.500 11.500 12 6l5.500 5.500')}<span>Subir</span>` }), aba = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M12 5v13M6.500 12.500 12 18l5.500-5.500')}<span>Bajar</span>` }), calle = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M11 4H5v16h6M20 12H10M16.500 8.500 20 12l-3.500 3.500')}<span>Salir a la calle</span>` });
   const hud = h('div', { class: 'cs-hud' }, palo, h('div', { class: 'cs-hudr' }, entra, arr, aba, calle, sube)); let den = null; // den: la casa a medida en la que se está
-  const enCasa = (s) => { den = s && s.dentro ? s : null; arr.hidden = !den || den.k >= den.tope; aba.hidden = !den || den.k <= 0; calle.hidden = !den; sube.hidden = !!den; titulo(den ? (den.azotea ? 'En la azotea' : SALA[den.sala] || 'Dentro de la casa') : 'A pie'); if (den && !get('puebloDentro', 0)) { set('puebloDentro', 1); toast('Arrastra para mirar y toca el suelo de otra habitación para ir a ella.', 4200); } }; let voy = false, vivo = true, raf = 0;
+  const enCasa = (s) => { den = s && s.dentro ? s : null; arr.hidden = !den || den.k >= den.tope; aba.hidden = !den || den.k <= 0; calle.hidden = !den; sube.hidden = !!den; titulo(den ? den.titulo || (den.azotea ? 'En la azotea' : SALA[den.sala] || 'Dentro de la casa') : 'A pie'); if (den && !get('puebloDentro', 0)) { set('puebloDentro', 1); toast('Arrastra para mirar y toca el suelo de otra habitación para ir a ella.', 4200); } }; let voy = false, vivo = true, raf = 0;
   const vecino = (v) => {
     if (v.coche || v.perro || v.burro) { toast(v.coche ? 'Pasa un coche. ¡Cuidado!' : v.perro ? 'Mueve el rabo y te huele la mano.' : 'El burro ni se inmuta.', 2200); return; }
     if (v.mio && mio) { const d = dicho(v.mio, { n: suyo, saludo: saludo() }); mio(v.mio, d.texto); if (habla && v.quien) habla(v.quien, d.claves); return; }
     if (v.n >= 0 && pide && pide(v.n)) { if (habla && v.quien) habla(v.quien, [SALUDO[saludo()]]); return; }
     if (v.quien && v.quien.puesto && v.quien.puesto.callado) { const que = v.quien.puesto.callado; toast(`${v.nombre || 'Nazareno'}: ${que === 1 ? 'va en la procesión y no puede pararse.' : que}`, 2200); return; }
+    if (v.dice) { toast(con(v.nombre, v.dice), 3200); if (habla && v.quien) habla(v.quien, [SALUDO[saludo()]]); return; }
     const [k, x] = contesta(v.quien); toast(con(v.nombre, x), 2200); if (habla && v.quien) habla(v.quien, [k]);
   };
-  const ok = view.andar({ k: ante >= 0 ? ante : casa, en, desde, cuadro: () => mira(), vecino, suya: (k) => k === casa, casa: enCasa, edificio: (k) => { const o = t.objs[k]; voy = k === casa; if (o && o.L && k !== casa) toast('Está abierta. Puedes pasar.', 1800); else if (o) toast(k === casa ? 'Tu casa.' : o.n ? `${o.n} · ${byId[o.b].name}` : byId[o.b].name, 1800); } });
+  const ok = view.andar({ k: ante !== -1 ? ante : casa, en, desde, cuadro: () => mira(), vecino, suya: (k) => k === casa, casa: enCasa, edificio: (k) => { const o = k === K_ERMITA ? { ...t.ermita, b: ERMITA } : t.objs[k]; voy = k === casa; if (o && k !== casa && (o.L || visitable(o) || o.b === 'futbol')) toast(o.L ? 'Está abierta. Puedes pasar.' : `${o.n || byId[o.b].name}. Puedes pasar.`, 1800); else if (o) toast(k === casa ? 'Tu casa.' : o.n ? `${o.n} · ${byId[o.b].name}` : byId[o.b].name, 1800); } });
   if (!ok) { toast('Todavía no hay calles por las que pasear.'); return null; }
   const aj = afina && h('button', { class: 'pv-tool cs-afina', type: 'button', 'aria-label': 'Calidad de los gráficos', html: AFINA }); if (aj) { tap(aj, afina); root.append(aj); }
   root.classList.add('pv-pie'); root.append(letrero, hud); ponPalo(palo, () => view.pie && view.pie.paseo, () => { voy = false; }); titulo('A pie'); enCasa(null); tap(arr, () => view.planta(den.k + 1), 200); tap(aba, () => view.planta(den.k - 1), 200); tap(calle, () => view.salir(), 200);

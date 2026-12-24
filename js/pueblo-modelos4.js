@@ -35,7 +35,7 @@ function campanas(b, x, y, z, w, a, h, n = 1, marco = 0, punta = false) {
     b.push(x, 0, z, (i * PI) / 2);
     for (let k = 0; k < n; k++) {
       const X = (k - (n - 1) / 2) * a * 1.75, f = w / 2; if (marco) b.box(a + 0.036, h + a * 0.75 + 0.02, 0.008, X, y - 0.012, f, marco, NO);
-      if (punta) ojiva(b, X, y, f + 0.008, a, h, HUECO); else { b.box(a, h, 0.02, X, y, f - 0.003, HUECO, SE); b.cyl(a / 2, a / 2, 0.02, 10, X, y + h, f - 0.003, HUECO, { rx: PI / 2, center: true, t0: -PI / 2, tl: PI, noao: true, keep: true }); }
+      if (punta) ojiva(b, X, y, f + 0.008, a, h, HUECO); else { b.box(a, h, 0.02, X, y, f - 0.003, HUECO, SE); b.cyl(a / 2, a / 2, 0.02, 10, X, y + h, f - 0.003, HUECO, { rx: PI / 2, center: true, t0: PI / 2, tl: PI, noao: true, keep: true }); }
       campana(b, X, y + h * 0.5, f + 0.004, a, 0.5);
     }
     b.pop();
@@ -155,7 +155,7 @@ MODELS.barroca = (b, { v = 0 } = {}) => {
   b.push(0, 0, z1); b.box(0.8, 1.02, 0.1, 0, 0, 0, PAL.cal);
   for (const s of [-1, 1]) for (const k of [0.17, 0.335]) { b.box(0.052, 0.56, 0.04, s * k, 0.06, 0.06, C, NO); b.box(0.07, 0.07, 0.055, s * k, 0, 0.06, PAL.piedra2, NO); b.box(0.068, 0.025, 0.05, s * k, 0.6, 0.06, C2, NO); if (k < 0.3) { b.box(0.045, 0.32, 0.03, s * k, 0.69, 0.055, C, NO); } }
   b.box(0.78, 0.035, 0.075, 0, 0.625, 0.055, C2, SE); b.box(0.8, 0.02, 0.09, 0, 0.66, 0.055, C, NO); b.door(0, 0.052, 0.2, 0.32, PAL.madera, { arch: true, frame: PAL.piedra }); b.cbox(0.007, 0.36, 0.012, 0, 0.19, 0.066, 0x4A3220, NO);
-  b.box(0.13, 0.2, 0.012, 0, 0.71, 0.05, C2, NO); b.box(0.1, 0.13, 0.016, 0, 0.72, 0.052, HUECO, NO); b.cyl(0.05, 0.05, 0.016, 10, 0, 0.85, 0.052, HUECO, { rx: PI / 2, center: true, t0: -PI / 2, tl: PI, noao: true }); if (!b.lite) { b.cone(0.03, 0.11, 8, 0, 0.72, 0.064, 0x5E7A99, NO); b.ico(0.014, 0, 0.838, 0.064, 0xE7B98F, NO); }
+  b.box(0.13, 0.2, 0.012, 0, 0.71, 0.05, C2, NO); b.box(0.1, 0.13, 0.016, 0, 0.72, 0.052, HUECO, NO); b.cyl(0.05, 0.05, 0.016, 10, 0, 0.85, 0.052, HUECO, { rx: PI / 2, center: true, t0: PI / 2, tl: PI, noao: true }); if (!b.lite) { b.cone(0.03, 0.11, 8, 0, 0.72, 0.064, 0x5E7A99, NO); b.ico(0.014, 0, 0.838, 0.064, 0xE7B98F, NO); }
   b.box(0.8, 0.03, 0.13, 0, 1.01, 0.01, C2, SE); // y el remate curvo
   { const n = b.lite ? 6 : 14, q = (i) => { const u = -1 + (2 * i) / n, a = Math.abs(u); return [u * 0.36, 1.04 + (a < 0.5 ? 0.17 + 0.13 * Math.sqrt(1 - (a / 0.5) ** 2) : 0.17 * (1 - ((a - 0.5) / 0.5)) ** 1.6)]; }; for (let i = 0; i < n; i++) { const [x0, y0] = q(i), [x1, y1] = q(i + 1); for (const s of [-1, 1]) b.quad([x0, 1.03, s * 0.045], [x1, 1.03, s * 0.045], [x1, y1, s * 0.045], [x0, y0, s * 0.045], PAL.cal, [0, 1.1, 0], NO); b.quad([x0, y0, 0.06], [x1, y1, 0.06], [x1, y1, -0.06], [x0, y0, -0.06], C, [0, 0.6, 0], NO); b.quad([x0, y0, 0.06], [x1, y1, 0.06], [x1, y1 - 0.024, 0.06], [x0, y0 - 0.024, 0.06], C, [0, 1, 0], NO); } }
   oculo(b, 0, 1.18, 0.046, 0.05, C); cruz(b, 0, 1.33, 0, 0.13, PAL.forja, 0.012); b.pop();

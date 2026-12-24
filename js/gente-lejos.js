@@ -22,7 +22,7 @@ function muneco() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('pz', new THREE.Float32BufferAttribute(Z, 2)); g.setIndex(I); return g;
 }
 const VERT = /* glsl */`
-attribute vec2 pz; attribute vec4 iCol; attribute vec4 iMas; attribute vec4 iMov; varying vec3 vCol;
+attribute vec2 pz; attribute vec4 iCol; attribute vec4 iMas; attribute vec4 iMov; varying vec3 vCol; varying vec3 vCam; varying vec3 vPie; varying vec3 vMed;
 vec3 deUno( float f ) { vec3 c = vec3( floor( f / 65536.0 ), mod( floor( f / 256.0 ), 256.0 ), mod( f, 256.0 ) ) / 255.0; return mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, c ) ); }
 bool lleva( float f, float b ) { return mod( floor( f / b ), 2.0 ) > 0.5; }`;
 const GIRA = /* glsl */`
@@ -35,11 +35,17 @@ const MUEVE = /* glsl */`
 	if ( parte > 4.5 && ! lleva( iMas.z, parte < 5.5 ? 1.0 : parte < 6.5 ? 2.0 : parte < 7.5 ? 8.0 : 32.0 ) ) transformed = vec3( 0.0, 1.0, 0.0 );
 	bool suelo = parte > 4.5 && parte < 5.5 && lleva( iMas.z, 16.0 ) && ! sienta; if ( suelo && position.y < 0.5 ) transformed.y = 0.05; // la túnica y la falda larga llegan al suelo
 	float cu = pz.y; if ( lleva( iMas.z, 64.0 ) && parte > 4.5 && parte < 5.5 && position.z < 0.04 ) cu = 2.0; // la capa, por detrás
-	vCol = deUno( cu < 0.5 ? iCol.x : cu < 1.5 ? iCol.y : cu < 2.5 ? iCol.z : cu < 3.5 ? ( lleva( iMas.z, 1.0 ) && ! lleva( iMas.z, 16.0 ) && parte > 0.5 && parte < 2.5 ? iCol.x : iCol.w ) : cu < 4.5 ? iMas.x : iMas.y );`;
+	vCol = deUno( cu < 0.5 ? iCol.x : cu < 1.5 ? iCol.y : cu < 2.5 ? iCol.z : cu < 3.5 ? ( lleva( iMas.z, 1.0 ) && ! lleva( iMas.z, 16.0 ) && parte > 0.5 && parte < 2.5 ? iCol.x : iCol.w ) : cu < 4.5 ? iMas.x : iMas.y );
+	vCam = vec3( position.x, position.y, cu > 1.5 && cu < 2.5 ? mod( floor( iMas.z / 128.0 ), 4.0 ) * ( position.z < 0.0 ? -1.0 : 1.0 ) : lleva( iMas.z, 512.0 ) && parte > 0.5 && parte < 2.5 && cu < 3.5 ? 3.0 : 0.0 ); vPie = deUno( iCol.x ); vMed = deUno( iMas.y ); // la camiseta de los equipos: 1 a rayas, 2 con banda cruzada`;
+
+const CAMISETA = /* glsl */`
+	diffuseColor.rgb = vCol; float cam = abs( vCam.z );
+	if ( cam > 2.5 ) diffuseColor.rgb = vCam.y > 0.56 ? vCol : vCam.y > 0.44 ? vPie : vMed; // calzón corto, rodilla y media
+	else if ( cam > 0.5 ) { float w = fwidth( vCam.x ) * 18.0, d = cam < 1.5 ? abs( fract( vCam.x * 9.0 ) - 0.5 ) * 2.0 : 1.0 - abs( ( vCam.y - 1.2 ) * 0.74 - vCam.x * sign( vCam.z ) * 0.67 ) * 9.6, k = cam < 1.5 ? mix( smoothstep( 0.5 - w, 0.5 + w, d ), 0.5, clamp( w - 0.4, 0.0, 1.0 ) ) : smoothstep( 0.44, 0.56, d ) * step( abs( vCam.x ), 0.17 ); diffuseColor.rgb = mix( vCol, vec3( 0.92 ), k ); }`;
 
 const uno = (c) => (c[0] << 16) | (c[1] << 8) | c[2], pinta = (h) => (Array.isArray(h) ? uno(h) : h);
 // Lo que no cambia de un personaje, ya empaquetado
-export const libra = (c) => ({ col: [pinta(c.piel), pinta(c.pelo), pinta(c.arriba), pinta(c.abajo)], pies: pinta(c.pies), gorro: c.gorro ? pinta(c.gorro) : 0, señas: c.falda + c.melena * 2 + (c.gorro ? (c.capirote ? 32 : 8) : 0) + (c.larga ? 16 : 0) + (c.capa ? 64 : 0) });
+export const libra = (c) => ({ col: [pinta(c.piel), pinta(c.pelo), pinta(c.arriba), pinta(c.abajo)], pies: pinta(c.pies), gorro: c.gorro || c.medias ? pinta(c.gorro || c.medias) : 0, señas: c.falda + c.melena * 2 + (c.gorro ? (c.capirote ? 32 : 8) : 0) + (c.larga ? 16 : 0) + (c.capa ? 64 : 0) + (c.camiseta || 0) * 128 + (c.medias ? 512 : 0) });
 
 // La mancha de sombra: oscura en el centro y nada en el borde. También la usan los animales y los coches
 export function crearManchas(tope) {
@@ -55,7 +61,7 @@ export function crearManchas(tope) {
 export function crearLejanos(tope) {
   const geo = muneco(), at = (n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(tope * 4), 4); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); return a; }, A = at('iCol'), B = at('iMas'), C = at('iMov');
   const mat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
-  mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + GIRA).replace('#include <begin_vertex>', '#include <begin_vertex>' + MUEVE); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol;').replace('#include <color_fragment>', 'diffuseColor.rgb = vCol;'); };
+  mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + GIRA).replace('#include <begin_vertex>', '#include <begin_vertex>' + MUEVE); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCol; varying vec3 vCam; varying vec3 vPie; varying vec3 vMed;').replace('#include <color_fragment>', CAMISETA); };
   mat.customProgramCacheKey = () => 'lejanos'; const malla = new THREE.InstancedMesh(geo, mat, tope); malla.instanceMatrix.setUsage(THREE.DynamicDrawUsage); malla.frustumCulled = false; malla.receiveShadow = true; malla.count = 0;
   const manchas = crearManchas(tope);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0); let n = 0;

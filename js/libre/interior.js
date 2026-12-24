@@ -16,7 +16,7 @@ import { dist, clamp } from './trazado.js';
 
 const E = 0.1;
 const COMUN = { de: null, tex: null, env: null }; // texturas y reflejos, que valen para todas las visitas mientras dure el lienzo
-async function prepara(renderer) { if (COMUN.de === renderer) return COMUN; const tex = await texturas(256); tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return Object.assign(COMUN, { de: renderer, tex, env: entorno(renderer) }); }
+export async function prepara(renderer) { if (COMUN.de === renderer) return COMUN; const tex = await texturas(256); tex.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy()); return Object.assign(COMUN, { de: renderer, tex, env: entorno(renderer) }); }
 
 // grupo: donde se cuelga · mat: material de los edificios · lote: las casas dibujadas (lotes.js) · cambia(): se ha abierto, cerrado o movido algo
 export function crearInterior({ grupo, mat, renderer, lote, cambia }) {

@@ -268,7 +268,7 @@ export class Builder {
       const px = x - w / 2 + (w * (i + 0.5)) / n;
       this.cyl(0.013, 0.01, 0.024, 6, px, y, z, PAL.ladrillo, { noao: true });
       this.ico(0.019, px, y + 0.036, z, PAL.hoja, { noao: true });
-      this.ico(0.011, px + 0.006, y + 0.05, z + 0.008, typeof col === 'number' ? col : (i % 2 ? PAL.rosa : PAL.geranio), { noao: true });
+      this.ico(0.011, px + 0.006, y + 0.05, z + 0.008, typeof col === 'number' && col > 1 ? col : (i % 2 ? PAL.rosa : PAL.geranio), { noao: true });
     }
     return this;
   }
@@ -277,8 +277,8 @@ export class Builder {
     this.push(x, 0, z, o.ry || 0);
     if (o.frame) this.box(w + 0.05, h + 0.03, 0.012, 0, 0, 0.003, o.frame, { noao: true });
     this.box(w, h, 0.016, 0, 0, 0.008, col, { noao: true });
-    if (o.arch) this.cyl(w / 2, w / 2, 0.016, 10, 0, h, 0.008, col, { rx: PI / 2, center: true, t0: -PI / 2, tl: PI, noao: true });
-    if (o.arch && o.frame) this.cyl(w / 2 + 0.025, w / 2 + 0.025, 0.012, 10, 0, h, 0.003, o.frame, { rx: PI / 2, center: true, t0: -PI / 2, tl: PI, noao: true });
+    if (o.arch) this.cyl(w / 2, w / 2, 0.016, 10, 0, h, 0.008, col, { rx: PI / 2, center: true, t0: PI / 2, tl: PI, noao: true });
+    if (o.arch && o.frame) this.cyl(w / 2 + 0.025, w / 2 + 0.025, 0.012, 10, 0, h, 0.003, o.frame, { rx: PI / 2, center: true, t0: PI / 2, tl: PI, noao: true });
     this.cbox(0.012, 0.012, 0.01, w * 0.3, h * 0.5, 0.02, PAL.oro, { noao: true });
     this.box(w + 0.07, 0.022, 0.055, 0, 0, 0.03, PAL.piedra, { noao: true });
     if (F && F.puerta) F.puerta(this, w, h);
@@ -327,9 +327,9 @@ export class Builder {
     if (this.lite) return this;
     const u = hh / 5, W = (str.length * 4 - 1) * u;
     for (let n = 0; n < str.length; n++) {
-      const tilde = 'ÁÉÍÓÚ'.indexOf(str[n]), g = FONT[tilde < 0 ? str[n] : 'AEIOU'[tilde]]; if (!g) continue;
+      const tilde = 'ÁÉÍÓÚÑ'.indexOf(str[n]), g = FONT[tilde < 0 ? str[n] : 'AEIOUN'[tilde]]; if (!g) continue;
       const x0 = x - W / 2 + n * 4 * u;
-      if (tilde >= 0) { const t = y + hh / 2; this.quad([x0 + u, t + u * 0.35, z], [x0 + u * 1.9, t + u * 0.35, z], [x0 + u * 2.8, t + u * 1.35, z], [x0 + u * 1.7, t + u * 1.35, z], col, [x0, t, z - 1], { noao: true }); }
+      if (tilde === 5) { const t = y + hh / 2; this.quad([x0 + u * 0.3, t + u * 0.45, z], [x0 + u * 2.7, t + u * 0.45, z], [x0 + u * 2.7, t + u * 1.15, z], [x0 + u * 0.3, t + u * 1.15, z], col, [x0, t, z - 1], { noao: true }); } else if (tilde >= 0) { const t = y + hh / 2; this.quad([x0 + u, t + u * 0.35, z], [x0 + u * 1.9, t + u * 0.35, z], [x0 + u * 2.8, t + u * 1.35, z], [x0 + u * 1.7, t + u * 1.35, z], col, [x0, t, z - 1], { noao: true }); }
       for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) {
         if (g[r * 3 + c] !== '1') continue;
         let e = c; while (e < 2 && g[r * 3 + e + 1] === '1') e++;
@@ -380,7 +380,7 @@ const FONT = {
   A: '010101111101101', B: '110101110101110', C: '011100100100011', D: '110101101101110', E: '111100110100111', F: '111100110100100', G: '011100101101011',
   H: '101101111101101', I: '111010010010111', J: '001001001101010', L: '100100100100111', M: '101111111101101', N: '110101101101101', O: '010101101101010', P: '110101110100100',
   Q: '010101101110011', R: '110101110101101', S: '011100010001110', T: '111010010010010', U: '101101101101111', V: '101101101101010', X: '101101010101101', Y: '101101010010010', Z: '111001010100111',
-  '+': '000010111010000', 1: '010110010010111', 2: '110001010100111',
+  '+': '000010111010000', '.': '000000000000010', 1: '010110010010111', 2: '110001010100111',
 };
 
 // ---------------- Árboles ----------------
@@ -735,7 +735,7 @@ MODELS.iglesia = (b, { v = 0 } = {}) => {
   for (let i = 0; i < 4; i++) {
     b.push(tx, 0, tz, i * PI / 2);
     b.box(0.09, 0.15, 0.02, 0, 0.92, (tw - 0.02) / 2 - 0.009, 0x2E2C2A, { noao: true });
-    b.cyl(0.045, 0.045, 0.02, 8, 0, 1.07, (tw - 0.02) / 2 - 0.009, 0x2E2C2A, { rx: PI / 2, center: true, t0: -PI / 2, tl: PI, noao: true });
+    b.cyl(0.045, 0.045, 0.02, 8, 0, 1.07, (tw - 0.02) / 2 - 0.009, 0x2E2C2A, { rx: PI / 2, center: true, t0: PI / 2, tl: PI, noao: true });
     b.cone(0.03, 0.05, 8, 0, 0.96, (tw - 0.02) / 2 - 0.03, PAL.bronce, { noao: true });
     b.win(0, 0.45, tw / 2, 0.04, 0.09, { reja: false });
     b.pop();

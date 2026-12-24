@@ -1,0 +1,55 @@
+// Lo que se puede ver en los cines, el teatro y el museo del pueblo. Qué toca cada día lo decide js/temas/programa.js.
+// Solo datos: las escenas están en pelis/ (tools/make_pelis.py), lo cantado en funciones/ (tools/make_funciones.py) y los cuadros son los del tema Pintura.
+
+// ---------------- Películas ----------------
+// tinta: color del cartel · piano: qué suena · de: elemento de archive.org
+const CHOPIN = ['Chopin', 'Musopen', 'CC0'];
+export const PELIS = [
+  { id: 'luna', titulo: 'Viaje a la Luna', anyo: 1902, de: 'Georges Méliès', texto: 'Un cañón dispara a unos sabios a la Luna, y le aciertan en un ojo.', tinta: 0x1F3A5F, piano: ['Gran vals brillante', ...CHOPIN] },
+  { id: 'mosca', titulo: 'El hombre mosca', anyo: 1923, de: 'Harold Lloyd', texto: 'Tiene que subir por la fachada de un rascacielos y acaba colgado del reloj.', tinta: 0x8A3B2B, piano: ['Vals op. 34 n.º 3', ...CHOPIN] },
+  { id: 'sangre', titulo: 'Sangre y arena', anyo: 1922, de: 'Fred Niblo, con Rodolfo Valentino', texto: 'La Sevilla de Blasco Ibáñez, hecha en Hollywood. Una noche de baile en un café cantante.', tinta: 0x7B2430, piano: ['Vals op. 64 n.º 2', ...CHOPIN] },
+  { id: 'hotel', titulo: 'El hotel eléctrico', anyo: 1908, de: 'Segundo de Chomón', texto: 'Las maletas se deshacen solas, y el cepillo peina sin que nadie lo toque. La hizo un aragonés.', tinta: 0x3B5A4A, piano: ['Vals op. 70 n.º 1', ...CHOPIN] },
+  { id: 'general', titulo: 'El maquinista de La General', anyo: 1926, de: 'Buster Keaton y Clyde Bruckman', texto: 'Le han robado la locomotora y la persigue él solo, con un cañón que apunta a donde no debe.', tinta: 0x5B4330, piano: ['Tarantela', ...CHOPIN] },
+  { id: 'fantasma', titulo: 'El fantasma de la ópera', anyo: 1925, de: 'Rupert Julian, con Lon Chaney', texto: 'Bailan, canta la diva, y una sombra está serrando la cadena de la lámpara de la Ópera de París.', tinta: 0x2B2440, piano: ['Preludio op. 28 n.º 24', ...CHOPIN] },
+  { id: 'vapor', titulo: 'El héroe del río', anyo: 1928, de: 'Charles Reisner, con Buster Keaton', texto: 'Un vendaval se lleva el pueblo por delante, y a él se le cae encima la fachada de una casa.', tinta: 0x7A5A2A, piano: ['Fantasía-Impromptu', ...CHOPIN] },
+  { id: 'rana', titulo: 'La rana', anyo: 1908, de: 'Segundo de Chomón', texto: 'Una fuente encantada que cambia a cada momento. Es en color, como se hacía hace más de un siglo.', tinta: 0x3E6B3C, piano: ['Vals del minuto', ...CHOPIN] },
+  { id: 'sherlock', titulo: 'El moderno Sherlock Holmes', anyo: 1924, de: 'Buster Keaton', texto: 'Un operador de cine se duerme y se mete en la película que está echando.', tinta: 0x2B4A5C, piano: ['Maple Leaf Rag', 'Scott Joplin', 'Zachary Brewster-Geisz', 'dominio público'] },
+];
+
+// ---------------- Teatro ----------------
+// deco: el decorado (js/temas/decorados.js) · canta: quién lo canta en el disco · grabado: año · reparto: quién sale a escena (js/temas/teatro3d.js)
+export const FUNCIONES = [
+  { id: 'verbena', gen: 'Zarzuela', titulo: 'La verbena de la Paloma', de: 'Tomás Bretón', anyo: 1894, numero: '¿Dónde vas con mantón de Manila?', texto: 'Una noche de agosto en Madrid. Julián se muere de celos porque Susana va a la verbena con don Hilarión.', deco: 'verbena', tinta: 0x8E2F3B, canta: 'Compañía del maestro Marquina', grabado: 1917 },
+  { id: 'traviata', gen: 'Ópera', titulo: 'La traviata', de: 'Giuseppe Verdi', anyo: 1853, numero: 'Brindis', texto: 'Fiesta en casa de Violeta, en París. Alfredo levanta la copa, y ahí empieza todo.', deco: 'salon', tinta: 0x6E1F33, canta: 'Alma Gluck y Enrico Caruso', grabado: 1914 },
+  { id: 'gigantes', gen: 'Zarzuela', titulo: 'Gigantes y cabezudos', de: 'Manuel Fernández Caballero', anyo: 1898, numero: 'Coro de repatriados', texto: 'Los soldados vuelven de la guerra, llegan a la orilla del Ebro y ven Zaragoza.', deco: 'ebro', tinta: 0x2F5C7A, canta: 'El señor López y coro, con el maestro Marquina', grabado: 1909 },
+  { id: 'carmen', gen: 'Ópera', titulo: 'Carmen', de: 'Georges Bizet', anyo: 1875, numero: 'Habanera', texto: 'En Sevilla, a la puerta de la fábrica de tabacos, Carmen avisa de que el amor es un pájaro rebelde.', deco: 'sevilla', tinta: 0xA8322B, canta: 'Geraldine Farrar', grabado: 1914 },
+  { id: 'revoltosa', gen: 'Zarzuela', titulo: 'La revoltosa', de: 'Ruperto Chapí', anyo: 1897, numero: '¿Por qué de mis ojos?', texto: 'En una corrala de Madrid, Mari Pepa y Felipe se quieren y no lo dicen. Hasta que lo dicen.', deco: 'corrala', tinta: 0x9A4A24, canta: 'Lucrezia Bori y Andrés de Segurola', grabado: 1915 },
+  { id: 'nabucco', gen: 'Ópera', titulo: 'Nabucco', de: 'Giuseppe Verdi', anyo: 1842, numero: 'Va, pensiero', texto: 'Los hebreos, presos junto al Éufrates, se acuerdan de su tierra.', deco: 'rio', tinta: 0x7A5A2E, canta: 'Coro de la Opera Company de St Matthew’s', grabado: 0 },
+  { id: 'marina', gen: 'Zarzuela', titulo: 'Marina', de: 'Emilio Arrieta', anyo: 1855, numero: 'Romanza de Jorge', texto: 'Jorge vuelve de la mar y canta a la costa donde lo espera Marina.', deco: 'puerto', tinta: 0x1F5A6E, canta: 'José Palet', grabado: 1917 },
+  { id: 'flauta', gen: 'Ópera', titulo: 'La flauta mágica', de: 'Mozart', anyo: 1791, numero: 'Aria de la Reina de la Noche', texto: 'La Reina de la Noche está furiosa, y lo demuestra con las notas más altas de toda la ópera.', deco: 'noche', tinta: 0x1E2A5A, canta: 'Patricia Rozario', grabado: 2012, fuente: 'Recital en la Kala Academy, archive.org, licencia CC BY 3.0; aquí, solo un fragmento.' },
+  { id: 'faraon', gen: 'Zarzuela', titulo: 'La corte de Faraón', de: 'Vicente Lleó', anyo: 1910, numero: 'Cuplés de la Babilonia', texto: 'Un Egipto de cartón piedra, lleno de picardía. «¡Ay, ba!»', deco: 'egipto', tinta: 0xB07A2A, canta: 'Carmen Andrés y coro', grabado: 1917 },
+  { id: 'bohemia', gen: 'Ópera', titulo: 'La bohème', de: 'Giacomo Puccini', anyo: 1896, numero: 'Che gelida manina', texto: 'En una buhardilla de París, a oscuras, Rodolfo encuentra la mano helada de Mimí.', deco: 'buhardilla', tinta: 0x3A4766, canta: 'Giovanni Martinelli', grabado: 1913 },
+  { id: 'anillo', gen: 'Zarzuela', titulo: 'El anillo de hierro', de: 'Miguel Marqués', anyo: 1878, numero: 'En las flores', texto: 'En la costa de Noruega, la hija de un conde quiere a un pescador. Un anillo de hierro lo aclara todo.', deco: 'costa', tinta: 0x4A5A3A, canta: 'Luisa Vela', grabado: 1910 },
+  { id: 'barbero', gen: 'Ópera', titulo: 'El barbero de Sevilla', de: 'Gioachino Rossini', anyo: 1816, numero: 'Largo al factotum', texto: 'Fígaro se presenta: barbero, casamentero y lo que haga falta. Toda Sevilla lo llama.', deco: 'sevilla', tinta: 0xC08A2E, canta: 'Titta Ruffo', grabado: 1920 },
+  { id: 'lakme', gen: 'Ópera', titulo: 'Lakmé', de: 'Léo Delibes', anyo: 1883, numero: 'Dúo de las flores', texto: 'Lakmé y Mallika van al río a coger flores de loto.', deco: 'jardin', tinta: 0x4F6E4A, canta: 'Rachel Rynick y Eleuthera Sa', grabado: 2008, fuente: 'Del disco «Songs in Autumn», archive.org, licencia CC BY 3.0; aquí, solo un fragmento.' },
+];
+
+// ---------------- Exposiciones del museo ----------------
+// cuadros: número en Wikidata y medidas de verdad, alto × ancho en cm (de Wikidata). El primero es el principal
+const EXPO = [
+  { id: 'velazquez', titulo: 'Velázquez', texto: 'El pintor sevillano que acabó retratando a los reyes: de la vieja que fríe huevos a Las Meninas.', cuadros: '208758:318x276 1133420:307x367 984058:220x289 247282:223x290 123935:165x225 2528741:248x169 2471800:100x120 2627810:108x81 1240092:141x119 4717953:81x70 2535473:108x102 3500414:96x112' },
+  { id: 'venecia', titulo: 'Venecia: Tiziano, Giorgione y Canaletto', texto: 'Color, telas y agua: la ciudad que pintaba con luz.', cuadros: '1123378:335x283 794077:118x279 2528177:184x202 1206860:176x191 2046100:79x63 877191:125x146 930137:82x73 15008032:170x188 1759759:62x45 1115613:67x86 3902309:142x204 5977784:181x260 19660427:50x74 1988152:162x191' },
+  { id: 'sevilla', titulo: 'Murillo y Zurbarán, en Sevilla', texto: 'Los dos grandes de la Sevilla del siglo XVII: santos, frailes y niños de la calle.', cuadros: '2456003:274x190 3221342:290x166 5792618:179x349 16627776:144x188 2450139:146x104 3757652:125x104 3918296:166x112 3464529:194x112 5659824:134x100 6025684:70x60 4693305:37x62 5906548:151x166' },
+  { id: 'renacimiento', titulo: 'Leonardo, Miguel Ángel y Rafael', texto: 'Tres genios que coincidieron en la Italia de 1500.', cuadros: '328079:270x201 12418:79x53 563727:168x130 474338:54x40 656434:63x45 783215:69x57 1267893:38x37 1892745:66x45 1213160:162x150 1473546:120x120 2030685:175x118 254923:98x98 948034:82x61 2344505:107x77' },
+  { id: 'goya', titulo: 'Goya', texto: 'De los cartones para tapices, llenos de alegría, a las pinturas negras.', cuadros: '920030:280x336 3825327:269x350 1091086:268x347 2983399:268x348 2735507:95x190 1747282:125x261 3035829:127x102 1585399:82x55 2088930:74x68 2413468:116x105' },
+  { id: 'florencia', titulo: 'Botticelli y Florencia', texto: 'Diosas, flores y ángeles del siglo XV.', cuadros: '549847:207x314 151047:172x278 2293953:69x173 2426058:205x148 2551625:118x118 1217187:62x91 488825:111x134 2378567:162x192 3531531:137x137 61588:212x237 2035209:84x55' },
+  { id: 'luz', titulo: 'La luz: Sorolla, Fortuny y Romero de Torres', texto: 'El mar de Valencia, un paseo por la playa y el misterio cordobés de La Fuensanta.', cuadros: '2814164:300x972 6065609:205x200 5642417:210x285 6043567:118x185 19905355:187x119 16549709:110x180 58336269:85x65 58371092:106x82 4892369:60x94 5963443:100x80' },
+  { id: 'caravaggio', titulo: 'Caravaggio y Artemisia Gentileschi', texto: 'Un rayo de luz en un cuarto oscuro: la pintura que cambió Roma.', cuadros: '969377:340x322 318947:141x196 597114:369x245 2610675:99x131 663133:94x131 655705:92x118 2011510:95x85 2610936:70x67 3689716:146x108 3630745:99x75 3612415:152x61' },
+  { id: 'greco', titulo: 'El Greco y Ribera', texto: 'Un griego en Toledo y un valenciano en Nápoles.', cuadros: '94802:480x360 2714617:285x173 1220013:222x193 883994:121x109 6402081:82x66 2255224:142x193 6119366:194x103 949323:112x86 2052008:179x233 20017050:157x210 4791095:124x99 18170716:125x81 6163544:84x64 5731138:68x88' },
+  { id: 'primitivos', titulo: 'Antes de 1500: de Giotto a Mantegna', texto: 'Oro, silencio y las primeras perspectivas.', cuadros: '2016193:325x204 1796098:248x170 965822:285x168 2632688:168x116 1212920:68x91 959537:55x42 2715353:46x36 3332564:45x34 1720631:200x152' },
+];
+// { id, titulo, texto, cuadros: [{ id: el del tema Pintura, h, w: metros }] }
+export const EXPOS = EXPO.map((e) => ({ ...e, cuadros: e.cuadros.split(' ').map((s) => { const [q, m] = s.split(':'), [h, w] = m.split('x'); return { id: 'pin-Q' + q, h: h / 100, w: w / 100 }; }) }));
+// Lo más que cabe en las salas del museo, en metros. Lo que pasa de ahí se cuelga más pequeño, y se dice
+export const CABE = { w: 6.2, h: 4.3 };
+export const aTamano = (e) => { const g = e.cuadros.find((q) => q.w > CABE.w || q.h > CABE.h); return `${e.cuadros.length} cuadros, a su tamaño de verdad${g ? ', menos uno que no cabía' : ''}.`; };

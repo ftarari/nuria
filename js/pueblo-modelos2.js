@@ -1,11 +1,12 @@
 // Segunda tanda de modelos (v2.8): servicios, comercios, ocio, campo y piezas pequeñas de una casilla.
 // Una casilla mide 0,5; un edificio de w × d casillas ocupa w/2 × d/2, centrado en el origen y con la fachada hacia +Z.
+import { dibuja as dibujaCampo } from './temas/estadio.js';
 import { MODELS, PAL, rng, house, ZOC, DOOR, SHUT, olive, oak, orange, cypress, bush, pine } from './pueblo-modelos.js';
 
 const PI = Math.PI;
 const NO = { noao: true };
 const GLASS = { glow: true };
-const GRIS = 0xC9C6BD, ASF = 0x6B6B6C, HIERBA = 0x9DB06B;
+const GRIS = 0xC9C6BD, ASF = 0x6B6B6C, HIERBA = 0x9DB06B, ACERO = 0xB9BDC2;
 
 // ---------- piezas comunes ----------
 // Repite fn en los cuatro lados de un cuerpo de w × d centrado en (x, z); fn(ancho, i) dibuja en un muro que mira a +Z
@@ -386,12 +387,12 @@ MODELS.hermandad = (b) => { // casa de hermandad 2 × 3, con el paso asomando
   b.plate(0.96, 1.46, PAL.piedra, { y: 0.01, n: 5, m: 7, jit: 0.05 });
   const w = 0.84, d = 0.8, h = 0.78, z = -0.28; house(b, { w, d, h, z, zc: PAL.granate, door: false, roof: 'gableZ', rh: 0.2, corn: PAL.albero, pil: PAL.albero, wins: [] });
   sides(b, 0, z, w, d, (W) => row(b, W, 3, 0.5, 0.08, 0.17, { frame: PAL.albero }), [1, 3]);
-  b.push(0, 0, z + d / 2); b.box(0.44, 0.6, 0.02, 0, 0, 0, PAL.albero); b.box(0.36, 0.5, 0.03, 0, 0, 0, 0x2B2220, NO); for (const s of [-1, 1]) b.box(0.012, 0.5, 0.2, s * 0.19, 0, 0.1, PAL.madera, NO); b.cbox(0.14, 0.1, 0.02, 0, 0.68, 0.01, PAL.granate, NO); b.cbox(0.02, 0.07, 0.025, 0, 0.68, 0.015, PAL.oro, NO); b.cbox(0.05, 0.02, 0.025, 0, 0.69, 0.015, PAL.oro, NO); b.pop();
+  b.push(0, 0, z + d / 2); b.box(0.44, 0.6, 0.02, 0, 0, 0, PAL.albero); b.box(0.36, 0.5, 0.03, 0, 0, 0, 0x2B2220, NO); for (const s of [-1, 1]) b.box(0.17, 0.5, 0.014, s * 0.305, 0, 0.012, PAL.madera, NO); b.cbox(0.14, 0.1, 0.02, 0, 0.68, 0.01, PAL.granate, NO); b.cbox(0.02, 0.07, 0.025, 0, 0.68, 0.015, PAL.oro, NO); b.cbox(0.05, 0.02, 0.025, 0, 0.69, 0.015, PAL.oro, NO); b.pop();
   // paso con candelería y flores
-  b.push(0, 0, 0.36); b.box(0.32, 0.14, 0.42, 0, 0.03, 0, PAL.oro); b.box(0.34, 0.02, 0.44, 0, 0.17, 0, 0xE0BE50, NO); b.box(0.28, 0.03, 0.38, 0, 0.19, 0, PAL.geranio, NO); b.box(0.33, 0.03, 0.43, 0, 0.005, 0, PAL.granate, NO);
+  b.push(0, 0, 0.5); b.box(0.32, 0.14, 0.42, 0, 0.03, 0, PAL.oro); b.box(0.34, 0.02, 0.44, 0, 0.17, 0, 0xE0BE50, NO); b.box(0.28, 0.03, 0.38, 0, 0.19, 0, PAL.geranio, NO); b.box(0.33, 0.03, 0.43, 0, 0.005, 0, PAL.granate, NO);
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { b.cyl(0.006, 0.006, 0.22, 4, sx * 0.13, 0.19, sz * 0.18, PAL.oro, NO); b.box(0.034, 0.05, 0.034, sx * 0.13, 0.4, sz * 0.18, 0, GLASS); b.cone(0.028, 0.03, 4, sx * 0.13, 0.45, sz * 0.18, PAL.oro, NO); }
   for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) b.cyl(0.005, 0.005, 0.07 + k * 0.03, 4, -0.08 + i * 0.04, 0.21, 0.13 - k * 0.05, PAL.blanco, NO);
-  b.pop(); b.prop('lamp', 0, 0.42, 0.36, {});
+  b.pop(); b.prop('lamp', 0, 0.42, 0.5, {});
 };
 MODELS.cineverano = (b) => { // cine de verano 4 × 4
   b.plate(1.92, 1.92, PAL.albero2, { y: 0.01, n: 5, jit: 0.04 });
@@ -402,7 +403,7 @@ MODELS.cineverano = (b) => { // cine de verano 4 × 4
   b.box(0.62, 0.1, 0.1, 0, 0.42, 0.93, PAL.verde); for (const s of [-1, 1]) b.box(0.06, 0.44, 0.08, s * 0.29, 0, 0.93, PAL.verde); b.text('CINE', 0, 0.47, 0.985, 0.075, 0xF4E3B4); b.box(0.24, 0.28, 0.22, 0.5, 0, 0.72, PAL.cal); b.box(0.28, 0.03, 0.26, 0.5, 0.28, 0.72, PAL.verde, NO); b.win(0.5, 0.17, 0.83, 0.12, 0.1, { reja: false });
   for (let r = 0; r < 5; r++) { const z = -0.42 + r * 0.2; if (b.lite) { b.box(1.3, 0.07, 0.05, 0, 0, z, PAL.verde, NO); continue; } for (let k = 0; k < 10; k++) { const x = -0.63 + k * 0.14 + (k > 4 ? 0.04 : -0.04); b.box(0.08, 0.012, 0.07, x, 0.05, z, PAL.verde, NO); b.box(0.08, 0.07, 0.01, x, 0.055, z + 0.035, PAL.verde, NO); if ((r * 7 + k * 3) % 5 === 0) { b.box(0.036, 0.05, 0.026, x, 0.06, z, [0x8A3B3B, 0x5E7A99, 0xC9A05A][(r + k) % 3], NO); b.ico(0.017, x, 0.128, z, 0x6A4A30, NO); } } }
   for (const x of [-0.84, 0.84]) { b.push(x, 0, -0.3); b.ico(0.1, 0, 0.36, 0, 0xB0407A, { sx: 0.6, wob: 0.03, noao: true }); b.ico(0.08, 0, 0.32, 0.12, PAL.hoja, { sx: 0.6, noao: true }); b.pop(); }
-  b.prop('lamp', 0, 0.6, -0.7, { warm: 1 });
+  b.prop('lamp', 0, 0.36, 1.0, { warm: 1 });
 };
 MODELS.teatro = (b) => { // 3 × 4
   b.plate(1.46, 1.96, PAL.piedra, { y: 0.015, n: 6, m: 8, jit: 0.04 });
@@ -419,32 +420,44 @@ MODELS.museo = (b) => { // museo de pintura 4 × 3
   const w = 1.7, d = 0.8, h = 0.62, z = -0.26; b.box(w, h, d, 0, 0, z, 0xD98E6A); b.box(w + 0.01, 0.1, d + 0.01, 0, 0, z, PAL.piedra, NO); b.box(w + 0.05, 0.045, d + 0.05, 0, h - 0.045, z, PAL.piedra, NO); for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.box(0.07, h - 0.05, 0.07, sx * (w / 2 - 0.02), 0, z + sz * (d / 2 - 0.02), PAL.piedra, NO); b.hip(w, d, 0.18, 0, h, z);
   sides(b, 0, z, w, d, (W, i) => { if (i) return row(b, W, i % 2 ? 3 : 6, 0.32, 0.13, 0.26, { frame: PAL.piedra, reja: true }); for (const x of [-0.68, -0.44, 0.44, 0.68]) b.win(x, 0.32, 0, 0.13, 0.26, { frame: PAL.piedra }); });
   b.push(0, 0, z + d / 2); b.box(0.5, 0.78, 0.06, 0, 0, 0.02, PAL.piedra); b.box(0.54, 0.05, 0.1, 0, 0.78, 0.02, PAL.piedra2, NO); for (const s of [-1, 1]) b.box(0.06, 0.74, 0.04, s * 0.19, 0, 0.06, PAL.piedra2, NO); b.door(0, 0.05, 0.18, 0.32, PAL.madera, { arch: true }); sign(b, 'MUSEO', 0, 0.6, 0.05, 0.3, 0.085, PAL.verde, 0xF4E3B4); b.pop();
-  // carteles con cuadros
-  for (const [x, c1, c2] of [[-0.56, 0x3E5F7C, 0xE0B03C], [0.56, 0x7B3A30, 0x9DB06B]]) { b.box(0.02, 0.34, 0.02, x, 0, 0.42, PAL.forja, NO); b.box(0.2, 0.26, 0.016, x, 0.12, 0.42, PAL.oro, NO); b.box(0.16, 0.22, 0.02, x, 0.14, 0.421, c1, NO); b.box(0.09, 0.1, 0.024, x - 0.02, 0.15, 0.421, c2, NO); b.ico(0.025, x + 0.04, 0.31, 0.432, 0xF4E3B4, NO); }
+  // carteles con cuadros; el de cada exposición lo pone js/temas/fachadas.js
+  for (const [x, c1] of [[-0.56, 0x3E5F7C], [0.56, 0x7B3A30]]) { b.box(0.02, 0.34, 0.02, x, 0, 0.42, PAL.forja, NO); b.box(0.2, 0.26, 0.016, x, 0.12, 0.42, PAL.oro, NO); b.box(0.16, 0.22, 0.02, x, 0.14, 0.421, c1, NO); }
   cypress(b, -0.86, 0.5, 1.15); cypress(b, 0.86, 0.5, 1.15); b.bench(-0.2, 0.58); b.bench(0.2, 0.58); b.lamp(-0.36, 0.62, 0.34);
 };
-MODELS.piscina = (b) => { // 5 × 4
-  b.plate(2.44, 1.94, HIERBA, { y: 0.01, n: 5, m: 4, jit: 0.05 }); b.plate(1.7, 1.06, 0xE3D8BF, { y: 0.018, x: 0.22, z: 0.12, n: 9, m: 6, jit: 0.04 });
-  b.box(1.42, 0.03, 0.78, 0.22, 0.018, 0.12, PAL.cal, NO); b.box(1.34, 0.004, 0.7, 0.22, 0.049, 0.12, 0x58B4D0, NO); for (let i = 1; i < 4; i++) b.box(1.32, 0.003, 0.012, 0.22, 0.054, -0.23 + i * 0.175, 0xDFF2F6, { noao: true, keep: true }); b.prop('water', 0.5, 0.06, 0.2, { r: 0.12 }); b.prop('water', -0.1, 0.06, 0, { r: 0.1 });
-  b.box(0.9, 0.34, 0.34, 0.3, 0, -0.74, PAL.cal); b.box(0.91, 0.07, 0.35, 0.3, 0, -0.74, 0x4F8FB0, NO); b.gable(0.9, 0.34, 0.1, 0.3, 0.34, -0.74); b.push(0.3, 0, -0.57); b.door(-0.3, 0, 0.11, 0.22, 0x4F8FB0); b.door(0.3, 0, 0.11, 0.22, 0x4F8FB0); sign(b, 'PISCINA', 0, 0.25, 0, 0.36, 0.075, 0x4F8FB0, PAL.blanco); b.pop();
-  const cols = [0xE0B03C, 0xC8402E, 0x4F8FB0]; [[-0.9, -0.5], [-0.95, 0.1], [-0.88, 0.62]].forEach(([x, z], i) => { b.cyl(0.006, 0.006, 0.3, 4, x, 0, z, PAL.blanco, NO); b.cone(0.18, 0.07, 8, x, 0.28, z, cols[i], NO); b.box(0.07, 0.03, 0.2, x + 0.12, 0.02, z + 0.02, PAL.blanco, NO); b.box(0.07, 0.03, 0.2, x - 0.1, 0.02, z + 0.02, cols[(i + 1) % 3], NO); });
-  for (const [x, z] of [[0.05, 0.1], [0.5, -0.05], [0.7, 0.3]]) { b.ico(0.017, x, 0.065, z, 0x6A4A30, NO); b.ico(0.02, x + 0.03, 0.056, z, 0xE2B791, NO); } b.box(0.02, 0.2, 0.06, 0.97, 0.03, 0.12, 0xB9BDC2, NO);
-  oak(b, 1.02, -0.66, 1.1); bush(b, 1, 0.76, 1.5); fence(b, 0, 0, 2.4, 1.9, 0x2F5E46, 0.13, 0.12);
+MODELS.piscina = (b) => { // 5 × 4: vaso, césped, vestuarios y verja con su puerta
+  const AZ = 0x4F8FB0, CX = 0.22, CZ = 0.12, W = 1.34, D = 0.7; b.plate(2.44, 1.94, HIERBA, { y: 0.01, n: 5, m: 4, jit: 0.05 }); b.plate(1.7, 1.06, 0xE3D8BF, { y: 0.018, x: CX, z: CZ, n: 9, m: 6, jit: 0.04 });
+  b.box(0.2, 0.008, 0.86, -0.62, 0.01, 0.5, 0xE3D8BF, NO); b.box(1.22, 0.008, 0.2, 0.0, 0.01, -0.49, 0xE3D8BF, NO); // el camino desde la puerta y el de los vestuarios
+  // el vaso: el bordillo queda bajo, para poder meterse (js/visitas/sitios6.js)
+  for (const s of [-1, 1]) { b.box(W + 0.08, 0.014, 0.04, CX, 0.017, CZ + s * (D / 2 + 0.02), PAL.cal, NO); b.box(0.04, 0.014, D, CX + s * (W / 2 + 0.02), 0.017, CZ, PAL.cal, NO); if (!b.lite) { b.box(W, 0.003, 0.014, CX, 0.0225, CZ + s * (D / 2 - 0.007), 0x2F7FA8, NO); } }
+  b.plate(W, D, 0x58B4D0, { y: 0.0225, x: CX, z: CZ, n: 8, m: 5, jit: 0.03 }); for (let i = 1; i < 4; i++) { if (b.lite) b.box(1.3, 0.003, 0.012, CX, 0.023, -0.23 + i * 0.175, 0xDFF2F6, { noao: true, keep: true }); else for (let k = 0; k < 13; k++) b.box(0.085, 0.005, 0.01, CX - 0.6 + k * 0.1, 0.022, -0.23 + i * 0.175, k % 2 ? 0xF1EEE6 : 0xC8402E, NO); } b.prop('water', 0.5, 0.032, 0.2, { r: 0.12 }); b.prop('water', -0.1, 0.032, 0, { r: 0.1 });
+  // escaleras de mano, trampolín, silla del socorrista y ducha
+  if (!b.lite) for (const [x, z, s] of [[-0.36, -0.23, -1], [0.8, 0.47, 1]]) for (const k of [-1, 1]) { b.cbox(0.006, 0.075, 0.006, x + k * 0.022, 0.05, z + s * 0.018, ACERO, NO); b.cbox(0.006, 0.006, 0.06, x + k * 0.022, 0.088, z - s * 0.008, ACERO, NO); b.cbox(0.006, 0.07, 0.006, x + k * 0.022, 0.055, z - s * 0.034, ACERO, NO); }
+  b.box(0.06, 0.055, 0.075, 0.985, 0.018, 0.12, PAL.cal, NO); b.box(0.24, 0.008, 0.05, 0.93, 0.073, 0.12, AZ, NO);
+  b.push(-0.6, 0.018, -0.16, PI / 2); for (const u of [-1, 1]) for (const v of [-1, 1]) b.box(0.007, 0.13, 0.007, u * 0.028, 0, v * 0.026, PAL.blanco, NO); b.box(0.068, 0.008, 0.062, 0, 0.13, 0, 0xC8402E, NO); b.box(0.068, 0.06, 0.007, 0, 0.138, -0.028, 0xC8402E, NO); if (!b.lite) for (const y of [0.035, 0.075]) b.box(0.056, 0.006, 0.006, 0, y, 0.028, PAL.blanco, NO); b.cyl(0.004, 0.004, 0.2, 4, 0.04, 0.09, -0.03, PAL.blanco, NO); b.cone(0.085, 0.035, 8, 0.03, 0.28, -0.01, PAL.blanco, NO); b.pop();
+  b.box(0.1, 0.006, 0.1, -0.6, 0.018, 0.2, AZ, NO); b.cyl(0.006, 0.006, 0.215, 6, -0.635, 0.018, 0.2, ACERO, NO); b.cbox(0.04, 0.006, 0.006, -0.618, 0.232, 0.2, ACERO, NO); b.cyl(0.013, 0.008, 0.01, 8, -0.598, 0.222, 0.2, ACERO, NO);
+  // vestuarios
+  b.box(0.9, 0.34, 0.34, 0.3, 0, -0.74, PAL.cal); b.box(0.91, 0.07, 0.35, 0.3, 0, -0.74, AZ, NO); b.gable(0.9, 0.34, 0.1, 0.3, 0.34, -0.74); for (const s of [-1, 1]) b.win(0.3 + s * 0.45, 0.255, -0.74, 0.12, 0.05, { ry: (s * PI) / 2, reja: false });
+  b.push(0.3, 0, -0.57); b.door(-0.3, 0, 0.11, 0.22, AZ); b.door(0.3, 0, 0.11, 0.22, AZ); sign(b, 'VESTUARIOS', 0, 0.255, 0, 0.4, 0.06, AZ, PAL.blanco); if (!b.lite) { for (const [x, c] of [[-0.19, 0xD9788A], [0.19, 0x2F5E8A]]) b.cbox(0.045, 0.045, 0.006, x, 0.15, 0.005, c, NO); b.cyl(0.03, 0.03, 0.01, 12, 0, 0.13, 0.008, 0xF4F1EA, { rx: PI / 2, center: true, noao: true }); b.cyl(0.016, 0.016, 0.012, 10, 0, 0.13, 0.009, PAL.cal, { rx: PI / 2, center: true, noao: true }); } b.pop();
+  // sombrillas y tumbonas; en ellas se puede sentar quien pasea
+  const cols = [0xE0B03C, 0xC8402E, AZ]; [[-0.9, -0.5], [-0.95, 0.1], [-0.88, 0.62], [0.02, 0.76], [0.6, 0.76]].forEach(([x, z], i) => { b.cyl(0.006, 0.006, 0.3, 4, x, 0, z, PAL.blanco, NO); b.cone(0.18, 0.07, 8, x, 0.28, z, cols[i % 3], NO); for (const s of [-1, 1]) { const c = s > 0 ? PAL.blanco : cols[(i + 1) % 3]; if (b.lite) { b.box(0.06, 0.03, 0.18, x + s * 0.11, 0.02, z, c, NO); continue; } b.push(x + s * 0.11, 0.01, z); b.box(0.06, 0.006, 0.12, 0, 0.026, 0.03, c, NO); b.cbox(0.06, 0.006, 0.075, 0, 0.05, -0.058, c, { rx: 0.75, noao: true }); for (const u of [-1, 1]) for (const v of [-0.02, 0.08]) b.box(0.005, 0.027, 0.005, u * 0.026, 0, v, PAL.blanco, NO); b.pop(); } });
+  for (const [x, z] of [[0.5, -0.05], [0.7, 0.3]]) { b.ico(0.017, x, 0.036, z, 0x6A4A30, NO); b.ico(0.02, x + 0.03, 0.028, z, 0xE2B791, NO); }
+  oak(b, 1.02, -0.66, 1.1); pine(b, -1.0, -0.8, 1.05); bush(b, 1, 0.8, 1.5); bush(b, 0.95, -0.4, 1.3); if (!b.lite) for (let i = 0; i < 7; i++) bush(b, -0.8 + i * 0.12, -0.88, 1.1, i % 3 ? 0x5E7A45 : 0x7C9050); person(b, -0.32, 0.82, 0x8FB3C8, PI);
+  // la verja, con su puerta
+  const V = 0x2F5E46, F = 0.95; fence(b, 0, 0, 2.4, 1.9, V, 0.13, 0.12, [0]); for (const [x0, x1] of [[-1.2, -0.73], [-0.51, 1.2]]) { const n = Math.round((x1 - x0) / 0.12); if (!b.lite) for (let k = 0; k <= n; k++) b.box(0.01, 0.13, 0.01, x0 + ((x1 - x0) * k) / n, 0, F, V, NO); b.box(x1 - x0, 0.012, 0.01, (x0 + x1) / 2, 0.104, F, V, { noao: true, keep: true }); }
+  for (const s of [-1, 1]) { b.box(0.045, 0.27, 0.045, -0.62 + s * 0.125, 0, F, PAL.cal, NO); if (!b.lite) { b.box(0.047, 0.05, 0.047, -0.62 + s * 0.125, 0, F, AZ, NO); b.push(-0.62 + s * 0.1, 0, F - 0.02, -s * 0.25); for (let i = 0; i < 4; i++) b.box(0.006, 0.17, 0.006, 0, 0.01, -0.012 - i * 0.024, V, NO); for (const y of [0.03, 0.16]) b.box(0.007, 0.008, 0.09, 0, y, -0.048, V, NO); b.pop(); } } b.box(0.36, 0.06, 0.03, -0.62, 0.262, F, AZ, NO); b.text('PISCINA', -0.62, 0.292, F + 0.0165, 0.036, PAL.blanco);
 };
-MODELS.futbol = (b) => { // campo de fútbol 8 × 5, blanco y verde
+MODELS.futbol = (b) => { // campo de fútbol 8 × 5, blanco y verde. Los jugadores, el balón, las redes, el marcador y el público los pone js/temas/campo.js
   b.plate(3.96, 2.46, 0xB9B5A9, { y: 0.01, n: 8, m: 5, jit: 0.03 });
   const L = 2.9, A = 1.5, z = 0.34; for (let i = 0; i < 10; i++) b.box(L / 10, 0.008, A, -L / 2 + (L / 10) * (i + 0.5), 0.012, z, i % 2 ? 0x5F9E4B : 0x6DAA55, { noao: true, keep: true });
   const ln = (x, zz, w, d) => b.box(w, 0.003, d, x, 0.021, z + zz, PAL.blanco, { noao: true, keep: true });
   ln(0, -A / 2 + 0.06, L - 0.12, 0.014); ln(0, A / 2 - 0.06, L - 0.12, 0.014); for (const x of [-L / 2 + 0.06, 0, L / 2 - 0.06]) ln(x, 0, 0.014, A - 0.12);
-  for (const s of [-1, 1]) { ln(s * (L / 2 - 0.38), 0, 0.012, 0.8); ln(s * (L / 2 - 0.22), 0.4, 0.33, 0.012); ln(s * (L / 2 - 0.22), -0.4, 0.33, 0.012); const x = s * (L / 2 - 0.05); for (const t of [-1, 1]) b.box(0.014, 0.16, 0.014, x, 0.01, z + t * 0.16, PAL.blanco, NO); b.box(0.014, 0.014, 0.33, x, 0.16, z, PAL.blanco, { noao: true, keep: true }); b.box(0.004, 0.14, 0.32, x + s * 0.06, 0.01, z, 0xDADFE0, NO); }
+  for (const s of [-1, 1]) { ln(s * (L / 2 - 0.38), 0, 0.012, 0.8); ln(s * (L / 2 - 0.22), 0.4, 0.33, 0.012); ln(s * (L / 2 - 0.22), -0.4, 0.33, 0.012); const x = s * (L / 2 - 0.05); for (const t of [-1, 1]) b.box(0.014, 0.16, 0.014, x, 0.01, z + t * 0.16, PAL.blanco, NO); b.box(0.014, 0.014, 0.33, x, 0.16, z, PAL.blanco, { noao: true, keep: true }); }
   if (!b.lite) for (let i = 0; i < 16; i++) { const a = (i / 16) * PI * 2, a2 = ((i + 1) / 16) * PI * 2, r = 0.2; b.quad([Math.cos(a) * r, 0.024, z + Math.sin(a) * r], [Math.cos(a2) * r, 0.024, z + Math.sin(a2) * r], [Math.cos(a2) * (r - 0.014), 0.024, z + Math.sin(a2) * (r - 0.014)], [Math.cos(a) * (r - 0.014), 0.024, z + Math.sin(a) * (r - 0.014)], PAL.blanco, [0, -1, z], NO); }
-  // grada con tejadillo
-  for (let i = 0; i < 5; i++) { b.box(3, 0.07 * (5 - i) + 0.03, 0.1, 0, 0, -1.14 + i * 0.105 + 0.02, PAL.cal2); b.box(2.96, 0.02, 0.06, 0, 0.07 * (5 - i) + 0.03, -1.14 + i * 0.105 + 0.01, i % 2 ? PAL.blanco : PAL.toldoV, { noao: true, keep: true }); }
-  const r = rng(5); if (!b.lite) for (let i = 0; i < 46; i++) { const k = Math.floor(r() * 5), x = (r() - 0.5) * 2.8; b.box(0.034, 0.05, 0.026, x, 0.07 * (5 - k) + 0.05, -1.13 + k * 0.105, [PAL.toldoV, PAL.blanco, 0x3E8F5F][i % 3], NO); b.ico(0.016, x, 0.07 * (5 - k) + 0.115, -1.13 + k * 0.105, 0xE2B791, NO); }
-  b.slab([[-1.52, 0.86, -1.22], [1.52, 0.86, -1.22], [1.52, 0.78, -0.72], [-1.52, 0.78, -0.72]], 0.02, PAL.toldoV, { stripes: 15, col2: PAL.blanco, noao: true, wide: true }); for (let i = 0; i < 6; i++) b.box(0.03, 0.84, 0.03, -1.45 + i * 0.58, 0, -1.19, 0xE9E7E1, NO); b.box(3, 0.4, 0.02, 0, 0.1, -1.205, PAL.toldoV);
-  for (const [x, zz, c] of [[-0.8, -0.2, PAL.toldoV], [-0.3, 0.3, PAL.toldoV], [0.4, -0.1, PAL.toldoV], [0.2, 0.4, 0xC05A3C], [0.9, 0.1, 0xC05A3C], [-0.5, 0, 0xC05A3C]]) person(b, x, z + zz, c, x * 5); b.ico(0.014, 0.08, 0.032, z + 0.1, PAL.blanco, NO);
-  for (const sx of [-1, 1]) for (const zz of [-0.6, 1.1]) { b.cyl(0.016, 0.022, 1.0, 6, sx * 1.8, 0, zz, 0xC9CDD2, NO); b.cbox(0.2, 0.1, 0.03, sx * 1.8, 1.02, zz, 0, GLASS); b.prop('lamp', sx * 1.8, 1.02, zz, { warm: 1 }); }
-  b.box(0.5, 0.2, 0.03, 1.72, 0.3, -1.0, 0x20352A, NO); b.box(0.02, 0.3, 0.02, 1.72, 0, -1.0, PAL.forja, NO); b.text('2 1', 1.72, 0.4, -0.983, 0.1, 0xF2E9D8); flag(b, -1.72, -1.0, 0.2, VERDIBLANCA); fence(b, 0, 0, 3.9, 2.4, PAL.toldoV, 0.12, 0.16, [2]);
+  // grada, entrada, banquillos, ambigú y vestuarios: por dónde se anda y qué hay en cada sitio, en js/temas/estadio.js
+  dibujaCampo(b);
+  for (const sx of [-1, 1]) for (const [x, zz] of [[1.8, -0.6], [1.915, 0.885]]) { b.cyl(0.016, 0.022, 1.0, 6, sx * x, 0, zz, 0xC9CDD2, NO); b.cbox(0.2, 0.1, 0.03, sx * x, 1.02, zz, 0, GLASS); b.prop('lamp', sx * x, 1.02, zz, { warm: 1 }); }
+  flag(b, -1.72, -1.0, 0.2, VERDIBLANCA); fence(b, 0, 0, 3.9, 2.4, PAL.toldoV, 0.12, 0.16, [0, 2]);
+  for (const [x0, x1] of [[-1.95, 1.575], [1.825, 1.95]]) { const n = Math.max(1, Math.round((x1 - x0) / 0.16)); if (!b.lite) for (let k = 0; k <= n; k++) b.box(0.01, 0.12, 0.01, x0 + ((x1 - x0) * k) / n, 0, 1.2, PAL.toldoV, NO); b.box(x1 - x0, 0.012, 0.01, (x0 + x1) / 2, 0.096, 1.2, PAL.toldoV, { noao: true, keep: true }); }
 };
 MODELS.noria = (b) => { // 3 × 3; la rueda la mueve la vista 3D
   b.plate(1.44, 1.44, PAL.albero2, { y: 0.01, n: 5, jit: 0.04 }); b.box(1, 0.05, 0.6, 0, 0.01, 0, PAL.madera2);
@@ -543,4 +556,4 @@ MODELS.parque = (b) => { // 4 × 4, con estanque y paseos
   for (const [x, z, r] of [[0.18, 0.62, PI / 2], [-0.18, -0.62, -PI / 2], [0.62, 0.18, 0], [-0.62, -0.18, PI]]) b.bench(x, z, r); for (const [x, z] of [[0.18, 0.88], [-0.18, -0.88], [0.88, 0.18], [-0.88, -0.18]]) b.lamp(x, z, 0.34);
 };
 
-export { sides, row, awning, sign, table, person, clock, shop }; // para js/pueblo-modelos3.js
+export { sides, row, awning, sign, table, person, clock, shop, flag }; // para js/pueblo-modelos3.js y las tandas siguientes

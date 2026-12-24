@@ -8,6 +8,7 @@ const APARTE = new Set(['days', 'best', 'recent', 'day', 'gameLv', 'times', 'log
   'puebloVisto', 'puebloYo', 'puebloGuia', 'puebloObra', 'puebloObraDicho', 'puebloPlazaDicho', 'puebloFiestaVista', 'puebloPaseo', 'casaVista', 'casaPaseo', 'puebloOido', 'encargosVisto', 'nivelVisto', 'plusVisto', 'puzle', 'colorear', 'crucigrama', 'lastBackup', 'copiaMio', 'graficos', 'graficosEnsayo', 'graficosMedida']);
 export const enPruebas = (() => { try { return sessionStorage.getItem('nuria.pruebas') === '1'; } catch (e) { return false; } })();
 APARTE.add('visita').add('visitaGuarda'); // las visitas guiadas (js/visita.js)
+APARTE.add('temasHoy').add('temasPartidos'); // lo que se ha elegido ver hoy en el pueblo y los partidos jugados (js/temas/programa.js)
 export function olvidaPruebas() { for (const k of APARTE) try { localStorage.removeItem(P + 'pruebas.' + k); } catch (e) {} }
 const donde = (k) => P + (enPruebas && APARTE.has(k) ? 'pruebas.' : '') + k;
 export function get(k, def) {

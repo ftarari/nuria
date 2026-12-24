@@ -46,8 +46,8 @@ export const uGlow = { value: new THREE.Color(0x3E4A53) }, uTint = { value: new 
 export function cityShader(mat, tint) {
   mat.onBeforeCompile = (sh) => {
     sh.uniforms.uGlow = uGlow; if (tint) sh.uniforms.uTint = uTint;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGlow, vCapa; varying vec3 vVid;').replace('#include <color_vertex>', '#include <color_vertex>\n\tvVid = vec3( color.rg, 0.0 );\n\t#ifdef USE_INSTANCING\n\tvVid.z = fract( dot( instanceMatrix[ 3 ].xz, vec2( 0.731, 0.417 ) ) );\n\t#endif\n\tvGlow = color.a < 0.1 ? 1.0 : 0.0; vCapa = ( 1.0 - vGlow ) * ( 1.0 - color.a ) * 31.875; vColor.rgb *= vColor.rgb; vColor.a = 1.0;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uGlow; varying float vGlow, vCapa; varying vec3 vVid;' + (tint ? ' uniform vec3 uTint;' : '')).replace('#include <opaque_fragment>', CRISTAL + (tint ? '\n\toutgoingLight *= uTint;' : '') + '\n\t#include <opaque_fragment>\n\t#ifdef HIERBA\n\tgl_FragColor.a = 0.4;\n\t#endif');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGlow, vCapa; flat varying vec3 vVid;').replace('#include <color_vertex>', '#include <color_vertex>\n\tvVid = vec3( color.rg, 0.0 );\n\t#ifdef USE_INSTANCING\n\tvVid.z = fract( dot( instanceMatrix[ 3 ].xz, vec2( 0.731, 0.417 ) ) );\n\t#endif\n\tvGlow = color.a < 0.1 ? 1.0 : 0.0; vCapa = ( 1.0 - vGlow ) * ( 1.0 - color.a ) * 31.875; vColor.rgb *= vColor.rgb; vColor.a = 1.0;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uGlow; varying float vGlow, vCapa; flat varying vec3 vVid;' + (tint ? ' uniform vec3 uTint;' : '')).replace('#include <opaque_fragment>', CRISTAL + (tint ? '\n\toutgoingLight *= uTint;' : '') + '\n\t#include <opaque_fragment>\n\t#ifdef HIERBA\n\tgl_FragColor.a = 0.4;\n\t#endif');
     cerca(sh, CERCA_PUEBLO, true);
   };
   mat.customProgramCacheKey = () => (tint ? 'pueblo-ghost' : 'pueblo');

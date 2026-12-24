@@ -49,6 +49,9 @@ float raya( float x, float a ) { float d = abs( fract( x ) - 0.5 ) * 2.0, w = fw
 float azar( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 vec3 estampa( vec3 a, vec3 b, float n, vec2 p ) { // p en metros
 	if ( n < 0.5 ) return a;
+	if ( n > 9.5 ) { if ( vPosM.y < 0.6 ) discard; return a; } // el calzón, cortado por encima de la rodilla
+	if ( n > 8.5 ) { float x = vPosM.x * 9.0, d = abs( fract( x ) - 0.5 ) * 2.0, z = fwidth( x ) * 2.0; return mix( mix( a, b, smoothstep( 0.5 - z, 0.5 + z, d ) ), ( a + b ) * 0.5, clamp( z - 0.4, 0.0, 1.0 ) ); } // las bandas verdes y blancas, de cinco centímetros y medio
+	if ( n > 7.5 ) { float s = vPosM.z > 0.0 ? 1.0 : -1.0, d = abs( ( vPosM.y - 1.2 ) * 0.74 - vPosM.x * s * 0.67 ), z = fwidth( vPosM.y ); return mix( b, a, max( smoothstep( 0.052 - z, 0.052 + z, d ), step( 0.205, abs( vPosM.x ) ) ) ); } // la banda cruzada de una camiseta de fútbol
 	float w = max( fwidth( p.x ), fwidth( p.y ) ), lejos;
 	if ( n < 1.5 ) { float d = abs( fract( p.x * 9.0 ) - 0.5 ) * 2.0, z = w * 18.0; return mix( mix( a, b, smoothstep( 0.5 - z, 0.5 + z, d ) ), ( a + b ) * 0.5, clamp( z, 0.0, 1.0 ) ); } // rayas anchas
 	if ( n < 2.5 ) { float d = abs( fract( p.x * 60.0 ) - 0.5 ) * 2.0, z = w * 120.0; return mix( mix( a, b, smoothstep( 0.62 - z, 0.62 + z, d ) ), mix( a, b, 0.38 ), clamp( z * 0.8, 0.0, 1.0 ) ); } // mil rayas
@@ -121,7 +124,7 @@ export function crearMaterial(lam, { fino = true, suave = false, casa = null } =
   m.onBeforeCompile = (sh) => {
     sh.uniforms.tPiel = { value: lam.piel }; sh.uniforms.tTela = { value: lam.tela };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>' + VERT_P).replace('uniform highp sampler2D boneTexture2;', '')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLam = lam; vDib = dibujo * 4.0; vT1 = aLineal( tinte.rgb ); vT2 = aLineal( tinte2.rgb ); vCuero = tinte2.a; vCapa = capa;\n\t#ifdef USE_SKINNING\n\t\ttransformed += cierra.xyz * 0.021167 * texelFetch( boneTexture, ivec2( 0, 11 ), 0 ).x;\n\t#endif');
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\n\tvLam = lam; vDib = dibujo * 4.0; vPosM = position; vT1 = aLineal( tinte.rgb ); vT2 = aLineal( tinte2.rgb ); vCuero = tinte2.a; vCapa = capa;\n\t#ifdef USE_SKINNING\n\t\ttransformed += cierra.xyz * 0.021167 * texelFetch( boneTexture, ivec2( 0, 11 ), 0 ).x;\n\t#endif');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>' + FRAG_P).replace('#include <map_fragment>', FRAG_COLOR).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>' + FRAG_NORMAL).replace('#include <lights_fragment_end>', '#include <lights_fragment_end>' + FRAG_LUZ);
     if (fino) sh.fragmentShader = sh.fragmentShader.replace('#include <roughnessmap_fragment>', '\tfloat roughnessFactor = gBrillo;');
     if (casa) {
@@ -129,7 +132,7 @@ export function crearMaterial(lam, { fino = true, suave = false, casa = null } =
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vPosW;' + casa.pre).replace('#include <lights_fragment_begin>', '#include <lights_fragment_begin>\n' + casa.luces);
     }
   };
-  m.customProgramCacheKey = () => 'gente' + (fino ? 1 : 0) + (casa ? 'c' : ''); return m;
+  m.customProgramCacheKey = () => 'gente' + (fino ? 1 : 0) + (casa ? casa.clave || 'c' : ''); return m;
 }
 
 // ---------------- Malla ----------------

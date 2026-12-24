@@ -34,8 +34,8 @@ export function crearTaller({ nivel = 3, donde = 'pueblo' } = {}) {
     finura: finura(nivel),
     // Con luces de verdad (fino) solo donde sobra fuerza; bordes del pelo suaves en todos los que tengan suavizado
     material(fino, suave = true) { const k = `${fino ? 1 : 0}${suave ? 1 : 0}`; if (!mats.has(k)) mats.set(k, crearMaterial(L, { fino, suave })); return mats.get(k); },
-    // El de la casa, con sus lámparas
-    deCasa(luz) { if (!mats.has('casa')) mats.set('casa', crearMaterial(L, { fino: true, suave: true, casa: luz })); return mats.get('casa'); },
+    // El de la casa, con sus lámparas. clave: otro nombre, si es el de otro sitio con otra luz
+    deCasa(luz, clave = 'casa') { if (!mats.has(clave)) mats.set(clave, crearMaterial(L, { fino: true, suave: true, casa: luz })); return mats.get(clave); },
     alCambiar(f) { L.alCambiar = f; },
     // Al salir: se suelta la gráfica y, si no se vuelve en un par de minutos, también lo leído
     deja() { if (L !== lam || usa !== donde) return; for (const m of mats.values()) m.dispose(); mats.clear(); L.duerme(); clearTimeout(olvido); olvido = setTimeout(() => { if (lam === L) { lam = null; tam = ''; usa = null; } }, 120000); },

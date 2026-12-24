@@ -5,9 +5,10 @@ import { get } from './store.js';
 import { PUEBLO, VOCES, CHARLAS, MARGEN } from './ambiente-lista.js';
 import { mapa, mezcla, donde } from './ambiente-mezcla.js';
 import { VOZ } from './gente-vecinos.js';
-import { fuerza } from './ambiente-volumen.js';
+import { fuerza, fondo, alDejar } from './ambiente-volumen.js';
 import { SALUDO } from './gente-tarjeta.js';
 import { crearBanda } from './ambiente-banda.js';
+import { crearSonidoCampo } from './temas/sonido-campo.js';
 
 const U = 10, PASO = 250, al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)], lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -42,7 +43,7 @@ export function voz(p) {
 
 // vista(): lo que se ve (oye(), en js/pueblo3d.js) · saludo(): «Buenos días», «Buenas tardes»…
 export function crearAmbiente({ vista, saludo }) {
-  let ac = null, sale = null, eco = null, reloj = 0, vivo = true, andaba = false, oido = null, plano = null, planoDe = null, mudo = false, banda = null;
+  let ac = null, sale = null, eco = null, reloj = 0, vivo = true, andaba = false, oido = null, plano = null, planoDe = null, mudo = false, banda = null, campo = null;
   const fondos = new Map(), clips = new Map(), sonando = new Set(), listo = {}, charlas = new Map(), dichas = [];
 
   // ---------- salida ----------
@@ -59,7 +60,7 @@ export function crearAmbiente({ vista, saludo }) {
     if (ac.state !== 'running') ac.resume().catch(() => {});
     sube(1.6);
   }
-  const sube = (s = 0.4) => { if (ac) { const t = ac.currentTime; sale.gain.cancelScheduledValues(t); sale.gain.setTargetAtTime(fuerza() * 0.9, t, s / 3); } };
+  const sube = (s = 0.4) => { if (ac) { const t = ac.currentTime; sale.gain.cancelScheduledValues(t); sale.gain.setTargetAtTime(fondo() * 0.9, t, s / 3); } };
   const despierta = () => { if (ac && ac.state !== 'running' && !document.hidden && fuerza()) ac.resume().catch(() => {}); };
   const alVer = () => { if (!ac) return; if (document.hidden) { calla(); ac.suspend().catch(() => {}); } else despierta(); };
 
@@ -159,6 +160,12 @@ export function crearAmbiente({ vista, saludo }) {
     const w = donde(oido.o, D.x * U, D.z * U), g = oido.o.pie ? 1.2 / (1 + (w.d / 14) ** 1.6) : (1.1 * lim(1.35 - oido.o.alto, 0.3, 1)) / (1 + (w.d / (oido.o.r * 1.5)) ** 2); banda.paso(D.toque, g * habla, w.pan * 0.7, oido.o.pie ? lim(12000 * Math.exp(-w.d / 45), 700, 12000) : lim(9000 - oido.o.alto * 5000, 2500, 9000));
   }
 
+  // ---------- el partido (qué pasa en él: suena(), en js/temas/campo.js) ----------
+  function futbol(v, habla) {
+    const D = v.campo; if (!D) { if (campo) campo.paso(null, 0, 0, 8000); return; } if (!campo) campo = crearSonidoCampo(ac, sale, eco);
+    const w = donde(oido.o, D.x * U, D.z * U), g = oido.o.pie ? 1.1 / (1 + (w.d / 26) ** 1.8) : (1.15 * lim(1.3 - oido.o.alto, 0.12, 1)) / (1 + (w.d / (oido.o.r * 1.3)) ** 2); campo.paso(D, g * habla, w.pan * 0.6, oido.o.pie ? lim(13000 * Math.exp(-w.d / 60), 800, 13000) : lim(11000 - oido.o.alto * 6000, 2500, 11000));
+  }
+
   // ---------- cada cuarto de segundo ----------
   function paso() {
     if (!vivo) return; if (!fuerza()) { if (ac && !mudo) { mudo = true; calla(); sube(0.3); setTimeout(() => { if (mudo && ac) { for (const f of [...fondos.values()]) acaba(f); ac.suspend().catch(() => {}); } }, 700); } return; }
@@ -174,18 +181,18 @@ export function crearAmbiente({ vista, saludo }) {
     }
     for (const s of sonando) { const q = s.sitio(), c = ac.currentTime; s.g.gain.setTargetAtTime(q[0], c, 0.12); s.f.frequency.setTargetAtTime(q[2], c, 0.15); if (s.l.pan) s.l.pan.setTargetAtTime(lim(q[1], -1, 1), c, 0.12); }
     if (r.o.pie) conversa(v); else if (charlas.size) { calla(); charlas.clear(); }
-    tambores(v, habla); azar(r); campanas(); if (Math.random() < 0.05) limpia();
+    tambores(v, habla); futbol(v, habla); azar(r); campanas(); if (Math.random() < 0.05) limpia();
   }
   document.addEventListener('visibilitychange', alVer); for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(e, despierta, true);
-  if (fuerza()) enciende(); reloj = setInterval(paso, PASO); paso();
+  const yaNoBaja = alDejar(() => sube(1.2)); if (fuerza()) enciende(); reloj = setInterval(paso, PASO); paso();
 
   return {
     habla, cambia() { sube(0.3); paso(); },
     // para pruebas automáticas
     get dbg() { return { banda, dichas, ac, sale, fondos, sonando, charlas, clips, oido, plano, dan, toca, paso }; },
     suelta() {
-      if (!vivo) return; vivo = false; clearInterval(reloj); document.removeEventListener('visibilitychange', alVer); for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.removeEventListener(e, despierta, true);
-      if (ac) { const c = ac, t = c.currentTime; sale.gain.cancelScheduledValues(t); sale.gain.setTargetAtTime(0, t, 0.07); setTimeout(() => { c.close().catch(() => {}); }, 420); ac = null; banda = null; } fondos.clear(); clips.clear(); sonando.clear(); charlas.clear();
+      if (!vivo) return; vivo = false; yaNoBaja(); clearInterval(reloj); document.removeEventListener('visibilitychange', alVer); for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.removeEventListener(e, despierta, true);
+      if (ac) { const c = ac, t = c.currentTime; sale.gain.cancelScheduledValues(t); sale.gain.setTargetAtTime(0, t, 0.07); setTimeout(() => { c.close().catch(() => {}); }, 420); ac = null; banda = null; campo = null; } fondos.clear(); clips.clear(); sonando.clear(); charlas.clear();
       try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { /* no lo tiene */ }
     },
   };

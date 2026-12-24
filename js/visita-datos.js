@@ -112,7 +112,7 @@ const pueblo = {
       { ruta: 'pueblo', bandeja: ['.pv-build', '.pv-tray.m-catalog'], pulsa: ['.pv-tab', 'Casas'], foco: ['.pv-medida', 'Casas a medida'], tresD: 1, t: 'Casas pegadas', x: 'Arrastra a lo largo de una calle y salen casas sin huecos entre ellas, también en las curvas. Luego, a cada una se le cambian el tejado, los colores, las ventanas, los balcones o el patio.' },
       { ruta: 'pueblo', claro: 1, t: 'Cambiar lo que ya está', x: 'Al tocar un edificio se puede girar, mover, quitar o ponerle nombre. Y al tocar el campo de alrededor, el pueblo se amplía hacia ese lado.' },
       { ruta: 'pueblo', bandeja: ['.pv-tool[aria-label="Ajustes y ayuda"]', '.pv-tray.m-opts'], foco: '.pv-tray', sabe: ['puebloOido'], t: 'Las fiestas y los ajustes', x: 'Navidad, Reyes, Semana Santa, la feria y la romería llegan en su fecha, o cuando tú quieras. Aquí se cambian también la hora del día, el sonido y la dificultad.' },
-      { ruta: 'pueblo', foco: ['.pv-ir button', 'Pasear'], opcional: 1, t: 'Pasear por la calle', x: 'Baja al pueblo y recórrelo a pie. Los vecinos saludan y te cuentan cosas, y por la puerta de tu casa se entra en ella.' },
+      { ruta: 'pueblo', foco: ['.pv-ir button', 'Pasear'], opcional: 1, t: 'Pasear por la calle', x: 'Baja al pueblo y recórrelo a pie. Los vecinos saludan y te cuentan cosas, y por la puerta de tu casa se entra en ella. También se entra en la iglesia, el bar, las tiendas y casi todos los edificios.' },
       { ruta: 'pueblo', foco: ['.pv-ir button', 'Mi casa'], tresD: 1, opcional: 1, t: 'Mi casa', x: 'También se entra directamente con este botón, sin pasear. Vamos a verla.' },
     ] },
     { id: 'casa', n: 'Tu casa', i: I.casa, tresD: 1, paradas: [

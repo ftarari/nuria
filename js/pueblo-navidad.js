@@ -13,11 +13,13 @@ const formas = new Map(), forma = (k, hace) => { let g = formas.get(k); if (!g) 
 const aro = (b, R, r, y, z, col, fino) => b.geo(forma(`a${R.toFixed(3)}${fino}`, () => new THREE.TorusGeometry(R, r, fino ? 8 : 5, fino ? 22 : 9)), col, new THREE.Matrix4().makeTranslation(0, y, z), { noao: true, jit: 0.16 });
 
 // Edificios que se iluminan por los cuatro lados y los que no llevan luces
-const GRANDES = new Set(['iglesia', 'mudejar', 'gotica', 'barroca', 'convento', 'ermita', 'ayuntamiento', 'teatro', 'cine', 'museo', 'casona', 'mercado', 'abastos', 'hotel']);
+const GRANDES = new Set(['iglesia', 'mudejar', 'gotica', 'barroca', 'convento', 'ermita', 'ayuntamiento', 'teatro', 'cine', 'museo', 'casona', 'mercado', 'abastos', 'hotel', 'casino', 'musica']);
 const SIN = new Set(['almazara', 'gallinero', 'cuartel', 'castillo', 'estacion', 'gasolinera', 'colmenas', 'dehesa', 'ovejas', 'deposito', 'torre', 'kiosco', 'huerto', 'vinedo', 'olivar', 'olivargrande', 'trigal', 'solar', 'reciclaje', 'pozo', 'cementerio']);
 // Un tramo de luces, de p a q, en el modelo que se está haciendo. comba: cuánto cuelga · k: de qué colores (null: los de su casa)
 function tramo(b, p, q, comba = 0, k = null, junto = 0) { const f = (v) => { const w = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(b.m); return [w.x, w.y, w.z]; }; b.props.push({ t: 'luces', p: f(p), q: f(q), comba, k, junto }); }
 
+// Balcones con el rótulo de la tienda justo debajo: solo guirnalda, que la colgadura lo taparía
+const ROTULO = new Set(['confiteria', 'estanco']);
 export const NAVIDAD = {
   id: 'navidad',
   // Todo esto se llama con el origen en el sitio de la puerta, del balcón o del tejado, mirando a +Z
@@ -30,8 +32,8 @@ export const NAVIDAD = {
   },
   balcon(b, w) {
     if (deAqui(b, 9) > 0.8) return; const a = Math.min(w * 0.6, 0.19), y1 = 0.126, y0 = -0.03, z = b.lite ? 0.092 : 0.095, q = (x0, x1, a0, a1, c, d) => b.quad([x0, a0, d], [x1, a0, d], [x1, a1, d], [x0, a1, d], c, [0, a0, -1], NO);
-    q(-a / 2, a / 2, y0, y1, GRANA, z); if (b.lite) return; q(-a / 2, a / 2, y0 - 0.006, y0 + 0.006, ORO, z + 0.001); q(-a / 2, a / 2, y1 - 0.012, y1 - 0.006, ORO, z + 0.001);
-    estrella(b, 0, (y0 + y1) / 2 + 0.004, z + 0.002, 0.03, ORO);
+    if (!ROTULO.has(b.id)) { q(-a / 2, a / 2, y0, y1, GRANA, z); if (!b.lite) { q(-a / 2, a / 2, y0 - 0.006, y0 + 0.006, ORO, z + 0.001); q(-a / 2, a / 2, y1 - 0.012, y1 - 0.006, ORO, z + 0.001); estrella(b, 0, (y0 + y1) / 2 + 0.004, z + 0.002, 0.03, ORO); } }
+    if (b.lite) return;
     // guirnalda de pino por la baranda, en ondas
     const n = Math.max(2, Math.round(w / 0.11)); for (let i = 0; i < n; i++) for (const k of [-1, 1]) b.cyl(0.0085, 0.0085, w / n / 2 + 0.006, 5, -w / 2 + ((i + 0.5 + k * 0.25) * w) / n, 0.118, 0.094, k > 0 ? PINO : PINO2, { ...NO, center: true, rz: PI / 2 + k * 0.42 });
     for (let i = 0; i <= n; i++) b.ico(0.011, -w / 2 + (i * w) / n, 0.13, 0.1, ROJO, NO);

@@ -47,6 +47,8 @@ export function ermita(b) {
   // La casa del santero, pegada a la nave
   const sx = -w / 2 - 0.3, sw = 0.5, sd = 0.86, sz = -0.2; b.box(sw, 0.33, sd, sx, 0, sz, CAL); b.box(sw + 0.012, 0.06, sd + 0.012, sx, -0.02, sz, ZOCALO, NO); b.gable(sd + 0.03, sw + 0.09, 0.13, sx, 0.33, sz, { ry: PI / 2 }); b.door(sx + 0.07, sz + sd / 2, 0.095, 0.2, PAL.verde, { frame: SOL }); b.win(sx - 0.12, 0.18, sz + sd / 2, 0.075, 0.1, {}); b.win(sx - sw / 2, 0.18, sz + 0.2, 0.07, 0.095, { ry: -PI / 2 }); b.win(sx - sw / 2, 0.18, sz - 0.2, 0.07, 0.095, { ry: -PI / 2 }); b.chimney(sx - 0.1, sz - 0.18, 0.4, 0.17, true); if (!b.lite) b.pots(sx - 0.12, 0.02, sz + sd / 2 + 0.03, 0.16, PAL.geranio);
 }
+// Tal como se pone en el campo: sobre un zócalo de piedra que salva la cuesta. La usa también js/visitas/sitios6.js
+export function conZocalo(b) { b.box(1.12, 0.5, 2.62, 0, -0.5, -0.42, PAL.piedra3, NO); b.box(0.56, 0.4, 0.92, -0.78, -0.4, -0.2, PAL.piedra3, NO); ermita(b); }
 // La plazuela: el portal de los feriantes a un lado, el pilar con la cruz, la fuente, los poyos y unos árboles
 const MACIZOS = [[0, -0.6, 0.5, 1.02], [0, 0.72, 0.46, 0.03, 1], [-0.79, -0.2, 0.27, 0.45], [-1.2, 1.12, 0.13, 0.5], [0.72, 1.5, 0.09, 0.09], [1.12, 0.9, 0.12, 0.16]]; // lo que no se atraviesa: centro y medio tamaño; con un 1, solo los pilares del pórtico
 export function plazuela(b) {
@@ -100,17 +102,23 @@ export function crearErmita({ raiz, mat, hojas }) {
     const m = new THREE.BufferGeometry(); m.setAttribute('position', new THREE.Float32BufferAttribute(G, 3)); m.setAttribute('color', new THREE.Float32BufferAttribute(C, 4)); m.setIndex(I); m.computeVertexNormals(); const n = m.attributes.normal; for (let i = 0; i < n.count; i++) if (n.getY(i) < 0) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
     tierra = quita(tierra); tierra = new THREE.Mesh(m, tierraM); tierra.receiveShadow = true; g.add(tierra);
   }
+  // La ficha para poder entrar (js/visitas): la misma que tienen los edificios del pueblo. Con hide, su dibujo de siempre se quita, porque está el que se ve por dentro
+  let rec = null, oculta = false;
+  function apunta() {
+    if (!rec) rec = { k: K_ERMITA, key: 'guaditoca', fuera: 1, m: new THREE.Matrix4(), w: 2.9, d: 4, ld: 3, h: 1.6, rad: 2.1, get hide() { return oculta; }, set hide(v) { oculta = !!v; if (casa) casa.visible = !oculta; } };
+    Object.assign(rec, { o: { b: ERMITA, n: W.t.ermita.n, v: 0 }, x: sitio.x, y: sitio.y, z: sitio.z, a: sitio.a, w: sitio.k % 2 ? 4 : 2.9, d: sitio.k % 2 ? 2.9 : 4, frente: alli(0, 1.06), lo: { geo: casa.geometry } }); casa.visible = !oculta;
+  }
   function levanta() {
     casa = quita(casa); plaza = quita(plaza); let y = -1e9; for (const [x, z] of [[0, 0], [-0.55, 0.75], [0.5, 0.75], [-1.05, -0.65], [0.5, -1.7], [-0.5, -1.7]]) y = Math.max(y, W.suelo(...alli(x, z))); sitio.y = y + 0.02;
-    const b = new Builder(190, nivel < 2 ? 1 : 0); b.liso = true; b.push(sitio.x, sitio.y, sitio.z, sitio.a); b.box(1.12, 0.5, 2.62, 0, -0.5, -0.42, PAL.piedra3, NO); b.box(0.56, 0.4, 0.92, -0.78, -0.4, -0.2, PAL.piedra3, NO); ermita(b); b.pop(); // sobre un zócalo de piedra que salva la cuesta
+    const b = new Builder(190, nivel < 2 ? 1 : 0); b.liso = true; b.push(sitio.x, sitio.y, sitio.z, sitio.a); conZocalo(b); b.pop();
     const m = b.build(); humo = m.props.filter((o) => o.t === 'smoke').map((o) => ({ p: new THREE.Vector3(...o.p), ph: 4 })); casa = new THREE.Mesh(m.geo, mat);
     // Lo de la plazuela, cada cosa a la altura del suelo que pisa
     const p = new Builder(191, nivel < 2 ? 1 : nivel > 4 ? -1 : 0); p.liso = true; plazuela(p); const q = p.build().geo, v = q.attributes.position, n = q.attributes.normal, k = Math.cos(sitio.a), s = Math.sin(sitio.a); for (let i = 0; i < v.count; i++) { const [X, Z] = alli(v.getX(i), v.getZ(i)), a = n.getX(i), d = n.getZ(i); v.setXYZ(i, X, v.getY(i) + W.suelo(X, Z), Z); n.setXYZ(i, a * k + d * s, n.getY(i), d * k - a * s); }
-    q.computeBoundingSphere(); q.computeBoundingBox(); plaza = new THREE.Mesh(q, mat); if (q.attributes.hoja) plaza.customDepthMaterial = hojas; for (const o of [casa, plaza]) { o.castShadow = o.receiveShadow = true; g.add(o); }
+    q.computeBoundingSphere(); q.computeBoundingBox(); plaza = new THREE.Mesh(q, mat); if (q.attributes.hoja) plaza.customDepthMaterial = hojas; for (const o of [casa, plaza]) { o.castShadow = o.receiveShadow = true; g.add(o); } apunta();
   }
 
   return {
-    get sitio() { return sitio; }, tiene: (i) => celdas.has(i), pisa: (i) => senda.has(i), alli, get humo() { return humo; },
+    get sitio() { return sitio; }, get rec() { return sitio && rec; }, tiene: (i) => celdas.has(i), pisa: (i) => senda.has(i), alli, get humo() { return humo; },
     get faroles() { return sitio ? [{ p: new THREE.Vector3(sitio.x + Math.sin(sitio.a) * 0.55, sitio.y + 0.27, sitio.z + Math.cos(sitio.a) * 0.55), s: 0.42, ph: 2 }] : []; }, // el del pórtico
     choca: (x, z, r) => bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }),
     // Por dónde se va de la explanada a la calle más cercana a (x, z): las casillas, en orden
@@ -123,7 +131,7 @@ export function crearErmita({ raiz, mat, hojas }) {
         andada = `${h}`; algo = true; const L = llega(w, T, via, puerta(), toCell(centro[0]), toCell(centro[1]), veta); let k = L.findIndex((i) => map[i] < 0 || via.has(i)); if (k < 0) k = L.length - 1; const C = L.slice(0, Math.max(2, k + 1)); sitio.ruta = traza({ L: C, cerrado: false, en: 0 }, w.suelo, null, w.red.centro); sitio.campo = sitio.ruta.largo; sitio.senda = C;
         celdas = new Set(); senda = new Set(C); for (let y = 0; y < sitio.B; y++) for (let x = 0; x < sitio.A; x++) celdas.add((sitio.Y + y) * N + sitio.X + x); C.forEach((i, j) => { const o = C[j + 1]; if (o != null && i % N !== o % N && ((i / N) | 0) !== ((o / N) | 0)) { senda.add(((i / N) | 0) * N + (o % N)); senda.add(((o / N) | 0) * N + (i % N)); } }); for (const i of senda) { if (map[i]) continue; celdas.add(i); for (const d of [1, -1, N, -N]) if (!map[i + d] && hash2(i, d, 8) > 0.4) celdas.add(i + d); } pisa();
       }
-      if (!sitio) { celdas = new Set(); senda = new Set(); casa = quita(casa); plaza = quita(plaza); tierra = quita(tierra); humo = []; return algo; }
+      if (!sitio) { celdas = new Set(); senda = new Set(); casa = quita(casa); plaza = quita(plaza); tierra = quita(tierra); humo = []; rec = null; oculta = false; return algo; }
       const q = n < 2 ? 0 : n > 4 ? 2 : 1; if (hecha !== `${q}`) { hecha = `${q}`; nivel = n; algo = true; levanta(); } return algo;
     },
     // Para saber si se ha tocado: la caja de la nave y su capilla

@@ -22,7 +22,8 @@ function huella(id, geo, w, d) {
 // recs: edificios que dibuja la vista · suelo(x, z) · agua(i) · area: lo que ocupa el terreno propio · tronco(x, z, r): hay un árbol ahí
 // suelto: lo que va sin cuadrícula (js/pueblo-suelto.js), que se mira por su planta y no por casillas
 // casa: la que está abierta para entrar (js/libre/interior.js)
-export function calzada({ recs, map, suelo, agua, area, tronco, modelo, suelto, casa }) {
+// recinto: un sitio al aire libre con su propio suelo, el campo de fútbol (js/temas/campo.js). pisa(x, z): alto, null si no se pasa, o undefined fuera de él
+export function calzada({ recs, map, suelo, agua, area, tronco, modelo, suelto, casa, recinto = null }) {
   const M = 9; // hasta dónde se puede salir al campo
   const X0 = Math.max(-HALF + 0.3, area.x0 - M), X1 = Math.min(HALF - 0.3, area.x1 + M), Z0 = Math.max(-HALF + 0.3, area.z0 - M), Z1 = Math.min(HALF - 0.3, area.z1 + M);
   // Lo que ocupa un edificio en un punto de su solar: 0 nada, 1 estorba, 2 pavimento
@@ -37,14 +38,14 @@ export function calzada({ recs, map, suelo, agua, area, tronco, modelo, suelto, 
   };
   const punto = (x, z) => { if (x < X0 || x > X1 || z < Z0 || z > Z1) return false; const i = toCell(z) * N + toCell(x), c = map[i], q = hay(x, z); return q !== 1 && (c !== 0 || !agua(i)); };
   const libre = (x, z) => {
-    const d = casa.libre(x, z); if (d != null) return d; if (!punto(x, z)) return false; const u = casa.umbral(x, z); // delante de una puerta abierta, la casa no estorba
+    const d = casa.libre(x, z); if (d != null) return d; const p = recinto ? recinto.pisa(x, z) : undefined; if (p !== undefined) return p !== null; if (!punto(x, z)) return false; const u = casa.umbral(x, z); // delante de una puerta abierta, la casa no estorba
     for (let g = 0; g < 8; g++) { const a = x + Math.sin((g * Math.PI) / 4) * R, b = z + Math.cos((g * Math.PI) / 4) * R; if (!punto(a, b) && !(u && casa.es(a, b))) return false; } return !tronco(x, z, R);
   };
   // Delante de la fachada (o, si no se puede, lo más cerca posible), mirando hacia ella
-  const puerta = (r) => { if (r.libre) { const [x, z] = r.puerta || r.frente; for (const m of [0, 0.03, 0.06, 0.1, 0.16]) { const X = x + Math.sin(r.a) * m, Z = z + Math.cos(r.a) * m; if (libre(X, Z)) return { x: X, z: Z, giro: r.a }; } return null; } const s = Math.sin(r.a), k = Math.cos(r.a), [, d] = dims(byId[r.o.b], 0, !!r.o.m), f = (d * CELL) / 2; for (const [u, v] of [[0, 0.09], [0, 0.05], [0, 0.14], [0.1, 0.08], [-0.1, 0.08], [0, 0.2], [0.2, 0.1], [-0.2, 0.1], [0, -0.06], [0, -0.15], [0.35, 0.12], [-0.35, 0.12]]) { const x = r.x + u * k + (f + v) * s, z = r.z - u * s + (f + v) * k; if (libre(x, z)) return { x, z, giro: r.a }; } return null; };
+  const puerta = (r) => { if (recinto && recinto.rec === r) return recinto.calle(); if (r.libre || r.fuera) { const [x, z] = r.puerta || r.frente; for (const m of [0, 0.03, 0.06, 0.1, 0.16]) { const X = x + Math.sin(r.a) * m, Z = z + Math.cos(r.a) * m; if (libre(X, Z)) return { x: X, z: Z, giro: r.a }; } return null; } const s = Math.sin(r.a), k = Math.cos(r.a), [, d] = dims(byId[r.o.b], 0, !!r.o.m), f = (d * CELL) / 2; for (const [u, v] of [[0, 0.09], [0, 0.05], [0, 0.14], [0.1, 0.08], [-0.1, 0.08], [0, 0.2], [0.2, 0.1], [-0.2, 0.1], [0, -0.06], [0, -0.15], [0.35, 0.12], [-0.35, 0.12]]) { const x = r.x + u * k + (f + v) * s, z = r.z - u * s + (f + v) * k; if (libre(x, z)) return { x, z, giro: r.a }; } return null; };
   let aqui = [0, 0]; const den = () => casa.es(...aqui), junto = () => casa.cerca(...aqui, 5);
   return {
-    mundo: { libre, suelo: (x, z) => casa.suelo(x, z) ?? suelo(x, z) + 0.012, ojos: OJOS, get paso() { return den() ? 0.018 : junto() ? 0.022 : 0.05; }, get vel() { return den() ? 0.21 : 0.34; }, escala: METRO, salto: 0.045, tope: (x, z) => (casa.umbral(x, z) && casa.pies < 0.1 ? 0.3 : 0.045), coste: (x, z) => (map[toCell(z) * N + toCell(x)] < 0 ? 1 : 1.5) },
+    mundo: { libre, suelo: (x, z) => casa.suelo(x, z) ?? suelo(x, z) + 0.012 + ((recinto && recinto.pisa(x, z, true)) || 0), ojos: OJOS, get paso() { return den() ? 0.018 : junto() ? 0.022 : 0.05; }, get vel() { return den() ? 0.21 : 0.34; }, escala: METRO, salto: 0.045, tope: (x, z) => (casa.umbral(x, z) && casa.pies < 0.1 ? 0.3 : casa.es(x, z) ? 0.062 : 0.045), coste: (x, z) => (map[toCell(z) * N + toCell(x)] < 0 ? 1 : 1.5) },
     esta(x, z) { aqui = [x, z]; casa.pisa(x, z); }, puerta, limpio: (x, z) => !hay(x, z) && !casa.es(x, z),
   };
 }

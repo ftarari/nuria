@@ -117,6 +117,12 @@ Los pueblos de versiones anteriores (6 × 8 y 10 × 10 solares, y 48 × 48 casil
 Con «Pasear» se baja a la calle y el pueblo se ve a la altura de los ojos: se anda con la palanca o tocando el suelo, por las calles,
 las plazas y el campo, y los vecinos saludan. De cerca, el suelo, la cal, las tejas y la piedra tienen su propio relieve.
 
+Se entra también en los edificios en los que se entra de verdad: iglesias, tiendas, bar, plaza de abastos, ayuntamiento, colegio,
+estación, castillo, cementerio, piscina, caseta de feria, la ermita del campo… Por dentro coinciden con lo de fuera (planta, puertas y
+ventanas), tienen vecinos que hablan y sitios para sentarse, y solo hay uno montado cada vez: se prepara al acercarse y se quita al
+alejarse. Cada edificio es una ficha en `js/visitas/sitios*.js` (salas, pasos y muebles); `montaje.js` la levanta, `huecos.js` saca las
+puertas y ventanas del modelo de fuera, `detalles.js` pone lo pequeño y `sol.js`, la luz del suelo. Un edificio sin ficha sigue cerrado.
+
 Desde arriba, un letrero dice dónde está el personaje de quien juega; tocándolo, y después cualquier sitio del pueblo, va andando hasta
 allí. En las casas a medida se entra: tienen habitaciones, escalera y azotea.
 
@@ -172,6 +178,10 @@ la primera que se construyó o la que se elija con el botón «Que las procesion
 `caras` dice cuántos aspectos tiene y va en los millares de `v` (`nuevaV()`). Los modelos nuevos están en `js/pueblo-modelos4.js`.
 
 Hay dos cines: el de verano (`cineverano`) y el de sala (`cine`). En `js/pueblo-modelos4.js`, `CINE` dice dónde van los carteles y el letrero de la marquesina.
+
+La confitería, el estanco, la mercería, el taller de azulejos, la peña bética, la casa de la música y el casino están en `js/pueblo-modelos5.js`. Los
+dulces del mostrador de la confitería y su pizarra cambian con el calendario, o con la fiesta que se elija en los ajustes: `epoca()` y `DULCES`, en
+`js/dulces.js`. En la fachada de la casa de la música está escrito el comienzo de la «Oda a la alegría», de Beethoven (`ODA`).
 
 La feria va de miércoles a domingo, la última semana de agosto. `js/pueblo-ferial.js` busca un llano junto a una calle, el mayor que haya, y
 monta lo que quepa: portada, casetas con farolillos, tablao, paseo de caballos, noria, tiovivo y puestos (`js/pueblo-feria.js`). No ocupa
@@ -247,7 +257,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/iconos.js` | El icono de cada juego, dibujado en SVG a varios colores. Los colores salen de `tools/make_temas.py` |
 | `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
 | `js/retales.js` | Los retales: cuántos da cada partida de mesa o de cartas, cuántos hay, y `gana()` y `gasta()`. `ARMARIO` pasa a `true` cuando se puedan gastar |
-| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
+| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js`, `js/pueblo-modelos5.js`, `js/dulces.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/libre/`, `js/pueblo-libre.js`, `js/pueblo-suelto.js`, `js/pueblo-obra.js`, `js/pueblo-plazas.js` | El pueblo sin cuadrícula: `js/libre/` tiene las reglas y las formas, en metros (`trazado.js`, calles; `solares.js`, el sitio de cada casa; `planos.js`, sus habitaciones; `casa-fuera.js` y `casa-dentro.js`, su dibujo; `hogar.js`, «Mi casa»; `plazas.js`); `pueblo-libre.js` dice qué se puede hacer, qué cuesta y cómo se guarda (`calles` y, en `objs`, las casas con `L`); `pueblo-suelto.js` lo dibuja y `pueblo-obra.js` es la pantalla |
 | `js/pueblo-red.js`, `js/pueblo-guia.js`, `js/pueblo-plano.js`, `js/pueblo-luz.js` | Por dónde se anda, mandar al personaje desde arriba, el plano para aparatos sin 3D y la luz de cada hora |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |

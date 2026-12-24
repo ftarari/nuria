@@ -33,7 +33,19 @@ function prepara(H, D) {
   return k;
 }
 const forma = (g, n) => { const h = K.H[g][n]; if (!h) return null; if (!K[g][n]) K[g][n] = { v: lee(K.D, h.v), e: h.e, j: h.j, i: h.i ? lee(K.D, h.i) : null }; return K[g][n]; };
-export const pieza = (n) => { const h = K.H.p[n]; if (!h) return null; if (!K.p[n]) { const g = (x) => (x ? lee(K.D, x) : null); K.p[n] = { ...h, t: g(h.t), bc: g(h.bc), of: g(h.of), uv: g(h.uv), si: g(h.si), sw: g(h.sw), we: g(h.we), al: g(h.al), lod: h.lod.map(g), tapa: g(h.tapa) }; if (/^(faja|cinturon)$/.test(n)) suelta(K.p[n]); } return K.p[n]; };
+export const pieza = (n) => { if (n === 'medias') return medias(); if (n === 'calzon') return calzon(); const h = K.H.p[n]; if (!h) return null; if (!K.p[n]) { const g = (x) => (x ? lee(K.D, x) : null); K.p[n] = { ...h, t: g(h.t), bc: g(h.bc), of: g(h.of), uv: g(h.uv), si: g(h.si), sw: g(h.sw), we: g(h.we), al: g(h.al), lod: h.lod.map(g), tapa: g(h.tapa) }; if (/^(faja|cinturon)$/.test(n)) suelta(K.p[n]); } return K.p[n]; };
+// Las medias de los futbolistas: no están entre las prendas guardadas. Son la propia pierna, del tobillo a la rodilla, dos milímetros por fuera
+function medias() {
+  if (K.p.medias) return K.p.medias; const e = K.je * 0.1, A = K.jaula, N = new Float32Array(K.n * 3), P = Float32Array.from(A, (v) => v * e); normales(P, K.tri, N, null); let base = 1e9; for (let i = 1; i < P.length; i += 3) base = Math.min(base, P[i]);
+  const t = [], of = [], uv = [], si = [], sw = [], lod = [[], [], []]; let n = 0;
+  for (const z in K.cuerpo) { const g = K.cuerpo[z], num = new Int32Array(g.c.length).fill(-1); for (let i = 0; i < g.c.length; i++) { const c = g.c[i], y = P[c * 3 + 1] - base; if (y > 0.5 || y < 0.05 || Math.abs(P[c * 3]) > 0.3) continue; num[i] = n++; t.push(c, c, c); const h = Math.min(1, (0.5 - y) / 0.02) * 0.0025 + 0.0012; of.push(N[c * 3] * h, N[c * 3 + 1] * h, N[c * 3 + 2] * h); uv.push(g.uv[i * 2], g.uv[i * 2 + 1]); for (let k = 0; k < 4; k++) { si.push(g.si[i * 4 + k]); sw.push(g.sw[i * 4 + k]); } } g.lod.forEach((T, k) => { for (let i = 0; i < T.length; i += 3) { const a = num[T[i]], b = num[T[i + 1]], c = num[T[i + 2]]; if (a >= 0 && b >= 0 && c >= 0) lod[k].push(a, b, c); } }); }
+  return (K.p.medias = { t: Uint16Array.from(t), bc: new Uint8Array(n * 2), of: Float32Array.from(of), uv: Uint16Array.from(uv), si: Uint8Array.from(si), sw: Uint8Array.from(sw), we: null, al: null, lod, tapa: null, e: 10, m: [1, 1], tipo: 1, orden: 0 });
+}
+// El calzón de los futbolistas: el pantalón corto, que js/gente-dibujo.js corta por encima de la rodilla. Lo que deja al aire ya no cuenta como tapado
+function calzon() {
+  if (K.p.calzon) return K.p.calzon; const p = pieza('corto_m'), e = K.je * 0.1, A = K.jaula, tapa = p.tapa && p.tapa.slice(); let base = 1e9; for (let i = 1; i < A.length; i += 3) base = Math.min(base, A[i] * e);
+  if (tapa) for (let i = 0; i < K.n; i++) if (A[i * 3 + 1] * e - base < 0.66) tapa[i >> 3] &= ~(1 << (i & 7)); return (K.p.calzon = { ...p, tapa });
+}
 // La faja y el cinturón rozan las manos del maniquí, y una parte se iba detrás de ellas al alzar los brazos: que se queden en la cintura
 function suelta(p) { const brazo = K.huesos.map((h) => /arm|hand|dedos|pulgar/.test(h)), cintura = K.huesos.indexOf('spine_01'); for (let i = 0; i < p.si.length; i += 4) { let w = 0, m = -1; for (let k = 0; k < 4; k++) if (brazo[p.si[i + k]]) { w += p.sw[i + k]; p.sw[i + k] = 0; } else if (p.sw[i + k] && (m < 0 || p.sw[i + k] > p.sw[i + m])) m = k; if (!w) continue; if (m < 0) { m = 0; p.si[i] = cintura; } p.sw[i + m] += w; } }
 

@@ -16,10 +16,12 @@ import { C } from './content.js';
 import { settings, recentSet, THEMES } from './store.js';
 import { weighted, clamp, pick, shuffle } from './util.js';
 import * as mio from './mio.js';
+import { CLASICO } from './clasicos/fichas.js';
 
 export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...CRUCI, ...MESA, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...MUSICA];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
-export const exercise = (id) => byId[id];
+// Los juegos de mesa clásicos no son retos: no están en EXERCISES, pero se abren y se llaman igual (con clasico: true)
+export const exercise = (id) => byId[id] || CLASICO[id];
 
 // Nivel entero para un reto: redondeo aleatorio del nivel continuo del día
 export function levelFor(level) { const f = Math.floor(level); return clamp(f + (Math.random() < level - f ? 1 : 0), 1, 10); }

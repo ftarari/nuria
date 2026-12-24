@@ -52,12 +52,13 @@ export const plusTag = (p) => (p ? h('span', { class: 'gplus' }, `+${p} %`) : nu
 
 // Pantalla «Las monedas»: las reglas y, por grupos, lo más que da ahora cada juego en el nivel que lleva. ui son las piezas del
 // armazón; secs, los grupos con sus juegos: [título, [id, …]] · levelOf(id): el nivel con el que empezaría ahora
-export function baremoScreen({ layout, appbar, pager, lrow }, { back, tab, secs, name, icon, levelOf, open }) {
+// clasico(id): si es un juego de mesa, que no tiene nivel: { n: lo que da, sub: por qué }
+export function baremoScreen({ layout, appbar, pager, lrow }, { back, tab, secs, name, icon, levelOf, clasico = () => null, open }) {
   const w = layout({ bar: appbar({ title: 'Las monedas', sub: 'Cuánto da cada cosa', back }), tab, cls: 'fill settings' });
   const plus = allPlus();
   pager(w, [['Cómo se ganan', (page) => page.append(h('div', { class: 'card' }, baremo()))], ...secs.map(([title, ids]) => [title, (page) => {
-    const rows = ids.map((id) => { const lv = levelOf(id), p = plus(id); return { id, lv, p, n: upTo(id, lv, p) }; }).sort((a, b) => b.n - a.n);
-    page.append(h('p', { class: 'gnote' }, 'Lo más que da ahora cada juego, en tu nivel y sin contar los logros.'),
-      h('div', { class: 'list' }, ...rows.map(({ id, lv, p, n }) => lrow({ svg: icon(id), title: name(id), sub: h('span', {}, `${lengthOf(id, lv).name}, nivel ${lv}`, plusTag(p)), value: num(n), onTap: () => open(id) }))));
+    const rows = ids.map((id) => { const c = clasico(id); if (c) return { id, p: plus(id), ...c }; const lv = levelOf(id), p = plus(id); return { id, lv, p, n: upTo(id, lv, p), sub: `${lengthOf(id, lv).name}, nivel ${lv}` }; }).sort((a, b) => b.n - a.n);
+    page.append(h('p', { class: 'gnote' }, ids.some((id) => clasico(id)) ? 'Lo más que da ahora cada juego, con lo que tienes elegido.' : 'Lo más que da ahora cada juego, en tu nivel y sin contar los logros.'),
+      h('div', { class: 'list' }, ...rows.map(({ id, sub, p, n }) => lrow({ svg: icon(id), title: name(id), sub: h('span', {}, sub, plusTag(p)), value: num(n), onTap: () => open(id) }))));
   }])], 'monedas');
 }

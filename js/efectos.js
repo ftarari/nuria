@@ -13,10 +13,10 @@ const SONES = {
   bien: () => mezcla(1.3, [['marimba', 72, 0, .5, .5], ['marimba', 76, .09, .5, .5], ['marimba', 79, .18, .6, .8], ['campanilla', 84, .18, .1, .7]]),
   regular: () => mezcla(.9, [['marimba', 72, 0, .5, .25], ['marimba', 69, .15, .45, .35]], 2600),
   final: () => mezcla(3, [['arpa', 60, 0, .35, 2], ['arpa', 64, .1, .35, 2], ['arpa', 67, .2, .4, 2], ['arpa', 72, .3, .45, 2.2], ['marimba', 72, .3, .3, .8], ['arpa', 76, .44, .45, 2.2], ['arpa', 79, .58, .5, 2.4], ['campanilla', 84, .72, .16, 1.8], ['arpa', 84, .72, .45, 2.2]]),
-  ficha, moneda, obra,
+  ficha, moneda, obra, dado,
 };
 ACIERTOS.forEach(([a, b], i) => { SONES['acierto' + i] = () => mezcla(.75, [['marimba', a, 0, .5, .16], ['marimba', b, .085, .62, .4], ['campanilla', b, .085, .07, .3]]); });
-const FUERZA = { fallo: .24, bien: .26, regular: .22, final: .3, ficha: .2, moneda: .13, acierto: .26, obra: .4 };
+const FUERZA = { fallo: .24, bien: .26, regular: .22, final: .3, ficha: .2, moneda: .13, acierto: .26, obra: .4, dado: .24 };
 
 const hechos = new Map(), ultimo = {};
 let cola = [], racha = 0;
@@ -39,6 +39,12 @@ function parciales(seg, P, ataque = .0015) {
 }
 // Golpe de madera, como una ficha en un tablero
 function ficha() { return parciales(.16, [[1150, .5, .07], [2300, .25, .035], [430, .45, .11]]); }
+// Dado que bota y se para en la mesa: cuatro golpes cada vez más juntos y más flojos
+function dado() {
+  const sr = altavoz().sampleRate, y = parciales(.09, [[1720, .5, .045], [3100, .28, .025], [820, .4, .06]], .0008), x = new Float32Array(Math.round(.62 * sr));
+  [[0, .5], [.2, 1], [.34, .62], [.43, .4], [.49, .22]].forEach(([t, v]) => { const d = Math.round(t * sr); for (let i = 0; i < y.length && d + i < x.length; i++) x[d + i] += y[i] * v; });
+  return x;
+}
 // Tres martillazos sobre madera, al construir en el pueblo
 function obra() {
   const sr = altavoz().sampleRate, y = parciales(.3, [[310, .6, .16], [742, .5, .1], [1480, .25, .05], [2650, .12, .025]], .001), x = new Float32Array(Math.round(.85 * sr));
@@ -72,6 +78,7 @@ const calla = (k) => { const s = settings(); return s.sound === false || !s[k] |
 
 // Golpecito al colocar una pieza
 export function suenaFicha() { if (!calla('fichas')) toca('ficha', FUERZA.ficha, 0, .94 + Math.random() * .12); }
+export function suenaDado() { if (!calla('fichas')) toca('dado', FUERZA.dado, 0, .96 + Math.random() * .08); }
 // Pide un efecto: 'acierto', 'fallo', 'bien', 'regular' (cómo ha ido una partida), 'final' u 'obra'. retraso: milisegundos.
 // En una misma jugada pueden pedirse muchos a la vez (uno por casilla): se juntan y suena uno solo
 export function efecto(tipo, { retraso = 0 } = {}) {

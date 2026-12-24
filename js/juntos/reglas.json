@@ -1,0 +1,21 @@
+{ "rules": {
+  "p": { "$sala": {
+    ".read": "$sala.matches(/^[0-9a-f]{32}$/)",
+    ".write": "data.exists() && !newData.exists() && data.child('u').val() < now - 5184000000",
+    ".validate": "$sala.matches(/^[0-9a-f]{32}$/) && newData.hasChildren(['c', 'u'])",
+    "c": { ".write": "!data.exists() && newData.exists()", ".validate": "newData.isString() && newData.val().length <= 8000" },
+    "u": { ".write": "newData.exists()", ".validate": "newData.val() === now" },
+    "s": { "$i": { ".write": "!data.exists() && newData.exists()", ".validate": "$i.matches(/^[0-7]$/) && newData.isString() && newData.val().length <= 400" } },
+    "j": { "$k": { ".write": "!data.exists() && newData.exists()", ".validate": "$k.matches(/^[0-9]{5}$/) && newData.isString() && newData.val().length <= 20000" } },
+    "$otro": { ".validate": false }
+  } },
+  "d": { "$caja": {
+    ".read": "$caja.matches(/^[0-9a-f]{32}$/)",
+    ".write": "$caja.matches(/^[0-9a-f]{32}$/)",
+    ".validate": "newData.hasChildren(['n', 'u', 'b'])",
+    "n": { ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1" },
+    "u": { ".validate": "newData.val() === now" },
+    "b": { ".validate": "newData.isString() && newData.val().length <= 3000000" },
+    "$otro": { ".validate": false }
+  } }
+} }

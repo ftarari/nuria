@@ -1,7 +1,7 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v6.7-37a3f63a34';
+const VERSION = 'v6.10-ca4aee6dc4';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
@@ -12,7 +12,7 @@ const AMBIENTE = 'nuria-ambiente-74d9ab8a5e';
 const AUDIO = 'nuria-audio'; // no cambia con la versión. Si se rehace un fragmento, hay que darle otro nombre de archivo
 const MUSICA = 'nuria-musica'; // la música de fondo (musica/), igual: cada pieza se guarda la primera vez que suena
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css', 'css/juegos.css', 'css/mio.css', 'css/ancho.css',
+  './', 'index.html', 'manifest.webmanifest', 'manifest-tableta.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css', 'css/juegos.css', 'css/mio.css', 'css/ancho.css',
   'js/main.js', 'js/iconos.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/tema.js', 'js/anim.js', 'js/progreso.js', 'js/reloj.js', 'js/content.js', 'js/engine.js', 'js/ayuda.js', 'js/zoom.js', 'js/botones.js', 'js/pueblo.js', 'js/monedas.js', 'js/baremo.js', 'js/favoritos.js', 'js/instalar.js', 'js/actualizar.js', 'js/version.js', 'js/pueblo-datos.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/pueblo-modelos2.js', 'js/pueblo-modelos3.js', 'js/pueblo-modelos4.js', 'js/lib/three.min.js', 'js/articulos.js',
   'js/ex/common.js', 'js/ex/intrusa.js', 'js/ex/intrusa-banco.js', 'js/ex/sinonimos.js', 'js/ex/sinonimos-banco.js', 'js/ex/anagrama.js', 'js/ex/letras-banco.js', 'js/ex/analogias.js', 'js/ex/analogias-banco.js', 'js/ex/mem.js', 'js/ex/logica.js', 'js/ex/logica-motor.js', 'js/ex/logica-datos.js',
   'js/ex/palabras.js', 'js/ex/crucigrama.js', 'js/ex/crucigrama-motor.js', 'js/ex/crucigrama-rejillas.js', 'js/ex/crucigrama-temas.js', 'js/ex/crucigrama-banco.js', 'js/ex/vocab.js', 'js/ex/tablero.js', 'js/ex/gemelas.js', 'js/ex/sudoku.js', 'js/ex/nonograma.js', 'js/ex/bloques.js', 'js/ex/bloques-formas.js', 'js/ex/solitario.js', 'js/ex/hilera.js', 'js/ex/hilera-motor.js', 'js/motivos.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js',
@@ -26,6 +26,14 @@ const FILES = [
   'js/escenas/indice.js', 'js/escenas/base.js', 'js/escenas/guadalcanal.js', 'js/escenas/semanasanta.js', 'js/escenas/betis.js', 'js/escenas/pintura.js', 'js/escenas/cine.js', 'js/escenas/musica.js',
   'js/duelo/nucleo.js', 'js/duelo/juegos.js', 'js/duelo/comun.js', 'js/duelo/mesa-motor.js', 'js/duelo/tablero.js', 'js/duelo/escondida.js', 'js/duelo/letras.js',
   'js/duelo/sopa.js', 'js/duelo/hilera.js', 'js/duelo/parejas.js', 'js/duelo/eco.js',
+  'css/juntos.css', 'js/juntos/azar.js', 'js/juntos/nube.js', 'js/juntos/pantalla.js', 'js/juntos/partida.js', 'js/juntos/red.js',
+  'css/clasicos.css', 'js/clasicos/nucleo.js', 'js/clasicos/fichas.js', 'js/clasicos/dado.js', 'js/clasicos/salta.js', 'js/clasicos/mano.js', 'js/clasicos/tablero.js', 'js/clasicos/busca.js',
+  'js/clasicos/parchis.js', 'js/clasicos/parchis-reglas.js', 'js/clasicos/oca.js', 'js/clasicos/oca-reglas.js', 'js/clasicos/domino.js', 'js/clasicos/domino-mesa.js', 'js/clasicos/domino-reglas.js', 'js/clasicos/damas.js', 'js/clasicos/damas-reglas.js',
+  'js/clasicos/obrero.js', 'js/clasicos/ajedrez.js', 'js/clasicos/ajedrez-reglas.js', 'js/clasicos/ajedrez-motor.js', 'js/clasicos/tresraya.js', 'js/clasicos/tresraya-reglas.js', 'js/clasicos/molino.js', 'js/clasicos/molino-reglas.js', 'js/clasicos/zorro.js',
+  'js/clasicos/zorro-reglas.js', 'js/clasicos/mancala.js', 'js/clasicos/mancala-reglas.js', 'js/clasicos/damaschinas.js', 'js/clasicos/damaschinas-reglas.js', 'js/clasicos/backgammon.js', 'js/clasicos/backgammon-reglas.js', 'js/clasicos/backgammon-red.js', 'js/clasicos/go.js', 'js/clasicos/go-reglas.js', 'js/clasicos/go-motor.js',
+  'js/clasicos/reversi.js', 'js/clasicos/reversi-reglas.js', 'js/clasicos/cuatro.js', 'js/clasicos/cuatro-reglas.js',
+  'js/clasicos/baraja.js', 'js/clasicos/cartas.js', 'js/clasicos/cinquillo.js', 'js/clasicos/cinquillo-reglas.js', 'js/clasicos/escoba.js', 'js/clasicos/escoba-reglas.js', 'js/clasicos/brisca.js', 'js/clasicos/brisca-reglas.js',
+  'css/vias.css', 'js/vias/vias.js', 'js/vias/reglas.js', 'js/vias/datos.js', 'js/vias/mapa.js', 'js/vias/plano.js', 'js/vias/dibujos.js', 'js/vias/rival.js', 'vias/relieve.webp',
   'js/sonido.js', 'js/sintes.js', 'js/melodias.js', 'js/grabaciones.js',
   'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/fraunces-latin.woff2',
   'fonts/outfit-latin.woff2', 'fonts/nunito-latin.woff2', 'fonts/playfair-latin.woff2', 'fonts/literata-latin.woff2', 'fonts/lexend-latin.woff2',

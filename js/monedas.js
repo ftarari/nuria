@@ -49,7 +49,7 @@ function seconds(id, lv, mission) {
   const p = (l - 1) / 3, i = Math.min(2, Math.floor(p));
   return (s[i] + (s[i + 1] - s[i]) * (p - i)) * k;
 }
-const lengthFor = (secs) => LENGTHS.find((x) => secs < x.to);
+export const lengthFor = (secs) => LENGTHS.find((x) => secs < x.to);
 export const lengthOf = (id, lv, mission = false) => lengthFor(seconds(id, lv, mission));
 
 // ---------------- El nivel ----------------

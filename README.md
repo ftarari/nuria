@@ -7,7 +7,7 @@ ponen las imágenes y las palabras. En los juegos los temas son solo ambientaci�
 nunca hace falta saber nada de antemano.
 
 - Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
-- Una misión distinta cada día, una sección con los 34 juegos para elegir y «Juegos al azar»: cualquiera de ellos, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
+- Una misión distinta cada día, una sección con los 34 juegos para elegir, los clásicos de mesa y «Juegos al azar»: cualquiera de los 34, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
 - Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
 - Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de fondo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
@@ -51,6 +51,35 @@ abierta ni con la app en segundo plano, y se para si nadie toca la pantalla. El 
 lo marca la música.
 
 Son juegos propios, con mecánicas de juegos casuales conocidos pero con diseño, nombres y reglas de NurIA.
+
+### Juegos de mesa
+
+En Juegos → De mesa están los clásicos: parchís, la oca, dominó, damas, ajedrez, tres en raya, cuatro en raya, molino, el zorro y las
+gallinas, reversi, mancala, damas chinas, backgammon y go. En cada sitio puede haber una persona o un vecino del pueblo, que mueve el móvil con cinco niveles; el
+parchís, la oca, el dominó y las damas chinas son para dos, tres o cuatro, y los demás, para dos. No salen en la misión ni en Juegos al
+azar, porque una partida es larga, ni tienen nivel ni estadísticas en Progreso: llevan la cuenta de las partidas ganadas por cada persona.
+Se pueden dejar a medias. Con dos personas o más hay un tiempo por turno, que se cambia o se quita antes de empezar; al acabarse, mueve el
+móvil por quien tocaba. En una pantalla grande sale «En la mesa»: la tableta se deja en el centro y lo de cada jugador se ve girado hacia
+su lado. En el dominó, la mano se tapa entre turnos cuando varias personas comparten la pantalla. Las reglas son las tradicionales, y los
+tableros y las piezas son dibujos propios.
+
+En Juegos → Cartas están los de la **baraja española**: cinquillo, escoba y brisca, de dos a cuatro, y los dos últimos también por parejas.
+Se pueden jugar como **partida guiada**, que es como salen la primera vez: en cada turno se aconseja una carta y se dice por qué, y se
+explica lo que hacen los demás. Los consejos salen de las mismas reglas que usan los rivales (`consejo()` en cada `-reglas.js`), y se
+quitan durante la partida o antes de empezar. La baraja está dibujada por código en `js/clasicos/baraja.js`.
+
+**Ferrocarriles del Sur** es un juego propio, hecho para NurIA: sobre un mapa de Andalucía y Extremadura, cada compañía junta cartas de
+vagones, tiende vías entre 38 estaciones y cumple encargos secretos, que son dos estaciones que hay que unir. Juegan de dos a cuatro.
+
+Un juego nuevo son dos archivos: las reglas, sin pantalla (`crea`, `turno`, `jugadas`, `aplica`, `fin` y `piensa`), y su pantalla (`monta`).
+Está explicado al principio de `js/clasicos/nucleo.js`. Las reglas no usan `Math.random`: el azar les llega de una semilla, y una partida
+es esa semilla y la lista de jugadas. Así se guarda y así se podrá seguir desde otro aparato (`js/juntos/`, apagado mientras `nube.js` esté
+vacío). Si cambian las reglas de un juego ya publicado, hay que subir su `sv`.
+
+Los rivales del ajedrez, el backgammon, el go, el reversi, el cuatro en raya y los juegos de cartas piensan aparte (`js/clasicos/obrero.js`), para que la pantalla no se pare. El del ajedrez
+calcula jugadas (`ajedrez-motor.js`); el del go acaba la partida miles de veces al azar y se queda con lo que más gana (`go-motor.js`), y el
+del backgammon es una red pequeña que ha aprendido jugando contra sí misma (`backgammon-red.js`; se vuelve a entrenar con
+`tools/backgammon/`). Todo está hecho aquí y funciona sin conexión.
 
 Los sonidos de los juegos de música no son grabaciones: se fabrican en el propio móvil con Web Audio
 (`js/sintes.js` y `js/sonido.js`), así que no ocupan espacio, funcionan sin conexión y no tienen derechos de autor.
@@ -189,6 +218,8 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/actualizar.js`, `js/version.js` | El aviso de versión nueva y el cambio a ella; el número de versión |
 | `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
+| `js/clasicos/`, `css/clasicos.css` | Los juegos de mesa: `nucleo.js` (quién se sienta, turnos, tiempo, monedas y final), `fichas.js` (la lista), un archivo de reglas y otro de pantalla por juego, y lo que comparten: dados (`dado.js`), fichas que saltan de casilla en casilla (`salta.js`), manos tapadas y consejos de la partida guiada (`mano.js`), la baraja (`baraja.js`) y lo de los juegos de cartas (`cartas.js`), tableros de dos bandos (`tablero.js`) y el rival que calcula jugadas (`busca.js`) |
+| `js/juntos/`, `css/juntos.css` | Llevar una partida por jugadas (`partida.js`, `azar.js`) y jugarla desde varios aparatos con un código (`red.js`, `pantalla.js`, `reglas.json`). Apagado mientras `nube.js` esté vacío |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
 | `js/ex/*-banco.js` | Lo que se escribe a mano para los juegos de palabras, una línea por cosa y con el formato explicado arriba: grupos de «Palabra intrusa» (`intrusa-banco`), palabras con sus sinónimos y contrarios (`sinonimos-banco`), analogías (`analogias-banco`) y palabras largas de «Letras desordenadas» (`letras-banco`), que usa además las del crucigrama |
 | `js/ex/logica*.js` | El problema lógico: el juego (`logica.js`), quien inventa las pistas y comprueba que hay una sola solución (`-motor`) y las situaciones (`-datos`) |
@@ -213,10 +244,11 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/ambiente*.js` | El sonido del pueblo: `ambiente.js` (reproduce y mezcla), `ambiente-mezcla.js` (qué se oye según lo que se ve, la hora y el mes), `ambiente-volumen.js` (el ajuste) y `ambiente-lista.js` (índice de los paquetes, que se genera) |
 | `ambiente/` | Los sonidos y las voces ya preparados (5,5 MB). Se hacen con `tools/ambiente/` |
 | `js/calidad.js`, `js/graficos.js`, `js/acabado.js` | Con cuánto detalle se dibujan el pueblo, el paseo y la casa en cada aparato: siete niveles, por partes (edificios, campo, personajes, luz, nitidez e interiores), y la medida de la fluidez; la pantalla para elegirlos; y el tratamiento de la imagen ya dibujada (sombra de rincón y brillo) en los dos niveles más altos |
+| `js/vias/`, `css/vias.css`, `vias/` | «Ferrocarriles del Sur», juego propio de trenes: mapa, cartas, reglas y dibujos hechos para NurIA. Las costas, ríos y fronteras salen de [Natural Earth](https://www.naturalearthdata.com) (dominio público) y el relieve, de [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (SRTM, EU-DEM de Copernicus y otros). El mapa se rehace con `tools/vias/mapa/`; las reglas se comprueban con `node tools/vias/prueba.mjs` |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usan el pueblo y la casa |
 | `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
 | `content/` | Paquetes de contenido (`manifest.json` y `packs/*.json`) |
-| `sw.js`, `manifest.webmanifest`, `icons/` | Instalación y uso sin conexión |
+| `sw.js`, `manifest.webmanifest`, `manifest-tableta.webmanifest`, `icons/` | Instalación y uso sin conexión. El segundo manifiesto es igual, pero deja girar la app en una tableta |
 | `tools/` | Scripts que generan el contenido y los iconos |
 
 ## Versiones

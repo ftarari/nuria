@@ -1,0 +1,35 @@
+/* Partidas a distancia: js/juntos/pantalla.js */
+.jn-cod{display:flex;justify-content:center;gap:7px;margin:14px 0 12px}
+.jn-cod span{display:grid;place-items:center;width:46px;height:58px;border-radius:13px;background:var(--green-soft);color:var(--green);font-family:var(--serif);font-weight:700;font-size:1.9rem;line-height:1;font-variant-numeric:lining-nums}
+.jn-cod span:nth-child(3){margin-right:12px}
+.jn-in{display:block;width:100%;height:68px;margin:6px 0 0;border:1.5px solid var(--line2);border-radius:18px;background:var(--paper);color:var(--ink);font-family:var(--serif);font-weight:700;font-size:1.8rem;font-variant-numeric:lining-nums;text-align:center;letter-spacing:.14em;text-transform:uppercase}
+.jn-in::placeholder{color:var(--muted);opacity:.45}
+.jn-in:focus{outline:none;border-color:var(--green)}
+.jn-mal{min-height:1.4em;margin:8px 4px 10px;color:var(--bad);font-weight:600}
+.jn-quien{list-style:none;margin:0 0 14px;padding:0}
+.jn-quien li{display:flex;justify-content:space-between;gap:12px;padding:9px 4px;color:var(--muted)}
+.jn-quien li+li{border-top:1px solid var(--line)}
+.jn-quien b{color:var(--ink)}
+.jn-quien .si span{color:var(--green);font-weight:650}
+.jn-toca .lv{color:var(--green);font-weight:700}
+
+/* Lista de partidas, en la pestaña «De mesa» */
+.jn-lista{margin-bottom:14px}
+.jn-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+.jn-cab .lhead{margin:4px 8px}
+.jn-lista .lrow{text-align:left}
+
+/* Aviso de Inicio: te toca */
+.jn-aviso{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:7px 7px 7px 16px;border-radius:18px;background:var(--green-soft);line-height:1.25}
+.jn-aviso[hidden]{display:none}
+.jn-aviso b{flex:1;min-width:0;color:var(--ink)}
+.jn-aviso .btn{flex:none;width:auto;min-height:44px;padding:0 18px;border-radius:14px;font-size:1rem}
+@media (min-width:760px) and (min-height:521px){.view.home .wrap>.jn-aviso{grid-column:1/3;margin-bottom:16px}}
+
+/* En la cabecera de la partida: a quién se espera */
+.jn-est{font-weight:650}
+.jn-est.mio{color:var(--green);font-weight:750}
+.jn-est.mal{color:var(--bad)}
+.jn-avisar[hidden]{display:none}
+.jn-quiere{margin:4px 0 10px;text-align:center;font-weight:700;color:var(--green)}
+.jn-quiere:empty{display:none}

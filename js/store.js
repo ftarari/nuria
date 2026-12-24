@@ -4,7 +4,7 @@ import { dayKey, addDays } from './util.js';
 const P = 'nuria.';
 const mem = {};
 // PRUEBAS (js/pruebas.js): mientras dura el modo de pruebas, estas cosas se leen y se guardan aparte
-const APARTE = new Set(['days', 'best', 'recent', 'day', 'gameLv', 'times', 'logros', 'articulos', 'duelos', 'personajes', 'personajesVisita', 'pueblo', 'pueblos', 'puebloFoto', 'pueblosFotos', 'puebloAntes', 'puebloAntes3', 'pueblosAntes3', 'puebloFiesta',
+const APARTE = new Set(['days', 'best', 'recent', 'day', 'gameLv', 'times', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'personajesVisita', 'pueblo', 'pueblos', 'puebloFoto', 'pueblosFotos', 'puebloAntes', 'puebloAntes3', 'pueblosAntes3', 'puebloFiesta',
   'puebloVisto', 'puebloFiestaVista', 'puebloPaseo', 'casaVista', 'casaPaseo', 'puebloOido', 'encargosVisto', 'nivelVisto', 'plusVisto', 'puzle', 'colorear', 'crucigrama', 'lastBackup', 'copiaMio', 'graficos', 'graficosEnsayo', 'graficosMedida']);
 export const enPruebas = (() => { try { return sessionStorage.getItem('nuria.pruebas') === '1'; } catch (e) { return false; } })();
 export function olvidaPruebas() { for (const k of APARTE) try { localStorage.removeItem(P + 'pruebas.' + k); } catch (e) {} }
@@ -196,7 +196,7 @@ export function resetAll() {
 // Versión 2: el pueblo pasa a 10 × 10. Versión 3: retícula fina, con lista de edificios y calles.
 // Versión 4: terreno ampliable, con alturas y ríos. Las copias de versión 1 a 3 se siguen pudiendo recuperar: el pueblo se convierte al abrirlo.
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
-const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'personajes'];
+const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes'];
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 export function exportProgress() {
   const data = {};
@@ -208,7 +208,7 @@ export function checkBackup(obj) {
   if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NurIA.');
   if (obj.version > 4) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
-  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'personajes']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.personajes && 'lista' in d.personajes && !Array.isArray(d.personajes.lista)) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('recent' in d && !Array.isArray(d.recent)) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('pueblos' in d && !Array.isArray(d.pueblos)) throw new Error('La copia está dañada y no se puede recuperar.');
@@ -219,6 +219,6 @@ export function checkBackup(obj) {
 // Sustituye el progreso de este móvil por el de la copia
 export function importProgress(obj) {
   checkBackup(obj);
-  for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else del(k); }
+  for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else if (k !== 'juntos') del(k); } // las copias de antes no traen las partidas a distancia: se quedan las que haya
   for (const k of ['puebloFoto', 'pueblosFotos']) del(k); // eran las de los pueblos que había antes; se hacen otras al entrar
 }

@@ -38,7 +38,7 @@ export const RANGOS = [
 export const LUGAR = {
   fuente: 'la fuente', pozo: 'el pozo', iglesia: 'la iglesia', mudejar: 'la iglesia', gotica: 'la iglesia', barroca: 'la iglesia', convento: 'el convento', ermita: 'la capilla', encina: 'la encina', parque: 'el parque', arbol: 'el naranjo', naranjo: 'los naranjos', escuela: 'la escuela', colegio: 'el colegio',
   farmacia: 'la farmacia', salud: 'el centro de salud', biblioteca: 'la biblioteca', libreria: 'la librería', plaza: 'la plaza', ayuntamiento: 'el ayuntamiento', bar: 'el bar', restaurante: 'el restaurante', bus: 'la parada del autobús',
-  estacion: 'la estación', infantil: 'los columpios', castillo: 'el castillo', residencia: 'la residencia', teatro: 'el teatro', kiosco: 'el templete', cineverano: 'el cine de verano', huerto: 'el huerto', colmenas: 'las colmenas',
+  estacion: 'la estación', infantil: 'los columpios', castillo: 'el castillo', residencia: 'la residencia', teatro: 'el teatro', kiosco: 'el templete', cineverano: 'el cine de verano', cine: 'el cine', huerto: 'el huerto', colmenas: 'las colmenas',
   ovejas: 'el corral de las ovejas', dehesa: 'la dehesa', museo: 'el museo', hotel: 'el hotel', mercado: 'el mercado', correos: 'la oficina de Correos', torre: 'la torre', piscina: 'la piscina', horno: 'el horno',
   abastos: 'la plaza de abastos', churreria: 'la churrería',
 };
@@ -69,7 +69,7 @@ const C = [
   ['terraza', 8, { pon: 'macetas', junto: ['bar', 'restaurante'] }, 'Una terraza con flores', 'La gente se sienta donde hay flores, eso lo sabe cualquiera. ¿Unas macetas junto {aj}?', 'Llena está la terraza. A la próxima invito yo.'],
   ['geranios-ayto', 4, { pon: 'macetas', junto: ['ayuntamiento'], n: 2 }, 'La casa de todos', 'El ayuntamiento es la casa de todos y tiene la entrada muy sosa. ¿Le pones dos macetas?', 'Ahora sí parece que ahí manda alguien con gusto.'],
   ['flores-abejas', 14, FLOR(['colmenas']), 'Flores para las abejas', 'Mis abejas se tienen que ir muy lejos a buscar flores. ¿Les plantas unas junto a las colmenas?', 'Van y vienen como locas. Este año la miel va a ser de premio.'],
-  ['flores-museo', 11, FLOR(['museo', 'teatro', 'hotel']), 'Una entrada con color', 'Quien llega {aj} merece que lo reciban con flores. ¿Pones unas a la entrada?', 'Más de uno se ha parado a mirarlas antes de entrar.'],
+  ['flores-museo', 11, FLOR(['museo', 'teatro', 'cine', 'hotel']), 'Una entrada con color', 'Quien llega {aj} merece que lo reciban con flores. ¿Pones unas a la entrada?', 'Más de uno se ha parado a mirarlas antes de entrar.'],
   // Luz
   ['dos-farolas', 10, { pon: LUZ, n: 2 }, 'Dos farolas', 'De noche mi calle está muy oscura. Yo no tengo miedo, ¿eh? Es por mi primo. ¿Pones dos farolas?', 'Mi primo ya no tiene miedo. Y yo ahora tampoco. O sea, igual que antes.'],
   ['luz-guardia', 6, POSTE(['farmacia', 'salud']), 'Luz junto {aj}', 'De noche, quien necesita {j} anda a tientas. ¿Pondrías una farola al lado?', 'Muy bien pensado. Anoche no se perdió nadie.'],
@@ -126,6 +126,7 @@ const C = [
   ['torre', 11, { pon: 'torre', sin: ['torre'] }, 'Una torre para las cigüeñas', 'Las cigüeñas dan vueltas y vueltas buscando dónde hacer el nido. ¿Les hacemos una torre?', 'Han llegado dos y ya están discutiendo por el nido.'],
   ['parque', 2, { pon: 'parque', sin: ['parque'] }, 'Un parque', 'En clase estudiamos los árboles en un dibujo. ¿Tendremos un parque de verdad?', 'Han contado once clases de hojas y un pato.'],
   ['cine', 7, { pon: 'cineverano', sin: ['cineverano'] }, 'Un cine de verano', 'Una pantalla, unas sillas y la noche. No hace falta más. ¿Hacemos un cine de verano?', 'Trae una rebeca, que a la segunda película refresca.'],
+  ['cine-sala', 6, { pon: 'cine', sin: ['cine'] }, 'Un cine', 'En mi primera cita vimos media película: se fue la luz. ¿Haríamos un cine, para ver la otra media?', 'Cincuenta años después, ya sé cómo acaba. La película, digo.'],
   ['columpios', 10, { pon: 'infantil', sin: ['infantil'] }, 'Columpios', 'Jugamos a los columpios, pero sin columpios, y no es lo mismo. ¿Nos pones unos?', '¡He tocado una nube con el pie! Bueno, casi.'],
   ['helados', 5, { pon: 'quiosco', sin: ['quiosco'] }, 'Un quiosco de helados', 'He hecho una encuesta y todos los niños queremos lo mismo: helados. ¿Pones un quiosco?', 'De fresa y de chocolate. Los dos. Es que no me decidía.'],
   ['piscina', 5, { pon: 'piscina', sin: ['piscina'] }, 'Una piscina', 'En verano nos bañamos en un barreño, y ya no cabemos. ¿Una piscina?', '¡Sé nadar! Bueno, sé flotar. Un poco.'],

@@ -100,7 +100,7 @@ export function crearCabalgata({ raiz, mat, quieto }) {
     choca: (x, z, r) => !!ruta && CAR.some((c) => { if (c.fuera) return false; const dx = x - c.malla.position.x, dz = z - c.malla.position.z, k = Math.cos(c.a), n = Math.sin(c.a); return Math.abs(dx * k - dz * n) < A + r && Math.abs(dx * n + dz * k) < L + r; }),
     // W: como en monta() de js/pueblo-fiestas.js · x, z: delante de qué tiene que pasar · postes: los de los arcos. Devuelve quién sale en ella
     monta(W, x, z, postes, nivel) {
-      const C = camino(W.map, x, z), era = ruta; ruta = C && traza(C, W.suelo); grupo.visible = !!ruta; gente = []; mirones = []; fino = nivel > 2; if (!ruta) return []; if (!coronas) coronas = [1, 2, 3].map((i) => new THREE.Mesh(corona(i), mat));
+      const C = camino(W.red, x, z), era = ruta; ruta = C && traza(C, W.suelo, W.red); grupo.visible = !!ruta; gente = []; mirones = []; fino = nivel > 2; if (!ruta) return []; if (!coronas) coronas = [1, 2, 3].map((i) => new THREE.Mesh(corona(i), mat));
       if (quieto) s = aparca(ruta, detras, EJE); else if (!era) s = ruta.en - 1.6; s = ruta.cerrado ? ((s % ruta.largo) + ruta.largo) % ruta.largo : quieto ? s : ((s % ciclo()) + ciclo()) % ciclo(); coloca();
       for (const q of SEQUITO) { const [X, Y, Z, g] = sitio(q), p = { ...q, k: `r${q.k}`, q, x: X, y: Y, z: Z, a: g, corona: q.rey ? coronas[q.rey - 1] : null, sube: q.sube || 0 }; gente.push(p); }
       // El público, a los dos lados de la calle, delante del belén

@@ -96,11 +96,17 @@ pueblo con las monedas de plata. Empieza con 24 × 24 casillas y se amplía por 
 144 × 144, con la forma que salga. Lo propio se ve más claro y va rodeado de una linde de piedra. El terreno se puede subir, bajar
 y allanar, y se trazan ríos con el dedo; las calles los cruzan con puentes. El campo de alrededor se elige entre cuatro.
 
-Hay 75 construcciones, de una casilla a 8 × 5, y cuatro tipos de calle que se trazan con
-el dedo. Se agrupan en casas, calles, servicios, tiendas y bares, plazas y ocio, campo y jardines, y se desbloquean según los
+Hay 88 construcciones, de una casilla a 8 × 5, más las casas a medida. Se agrupan en casas, calles, servicios, tiendas y bares, plazas y ocio, campo y jardines, y se desbloquean según los
 vecinos. La dificultad se elige (Fácil, Media, Difícil y Muy difícil), también en Ajustes: cambia los precios, las monedas que da cada resultado, si los edificios tienen que dar a
 una calle y qué servicios hacen falta para que vengan más vecinos. Nada se estropea ni se pierde: los vecinos no se van por
 falta de servicios y quitar algo devuelve lo que costó.
+
+Las calles se trazan con el dedo en cualquier dirección, rectas o en curva, de siete anchos y tipos y con uno o dos sentidos. Las casas a
+medida (`vivienda`) se levantan una a una o en fila, pegadas y sin huecos: cada una toma la forma de su solar, también en las esquinas
+que no son rectas, y tiene por dentro las mismas paredes, puertas y ventanas que por fuera. Se les cambia tejado o azotea, paredes,
+puerta, ventanas, rejas, balcones, patio y plantas. Las plazas se dibujan rodeando el sitio, con el suelo, los árboles, el centro y el nombre que se
+quiera. Los edificios de siempre se giran en cualquier dirección. Con el botón «Cuadrícula» todo se ajusta a las casillas, y lo que ya
+estaba construido por casillas sigue igual.
 
 Un dedo mueve el terreno; dos dedos acercan, giran e inclinan. La luz sigue la hora del día y se puede cambiar. Los vecinos
 pasean solo por las calles y plazas, sale humo de las chimeneas y hay cigüeñas en la torre. Todo funciona sin conexión.
@@ -111,8 +117,11 @@ Los pueblos de versiones anteriores (6 × 8 y 10 × 10 solares, y 48 × 48 casil
 Con «Pasear» se baja a la calle y el pueblo se ve a la altura de los ojos: se anda con la palanca o tocando el suelo, por las calles,
 las plazas y el campo, y los vecinos saludan. De cerca, el suelo, la cal, las tejas y la piedra tienen su propio relieve.
 
-En uno de los edificios se vive. «Mi casa» entra en él: hay cinco casas, desde una encalada de tres estancias hasta un cortijo, que se
-amueblan con 133 muebles y objetos, casi todos antiguos y de pueblo. Se arrastran con el dedo y se arriman solos a la pared o a
+Desde arriba, un letrero dice dónde está el personaje de quien juega; tocándolo, y después cualquier sitio del pueblo, va andando hasta
+allí. En las casas a medida se entra: tienen habitaciones, escalera y azotea.
+
+«Mi casa» es un edificio más del pueblo, igual por dentro y por fuera, que se pone, se mueve, se gira y se pega a las vecinas. Hay seis casas, desde una encalada de tres estancias hasta un cortijo, que se
+amueblan con más de 200 muebles y objetos, casi todos antiguos y de pueblo. Se arrastran con el dedo y se arriman solos a la pared o a
 la mesa; se pueden girar, cambiar de color, guardar en el trastero y vender por lo que costaron. También se cambian suelos, paredes, zócalos
 y cortinas, y se cuelgan pinturas o fotos de «Lo mío». Al mudarse se descuenta lo pagado por la casa anterior y los muebles van detrás. Se
 paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) y va en la copia de seguridad.
@@ -159,6 +168,8 @@ Puede haber varias iglesias: la de siempre, una mudéjar, una de piedra y una ba
 la primera que se construyó o la que se elija con el botón «Que las procesiones salgan de aquí» de su ficha, que pone `ss` en ese edificio
 (`iglesiaMayor()`). De la capilla y del convento no salen. Si se repite una iglesia, una capilla o un convento, el siguiente sale con otros colores:
 `caras` dice cuántos aspectos tiene y va en los millares de `v` (`nuevaV()`). Los modelos nuevos están en `js/pueblo-modelos4.js`.
+
+Hay dos cines: el de verano (`cineverano`) y el de sala (`cine`). En `js/pueblo-modelos4.js`, `CINE` dice dónde van los carteles y el letrero de la marquesina.
 
 La feria va de miércoles a domingo, la última semana de agosto. `js/pueblo-ferial.js` busca un llano junto a una calle, el mayor que haya, y
 monta lo que quepa: portada, casetas con farolillos, tablao, paseo de caballos, noria, tiovivo y puestos (`js/pueblo-feria.js`). No ocupa
@@ -235,6 +246,8 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
 | `js/retales.js` | Los retales: cuántos da cada partida de mesa o de cartas, cuántos hay, y `gana()` y `gasta()`. `ARMARIO` pasa a `true` cuando se puedan gastar |
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
+| `js/libre/`, `js/pueblo-libre.js`, `js/pueblo-suelto.js`, `js/pueblo-obra.js`, `js/pueblo-plazas.js` | El pueblo sin cuadrícula: `js/libre/` tiene las reglas y las formas, en metros (`trazado.js`, calles; `solares.js`, el sitio de cada casa; `planos.js`, sus habitaciones; `casa-fuera.js` y `casa-dentro.js`, su dibujo; `hogar.js`, «Mi casa»; `plazas.js`); `pueblo-libre.js` dice qué se puede hacer, qué cuesta y cómo se guarda (`calles` y, en `objs`, las casas con `L`); `pueblo-suelto.js` lo dibuja y `pueblo-obra.js` es la pantalla |
+| `js/pueblo-red.js`, `js/pueblo-guia.js`, `js/pueblo-plano.js`, `js/pueblo-luz.js` | Por dónde se anda, mandar al personaje desde arriba, el plano para aparatos sin 3D y la luz de cada hora |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
 | `js/fiestas.js`, `js/semana-santa.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/pueblo-colgaduras.js`, `js/pueblo-luces.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y qué ropa lleva |
@@ -249,6 +262,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/calidad.js`, `js/graficos.js`, `js/acabado.js` | Con cuánto detalle se dibujan el pueblo, el paseo y la casa en cada aparato: siete niveles, por partes (edificios, campo, personajes, luz, nitidez e interiores), y la medida de la fluidez; la pantalla para elegirlos; y el tratamiento de la imagen ya dibujada (sombra de rincón y brillo) en los dos niveles más altos |
 | `js/vias/`, `css/vias.css`, `vias/` | «Ferrocarriles del Sur», juego propio de trenes: mapa, cartas, reglas y dibujos hechos para NurIA. Las costas, ríos y fronteras salen de [Natural Earth](https://www.naturalearthdata.com) (dominio público) y el relieve, de [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (SRTM, EU-DEM de Copernicus y otros). El mapa se rehace con `tools/vias/mapa/`; las reglas se comprueban con `node tools/vias/prueba.mjs` |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usan el pueblo y la casa |
+| `js/lib/earcut.js` | [earcut](https://github.com/mapbox/earcut) (licencia ISC, ver `js/lib/earcut.LICENSE.txt`), que parte en triángulos los suelos y tejados de cualquier forma |
 | `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
 | `content/` | Paquetes de contenido (`manifest.json` y `packs/*.json`) |
 | `sw.js`, `manifest.webmanifest`, `manifest-tableta.webmanifest`, `icons/` | Instalación y uso sin conexión. El segundo manifiesto es igual, pero deja girar la app en una tableta |

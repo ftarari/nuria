@@ -13,7 +13,7 @@ import { anim } from './anim.js';
 import { VISITAS } from './visita-datos.js';
 
 // Avisos de la primera vez, con el valor que tienen cuando ya se han visto (null: solo se deja como estaba)
-const VISTOS = { nivelVisto: 1, plusVisto: 1, puebloVisto: 3, puebloOido: 1, encargosVisto: 1, casaVista: 1, musicaDicho: 1, puebloFiestaVista: null };
+const VISTOS = { nivelVisto: 1, plusVisto: 1, puebloVisto: 3, puebloOido: 1, puebloGuia: 1, encargosVisto: 1, casaVista: 1, musicaDicho: 1, puebloFiestaVista: null };
 const CERRAR = '.pv-tray:not([hidden]) :is(.pv-x[aria-label="Cerrar"],.pj-listo)';
 const M = 12, SEP = 16; // margen de la tarjeta con el borde y con lo iluminado
 

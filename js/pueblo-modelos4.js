@@ -1,4 +1,4 @@
-// Cuarta tanda de modelos (v6.7): tres iglesias más y un convento, para que no haya dos iguales.
+// Cuarta tanda de modelos: tres iglesias más y un convento (v6.7), para que no haya dos iguales, y el cine (v7.0).
 // Las medidas son las de pueblo-modelos2.js: una casilla mide 0,5, el edificio va centrado en el origen y la fachada mira a +Z.
 import { MODELS, PAL, cypress, bush, orange } from './pueblo-modelos.js';
 import { sign, person } from './pueblo-modelos2.js';
@@ -196,4 +196,62 @@ MODELS.convento = (b, { v = 0 } = {}) => {
   b.box(0.16, 0.022, 0.16, 0.5, 0.01, 0.98, PAL.piedra2, NO); b.box(0.1, 0.03, 0.1, 0.5, 0.032, 0.98, PAL.piedra, NO); b.cyl(0.014, 0.018, 0.2, 8, 0.5, 0.06, 0.98, PAL.piedra, SE); cruz(b, 0.5, 0.25, 0.98, 0.12, PAL.piedra2, 0.018);
   b.box(0.36, 0.014, 0.92, 0.96, 0.01, 0.8, PAL.huerta, NO); for (let i = 0; i < 7; i++) { b.box(0.3, 0.018, 0.05, 0.96, 0.016, 0.42 + i * 0.125, PAL.tierra2, NO); if (!b.lite) for (let k = 0; k < 5; k++) b.ico(0.021, 0.84 + k * 0.06, 0.045, 0.42 + i * 0.125, [0x7E9A55, 0x5C7E44, 0x8AA65E][i % 3], { sy: i % 3 ? 0.8 : 1.3, noao: true }); }
   cypress(b, -0.3, 0.4, 1.7); cypress(b, -0.3, 1.22, 1.5); orange(b, -0.14, 0.7, 1.15); orange(b, 0.6, 1.24, 1.05); b.bench(-0.28, 0.95, PI / 2); b.lamp(0.02, 0.33, 0.32); b.lamp(-0.62, 1.22, 0.36); cypress(b, -1.12, 1.2, 1.5); b.bench(-1.0, 1.06, 0); monja(b, 0.68, 0.7, -PI / 2); monja(b, 0.32, 0.5, 0.4); person(b, 0.08, 0.86, 0x8A3B3B, 2.4);
+};
+
+// ---------- Cine de sala (3 × 4), de los de sesión continua: fachada curva, marquesina con bombillas y carteles ----------
+// Letra de rótulo de w × h hecha de tubos: el tubo se enciende de noche y va sobre una letra pintada, que es la que se ve de día
+function neon(b, ch, x, y, z, w, h, col) {
+  const g = w * 0.26, L = (cx, cy, lx, ly, rz = 0) => { b.cbox(lx, ly, 0.012, x + cx * w, y + cy * h, z + 0.006, col, { rz, noao: true, keep: true }); b.cbox(lx - g * 0.55, ly - g * 0.55, 0.006, x + cx * w, y + cy * h, z + 0.014, 0, { rz, glow: true }); };
+  const V = (cx) => L(cx, 0, g, h), H = (cy, k = 1) => L((k - 1) / 2, cy, w * k, g), t = 0.5 - g / h / 2;
+  if (ch === 'I') V(0); else V(-0.5 + g / w / 2);
+  if (ch === 'C') { H(t); H(-t); } if (ch === 'E') { H(t); H(0, 0.82); H(-t); }
+  if (ch === 'N') { V(0.5 - g / w / 2); L(0, 0, g * 0.9, Math.hypot(w - g, h - g * 0.6), Math.atan2(w - g, h - g * 0.6)); }
+}
+// Un cartel de película en su vitrina: tres dibujos inventados (la pareja y la luna, el barco, el sombrero y el bastón)
+function cartel(b, x, y, z, w, h, k) {
+  b.box(w + 0.03, h + 0.03, 0.014, x, y - 0.015, z, PAL.oro, NO); b.box(w, h, 0.012, x, y, z + 0.004, [0x27405C, 0xD9A05A, 0xE9DFC6][k], { noao: true, keep: true }); if (b.lite) return;
+  let Z = z + 0.011; // cada pieza, un poco por delante de la anterior
+  const D = (r, X, Y, c, o) => b.cyl(r, r, 0.004, 14, x + X * w, y + Y * h, (Z += 0.0006), c, { rx: PI / 2, center: true, noao: true, ...o }), R = (W, H, X, Y, c, o) => b.cbox(W * w, H * h, 0.004, x + X * w, y + Y * h, (Z += 0.0006), c, { noao: true, ...o });
+  if (k === 0) { D(w * 0.3, 0.1, 0.68, 0xF1DDA0); for (const [s, c] of [[-1, 0x15181E], [1, 0xA8323A]]) { D(w * 0.125, s * 0.13, 0.625, s < 0 ? 0x2A1E18 : 0x7A3B22); D(w * 0.09, s * 0.1, 0.6, 0xE2B791); R(0.26, 0.3, s * 0.15, 0.36, c); } R(0.8, 0.07, 0, 0.1, 0xF1DDA0); }
+  if (k === 1) { D(w * 0.24, -0.16, 0.72, 0xF6E7B8); R(0.6, 0.12, 0.04, 0.4, 0x7B3A30); R(0.34, 0.12, 0.02, 0.51, 0xF4F0E7); for (const X of [-0.06, 0.12]) R(0.08, 0.14, X, 0.63, 0x2B2C2E); R(1, 0.14, 0, 0.27, 0x2F6E86); R(0.8, 0.07, 0, 0.1, 0x7B3A30); }
+  if (k === 2) { R(0.56, 0.05, -0.02, 0.62, 0x1E1D1E); D(w * 0.18, -0.02, 0.63, 0x1E1D1E, { t0: -PI / 2, tl: PI }); R(0.2, 0.06, -0.02, 0.47, 0x1E1D1E); R(0.05, 0.4, 0.3, 0.42, 0x6E4B2F, { rz: -0.16 }); R(0.8, 0.08, 0, 0.1, 0xA8323A); }
+}
+// Dónde van los carteles y el letrero de la marquesina, para quien quiera poner otros encima. (x, y, z) es el centro de su cara, ry hacia
+// dónde mira y w × h lo que mide; todo en unidades del pueblo y desde el centro del solar, a ras de suelo
+export const CINE = {
+  carteles: [{ x: -0.405, y: 0.21, z: 0.544, ry: 0, w: 0.15, h: 0.22 }, { x: -0.654, y: 0.265, z: 0.3, ry: -PI / 2, w: 0.17, h: 0.25 }, { x: 0.654, y: 0.265, z: 0.3, ry: PI / 2, w: 0.17, h: 0.25 }],
+  letrero: { x: 0, y: 0.458, z: 0.813, ry: 0, w: 0.88, h: 0.07 },
+};
+MODELS.cine = (b) => {
+  const M = 0xBFD0C4, F2 = PAL.cal, G = PAL.granate, w = 1.16, h = 0.84, z0 = -0.93, zf = 0.54, W = 1.3, H = 0.98, R = 0.13;
+  b.plate(1.46, 1.96, PAL.piedra, { y: 0.015, n: 6, m: 8, jit: 0.04 });
+  // la sala, casi sin ventanas, con su cabina de proyección
+  const d = 0.2 - z0, z = (0.2 + z0) / 2; b.box(w, h, d, 0, 0, z, F2); b.box(w + 0.012, 0.1, d + 0.012, 0, 0, z, G, NO); b.gable(d, w, 0.17, 0, h, z, { ry: PI / 2 });
+  for (const s of [-1, 1]) { b.push((s * w) / 2, 0, z, (s * PI) / 2); for (let i = 0; i < 5; i++) b.box(0.05, h - 0.03, 0.022, -0.5 + i * 0.25, 0, 0, M, NO); for (const k of [-0.375, -0.125, 0.125, 0.375]) b.win(k, 0.66, 0, 0.1, 0.06, { reja: false, frame: M }); b.door(-s * 0.375, 0, 0.13, 0.25, G, { frame: M }); b.pop(); }
+  b.push(0, 0, z0, PI); b.door(0.3, 0, 0.15, 0.26, G, { frame: M }); for (const k of [-0.2, 0.2]) b.box(0.05, h - 0.03, 0.022, k * 2.6, 0, 0, M, NO); b.box(0.62, 0.3, 0.012, -0.12, 0.42, 0, M, NO); b.text('CINE', -0.12, 0.57, 0.014, 0.17, F2); b.pop();
+  // el vestíbulo: un bloque de esquinas redondas. pieza(): una capa suya, g más ancha que él
+  const pieza = (y, a, g, col, o = NO) => { const r = R + g; b.box(W + 2 * g, a, 0.36 - R, 0, y, 0.18 + (0.36 - R) / 2, col, o); b.box(W - 2 * R, a, R + g, 0, y, zf - R + (R + g) / 2, col, o); for (const s of [-1, 1]) b.cyl(r, r, a, 14, s * (W / 2 - R), y, zf - R, col, o); };
+  pieza(0, H, 0, M, {}); pieza(0, 0.1, 0.006, G); for (const y of [0.56, 0.86, 0.9]) pieza(y, 0.018, 0.012, F2, SE); pieza(H - 0.02, 0.035, 0.016, F2, SE);
+  b.push(0, 0, zf);
+  // el cuerpo del centro, escalonado, con tres vidrieras altas y el nombre arriba
+  b.box(0.64, 1.1, 0.2, 0, 0, -0.08, F2); b.box(0.5, 1.26, 0.21, 0, 0, -0.075, F2); b.box(0.54, 0.028, 0.24, 0, 1.25, -0.075, G, SE); for (const s of [-1, 1]) b.box(0.09, 0.024, 0.23, s * 0.285, 1.095, -0.078, G, NO);
+  b.push(0, 0, 0.03); for (const x of [-0.15, 0, 0.15]) b.win(x, 0.755, 0, 0.09, 0.34, { reja: false, frame: M }); for (const x of [-0.225, -0.075, 0.075, 0.225]) b.box(0.02, 0.46, 0.026, x, 0.53, 0, G, NO);
+  'CINE'.split('').forEach((c, i) => neon(b, c, [-0.165, -0.065, 0.032, 0.155][i], 1.115, 0, 0.09, 0.145, G)); b.pop();
+  for (const s of [-1, 1]) oculo(b, s * 0.41, 0.72, 0, 0.045, F2);
+  // la entrada: tres puertas de cristal, la taquilla y un cartel
+  b.box(0.94, 0.02, 0.3, 0, 0.015, 0.15, PAL.piedra2, NO);
+  for (const x of [-0.19, 0, 0.19]) { b.door(x, 0.03, 0.165, 0.29, PAL.madera, { frame: F2 }); if (!b.lite) for (const s of [-1, 1]) b.cbox(0.058, 0.19, 0.006, x + s * 0.038, 0.175, 0.049, 0, { glow: true }); else b.cbox(0.13, 0.19, 0.008, x, 0.175, 0.052, 0, { glow: true }); }
+  b.box(0.19, 0.36, 0.02, 0.405, 0.02, 0, F2, NO); b.win(0.405, 0.215, 0.012, 0.11, 0.1, { reja: false, frame: G }); b.box(0.15, 0.014, 0.05, 0.405, 0.145, 0.03, PAL.madera, NO); sign(b, 'TAQUILLA', 0.405, 0.315, 0.012, 0.16, 0.04, G, 0xF4E3B4);
+  // la marquesina, con su letrero y sus bombillas
+  const m = 0.27, y = 0.41, r = 0.09, A = 1.06; const losa = (Y, a, g, col, o) => { b.box(A + 2 * g, a, m - r, 0, Y, (m - r) / 2, col, o); b.box(A - 2 * r, a, r + g, 0, Y, m - r + (r + g) / 2, col, o); for (const s of [-1, 1]) b.cyl(r + g, r + g, a, 12, s * (A / 2 - r), Y, m - r, col, o); };
+  losa(y, 0.1, 0, F2, SE); losa(y - 0.003, 0.014, 0.008, G, NO); losa(y + 0.09, 0.012, 0.008, G, NO);  b.box(A - 0.2, 0.005, m - 0.08, 0, y - 0.006, m / 2, 0, { glow: true, keep: true });
+  if (!b.lite) { for (let i = 0; i < 15; i++) b.cbox(0.014, 0.014, 0.014, -0.42 + i * 0.06, y + 0.112, m - 0.005, 0, { glow: true }); for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) b.cbox(0.014, 0.014, 0.014, s * (A / 2 - 0.005), y + 0.112, 0.03 + i * 0.06, 0, { glow: true }); b.cbox(0.008, 0.008, 0.3, s * 0.2, y + 0.19, m * 0.5, PAL.forja, { rx: 0.68, noao: true }); } }
+  { const l = CINE.letrero; b.text('SESIÓN CONTINUA', l.x, l.y, l.z - zf, 0.058, G); }
+  // la banderola del rótulo, que se lee desde la calle por los dos lados
+  b.push(0.53, 0, 0); b.box(0.036, 0.68, 0.17, 0, 0.545, 0.1, F2, SE); b.box(0.044, 0.7, 0.016, 0, 0.535, 0.187, G, NO); b.box(0.044, 0.016, 0.18, 0, 0.535, 0.1, G, NO); b.box(0.044, 0.016, 0.18, 0, 1.22, 0.1, G, NO); if (!b.lite) for (let i = 0; i < 10; i++) b.cbox(0.012, 0.014, 0.012, 0, 0.58 + i * 0.068, 0.2, 0, { glow: true });
+  for (const s of [-1, 1]) { b.push(s * 0.018, 0, 0.1, (s * PI) / 2); 'CINE'.split('').forEach((c, i) => neon(b, c, 0, 1.135 - i * 0.165, 0, 0.085, 0.12, G)); b.pop(); } b.pop();
+  b.prop('lamp', 0, y + 0.03, m + 0.04, { warm: 1 }); b.pop();
+  CINE.carteles.forEach((c, i) => { b.push(c.x, c.y - c.h / 2, c.z, c.ry); cartel(b, 0, 0, 0, c.w, c.h, i); b.pop(); });
+  for (const s of [-1, 1]) { b.lamp(s * 0.62, 0.86, 0.34); bush(b, s * 0.62, 0.7, 0.9); }
+  person(b, 0.405, 0.7, 0x5E7A99, PI); person(b, 0.4, 0.82, 0x8A3B3B, PI);
 };

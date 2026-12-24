@@ -36,7 +36,7 @@ export function llena(lado, nombre) {
   // Primero los que solo pueden ser uno o unos pocos, de mayor a menor y desde el centro
   const cerca = []; for (let y = a; y <= e; y++) for (let x = a; x <= e; x++) cerca.push([Math.hypot(x - c, y - c), x, y]); cerca.sort((p, q) => p[0] - q[0]);
   for (const b of BUILD.filter((k) => !k.street && !k.campo && (k.max || k.caras)).sort((p, q) => q.w * q.d - p.w * p.d)) for (const [, x, y] of cerca) if (prueba(b, x, y)) break;
-  const de = (f) => BUILD.filter((b) => !b.street && !b.max && !b.caras && f(b)), casas = de((b) => b.cat === 'casas'), campo = de((b) => b.cat === 'campo'), jardin = de((b) => b.cat === 'jardin'), otros = de((b) => !['casas', 'campo', 'jardin'].includes(b.cat)), una = (l) => l[Math.floor(Math.random() * l.length)];
+  const de = (f) => BUILD.filter((b) => !b.street && !b.max && !b.caras && !b.libre && f(b)), casas = de((b) => b.cat === 'casas'), campo = de((b) => b.cat === 'campo'), jardin = de((b) => b.cat === 'jardin'), otros = de((b) => !['casas', 'campo', 'jardin'].includes(b.cat)), una = (l) => l[Math.floor(Math.random() * l.length)];
   for (let y = a; y <= e; y++) for (let x = a; x <= e; x++) {
     if (m[y * N + x]) continue;
     for (let k = 0; k < 7; k++) { const z = Math.random(); if (prueba(k > 4 ? una(jardin) : z < 0.62 ? una(casas) : z < 0.78 ? una(otros) : z < 0.9 ? una(campo) : una(jardin), x, y)) break; }

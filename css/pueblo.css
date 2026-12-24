@@ -63,11 +63,13 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 
 /* colocar y trazar */
 .pv-status{margin:10px 2px 0;font-size:.95rem;line-height:1.35;min-height:1.35em;color:var(--muted)}
+.pv-estado{display:flex;align-items:flex-end;gap:10px;margin-top:10px}.pv-estado .pv-status{flex:1;margin-top:0;align-self:center;min-height:2.7em;display:flex;align-items:center}.pv-estado .pv-llave{flex:none}
 .pv-status.no{color:var(--bad);font-weight:700}
 .pv-place{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:10px}
 .pv-place.three{grid-template-columns:1fr 1fr 1.3fr}
 .pv-place .btn{width:100%;min-height:56px;margin:0}
 .pv-place .btn.pv-act{flex-direction:row;gap:8px;padding:0 16px;min-height:56px}
+.pv-place.giros{grid-template-columns:66px 66px 1fr}
 .pv-place.three .btn.pv-act{flex-direction:column;gap:2px;padding:4px 2px}
 .m-paint .pv-status{min-height:2.7em;margin-top:8px}
 .m-paint .pv-place{margin-top:4px}
@@ -88,6 +90,41 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .m-land .pv-place{margin-top:6px}
 .pv-kind.on{border-color:var(--green);box-shadow:0 0 0 2px var(--green)}
 .pv-kind.off{opacity:.45}
+
+/* calles y casas a medida */
+.pv-medida{grid-column:1/-1;flex-direction:row;gap:12px;min-height:0;padding:8px 14px 8px 10px;text-align:left}
+.pv-medida img{flex:none}.pv-medida-txt{display:grid;gap:3px}.pv-card.pv-medida b{min-height:0;font-size:1rem}.pv-medida-txt span{font-size:.88rem;line-height:1.3;color:var(--muted);font-weight:500}
+.pv-tira{display:flex;gap:7px;overflow-x:auto;margin:10px -14px 0;padding:2px 14px;scrollbar-width:none;overscroll-behavior-x:contain;position:relative}
+.pv-tira::-webkit-scrollbar,.pv-fichas::-webkit-scrollbar{display:none}
+.pv-tira .pv-kind{flex:none;width:76px;justify-content:flex-start}
+.pv-tira .pv-kind span{display:grid;place-items:center;flex:1}
+.pv-llaves{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.pv-llave{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-size:.92rem;font-weight:650}
+.pv-llave svg{width:20px;height:20px;color:var(--muted)}
+.pv-llave.on{background:var(--green-soft);border-color:var(--green);color:var(--green)}.pv-llave.on svg{color:inherit}
+.pv-llaves.una{flex-wrap:nowrap}.pv-llaves.una .pv-llave{padding:0 11px 0 9px;gap:5px;flex:none}.pv-llaves.una .pv-seg button{padding:0 6px}
+.pv-seg{display:flex;flex:1 1 auto;gap:2px;background:var(--track);border-radius:14px;padding:3px}
+.pv-seg button{flex:1 1 auto;min-height:38px;padding:0 9px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:.92rem;font-weight:650;white-space:nowrap}
+.pv-seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px rgb(20 20 20/.14)}
+.pv-tray.m-paint>div>.pv-seg{margin-top:10px}
+.pv-tray.m-paint .pv-status{flex:none}
+.pv-tray.m-fachada{max-height:min(46dvh,430px)}
+.m-fachada .pv-tabs{margin-bottom:10px}
+.pv-fachada{display:grid;gap:12px;align-content:start;min-height:122px;overflow-y:auto;overscroll-behavior:contain}
+.pv-fichas{display:flex;gap:7px;overflow-x:auto;margin:0 -14px;padding:2px 14px;scrollbar-width:none;overscroll-behavior-x:contain}
+.pv-ficha{flex:none;min-height:46px;max-width:190px;padding:7px 14px;border-radius:14px;border:1.5px solid var(--line2);background:transparent;color:var(--ink);font-size:.95rem;font-weight:650;line-height:1.2;text-align:left}
+.pv-ficha small{display:block;margin-top:2px;font-size:.8rem;font-weight:500;line-height:1.25;color:var(--muted)}
+.pv-ficha.on{border-color:var(--green);background:var(--green-soft);color:var(--green)}
+.pv-ficha.off{opacity:.5}
+.pv-tonos p{margin:0 0 6px;font-size:.88rem;color:var(--muted)}.pv-tonos b{color:var(--ink)}
+.pv-tonos div{display:flex;flex-wrap:wrap;gap:6px;padding:0 5px}
+.pv-tonos button{width:35px;height:35px;padding:0;border:0;border-radius:50%;background:linear-gradient(135deg,var(--c) 50%,var(--d,var(--c)) 50%);box-shadow:inset 0 0 0 1px rgb(0 0 0/.16)}
+.pv-tonos button.on{box-shadow:inset 0 0 0 1px rgb(0 0 0/.16),0 0 0 2.5px var(--paper),0 0 0 5px var(--green)}
+.pv-tonos button.nada{background:linear-gradient(135deg,transparent 47%,var(--bad) 47% 53%,transparent 53%)}
+@media (min-width:700px){.pv-tira .pv-kind{width:75px}}
+@media (max-height:760px){.pv-tray.m-paint{max-height:min(66dvh,520px)}}
+@media (min-width:700px){.pv-tira,.pv-fichas{flex-wrap:wrap;overflow:visible}.pv-tray.m-fachada{max-height:min(52dvh,500px)}}
+@media (min-width:700px) and (max-height:760px){.m-paint .pv-tira{flex-wrap:nowrap;overflow-x:auto}}
 
 /* ajustes del pueblo */
 .pv-scroll{overflow-y:auto;min-height:0;overscroll-behavior:contain;margin:0 -4px;padding:0 4px}

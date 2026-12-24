@@ -100,6 +100,7 @@ const pueblo = {
       { ruta: 'pueblo', foco: '.pv-title', t: 'Tu pueblo', x: 'Empieza siendo un cortijo y crece con lo que construyes. Aquí se ven los vecinos que tiene. Al tocarlo, se le cambia el nombre o se empieza otro pueblo.' },
       { ruta: 'pueblo', foco: '.pv-coins', t: 'Las monedas de plata', x: 'Se ganan jugando y leyendo, y con ellas se construye. Al tocarlas se ve de dónde salen.' },
       { ruta: 'pueblo', foco: '.pv-tools', claro: 1, sabe: ['puebloVisto'], t: 'Mirarlo por todos lados', x: 'Un dedo mueve el pueblo, y con dos se acerca, se gira y se inclina. También se puede con estos botones.', xr: 'Arrastra para mover el pueblo y usa la rueda para acercarlo. También se puede acercar y girar con estos botones.' },
+      { ruta: 'pueblo', foco: '.gt-nombres .pin', opcional: 1, sabe: ['puebloGuia'], t: 'Aquí estás tú', x: 'Este es tu personaje. Toca su nombre y después un sitio, y allí que va, andando por las calles.' },
       { ruta: 'pueblo', foco: '.en-chip', sabe: ['encargosVisto'], t: 'Eres la alcaldesa', x: 'Los vecinos te hacen encargos: construir algo o jugar a un juego. Quien quiere algo lleva una señal dorada encima. No hay prisa: esperan lo que haga falta.' },
       { ruta: 'pueblo', foco: '.pv-goal', opcional: 1, t: 'Lo que pide para crecer', x: 'Para que vengan más vecinos hacen falta servicios. Aquí se lee cuál es el siguiente, y al tocarlo se construye.' },
       { ruta: 'pueblo', foco: '.pv-harvest', opcional: 1, t: 'La cosecha', x: 'Si hay campos sembrados, una vez al día dan unas monedas.' },
@@ -107,6 +108,8 @@ const pueblo = {
     { id: 'construir', n: 'Construir', i: I.construir, paradas: [
       { ruta: 'pueblo', foco: '.pv-build', t: 'Construir', x: 'De aquí sale todo: casas, tiendas, iglesias, plazas, calles, ríos y cerros.' },
       { ruta: 'pueblo', bandeja: ['.pv-build', '.pv-tray.m-catalog'], foco: '.pv-tray', t: 'Elegir y colocar', x: 'Cada pestaña es un grupo. Se elige un edificio y se arrastra a su sitio. Los del candado llegan cuando hay más vecinos.' },
+      { ruta: 'pueblo', bandeja: ['.pv-build', '.pv-tray.m-catalog'], pulsa: ['.pv-tab', 'Calles'], foco: '.pv-tray', t: 'Calles y plazas', x: 'Se dibujan con el dedo: las calles, rectas o en curva y hacia donde quieras, y las plazas, rodeando el sitio. Con «Cuadrícula» se ajustan a las casillas.', xr: 'Se dibujan arrastrando: las calles, rectas o en curva y hacia donde quieras, y las plazas, rodeando el sitio. Con «Cuadrícula» se ajustan a las casillas.' },
+      { ruta: 'pueblo', bandeja: ['.pv-build', '.pv-tray.m-catalog'], pulsa: ['.pv-tab', 'Casas'], foco: ['.pv-medida', 'Casas a medida'], tresD: 1, t: 'Casas pegadas', x: 'Arrastra a lo largo de una calle y salen casas sin huecos entre ellas, también en las curvas. Luego, a cada una se le cambian el tejado, los colores, las ventanas, los balcones o el patio.' },
       { ruta: 'pueblo', claro: 1, t: 'Cambiar lo que ya está', x: 'Al tocar un edificio se puede girar, mover, quitar o ponerle nombre. Y al tocar el campo de alrededor, el pueblo se amplía hacia ese lado.' },
       { ruta: 'pueblo', bandeja: ['.pv-tool[aria-label="Ajustes y ayuda"]', '.pv-tray.m-opts'], foco: '.pv-tray', sabe: ['puebloOido'], t: 'Las fiestas y los ajustes', x: 'Navidad, Reyes, Semana Santa, la feria y la romería llegan en su fecha, o cuando tú quieras. Aquí se cambian también la hora del día, el sonido y la dificultad.' },
       { ruta: 'pueblo', foco: ['.pv-ir button', 'Pasear'], opcional: 1, t: 'Pasear por la calle', x: 'Baja al pueblo y recórrelo a pie. Los vecinos saludan y te cuentan cosas, y por la puerta de tu casa se entra en ella.' },
@@ -117,7 +120,7 @@ const pueblo = {
       { ruta: 'casa', foco: '.pv-bar .pv-build', t: 'Amueblar', x: 'Camas, sillas, armarios, lámparas, cuadros, macetas… Al tocar un mueble que ya está, se mueve, se gira o se cambia.' },
       { ruta: 'casa', bandeja: ['.cs-refo', '.pv-tray:not([hidden])'], foco: '.pv-tray', t: 'Hacer reformas', x: 'Suelos, paredes, techos, zócalos y cortinas, en una habitación o en toda la casa.' },
       { ruta: 'casa', foco: '.cs-anda', sabe: ['casaVista'], t: 'Andar por ella', x: 'La casa también se recorre a pie, y por la puerta se sale a la calle.' },
-      { ruta: 'casa', foco: '.pv-title', t: 'Mudarse', x: 'Al tocar aquí salen las demás casas, por si algún día quieres una más grande.' },
+      { ruta: 'casa', foco: '.pv-title', t: 'Mudarse', x: 'Al tocar aquí salen las demás casas, por si algún día quieres una más grande. Y en «Construir», «Casas», se pone en el pueblo, igual por fuera que por dentro.' },
     ] },
     { id: 'gente', n: 'Personajes', i: I.gente, tresD: 1, paradas: [
       { ruta: 'personajes', foco: '.pj-lista', t: 'Tú y quien tú quieras', x: 'Aquí se llega desde el pueblo, con el botón «Personajes». La primera figura eres tú, y con «Nuevo» se crean más, que viven en el pueblo o en tu casa.' },

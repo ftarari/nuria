@@ -2,7 +2,7 @@
 // la procesión o la romería a la calle y dice quién va a cada sitio.
 // Lo usa js/pueblo3d.js, que lo llama al rehacer el pueblo. Nada de esto se guarda: sale del pueblo que haya en cada momento.
 import * as THREE from './lib/three.min.js';
-import { N, CELL, byId, dims, STREETS, terrain, iglesiaMayor } from './pueblo-datos.js';
+import { N, CELL, LIBRE, byId, dims, STREETS, terrain, iglesiaMayor } from './pueblo-datos.js';
 import { HALF, cellX, toCell, hash2 } from './pueblo-terreno.js';
 import { Builder, PAL } from './pueblo-modelos.js';
 import { NAVIDAD, belen, bestias, castanas, arbol } from './pueblo-navidad.js';
@@ -13,6 +13,7 @@ import { crearFerial } from './pueblo-ferial.js';
 import { crearRomeria } from './pueblo-romeria.js';
 import { SEMANA, FERIA, ROMERIA } from './pueblo-colgaduras.js';
 import { haNacido } from './fiestas.js';
+import { paraElBelen, plazaMayor } from './pueblo-plazas.js';
 import { ELENCO } from './gente-fiestas.js';
 
 export const decorado = (id) => (!id ? null : id.startsWith('semana') ? SEMANA : id === 'feria' ? FERIA : id.startsWith('romeria') ? ROMERIA : NAVIDAD); // lo que se añade a los edificios (js/pueblo-modelos.js)
@@ -58,10 +59,10 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
 
   // ---- Arcos de calle: en los tramos rectos con casas al lado, primero los más céntricos ----
   function calles(W, cx, cz) {
-    const { map } = W, calle = (x, y) => x >= 0 && y >= 0 && x < N && y < N && map[y * N + x] < 0, casa = (x, y) => x >= 0 && y >= 0 && x < N && y < N && map[y * N + x] > 0, L = [];
+    const { map, red } = W, calle = (x, y) => x >= 0 && y >= 0 && x < N && y < N && map[y * N + x] < 0 && map[y * N + x] !== LIBRE, casa = (x, y) => x >= 0 && y >= 0 && x < N && y < N && map[y * N + x] > 0, L = [];
     const ancho = (x, y, dx, dy) => { let a = 0, b = 0; while (a < 4 && calle(x - dx * (a + 1), y - dy * (a + 1))) a++; while (b < 4 && calle(x + dx * (b + 1), y + dy * (b + 1))) b++; return [a, b]; };
     for (let y = 1; y < N - 1; y++) for (let x = 1; x < N - 1; x++) {
-      if (map[y * N + x] >= 0) continue;
+      if (!calle(x, y)) continue;
       for (const [dx, dy] of [[1, 0], [0, 1]]) { // por dónde cruza el arco; la calle va en el otro sentido
         const [a, b] = ancho(x, y, dx, dy), w = a + b + 1; if (a || w > 3) continue; const u = dx ? y : x, ex = dy, ey = dx; let recta = true, junto = 0;
         for (const k of [-1, 1]) { const [c, d] = ancho(x + ex * k, y + ey * k, dx, dy); if (!calle(x + ex * k, y + ey * k) || c || c + d + 1 !== w) recta = false; } if (!recta) continue;
@@ -69,6 +70,7 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
         const X = cellX(x) + (dx * (w - 1) * CELL) / 2, Z = cellX(y) + (dy * (w - 1) * CELL) / 2; L.push({ X, Z, dx, dy, w: w * CELL - 0.045, u, k: `${dx}:${dx ? x : y}`, m: Math.hypot(X - cx, Z - cz) - junto * 0.6 });
       }
     }
+    for (const q of red.tramos()) { const junto = [-1, 1].filter((k) => casa(toCell(q.x + (q.dx * k * (q.w + 0.3)) / 2), toCell(q.z + (q.dz * k * (q.w + 0.3)) / 2))).length; if (junto) L.push({ X: q.x, Z: q.z, dx: q.dx, dy: q.dz, w: q.w - 0.03, u: q.u / CELL, k: `l${q.k}`, m: Math.hypot(q.x - cx, q.z - cz) - junto * 0.6 }); } // y en las calles sin cuadrícula
     L.sort((a, b) => a.m - b.m); const puestos = new Map(), R = []; // en la misma calle, uno cada tres casillas; en las de al lado, sin tocarse
     for (const c of L) { if (R.length >= ARCOS[nivel]) break; const mios = puestos.get(c.k) || []; if (mios.some((u) => Math.abs(u - c.u) < 3) || R.some((o) => Math.hypot(o.X - c.X, o.Z - c.Z) < 0.9)) continue; mios.push(c.u); puestos.set(c.k, mios); R.push(c); }
     return R;
@@ -88,7 +90,8 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
   // ---- Dónde va el belén: delante en la plaza y, si no hay, en un sitio libre junto a una calle ----
   function busca(W, cx, cz) {
     const P = W.recs.filter((r) => r.o.b === 'plaza' && !r.o.m).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0]; if (P) return { x: P.x, y: P.y + 0.06, z: P.z, a: P.a, plaza: true };
-    const { map } = W, T = terrain(W.t), libre = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !map[y * N + x] && T.mine(x, y) && !T.wet[y * N + x]; let m = null;
+    const L = paraElBelen(W.t); if (L) { const x = L.x / 10, z = L.z / 10; return { x, y: W.suelo(x, z) + 0.016, z, a: L.a, plaza: false }; } // una plaza dibujada a mano: en el centro, que se le deja libre
+    const { map } = W, T = terrain(W.t), libre = (x, y) => x >= 0 && y >= 0 && x < N && y < N && !map[y * N + x] && !W.roza(y * N + x) && T.mine(x, y) && !T.wet[y * N + x]; let m = null;
     const X0 = toCell(cx), Y0 = toCell(cz); for (let y = Math.max(1, Y0 - 26); y < Math.min(N - 3, Y0 + 26); y++) for (let x = Math.max(1, X0 - 26); x < Math.min(N - 3, X0 + 26); x++) {
       if (!libre(x, y) || !libre(x + 1, y) || !libre(x, y + 1) || !libre(x + 1, y + 1)) continue; const hs = [[0, 0], [2, 0], [0, 2], [2, 2], [1, 1]].map(([a, b]) => W.suelo((x + a) * CELL - HALF, (y + b) * CELL - HALF)), des = Math.max(...hs) - Math.min(...hs); if (des > 0.1) continue;
       for (const [k, a, b] of [[0, 0, 2], [1, 2, 0], [2, 0, -1], [3, -1, 0]]) { const j = (o) => (k % 2 ? map[(y + o) * N + x + a] : map[(y + b) * N + x + o]) < 0; if (!j(0) || !j(1)) continue; const X = (x + 1) * CELL - HALF, Z = (y + 1) * CELL - HALF, d = Math.hypot(X - cx, Z - cz) + des * 8 + (k === 0 ? 0 : k === 2 ? 0.8 : 0.4); if (!m || d < m.d) m = { d, x: X, y: hs[4], z: Z, a: (k * PI) / 2, plaza: false }; }
@@ -108,10 +111,10 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
     monta(W) { this.dbg = { W, raiz };
       const R = W.recs.filter((r) => byId[r.o.b].cat !== 'jardin' && byId[r.o.b].cat !== 'campo'); luces.empieza(); for (const m of figuras) raiz.remove(m); figuras = []; ocupa = new Set(); bultos = []; lamparas = []; humo = []; sitio = null; const gente = [];
       if (!R.length) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente }; }
-      let cx = 0, cz = 0; for (const r of R) { cx += r.x / R.length; cz += r.z / R.length; } const pl = R.find((r) => r.o.b === 'plaza'); if (pl) { cx = pl.x; cz = pl.z; } this.dbg.c = [toCell(cx), toCell(cz)];
+      let cx = 0, cz = 0; for (const r of R) { cx += r.x / R.length; cz += r.z / R.length; } const pl = R.find((r) => r.o.b === 'plaza'); const ma = pl ? null : plazaMayor(W.t); if (pl) { cx = pl.x; cz = pl.z; } else if (ma) { cx = ma[0] / 10; cz = ma[1] / 10; } this.dbg.c = [toCell(cx), toCell(cz)];
       if (romeria) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente: desfile.monta(W, cx, cz, [], nivel) }; } // va por el campo, de la ermita a la plaza o al revés
       if (santa) { // ni luces ni belén: la procesión, por delante de la iglesia de la que sale
-        arcos(W, []); luces.acaba(); const may = iglesiaMayor(W.t), ig = may && R.find((r) => r.o === may), f = ig ? (may.r % 2 ? ig.w : ig.d) / 2 + 0.25 : 0; return { lamps: [], smoke: [], gente: desfile.monta(W, ig ? ig.x + Math.sin(ig.a) * f : cx, ig ? ig.z + Math.cos(ig.a) * f : cz, [], nivel) };
+        arcos(W, []); luces.acaba(); const may = iglesiaMayor(W.t), ig = may && R.find((r) => r.o === may), f = ig ? ig.ld / 2 + 0.25 : 0; return { lamps: [], smoke: [], gente: desfile.monta(W, ig ? ig.x + Math.sin(ig.a) * f : cx, ig ? ig.z + Math.cos(ig.a) * f : cz, [], nivel) };
       }
       if (ferial) { // el alumbrado de las calles y, donde quepa, el recinto
         const g = ferial.monta(W, cx, cz, nivel); arcos(W, calles(W, cx, cz)); for (const [p, q, comba, k, fase, junto] of ferial.tramos) luces.pon(p, q, comba, k, fase, junto); ferial.cuelga(colgados); luces.acaba(); return { lamps: g ? ferial.sitio.lamps : [], smoke: g && nivel > 3 ? ferial.sitio.humo : [], gente: g || [] };

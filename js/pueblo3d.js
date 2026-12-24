@@ -5,60 +5,42 @@
 import * as THREE from './lib/three.min.js';
 import { model, modelKey, Builder, PAL, engalana } from './pueblo-modelos.js';
 import { crearFiestas, decorado } from './pueblo-fiestas.js';
+import { crearRedPueblo } from './pueblo-red.js';
 import { crearErmita } from './pueblo-ermita.js';
 import { wheel, cabin } from './pueblo-modelos2.js';
 import './pueblo-modelos3.js';
 import './pueblo-modelos4.js';
-import { N, CELL, STREETS, K_ERMITA, byId, dims, cells, groundOf, floorOf, terrain, enErmita } from './pueblo-datos.js';
-import { HALF, PS, NP, K, cellX, toCell, hash2, smooth, heightAt } from './pueblo-terreno.js';
+import { N, CELL, STREETS, K_ERMITA, byId, dims, objDims, cells, groundOf, plantaDe, sueloObj, terrain, enErmita } from './pueblo-datos.js';
+import { plazaDeMuestra } from './pueblo-plazas.js';
+import { crearSuelto } from './pueblo-suelto.js';
+import { crearMarcas } from './libre/marcas.js';
+import { MODELOS } from './libre/fachadas.js';
+import { planoDe } from './libre/planos.js';
+import { solarDe, aspecto, hayPlano } from './libre/hogar.js';
+import { fuera } from './libre/casa-fuera.js';
+import { aGeo } from './libre/malla.js';
+import { crearRed } from './libre/trazado.js';
+import { cajaDe, pisadas } from './libre/casillas.js';
+import { sueloCalles } from './libre/suelos.js';
+import { HALF, PS, NP, K, cellX, toCell, hash2, smooth } from './pueblo-terreno.js';
 import { crearPaseo } from './andar.js';
 import { calzada } from './pueblo-pie.js';
-import { cerca, CERCA_PUEBLO, CRISTAL, preparaDetalle, detalleListo, preparaHojas, sombraDeHojas, crearHierba, uPie, uNube, uSoplo, uLejosDet, uViento, uCielo, uSol, uSolCol, uNoche } from './pueblo-cerca.js';
+import { crearInterior } from './libre/interior.js';
+import { firma } from './libre/lotes.js';
+import { preparaDetalle, detalleListo, preparaHojas, sombraDeHojas, crearHierba, uPie, uNube, uSoplo, uLejosDet, uViento, uCielo, uSol, uSolCol, uNoche } from './pueblo-cerca.js';
 import { regulador, cronometra, puntos, seCayo, ensaya, ensayado } from './calidad.js';
 import { crearAcabado, admiteAcabado } from './acabado.js';
 import { creaGente } from './gente.js';
 import { crearNombres } from './gente-tarjeta.js';
+import { crearSenales, ruta as guiar } from './pueblo-guia.js';
 import { crearAnimales, CLASES } from './pueblo-animales.js';
+import { LIGHTS, LIGHT_NAMES, lightAt, cityShader, uGlow, uTint } from './pueblo-luz.js';
 import { createLandscape, makeLandMat, streetMesh, uGrid, uGridCol, uDim, uTime } from './pueblo-paisaje.js';
 
 const DEG = Math.PI / 180, PI2 = Math.PI * 2;
 const DIAFANOS = new Set(['campo', 'jardin']); // lo que no tapa lo que hay detrás
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, t) => a + (b - a) * t, _blanco = new THREE.Color(0xFFFFFF);
-
-// ---------------- Luz según la hora ----------------
-const LIGHTS = {
-  manana: { sky: 0xFFF5E4, gnd: 0xB8A486, hemi: 1.55, sun: 0xFFE6C4, sunI: 2.35, az: 72, el: 30, bg: ['#F6EFDF', '#E3E9E4'], fog: 0xF1EDE0, glow: 0x3E4A53, lamp: 0, mid: 0xDCE6E4, top: 0x9FC3DB },
-  tarde: { sky: 0xFFF8EE, gnd: 0xBBA686, hemi: 1.6, sun: 0xFFF2DE, sunI: 2.55, az: 18, el: 50, bg: ['#F7F2E7', '#EAE6D6'], fog: 0xF2EEE3, glow: 0x3E4A53, lamp: 0, mid: 0xCFE0E6, top: 0x86B4D4 },
-  atardecer: { sky: 0xFFE9D4, gnd: 0xA99A86, hemi: 1.45, sun: 0xFFC690, sunI: 2.35, az: -62, el: 15, bg: ['#F6E3CF', '#EBCFC0'], fog: 0xF1DFD0, glow: 0xFFC56C, lamp: 0.65, mid: 0xEBC3B0, top: 0x9A9CC0 },
-  noche: { sky: 0xB4C3E6, gnd: 0x5B6380, hemi: 1.45, sun: 0xCFDAF7, sunI: 1.25, az: -28, el: 46, bg: ['#22325A', '#3D5180'], fog: 0x34466E, glow: 0xFFC768, lamp: 1, mid: 0x26365F, top: 0x131D3C },
-};
-export const LIGHT_NAMES = { auto: 'Luz según la hora', manana: 'Mañana', tarde: 'Mediodía', atardecer: 'Atardecer', noche: 'Noche' };
-function sunTimes(d = new Date()) {
-  const doy = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-  const c = Math.cos((2 * Math.PI * (doy - 172)) / 365);
-  return { rise: 7.6 - 0.65 * c, set: 19.85 + 1.85 * c };
-}
-function lightAt(mode, d = new Date()) {
-  if (mode && mode !== 'auto' && LIGHTS[mode]) return LIGHTS[mode];
-  const h = d.getHours() + d.getMinutes() / 60, { rise, set } = sunTimes(d);
-  const K = [[0, 'noche'], [rise - 0.9, 'noche'], [rise + 0.6, 'manana'], [rise + 2.6, 'tarde'], [set - 2.2, 'tarde'], [set - 0.1, 'atardecer'], [set + 1.1, 'noche'], [24, 'noche']];
-  for (let i = 0; i < K.length - 1; i++) if (h >= K[i][0] && h < K[i + 1][0]) return mixLight(LIGHTS[K[i][1]], LIGHTS[K[i + 1][1]], smooth(K[i][0], K[i + 1][0], h));
-  return LIGHTS.noche;
-}
-const _ca = new THREE.Color(), _cb = new THREE.Color();
-const mixHex = (a, b, t) => _ca.set(a).lerp(_cb.set(b), t).getHex();
-const mixCss = (a, b, t) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString();
-function mixLight(A, B, t) {
-  const o = {};
-  for (const k of Object.keys(A)) {
-    if (k === 'bg') o.bg = [mixCss(A.bg[0], B.bg[0], t), mixCss(A.bg[1], B.bg[1], t)];
-    else if (['sky', 'gnd', 'sun', 'fog', 'glow', 'mid', 'top'].includes(k)) o[k] = mixHex(A[k], B[k], t);
-    else if (k === 'az') { let d = B.az - A.az; o.az = A.az + d * t; }
-    else o[k] = lerp(A[k], B[k], t);
-  }
-  return o;
-}
 
 // ---------------- Texturas pequeñas hechas a mano ----------------
 function canvasTex(size, draw) {
@@ -74,25 +56,12 @@ const coinTex = () => canvasTex(64, (g, s) => {
 });
 
 
-// ---------------- Materiales compartidos ----------------
-// cityMat: el color de los modelos viene como raíz cuadrada (más precisión en 8 bits) y su alfa 0 marca
-// lo que brilla: cristales y faroles, que toman el color de la hora del día.
-let cityMat, landMat, ghostMat, smokeMat;
-const uGlow = { value: new THREE.Color(0x3E4A53) }, uTint = { value: new THREE.Color(0xFFFFFF) };
-function cityShader(mat, tint) {
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uGlow = uGlow; if (tint) sh.uniforms.uTint = uTint;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGlow, vCapa; varying vec3 vVid;').replace('#include <color_vertex>', '#include <color_vertex>\n\tvVid = vec3( color.rg, 0.0 );\n\t#ifdef USE_INSTANCING\n\tvVid.z = fract( dot( instanceMatrix[ 3 ].xz, vec2( 0.731, 0.417 ) ) );\n\t#endif\n\tvGlow = color.a < 0.1 ? 1.0 : 0.0; vCapa = ( 1.0 - vGlow ) * ( 1.0 - color.a ) * 31.875; vColor.rgb *= vColor.rgb; vColor.a = 1.0;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uGlow; varying float vGlow, vCapa; varying vec3 vVid;' + (tint ? ' uniform vec3 uTint;' : '')).replace('#include <opaque_fragment>', CRISTAL + (tint ? '\n\toutgoingLight *= uTint;' : '') + '\n\t#include <opaque_fragment>\n\t#ifdef HIERBA\n\tgl_FragColor.a = 0.4;\n\t#endif');
-    cerca(sh, CERCA_PUEBLO, true);
-  };
-  mat.customProgramCacheKey = () => (tint ? 'pueblo-ghost' : 'pueblo');
-  return mat;
-}
+// ---------------- Materiales ----------------
+let cityMat, landMat, calleMat, ghostMat, smokeMat;
 function makeMaterials() {
   cityMat = cityShader(new THREE.MeshLambertMaterial({ vertexColors: true }), false);
   ghostMat = cityShader(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, opacity: 0.85, depthWrite: true }), true);
-  landMat = makeLandMat();
+  landMat = makeLandMat(); calleMat = Object.assign(makeLandMat(), { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   smokeMat = new THREE.MeshLambertMaterial({ color: 0xF4F2EE, transparent: true, opacity: 0.6, depthWrite: false });
   smokeMat.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', '#ifdef FINO\n\tdiffuseColor.a *= pow( max( dot( normalize( vNormal ), normalize( vViewPosition ) ), 0.0 ), 3.2 ) * 0.85;\n\t#ifdef USE_FOG\n\toutgoingLight = mix( outgoingLight, fogColor * 1.35, 0.6 );\n\t#endif\n\t#endif\n\t#include <opaque_fragment>'); }; // en los niveles altos, el humo se deshace por los bordes
 }
@@ -161,9 +130,11 @@ export function createView(host, opts = {}) {
   let G = null; // suelo del pueblo abierto: alturas, agua y explanadas (groundOf)
   const height = (x, z) => (G ? land.height(x, z) : 0);
   const town = new THREE.Group(); scene.add(town);
+  const suelto = crearSuelto({ grupo: town, calleMat, cityMat, piedraMat: landMat, fiesta: opts.fiesta || '' }); // calles y casas sin cuadrícula
   const fx = new THREE.Group(); scene.add(fx);
-  gente = creaGente({ grupo: scene, quieto: reduce, ropa: /^(navidad|reyes)/.test(opts.fiesta || '') ? 'abrigo' : (opts.fiesta || '').split(':')[0] || null, avisa: () => { dirty = true; } }); gente.propios(opts.propios ? opts.propios() : []); if (opts.avisos) gente.avisos(opts.avisos());
-  const placas = crearNombres(host, reduce, 'sitios'), nombres = crearNombres(host, reduce), rotula = () => nombres.pon(!pie && (gridOn || ghost) ? [] : gente.rotulos(camera, size.w, size.h, (x, z) => map[toCell(z) * N + toCell(x)] > 0)); let sigue = null; // sigue: el personaje al que acompaña la cámara
+  const casa = crearInterior({ grupo: town, mat: cityMat, renderer, lote: suelto.lote, cambia: () => { esconde(); shadowsDirty = binDirty = dirty = true; if (pie) applyProjection(); } }); // la casa en la que se entra paseando
+  gente = creaGente({ grupo: scene, quieto: reduce, ropa: /^(navidad|reyes)/.test(opts.fiesta || '') ? 'abrigo' : (opts.fiesta || '').split(':')[0] || null, avisa: () => { dirty = true; }, donde: opts.donde }); gente.propios(opts.propios ? opts.propios() : []); if (opts.avisos) gente.avisos(opts.avisos());
+  const placas = crearNombres(host, reduce, 'sitios'), nombres = crearNombres(host, reduce), rotula = () => nombres.pon((!pie && (gridOn || ghost)) || enCasa() ? [] : gente.rotulos(camera, size.w, size.h, (x, z) => edificioEn(x, z) > 0, { x0: 64, x1: size.w - 128, y0: 178, y1: size.h - (insetGoal ? insetGoal + 34 : 168) })); let sigue = null; // sigue: el personaje al que acompaña la cámara
 
   // ---------- cámara ----------
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
@@ -191,35 +162,59 @@ export function createView(host, opts = {}) {
   const LEJOS = 2.2;
   function ojear() { const e = pie.paseo.e; Object.assign(cur, { x: e.x - Math.sin(e.giro) * LEJOS, z: e.z - Math.cos(e.giro) * LEJOS, y: e.y - 0.15, az: e.giro, el: 0.1, dist: LEJOS }); scene.fog.near = 12; scene.fog.far = Q.campo ? 290 : 210; land.place(camera.position.x, camera.position.y, camera.position.z, 700); const R = Q.hierba; hierba.g.visible = R > 0; if (R) hierba.pon(e.x - Math.sin(e.giro) * R * 0.55, e.z - Math.cos(e.giro) * R * 0.55, R, matojo); }
   let hierba = null; const matojo = (x, z) => { const i = toCell(z) * N + toCell(x); if (!pie.limpio(x, z) || ermita.tiene(i) || (fiestas && fiestas.ocupa(i))) return null; const c = land.verde(x, z); return c && { c, y: G.at(x, z) }; };
+  // Lo que se pisa andando: el mismo suelo para pasear y para mandar al personaje desde arriba
+  const senales = crearSenales({ grupo: scene, suelo: (x, z) => G.at(x, z), quieto: reduce });
+  function senala(dt) { const y = !pie && gente.yo; senales.pon(y && (y.ruta || (opts.guia && opts.guia())) ? y : null, y && y.ruta, cur.dist, dt); }
+  const pisada = () => calzada({ recs, map, suelo: G.at, agua: G.wet, area: alcance(), tronco: (x, z, r) => land.tronco(x, z, r) || suelto.plazas.choca(x, z, r) || ermita.choca(x, z, r) || (!!fiestas && fiestas.choca(x, z, r)), modelo: (r) => r.lo.geo, suelto, casa });
   function andar(o = {}) {
-    if (!o) { if (!pie) return; pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, 11) }); pie = null; hierba.g.visible = false; cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
-    const v = calzada({ recs, map, suelo: G.at, agua: G.wet, area: alcance(), tronco: (x, z, r) => land.tronco(x, z, r) || ermita.choca(x, z, r) || (!!fiestas && fiestas.choca(x, z, r)), modelo: (r) => r.lo.geo }), cb = o;
-    const casa = o.k >= 0 ? recs.find((r) => r.k === o.k) : null; let en = o.en || null;
-    if (!en && casa) { const q = v.puerta(casa); if (q) en = o.desde === 'casa' ? { x: q.x, z: q.z } : enLaCalle(v.mundo, q.x, q.z) || { x: q.x, z: q.z }; if (en) en.giro = despejado(v.mundo, en.x, en.z, o.desde === 'casa' ? q.giro + Math.PI : null); }
-    if (!en) { const st = walk.length ? walk : [toCell(HOME.z) * N + toCell(HOME.x)]; let m = null, mv = 1e9; for (const i of st) { const x = cellX(i % N), z = cellX(Math.floor(i / N)), d = Math.hypot(x - HOME.x, z - HOME.z); if (d < mv && v.mundo.libre(x, z)) { mv = d; m = { x, z }; } } if (!m) for (let r = 0; r < 8 && !m; r += 0.2) for (let g = 0; g < 16 && !m; g++) { const x = HOME.x + Math.sin(g * 0.3927) * r, z = HOME.z + Math.cos(g * 0.3927) * r; if (v.mundo.libre(x, z)) m = { x, z }; } if (!m) return false; en = { ...m, giro: despejado(v.mundo, m.x, m.z, null) }; }
+    if (!o) { if (!pie) return; pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, 11) }); pie = null; casa.cierra(); hierba.g.visible = false; cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
+    const v = pisada(), cb = o;
+    const suya = o.k >= 0 ? recs.find((r) => r.k === o.k) : null; let en = o.en || null; if (en && !v.mundo.libre(en.x, en.z)) { const q = enLaCalle(v.mundo, en.x, en.z); en = q && { ...en, ...q }; }
+    if (!en && suya) { const q = v.puerta(suya); if (q) en = o.desde === 'casa' ? { x: q.x, z: q.z } : enLaCalle(v.mundo, q.x, q.z) || { x: q.x, z: q.z }; if (en) en.giro = despejado(v.mundo, en.x, en.z, o.desde === 'casa' ? q.giro + Math.PI : null); }
+    if (!en) { const st = walk.length ? walk : [toCell(HOME.z) * N + toCell(HOME.x)]; let m = null, mv = 1e9; for (const i of st) { const x = red.X(i), z = red.Z(i), d = Math.hypot(x - HOME.x, z - HOME.z); if (d < mv && v.mundo.libre(x, z)) { mv = d; m = { x, z }; } } if (!m) for (let r = 0; r < 8 && !m; r += 0.2) for (let g = 0; g < 16 && !m; g++) { const x = HOME.x + Math.sin(g * 0.3927) * r, z = HOME.z + Math.cos(g * 0.3927) * r; if (v.mundo.libre(x, z)) m = { x, z }; } if (!m) return false; en = { ...m, giro: despejado(v.mundo, m.x, m.z, null) }; }
     select(null); preview(null); showGrid(false); uDim.value = 0; inset = insetGoal = 0;
     const paseo = crearPaseo({ cam: camera, canvas, mundo: v.mundo, tocar: tocarPie, cambia: () => { dirty = true; }, quieto: reduce });
-    pie = { paseo, vista: { ...goal }, puerta: v.puerta, limpio: v.limpio, mundo: v.mundo, cb, casa }; cambiaReg('pie'); hierba.olvida(); applyProjection(); setLightValues(L, false); paseo.empieza(en); ojear(); shadowsDirty = binDirty = dirty = true; return true;
+    pie = { paseo, vista: { ...goal }, puerta: v.puerta, esta: v.esta, limpio: v.limpio, mundo: v.mundo, cb, meta: null, era: '' }; v.esta(en.x, en.z); cambiaReg('pie'); hierba.olvida(); applyProjection(); setLightValues(L, false); paseo.empieza(en); ojear(); shadowsDirty = binDirty = dirty = true; return true;
   }
   // Hacia dónde se ve más lejos; con giro, solo entre las direcciones que no se aparten mucho de él
   function despejado(m, x, z, giro) { let b = 0, bv = -1; for (let i = 0; i < 32; i++) { const g = (i / 32) * PI2, dx = -Math.sin(g), dz = -Math.cos(g); let l = 0; while (l < 7 && m.libre(x + dx * (l + 0.08), z + dz * (l + 0.08))) l += 0.08; let c = 0; for (let t = 0.5; t <= l; t += 0.5) { const k = toCell(z + dz * t) * N + toCell(x + dx * t); if (map[k] < 0) c++; } const v = Math.min(l, 5) + c * 0.45 - (giro == null ? 0 : (1 - Math.cos(g - giro)) * 1.4); if (v > bv) { bv = v; b = g; } } return b; }
   // La calle más cercana a una puerta
-  function enLaCalle(m, x, z) { let b = null, bv = 2.2; for (const i of walk) { const X = cellX(i % N), Z = cellX(Math.floor(i / N)), d = Math.hypot(X - x, Z - z); if (walkSet[i] === 1 && d < bv && m.libre(X, Z)) { bv = d; b = { x: X, z: Z }; } } return b; }
+  function enLaCalle(m, x, z) { let b = null, bv = 2.2; for (const i of walk) { const X = red.X(i), Z = red.Z(i), d = Math.hypot(X - x, Z - z); if ((walkSet[i] === 1 || i >= N * N) && d < bv && m.libre(X, Z)) { bv = d; b = { x: X, z: Z }; } } return b; }
+  // ---------- entrar en una casa a medida ----------
+  // Primero se va hasta su puerta; cuando está abierta, unos pasos hacia dentro. Si la persona se para por el camino, ahí se queda
+  function entrar(r) {
+    const c = r.o.L, q = pie.puerta(r), e = pie.paseo.e; if (!q) return false; const ya = Math.hypot(q.x - e.x, q.z - e.z) < 0.16, lista = casa.abierta && casa.abierta.c.id === c.id; pie.meta = null; if (ya && lista) return adentro(); if (!ya && !pie.paseo.ve(q.x, q.z, q.giro)) return false; e.frenado = false; pie.meta = { id: c.id }; marca(q.x, q.z);
+    if (!lista) casa.abre(c).then(() => { if (!pie || !casa.abierta) return; pie.esta(e.x, e.z); }); return true;
+  }
+  function adentro() { const q = casa.zaguan(); return !!q && pie.paseo.ve(q[0], q[1], casa.calle().giro + Math.PI); }
+  function seguir() { const m = pie.meta, e = pie.paseo.e; if (!m || e.ruta) return; if (e.frenado) { pie.meta = null; return; } if (!casa.abierta || casa.abierta.c.id !== m.id) return; pie.meta = null; adentro(); }
+  // Sale a la calle, o sube o baja a la planta k
+  function salir() { if (!pie || !casa.abierta) return false; const e = pie.paseo.e, q = casa.calle(); if (casa.pies > 1.6) { const r = casa.escalera(pie.mundo, e.x, e.z, 0); if (!r) return false; e.ruta = r.ruta; e.final = null; pie.meta = { sale: 1 }; e.frenado = false; dirty = true; return true; } return pie.paseo.ve(q.x, q.z, q.giro); }
+  function planta(k) { if (!pie || !casa.abierta) return false; const e = pie.paseo.e, r = casa.escalera(pie.mundo, e.x, e.z, k); if (!r) return false; e.ruta = r.ruta; e.final = r.giro; e.frenado = false; pie.meta = null; dirty = true; return true; }
+  function pasoCasa(dt) {
+    const e = pie.paseo.e; pie.esta(e.x, e.z); if (pie.meta && pie.meta.sale) { if (e.frenado) pie.meta = null; else if (!e.ruta) { pie.meta = null; salir(); } } else seguir(); if (!casa.abierta) { if (pie.era) { pie.era = ''; if (pie.cb.casa) pie.cb.casa(null); } return false; }
+    const mov = casa.paso(dt, e.x, e.z); if (mov) { shadowsDirty = true; dirty = true; } if (!pie.meta && !casa.cerca(e.x, e.z, 14)) casa.cierra(); // al alejarse, vuelve a ser una más
+    const s = casa.estado(e.x, e.z), f = JSON.stringify(s); if (f !== pie.era) { const den = pie.era && JSON.parse(pie.era); pie.era = f; if (!!den !== !!s || (den && s && den.dentro !== s.dentro)) shadowsDirty = binDirty = true; if (pie.cb.casa) pie.cb.casa(s); } return mov;
+  }
+  const enCasa = () => !!pie && !!casa.abierta && casa.es(pie.paseo.e.x, pie.paseo.e.z);
   // Tocar a pie: el edificio, el vecino o el suelo que haya bajo el dedo
   function tocarPie(cx, cy) {
+    pie.meta = null; if (enCasa()) { // dentro de una casa: el suelo que se vea, o lo más lejos que se pueda hacia ahí
+      rect = canvas.getBoundingClientRect(); hitBox(cx, cy, []); const O = ray.ray.origin, d = ray.ray.direction, y0 = casa.suelo(pie.paseo.e.x, pie.paseo.e.z) ?? O.y - 0.152; let t = Math.min(1.4, d.y < -0.02 ? (y0 - O.y) / d.y : 0.7), x = O.x + d.x * t, z = O.z + d.z * t; for (let i = 0; i < 40 && !pie.mundo.libre(x, z); i++) { t *= 0.94; x = O.x + d.x * t; z = O.z + d.z * t; } if (pie.paseo.ve(x, z)) marca(x, z); return;
+    }
     rect = canvas.getBoundingClientRect(); const su = nombres.toca(cx - rect.left, cy - rect.top), el1 = su && gente.mio(su.id); if (el1) { gente.llama(el1.p); if (pie.cb.vecino) pie.cb.vecino({ nombre: su.nombre, mio: el1.p.mio, n: el1.p.n, quien: el1.p }); return; } const near = recs.filter((r) => Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14 + r.rad); let k = null, best = 14;
-    for (const [t0, r] of hitBox(cx, cy, near)) { if (t0 > best) break; probe.geometry = r.lo.geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < best) { best = q[0].distance; k = r; } }
+    for (const [t0, r] of hitBox(cx, cy, near)) { if (t0 > best) break; if (r.libre) { best = t0; k = r; continue; } probe.geometry = r.lo.geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < best) { best = q[0].distance; k = r; } }
     if (!k) hitBox(cx, cy, []); const P = ray.ray.origin, d = ray.ray.direction; let g = null; for (let t = 0.1; t < best; t += 0.02 + t * 0.012) if (P.y + d.y * t < pie.mundo.suelo(P.x + d.x * t, P.z + d.z * t)) { g = [P.x + d.x * t, P.z + d.z * t, t]; break; }
     const q = gente.toca(P, d, Math.min(g ? g[2] : best, 5)); let v = null, vd = q ? q.t : g ? g[2] : best; for (const a of agents) { const x = a.x - P.x, y = a.y + 0.05 - P.y, z = a.z - P.z, t = x * d.x + y * d.y + z * d.z; if (t > 0.05 && t < Math.min(vd, 5) && Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) < 0.06 + t * 0.012) { vd = t; v = a; } }
     if (v) { const K = KINDS[v.k]; if (pie.cb.vecino) pie.cb.vecino({ [K.cl]: true }); if (!K.car) v.wait = Math.max(v.wait, 3); return; }
     if (q) { gente.llama(q.p); if (pie.cb.vecino) pie.cb.vecino({ nombre: q.p.nombre, mio: q.p.mio, n: q.p.n, quien: q.p }); return; }
     if (g && (!k || g[2] < best)) { if (pie.paseo.ve(g[0], g[1])) marca(g[0], g[1]); return; }
-    if (k) { const q = pie.puerta(k); if (q && pie.paseo.ve(q.x, q.z, q.giro)) marca(q.x, q.z); if (pie.cb.edificio) pie.cb.edificio(k.k); }
+    if (k) { if (pie.cb.edificio) pie.cb.edificio(k.k); if (k.libre && !(pie.cb.suya && pie.cb.suya(k.k))) { entrar(k); return; } const q = pie.puerta(k); if (q && pie.paseo.ve(q.x, q.z, q.giro)) marca(q.x, q.z); }
   }
   const huellaM = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.042, 28), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, depthWrite: false })); huellaM.rotation.x = -Math.PI / 2; huellaM.visible = false; fx.add(huellaM); let marcaT = 0;
   function marca(x, z) { huellaM.position.set(x, pie.mundo.suelo(x, z) + 0.012, z); huellaM.visible = true; marcaT = 1; }
   function applyProjection() {
-    if (pie) { camera.clearViewOffset(); camera.aspect = size.w / size.h; camera.fov = clamp((2 * Math.atan(Math.tan(33 * DEG) / camera.aspect)) / DEG, 52, 82); camera.near = 0.014; camera.updateProjectionMatrix(); return; }
+    if (pie) { camera.clearViewOffset(); camera.aspect = size.w / size.h; camera.fov = clamp((2 * Math.atan(Math.tan(33 * DEG) / camera.aspect)) / DEG, 52, 82); camera.near = casa.abierta ? 0.009 : 0.014; camera.updateProjectionMatrix(); return; }
     const { w, h } = size, s = inset / 2, aspect = w / h;
     baseFov = clamp((2 * Math.atan(Math.tan(19 * DEG) / aspect)) / DEG, 28, 58);
     if (s > 0.5) {
@@ -232,7 +227,7 @@ export function createView(host, opts = {}) {
   // Suelo o tejado que hay bajo un punto, para que la cámara no se meta dentro
   function floorAt(x, z) {
     let y = height(x, z);
-    if (Math.abs(x) < HALF && Math.abs(z) < HALF) for (const r of recs) if (Math.abs(x - r.x) < r.w / 2 + 0.12 && Math.abs(z - r.z) < r.d / 2 + 0.12) y = Math.max(y, r.y + r.h);
+    if (Math.abs(x) < HALF && Math.abs(z) < HALF) { for (const r of recs) if (!r.libre && !r.hide && enRec(r, x, z, 0.12)) y = Math.max(y, r.y + r.h); if (suelto.hay) y = Math.max(y, suelto.techo(x, z)); }
     return y;
   }
   // Altura media alrededor de un punto: la cámara sube y baja con las cuestas sin ir a saltos
@@ -298,53 +293,74 @@ export function createView(host, opts = {}) {
 
   // ---------- estado del pueblo ----------
   let T = null, map = new Int16Array(N * N), recs = [], ready = false, pop = 0, llamados = []; // llamados: los que tienen nombre
+  let sueloMap = map; // las mismas casillas, para el suelo: bajo lo que va sin cuadrícula sigue siendo campo
+  // ¿Cae un punto dentro de lo que ocupa un edificio, con un margen? Se mira por sus propios lados, que pueden ir en cualquier dirección
+  const enRec = (r, x, z, m = 0) => { const X = x - r.x, Z = z - r.z; if (r.o.g == null) return Math.abs(X) < r.w / 2 + m && Math.abs(Z) < r.d / 2 + m; const c = Math.cos(r.a), s = Math.sin(r.a); return Math.abs(X * c - Z * s) < r.lw / 2 + m && Math.abs(X * s + Z * c) < r.ld / 2 + m; };
+  // El edificio que hay en un punto, contado desde 1; las casas libres, por su solar y no por sus casillas
+  const edificioEn = (x, z) => { const c = map[toCell(z) * N + toCell(x)]; if (c > 0 && !plantaDe(T.objs[c - 1])) return c; const g = suelto.giradoEn(x, z); if (g) return g.k + 1; const q = suelto.hay && suelto.casaEn(x, z); return q ? T.objs.findIndex((o) => o.L === q) + 1 : c > 0 ? 0 : c; };
   const anims = [];
   let dirty = true, shadowsDirty = true, binDirty = true;
-  const recKey = (o) => `${o.b}:${o.x},${o.y}:${o.r}:${o.v || 0}:${o.m || 0}`;
+  const recKey = (o) => o.L ? suelto.clave(o) : `${o.b}:${o.g != null ? `${o.X},${o.Z},${o.g}` : `${o.x},${o.y}`}:${o.r}:${o.v || 0}:${o.m || 0}`;
   // Los modelos detallados se construyen poco a poco, cuando hacen falta; mientras, se ve el sencillo
   const fine = new Map(); let want = [];
   // Al cambiar entre fino y normal se siguen viendo los de antes hasta que están los nuevos
   const alDia = (m) => !!m && m.fino === !!Q.fino, hiOf = (r) => { let m = fine.get(r.id); if (!alDia(m)) { m = model(r.o.b, r.o.v || 0, !!r.o.m, Q.fino ? -1 : 0); m.fino = !!Q.fino; fine.set(r.id, m); const b = batches.get(r.id + ':0'); if (b) { if (b.im) { town.remove(b.im); b.im.dispose(); } b.m.geo.dispose(); batches.delete(r.id + ':0'); } } return m; };
   function refine(ms) {
+    if (refinar) { refinar = suelto.lote.refina(ms, () => { binDirty = dirty = true; }); if (!refinar) shadowsDirty = true; return true; }
     if (!want.length) return false;
     const t = performance.now(); do hiOf(want.shift()); while (want.length && performance.now() - t < ms);
     binDirty = dirty = true; if (!want.length) shadowsDirty = true;
     return true;
   }
   function makeRec(o, k) {
-    const [w, d] = dims(byId[o.b], o.r, !!o.m), lo = model(o.b, o.v || 0, !!o.m, 1), rec = { key: recKey(o), id: modelKey(o.b, o.v || 0, !!o.m), o, k, x: (o.x + w / 2) * CELL - HALF, z: (o.y + d / 2) * CELL - HALF, w: w * CELL, d: d * CELL, h: lo.h + 0.06, lo, rad: Math.max(lo.r, lo.h / 2 + 0.2) + 0.03, y: floorOf(terrain(T).H, byId[o.b], o.x, o.y, o.r, !!o.m).y, a: (o.r * Math.PI) / 2, m: new THREE.Matrix4(), mesh: null, hide: false };
+    if (o.L) return suelto.ficha(o, k);
+    const [w, d] = o.g != null ? cajaDe(plantaDe(o)).reduce((q, v, i) => { q[i % 2] += ((i < 2 ? -1 : 1) * v) / 5; return q; }, [0, 0]) : dims(byId[o.b], o.r, !!o.m), [lw, ld] = dims(byId[o.b], 0, !!o.m), lo = model(o.b, o.v || 0, !!o.m, 1), rec = { key: recKey(o), id: modelKey(o.b, o.v || 0, !!o.m), o, k, x: o.g != null ? o.X / 10 : (o.x + w / 2) * CELL - HALF, z: o.g != null ? o.Z / 10 : (o.y + d / 2) * CELL - HALF, w: w * CELL, d: d * CELL, lw: lw * CELL, ld: ld * CELL, h: lo.h + 0.06, lo, rad: Math.max(lo.r, lo.h / 2 + 0.2) + 0.03, y: sueloObj(terrain(T).H, o).y, a: o.g != null ? o.g : (o.r * Math.PI) / 2, m: new THREE.Matrix4(), mesh: null, hide: false };
     rec.m.makeRotationY(rec.a).setPosition(rec.x, rec.y, rec.z);
     return rec;
   }
-  const soloMesh = (rec) => { const me = new THREE.Mesh(hiOf(rec).geo, cityMat); me.position.set(rec.x, rec.y, rec.z); me.rotation.y = rec.a; me.castShadow = me.receiveShadow = true; town.add(me); return me; };
+  const soloMesh = (rec) => { const me = rec.libre ? suelto.sola(rec) : new THREE.Mesh(hiOf(rec).geo, cityMat); if (rec.libre) { me.position.set(rec.x, rec.y, rec.z); town.add(me); return me; } me.position.set(rec.x, rec.y, rec.z); me.rotation.y = rec.a; me.castShadow = me.receiveShadow = true; town.add(me); return me; };
   // t: pueblo guardado · anim: anima lo que cambia · turned: índice del edificio que se acaba de girar
   function setTown(t, { anim = false, turned = -1 } = {}) {
-    T = t; map = cells(t); G = groundOf(t, map); pop = opts.population ? opts.population() : 0;
+    if (T && T.id !== t.id) gente.vacia(); // otro pueblo: los personajes salen de nuevo
+    T = t; map = cells(t); G = groundOf(t, map); suelto.pon(t, map); sueloMap = suelto.hay || suelto.girados.length ? map.map((c) => (c > 0 && plantaDe(t.objs[c - 1]) ? 0 : c)) : map; pop = opts.population ? opts.population() : 0;
     let x0 = NP, x1 = 0, z0 = NP, z1 = 0; for (const p in t.land) { const a = p % NP, b = Math.floor(p / NP); x0 = Math.min(x0, a); x1 = Math.max(x1, a + 1); z0 = Math.min(z0, b); z1 = Math.max(z1, b + 1); }
     const U = PS * CELL; Object.assign(area, { x0: x0 * U - HALF, x1: x1 * U - HALF, z0: z0 * U - HALF, z1: z1 * U - HALF });
-    const old = new Map(recs.map((r) => [r.key, r])), next = [];
+    const old = new Map(recs.map((r) => [r.key, r])), next = []; let nuevas = 0;
     t.objs.forEach((o, k) => {
       const key = recKey(o), had = old.get(key);
       if (had) { old.delete(key); had.o = o; had.k = k; had.hide = false; if (had.y !== G.base[k]) { had.y = G.base[k]; had.m.setPosition(had.x, had.y, had.z); if (had.mesh) had.mesh.position.y = had.y; } next.push(had); return; }
       const rec = makeRec(o, k); next.push(rec);
-      if (!anim || reduce) return;
+      if (!anim || reduce || (o.L && ++nuevas > 14)) return;
       rec.mesh = soloMesh(rec);
       if (k === turned) { rec.mesh.rotation.y = rec.a - Math.PI / 2; anims.push({ t: 0, d: 0.4, obj: rec.mesh, kind: 'rotate', from: rec.a - Math.PI / 2, to: rec.a, rec }); }
       else { rec.mesh.scale.set(0.9, 0.01, 0.9); anims.push({ t: 0, d: 0.6, obj: rec.mesh, kind: 'build', rec }); dust(rec); }
     });
     for (const r of old.values()) {
       if (r.mesh) { town.remove(r.mesh); for (let i = anims.length - 1; i >= 0; i--) if (anims[i].rec === r) anims.splice(i, 1); r.mesh = null; }
-      if (anim && !reduce && turned < 0) anims.push({ t: 0, d: 0.28, obj: soloMesh(r), kind: 'remove' });
+      if (anim && !reduce && turned < 0 && !r.libre) anims.push({ t: 0, d: 0.28, obj: soloMesh(r), kind: 'remove' });
     }
     recs = next; ready = true; llamados = recs.filter((r) => r.o.n);
-    land.update(t, map, G.base); rebuildProps(); rebuildWalkers();
+    if (casa.abierta && !t.objs.some((o) => o.L && o.L.id === casa.abierta.c.id && firma(o.L) === casa.abierta.f)) casa.cierra(false); esconde(); land.update(t, sueloMap, G.base, suelto); red = crearRedPueblo(t, map, plazaLibre, suelto.plazas.bulto); rebuildProps(); rebuildWalkers();
     if (!framed && size.w > 1) firstFrame();
     shadowsDirty = dirty = binDirty = true;
   }
   // Enseña el terreno mientras se le da forma, sin guardar nada: solo suelo, agua y la altura de lo construido
   function draft(t) {
-    G = groundOf(t, map); recs.forEach((r) => { if (r.y !== G.base[r.k]) { r.y = G.base[r.k]; r.m.setPosition(r.x, r.y, r.z); } });
-    land.update(t, map, G.base); shadowsDirty = binDirty = dirty = true;
+    G = groundOf(t, map); recs.forEach((r) => { if (r.y !== G.base[r.k]) { r.y = G.base[r.k]; r.m.setPosition(r.x, r.y, r.z); } }); if (suelto.hay || t.calles || suelto.girados.length) suelto.pon(t, map);
+    land.update(t, sueloMap, G.base, suelto); shadowsDirty = binDirty = dirty = true;
+  }
+  // Las casas libres que no se dibujan con las de su zona: las que se están levantando, y la que se mueve o en la que se entra
+  let aparte = null; const esconde = () => suelto.oculta(new Set(recs.filter((r) => r.libre && (r.mesh || r.hide || (casa.abierta && casa.abierta.c.id === r.o.L.id) || (aparte && aparte.has(r.o.L.id)))).map((r) => r.o.L.id)));
+  // Pone la cámara delante de la fachada de la casa k y aparta lo que la tapa; con null, todo vuelve a su sitio
+  let frenteA = null;
+  function frente(k) {
+    const r = k == null ? null : recs[k]; if (!r) { if (!aparte && !frenteA) return; for (const q of frenteA || []) q.hide = false; frenteA = aparte = null; esconde(); shadowsDirty = binDirty = dirty = true; return; }
+    for (const q of frenteA || []) q.hide = false; const F = r.frente, nx = Math.sin(r.a), nz = Math.cos(r.a), P = r.o.L.poly, an = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]) * 0.1, tv = Math.tan((baseFov * DEG) / 2) * 0.8, dist = Math.max(((Math.max(an, 0.6) * 0.62) / Math.tan(hfov() / 2)), ((r.h + 0.25) * 0.86) / tv) + r.rad * 0.55;
+    sigue = null; Object.assign(goal, { x: r.x, z: r.z, az: cur.az + angDiff(r.a - cur.az), el: 0.4, dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur();
+    const cx = r.x + nx * goal.dist * Math.cos(goal.el), cz = r.z + nz * goal.dist * Math.cos(goal.el), tx = nz * an * 0.5, tz = -nx * an * 0.5, T0 = [];
+    for (const s of [-1.7, -1.1, -0.5, 0, 0.5, 1.1, 1.7]) for (let i = 1; i <= 24; i++) { const t = i / 24, x = F[0] + tx * s + nx * 0.06, z = F[1] + tz * s + nz * 0.06; T0.push([x + (cx - x) * t, z + (cz - z) * t]); }
+    frenteA = []; aparte = new Set(); for (const q of recs) if (q !== r && Math.hypot(q.x - r.x, q.z - r.z) < goal.dist + 3) { if (q.libre ? T0.some((p) => suelto.casaEn(p[0], p[1]) === q.o.L) : T0.some((p) => enRec(q, p[0], p[1]))) { frenteA.push(q); q.hide = true; } }
+    esconde(); shadowsDirty = binDirty = dirty = true;
   }
   const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
 
@@ -367,14 +383,14 @@ export function createView(host, opts = {}) {
   const startBins = () => { for (const b of batches.values()) b.n = 0; };
   const endBins = () => { for (const b of batches.values()) if (b.im) { b.im.count = b.n; b.im.visible = b.n > 0; b.im.instanceMatrix.needsUpdate = true; } };
   const binned = { x: 1e9, z: 0, az: 0, el: 0, dist: 1, inset: 0 };
-  let binStats = { hi: 0, lo: 0, hidden: 0 };
+  let binStats = { hi: 0, lo: 0, hidden: 0 }, refinar = false;
   function bin(cam, budget = Q.hi, margin = 0.35) {
     const V = cam.matrixWorldInverse.elements, tv = Math.tan((cam.fov * DEG) / 2) * (cam.view && cam.view.enabled ? cam.view.height / cam.view.fullHeight : 1), off = cam.view && cam.view.enabled ? cam.view.offsetY / cam.view.fullHeight : 0;
     const TV = Math.tan((cam.fov * DEG) / 2), th = TV * cam.aspect, kh = Math.hypot(1, th), kv = Math.hypot(1, TV), top = TV * (1 - 2 * off), px = size.h / (2 * tv); // px: píxeles por unidad a distancia 1
     const vis = [];
     startBins();
     for (const r of recs) {
-      if (r.hide || r.mesh) continue;
+      if (r.hide || r.mesh || r.libre) continue;
       const cy = r.y + r.h / 2, x = V[0] * r.x + V[4] * cy + V[8] * r.z + V[12], y = V[1] * r.x + V[5] * cy + V[9] * r.z + V[13], z = -(V[2] * r.x + V[6] * cy + V[10] * r.z + V[14]);
       const R = r.rad + margin * (1 + z * 0.12);
       if (z < -R || Math.abs(x) - z * th > R * kh || y - z * top > R * kv || -y - z * TV > R * kv) continue;
@@ -384,7 +400,9 @@ export function createView(host, opts = {}) {
     vis.sort((a, b) => a[0] - b[0]);
     const seen = (tx, ty, tz, R0) => { const x = V[0] * tx + V[4] * ty + V[8] * tz + V[12], y = V[1] * tx + V[5] * ty + V[9] * tz + V[13], z = -(V[2] * tx + V[6] * ty + V[10] * tz + V[14]), R = R0 + margin * (1 + z * 0.12); return z < -R || Math.abs(x) - z * th > R * kh || y - z * top > R * kv || -y - z * TV > R * kv ? -1 : Math.max(0, z); };
     const q = Q; land.plant(seen, clamp(px * 0.03, 9, 26) * q.tr, q.ts, clamp(px * 0.05, 12, 40) * Math.max(1, q.tr), q.campo ? px * (q.campo > 1 ? 0.021 : 0.011) : 0); land.streetsLod(cam.position.x, cam.position.z, cam.position.y * 0.5);
-    let left = budget, left2 = q.lo; const far = q.fino ? clamp(px * 0.04, 24, 90) : clamp(px * 0.02, 12, 30), far2 = far * 2.2; // más lejos, los detalles miden menos de un píxel
+    const gasto = suelto.hay ? suelto.lote.reparte(cam.position.x * 10, cam.position.z * 10, pie ? 0 : (cam.position.y - cur.y) * 6, budget * clamp((recs.length - vis.length) / Math.max(1, recs.length) + 0.25, 0.35, 0.9)) : 0; if (suelto.hay) refinar = suelto.lote.pendientes > 0;
+    const enPlazas = suelto.plazas.mira(cam.position, clamp(px * (q.fino ? 0.04 : 0.02), 12, 60), !!q.fino);
+    let left = budget - gasto - enPlazas, left2 = q.lo; const far = q.fino ? clamp(px * 0.04, 24, 90) : clamp(px * 0.02, 12, 30), far2 = far * 2.2; // más lejos, los detalles miden menos de un píxel
     binStats = { hi: 0, lo: 0, min: 0, hidden: recs.length - vis.length };
     want = []; const asked = new Set();
     for (const [d, r] of vis) {
@@ -404,18 +422,18 @@ export function createView(host, opts = {}) {
   // El mapa de sombras cubre lo que se mira (más nítido de cerca) y solo se rehace cuando algo cambia
   const sky = new THREE.PerspectiveCamera(10, 1, 0.1, 1); sky.position.set(0, 400, 0); sky.lookAt(0, 800, 1); sky.updateMatrixWorld();
   const sh = { x: 1e9, z: 0, r: 1 };
-  function shadowSpot(s, view) { if (pie) { const k = Q.sm > 2048 ? -1.8 : 0.9; return { x: s.x + Math.sin(s.az) * k, y: s.y || 0, z: s.z + Math.cos(s.az) * k, r: Q.sm > 2048 ? 9 : 6 }; } const r = clamp(s.dist * 1.15, 6.5, 34), f = Math.min(r * 0.45, 14) * Math.cos(s.el); return { x: s.x - Math.sin(s.az) * f, y: s.y || 0, z: s.z - Math.cos(s.az) * f, r }; }
+  function shadowSpot(s, view) { if (enCasa()) { const q = casa.abierta.r; return { x: q.q[0] * 0.1, y: q.y * 0.1, z: q.q[1] * 0.1, r: Math.max(0.9, q.R * 0.115) }; } if (pie) { const k = Q.sm > 2048 ? -1.8 : 0.9; return { x: s.x + Math.sin(s.az) * k, y: s.y || 0, z: s.z + Math.cos(s.az) * k, r: Q.sm > 2048 ? 9 : 6 }; } const r = clamp(s.dist * 1.15, 6.5, 34), f = Math.min(r * 0.45, 14) * Math.cos(s.el); return { x: s.x - Math.sin(s.az) * f, y: s.y || 0, z: s.z - Math.cos(s.az) * f, r }; }
   let sunDir = new THREE.Vector3(0, 1, 0);
   function drawShadows(s = cur) {
     const q = shadowSpot(s); Object.assign(sh, q);
     sun.target.position.set(q.x, q.y, q.z); sun.position.copy(sunDir).multiplyScalar(60).add(sun.target.position);
     Object.assign(sun.shadow.camera, { left: -q.r, right: q.r, top: q.r, bottom: -q.r, near: 1, far: 125 }); sun.shadow.camera.updateProjectionMatrix();
-    sun.shadow.normalBias = 0.012 + q.r * 0.0011;
-    startBins(); for (const r of recs) if (!r.hide && !r.mesh && Math.hypot(r.x - q.x, r.z - q.z) < q.r * 1.5 + r.rad + r.h * 3) { const m = q.r > 9 ? null : fine.get(r.id); put(r, q.r > 20 ? 2 : !m || m.tris > (Q.fino ? 1e9 : 2500) ? 1 : 0); }; endBins();
+    sun.shadow.normalBias = q.r < 2.4 ? 0.005 : 0.012 + q.r * 0.0011;
+    const deja = q.r > 9 && suelto.hay ? suelto.lote.sencillas() : null; startBins(); for (const r of recs) if (!r.hide && !r.mesh && !r.libre && Math.hypot(r.x - q.x, r.z - q.z) < q.r * 1.5 + r.rad + r.h * 3) { const m = q.r > 9 ? null : fine.get(r.id); put(r, q.r > 20 ? 2 : !m || m.tris > (Q.fino ? 1e9 : 2500) ? 1 : 0); }; endBins();
     land.plant((x, y, z, R) => { const d = Math.hypot(x - q.x, z - q.z); return d < q.r * 1.25 + R ? (Q.campo && pie ? d : 1e3) : -1; }, Q.campo && pie ? 9 : 0, Q.ts, 0, Q.campo && pie ? 9 : 0);
     renderer.shadowMap.needsUpdate = true;
     const rt = renderer.getRenderTarget();
-    renderer.setRenderTarget(R3.tiny); renderer.render(scene, sky); renderer.setRenderTarget(rt);
+    renderer.setRenderTarget(R3.tiny); renderer.render(scene, sky); renderer.setRenderTarget(rt); if (deja) deja();
     shadowsDirty = false; binDirty = true;
   }
   function needShadows() { if (shadowsDirty) return true; const q = shadowSpot(cur); return Math.hypot(q.x - sh.x, q.z - sh.z) > sh.r * 0.22 || q.r / sh.r > 1.22 || q.r / sh.r < 0.75; }
@@ -429,10 +447,10 @@ export function createView(host, opts = {}) {
     const sm = Math.min(Q.sm, renderer.capabilities.maxTextureSize || 2048);
     if (sun.shadow.mapSize.x !== sm) { sun.shadow.mapSize.set(sm, sm); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
     if (`${e}${c}${tras}` !== finoAhora) { // con hojas, reflejos y suelo suave, o sin ellos. Edificios y árboles comparten material: basta con que uno de los dos lo pida
-      finoAhora = `${e}${c}${tras}`; if (f) preparaHojas(anis); smokeM.geometry = e ? smokeFine : smokeGeo; for (const [m, si] of [[cityMat, f], [ghostMat, f], [land.skyMat, c], [land.waterMat, c], [landMat, c], [smokeMat, e]]) { if (si) m.defines = { ...m.defines, FINO: 1 }; else if (m.defines) delete m.defines.FINO; if (m === cityMat) m.shadowSide = f ? THREE.DoubleSide : null; if (m === cityMat || m === ghostMat) m.alphaToCoverage = !!f && m === cityMat; m.needsUpdate = true; }
+      finoAhora = `${e}${c}${tras}`; if (f) preparaHojas(anis); smokeM.geometry = e ? smokeFine : smokeGeo; for (const [m, si] of [[cityMat, f], [ghostMat, f], [land.skyMat, c], [land.waterMat, c], [landMat, c], [calleMat, c], [smokeMat, e]]) { if (si) m.defines = { ...m.defines, FINO: 1 }; else if (m.defines) delete m.defines.FINO; if (m === cityMat) m.shadowSide = f ? THREE.DoubleSide : null; if (m === cityMat || m === ghostMat) m.alphaToCoverage = !!f && m === cityMat; m.needsUpdate = true; }
       // Sin acabado, el alfa es transparencia de verdad: el lienzo tiene que quedar opaco también en el borde de las hojas
       renderer.setClearColor(0x000000, f && !tras ? 1 : 0); Object.assign(cityMat, f && !tras ? { blending: 5, blendEquation: 100, blendSrc: 201, blendDst: 200, blendSrcAlpha: 201, blendDstAlpha: 205 } : { blending: THREE.NormalBlending });
-      if (land.fino(c) && T) land.update(T, map, G.base);
+      if (land.fino(c) && T) land.update(T, sueloMap, G.base, suelto);
     }
     if (f || pie) preparaDetalle(anis, Q.det, () => { dirty = true; });
     uPie.value = pie || f ? 1 : 0; if (pie) uLejosDet.value.set(5, f ? 22 : 13); else uLejosDet.value.set(70, 160); clouds.forEach((c) => { c.visible = !pie && !f; });
@@ -464,13 +482,14 @@ export function createView(host, opts = {}) {
   let wheels = [];
   // La fiesta que haya: sus luces, el belén y quién va a cada sitio (js/pueblo-fiestas.js)
   let deFiesta = []; const fiestas = opts.fiesta ? crearFiestas({ id: opts.fiesta, fx, mat: cityMat, quieto: reduce }) : null;
-  const montaFiesta = () => { const q = fiestas.monta({ t: T, recs, map, suelo: (x, z) => G.at(x, z), ermita }); props.lamps.push(...q.lamps); props.smoke.push(...q.smoke); deFiesta = q.gente; };
+  const montaFiesta = () => { const q = fiestas.monta({ t: T, recs, map, red, roza: suelto.roza, suelo: (x, z) => G.at(x, z), ermita }); props.lamps.push(...q.lamps); props.smoke.push(...q.smoke); deFiesta = q.gente; };
   // La ermita, si está construida, en medio del campo (js/pueblo-ermita.js)
-  const ermita = crearErmita({ raiz: fx, mat: cityMat, hojas: sombraHojas }), montaErmita = () => { if (ermita.monta({ t: T, map, suelo: (x, z) => G.at(x, z) }, [(area.x0 + area.x1) / 2, (area.z0 + area.z1) / 2], Q.niv.edificios)) shadowsDirty = true; };
+  const ermita = crearErmita({ raiz: fx, mat: cityMat, hojas: sombraHojas }), montaErmita = () => { if (ermita.monta({ t: T, map, red, suelo: (x, z) => G.at(x, z) }, [(area.x0 + area.x1) / 2, (area.z0 + area.z1) / 2], Q.niv.edificios)) shadowsDirty = true; };
   const despejaCampo = () => { if (land.tapa((i) => ermita.tiene(i) || (!!fiestas && fiestas.ocupa(i)), (i) => ermita.pisa(i) || (!!fiestas && !!fiestas.ferial && fiestas.ferial.tiene(i)))) binDirty = shadowsDirty = true; };
   function rebuildProps() {
     for (const k of Object.keys(props)) props[k] = [];
     const v = new THREE.Vector3();
+    for (const p of suelto.plazas.props) { v.set(...p.p); if (p.t === 'banco') props.bancos.push({ k: `${p.k},${v.x.toFixed(2)},${v.z.toFixed(2)}`, x: v.x, y: v.y, z: v.z, a: p.a, e: p.e }); else if (p.t === 'lamp' || p.t === 'water') props[p.t === 'lamp' ? 'lamps' : 'water'].push({ p: v.clone(), ph: hash2(Math.round(v.x * 9), Math.round(v.z * 9), 3) * 10, a: 0, r: p.r, warm: p.warm }); }
     recs.forEach((r) => {
       for (const p of r.lo.props) {
         v.set(p.p[0], p.p[1], p.p[2]).applyMatrix4(r.m); const i = r.o.y * N + r.o.x, q = { p: v.clone(), ph: hash2(i, 2, 3) * 10, a: r.a, r: p.r, warm: p.warm };
@@ -511,33 +530,33 @@ export function createView(host, opts = {}) {
   // (los coches, por la carretera)
   // cl: de cuál se trata · sp: a qué velocidad va, en unidades por segundo · ciclo: metros que avanza con cada vuelta de patas
   const KINDS = CLASES.map((cl) => ({ cl, car: cl === 'coche' ? 1 : 0, sp: cl === 'coche' ? 0.55 : cl === 'perro' ? 0.13 : 0.085, ciclo: cl === 'perro' ? 0.72 : 1.35, e: cl === 'coche' ? 0.92 : 1 })), corral = new THREE.Group(); corral.scale.setScalar(0.1); fx.add(corral); animales = crearAnimales(corral);
-  let agents = [], walk = [], road = [], walkSet = new Uint8Array(N * N);
+  let agents = [], walk = [], road = [], walkSet = new Uint8Array(N * N), red = null; // red: por dónde se anda (js/pueblo-red.js); walkSet: qué puntos, 1 solo a pie, 2 y 3 calles de coches (3: sin salida)
+  const plazaLibre = (i) => { const o = T.objs[map[i] - 1]; if (!o || o.b !== 'plaza') return false; if (o.g != null) { if (o.m) return true; const X = (i % N) * 5 + 2.5 - HALF * 10 - o.X, Z = Math.floor(i / N) * 5 + 2.5 - HALF * 10 - o.Z, c = Math.cos(o.g), s = Math.sin(o.g), [w, d] = dims(byId.plaza, 0); return Math.min(w * 2.5 - Math.abs(X * c - Z * s), d * 2.5 - Math.abs(X * s + Z * c)) < 5; } const [w, d] = dims(byId.plaza, o.r, !!o.m), a = (i % N) - o.x, e = Math.floor(i / N) - o.y; return !!o.m || a === 0 || e === 0 || a === w - 1 || e === d - 1; };
   function rebuildWalkers() {
-    walkSet = new Uint8Array(N * N); walk = []; road = [];
-    const near = new Uint8Array(N * N);
-    for (const o of T.objs) { if (byId[o.b].cat === 'jardin') continue; const [w, d] = dims(byId[o.b], o.r, !!o.m); for (let y = Math.max(0, o.y - 2); y < Math.min(N, o.y + d + 2); y++) for (let x = Math.max(0, o.x - 2); x < Math.min(N, o.x + w + 2); x++) near[y * N + x] = 1; }
-    for (let i = 0; i < N * N; i++) {
-      const c = map[i]; if (!c || !near[i]) continue;
-      if (c < 0) { walkSet[i] = 1; walk.push(i); if (STREETS[-c - 1] === 'carretera') { walkSet[i] = 2; road.push(i); } continue; }
-      const o = T.objs[c - 1]; if (o.b !== 'plaza') continue;
-      const [w, d] = dims(byId.plaza, o.r, !!o.m), a = (i % N) - o.x, e = Math.floor(i / N) - o.y;
-      if ((o.m || a === 0 || e === 0 || a === w - 1 || e === d - 1) && !(fiestas && fiestas.ocupa(i))) { walkSet[i] = 1; walk.push(i); }
+    walkSet = new Uint8Array(red.total); walk = []; road = [];
+    const near = new Uint8Array(N * N), acera = (i) => i >= N * N && red.via(i).T.acera;
+    for (const o of T.objs) { if (byId[o.b].cat === 'jardin') continue; const [w, d] = objDims(o); for (let y = Math.max(0, o.y - 2); y < Math.min(N, o.y + d + 2); y++) for (let x = Math.max(0, o.x - 2); x < Math.min(N, o.x + w + 2); x++) near[y * N + x] = 1; }
+    for (const { e, b } of suelto.plazas.lista) { const C = pisadas(e).map((q) => q[0]); if (C.some((i) => near[i]) || b[2] - b[0] > 20) for (const i of C) near[i] = 1; } // una plaza se anda entera
+    for (let i = 0; i < red.total; i++) {
+      if (i < N * N ? !map[i] || !near[i] || !red.es(i) || (map[i] > 0 && fiestas && fiestas.ocupa(i)) : !near[red.casilla(i)]) continue;
+      walk.push(i); if (i < N * N ? map[i] < 0 && STREETS[-map[i] - 1] === 'carretera' : red.coches(i)) { walkSet[i] = 2; road.push(i); } else walkSet[i] = 1;
     }
+    for (let quita = true; quita;) { quita = false; for (const i of road) if (walkSet[i] === 2 && red.via(i) && !red.vec(i).some((j) => walkSet[j] === 2 && red.sigue(i, j))) { walkSet[i] = 3; quita = true; } } // en una calle de un solo sentido y sin salida no entran coches
     // Por donde pasa la cabalgata o la procesión, la gente va por los lados y no hay coches
-    const desfile = fiestas && fiestas.desfile && fiestas.desfile.hay ? fiestas.desfile : null, foot = walk.filter((i) => walkSet[i] === 1 && !(desfile && desfile.pasa(i))), kinds = [], ppl = reduce ? 0 : Math.min(44, Math.ceil(pop / 5), Math.ceil((desfile ? walk.length - road.length : foot.length) / 2.2 + road.length / 6));
+    const desfile = fiestas && fiestas.desfile && fiestas.desfile.hay ? fiestas.desfile : null, pasa = (i) => !!desfile && desfile.pasa(i), foot = walk.filter((i) => walkSet[i] === 1 && !pasa(i)), aceras = road.filter((i) => acera(i) && !pasa(i)), kinds = [], ppl = reduce ? 0 : Math.min(44, Math.ceil(pop / 5), Math.ceil((desfile ? walk.length - road.length : foot.length) / 2.2 + aceras.length / 2.6 + (road.length - aceras.length) / 6));
     let gentes = 0; for (let i = 0; i < ppl; i++) if (i % 9 === 7) kinds.push(0); else if (i % 19 === 12) kinds.push(1); else gentes++;
-    if (desfile) { for (const i of walk) if (desfile.pasa(i)) walkSet[i] = 2; } else if (!reduce) for (let i = 0; i < Math.min(7, Math.floor(road.length / 9)); i++) kinds.push(2 + (i % 3));
-    if (reduce) gentes = Math.min(20, Math.ceil(pop / 8), Math.ceil(foot.length / 3)); // quietos, pero están
-    gente.pueblo({ va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] === 2, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: deFiesta, cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
+    if (desfile) { for (const i of walk) if (pasa(i)) walkSet[i] = 2; } else if (!reduce) { road = road.filter((i) => walkSet[i] === 2); for (let i = 0; i < Math.min(7, Math.floor(road.length / 9)); i++) kinds.push(2 + (i % 3)); }
+    if (reduce) gentes = Math.min(20, Math.ceil(pop / 8), Math.ceil((foot.length + aceras.length) / 3)); // quietos, pero están
+    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: deFiesta, cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
     const prev = agents; agents = [];
     const cnt = {};
     for (const k of kinds) {
       if ((cnt[k] = (cnt[k] || 0) + 1) > 12) continue;
-      const pool = KINDS[k].car ? road : foot, ok = KINDS[k].car ? 2 : 1;
-      const j = prev.findIndex((a) => a.k === k && walkSet[a.c] === ok); // los que ya paseaban siguen donde estaban
-      if (j >= 0) { const [a] = prev.splice(j, 1); if (a.to != null && walkSet[a.to] !== ok) a.to = null; agents.push(a); continue; }
+      const pool = KINDS[k].car ? road : foot, ok = KINDS[k].car ? 2 : 1, vale = (i) => walkSet[i] === ok; if (!pool.length) continue;
+      const j = prev.findIndex((a) => a.k === k && (a.c = red.cercano(a.x, a.z, 1, vale)) >= 0); // los que ya paseaban siguen donde estaban
+      if (j >= 0) { const [a] = prev.splice(j, 1); a.to = null; a.p = -1; agents.push(a); continue; }
       const c = pool[Math.floor(Math.random() * pool.length)];
-      agents.push({ k, c, p: -1, to: null, x: cellX(c % N), z: cellX(Math.floor(c / N)), ry: 0, wait: Math.random() * 2, sp: KINDS[k].sp * (0.85 + Math.random() * 0.4), t: Math.random() * 10, jx: (Math.random() - 0.5) * 0.24, jz: (Math.random() - 0.5) * 0.24 });
+      agents.push({ k, c, p: -1, to: null, x: red.X(c), z: red.Z(c), ry: 0, wait: Math.random() * 2, sp: KINDS[k].sp * (0.85 + Math.random() * 0.4), t: Math.random() * 10, jx: (Math.random() - 0.5) * 0.24, jz: (Math.random() - 0.5) * 0.24 });
     }
     stepWalkers(0);
   }
@@ -551,19 +570,18 @@ export function createView(host, opts = {}) {
       else {
         const car = KINDS[a.k].car, ok = car ? 2 : 1;
         if (a.to == null) {
-          const x = a.c % N, y = Math.floor(a.c / N), o = [];
-          if (x > 0 && walkSet[a.c - 1] === ok) o.push(a.c - 1); if (x < N - 1 && walkSet[a.c + 1] === ok) o.push(a.c + 1); if (y > 0 && walkSet[a.c - N] === ok) o.push(a.c - N); if (y < N - 1 && walkSet[a.c + N] === ok) o.push(a.c + N);
-          const fwd = o.filter((j) => j !== a.p), pool = fwd.length ? fwd : o; // no se dan la vuelta salvo si no hay otra salida
+          const o = red.vec(a.c).filter((j) => walkSet[j] === ok && (!car || red.sigue(a.c, j))), fwd = o.filter((j) => j !== a.p), X = red.X(a.c), Z = red.Z(a.c); let pool = fwd.length ? fwd : o; // no se dan la vuelta salvo si no hay otra salida
           if (!pool.length) { a.wait = 3; } else {
-            const straight = 2 * a.c - a.p; a.to = a.p >= 0 && pool.includes(straight) && Math.random() < 0.7 ? straight : pool[Math.floor(Math.random() * pool.length)];
-            if (car) { const dx = (a.to % N) - x, dy = Math.floor(a.to / N) - y; a.jx = -dy * 0.11; a.jz = dx * 0.11; } // circulan por la derecha
+            const px = a.p >= 0 ? X - red.X(a.p) : 0, pz = a.p >= 0 ? Z - red.Z(a.p) : 0, rec = (j) => { const x = red.X(j) - X, z = red.Z(j) - Z; return (x * px + z * pz) / (Math.hypot(x, z) * Math.hypot(px, pz) || 1); };
+            if (a.p >= 0) { const sin = pool.filter((j) => rec(j) > -0.5); if (sin.length) pool = sin; } const straight = a.p >= 0 ? pool.reduce((m, j) => (rec(j) > rec(m) ? j : m)) : -1; a.to = straight >= 0 && rec(straight) > 0.8 && Math.random() < 0.7 ? straight : pool[Math.floor(Math.random() * pool.length)];
+            if (car) { const dx = red.X(a.to) - X, dz = red.Z(a.to) - Z, k = (red.carril(a.to) * 0.1) / (Math.hypot(dx, dz) || 1); a.jx = -dz * k; a.jz = dx * k; } // circulan por la derecha
             else if (Math.random() < 0.3) { a.jx = (Math.random() - 0.5) * 0.26; a.jz = (Math.random() - 0.5) * 0.26; }
           }
         }
         if (a.to != null) {
-          const tx = cellX(a.to % N) + a.jx, tz = cellX(Math.floor(a.to / N)) + a.jz, dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
+          const tx = red.X(a.to) + a.jx, tz = red.Z(a.to) + a.jz, dx = tx - a.x, dz = tz - a.z, d = Math.hypot(dx, dz);
           if (d < 0.02 + a.sp * dt) { a.p = a.c; a.c = a.to; a.to = null; if (!car && Math.random() < 0.08) a.wait = 1 + Math.random() * 3; }
-          else if (car && gente.delante(a.x, a.z, dx / d, dz / d)) a.wait = 0.4;
+          else if (car && (gente.delante(a.x, a.z, dx / d, dz / d) || agents.some((o) => { if (o === a || !KINDS[o.k].car || Math.cos(o.ry - a.ry) < 0.3) return false; const x = o.x - a.x, z = o.z - a.z, f = (x * dx + z * dz) / d, l = Math.abs(x * dz - z * dx) / d; return l < 0.16 && f < 0.75 && (f > 0.02 || (f > -0.02 && agents.indexOf(o) < agents.indexOf(a))); }))) a.wait = 0.4; // ni atropella ni se mete en el de delante
           else { a.x += (dx / d) * a.sp * dt; a.z += (dz / d) * a.sp * dt; const w = Math.atan2(dx, dz); let e = w - a.ry; while (e > Math.PI) e -= PI2; while (e < -Math.PI) e += PI2; a.ry += e * Math.min(1, dt * 9); }
         }
       }
@@ -597,8 +615,12 @@ export function createView(host, opts = {}) {
     return M.set(1, 0, 0, X, sx, 1, sz, Math.max(height(X, Z), (a + b) / 2, (c + e) / 2, wet ? -0.1 : -9) + up, 0, 0, 1, Z, 0, 0, 0, 1);
   }
   function tilt(o, X, Z, w, d, y, up) { o.matrixAutoUpdate = false; tiltM(o.matrix, X, Z, w, d, y, up); o.matrixWorldNeedsUpdate = true; }
-  // select({ x, y, w, d, flat }) en casillas, o null. flat: altura, si es algo llano que todavía no está puesto
+  // Lo que se traza o se elige sin cuadrícula (js/libre/marcas.js), en metros
+  const marcas = crearMarcas({ grupo: scene, alto: suelto.alto, suelo: (x, z) => height(x / 10, z / 10) * 10, cambia: () => { dirty = true; } }); let elegida = false;
+  // select({ L: casa libre }) o select({ x, y, w, d, o, flat }) en casillas, o null. o: el edificio, por si va girado · flat: altura, si es algo llano que todavía no está puesto
   function select(q) {
+    if (q && q.o && q.o.g != null) { const r = recs.find((e) => e.o === q.o); q = { L: { poly: plantaDe(q.o), alto: r ? r.h * 10 : 6, y: r ? r.y * 10 : null } }; }
+    if (elegida || (q && q.L)) marcas.pon(q && q.L ? { elegida: q.L } : null); elegida = !!(q && q.L); if (elegida) q = null;
     sel.visible = !!q; dirty = true; if (!q) return;
     const w = q.w * CELL, d = q.d * CELL, t = Math.min(0.05, 0.03 + w * 0.01); const X = q.x * CELL - HALF + w / 2, Z = q.y * CELL - HALF + d / 2, c = map[q.y * N + q.x];
     tilt(sel, X, Z, w, d, q.flat != null ? q.flat : c > 0 ? G.base[c - 1] : null, 0.04);
@@ -626,7 +648,8 @@ export function createView(host, opts = {}) {
     if (key !== ghostKey) { if (ghost) scene.remove(ghost); ghost = new THREE.Mesh(hiOf(rec).geo, ghostMat); ghost.renderOrder = 2; scene.add(ghost); ghostKey = key; ghost.position.set(rec.x, rec.y + 0.04, rec.z); ghost.rotation.y = rec.a; }
     ghostRec = rec; if (reduce) { ghost.position.set(rec.x, rec.y + 0.04, rec.z); ghost.rotation.y = rec.a; }
     uTint.value.set(q.ok ? 0xFFFFFF : 0xFF9A8C); arrow.material.color.set(q.ok ? 0xFFC52E : 0xD2493A);
-    const [w, d] = dims(byId[q.b], q.r, !!q.m), list = [], ex = new Set();
+    const P = plantaDe(q), ex = new Set(); if (P) { mark([]); pointAt(null); marcas.pon({ planta: { poly: P, mal: !q.ok, y: rec.y * 10 } }); elegida = true; arrow.visible = true; placeArrow(); for (const [i] of pisadas(P)) ex.add(i); if (land.clear(ex)) binDirty = shadowsDirty = true; return; }
+    const [w, d] = dims(byId[q.b], q.r, !!q.m), list = [];
     for (let e = 0; e < d; e++) for (let a = 0; a < w; a++) { const x = q.x + a, y = q.y + e; if (x < 0 || y < 0 || x >= N || y >= N) continue; const i = y * N + x, c = map[i]; ex.add(i); list.push([i, (c && c !== hide + 1) || !q.ok ? 'bad' : 'ok', rec.y]); }
     mark(list); pointAt({ x: q.x, y: q.y, w, d, flat: rec.y }); placeArrow(); if (land.clear(ex)) binDirty = shadowsDirty = true;
   }
@@ -648,7 +671,7 @@ export function createView(host, opts = {}) {
     sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     scene.fog.color.set(V.fog); if (Q.campo) scene.fog.color.lerp(_blanco.set(V.mid), 0.6).multiplyScalar(0.9); _blanco.set(0xFFFFFF); uGlow.value.set(V.glow);
     haloMat.opacity = V.lamp; if (haloM) haloM.visible = V.lamp > 0.03; haloDirty = true;
-    cloudMat.emissive.set(V.lamp > 0.8 ? 0x10182E : 0x6E6A64); uGridCol.value.set(V.lamp > 0.8 ? 0xBFD0F5 : 0xFFFFFF); land.paintSky(V.fog, V.mid, V.top); uCielo.value[0].set(V.fog); uCielo.value[1].set(V.mid); uCielo.value[2].set(V.top); uSol.value.copy(sunDir); uSolCol.value.set(V.sun).multiplyScalar(V.sunI * (V.lamp > 0.8 ? 0.12 : 0.4)); uNoche.value = smooth(0.3, 0.9, V.lamp); uNube.value.set(...new THREE.Color(V.lamp > 0.8 ? 0x4A5B86 : V.lamp > 0.3 ? 0xFFDCC8 : 0xFFFFFF).toArray(), V.lamp > 0.8 ? 0.45 : 0.85);
+    cloudMat.emissive.set(V.lamp > 0.8 ? 0x10182E : 0x6E6A64); uGridCol.value.set(V.lamp > 0.8 ? 0xBFD0F5 : 0xFFFFFF); land.paintSky(V.fog, V.mid, V.top); uCielo.value[0].set(V.fog); uCielo.value[1].set(V.mid); uCielo.value[2].set(V.top); uSol.value.copy(sunDir); uSolCol.value.set(V.sun).multiplyScalar(V.sunI * (V.lamp > 0.8 ? 0.12 : 0.4)); uNoche.value = smooth(0.3, 0.9, V.lamp); casa.luz(smooth(0.2, 0.9, V.lamp)); uNube.value.set(...new THREE.Color(V.lamp > 0.8 ? 0x4A5B86 : V.lamp > 0.3 ? 0xFFDCC8 : 0xFFFFFF).toArray(), V.lamp > 0.8 ? 0.45 : 0.85);
     if (toHost) { host.style.background = `linear-gradient(180deg, ${V.bg[0]} 0%, ${V.bg[1]} 100%)`; host.classList.toggle('pv-night', V.lamp > 0.8); }
     if (fiestas) fiestas.luz(V, scene.fog);
     shadowsDirty = dirty = true;
@@ -666,12 +689,14 @@ export function createView(host, opts = {}) {
   const syncCur = () => { if (reduce) { Object.assign(cur, goal); placeCamera(); } };
   // Punto que se sujeta con el dedo: el del suelo o, si apunta al cielo, ninguno
   const held = (x, y) => groundAt(x, y, goal);
+  const metros = (g) => [g[0] * 10, g[1] * 10];
   function startOne(e, moved = 0) {
     const t = performance.now(); gest = { type: 'pan', x: e.x, y: e.y, t, moved, g: held(e.x, e.y), vx: 0, vz: 0, lt: t };
     if (moved) return;
     if (e.alt) { gest.type = 'rot'; return; }
+    const w = opts.libre && !ghostRec && groundAt(e.x, e.y, cur); if (w && opts.libre.toma(metros(w))) { gest.type = 'libre'; sigue = null; return; }
     if (opts.paint && opts.paint.on()) { const c = cellAt(e.x, e.y, cur); if (c) { gest.type = 'paint'; gest.c0 = gest.c1 = c; opts.paint.move(c, c); } return; }
-    if (ghostRec) { const g = groundAt(e.x, e.y, cur), r = ghostRec; if ((g && Math.abs(g[0] - r.x) < r.w / 2 + 0.3 && Math.abs(g[1] - r.z) < r.d / 2 + 0.3) || hitBox(e.x, e.y, [r]).length) { gest.type = 'ghost'; const q = g || [r.x, r.z]; gest.ox = q[0] - r.x; gest.oz = q[1] - r.z; } }
+    if (ghostRec) { const g = groundAt(e.x, e.y, cur), r = ghostRec; if ((g && enRec(r, g[0], g[1], 0.3)) || hitBox(e.x, e.y, [r]).length) { gest.type = 'ghost'; const q = g || [r.x, r.z]; gest.ox = q[0] - r.x; gest.oz = q[1] - r.z; } }
   }
   function onDown(e) {
     if (pie) { pie.paseo.baja(e); interacting = true; return; }
@@ -682,7 +707,7 @@ export function createView(host, opts = {}) {
     if (opts.onInteract) opts.onInteract();
     if (pts.size === 1) startOne({ x: e.clientX, y: e.clientY, alt: e.button === 2 || e.shiftKey });
     else if (pts.size === 2) {
-      if (gest && gest.type === 'paint') opts.paint.cancel();
+      if (gest && gest.type === 'paint') opts.paint.cancel(); else if (gest && gest.type === 'libre') opts.libre.suelta(true);
       const [a, b] = [...pts.values()], mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
       gest = { type: 'two', a: { ...a }, b: { ...b }, d0: Math.max(24, Math.hypot(a.x - b.x, a.y - b.y)), an: Math.atan2(b.y - a.y, b.x - a.x), sum: 0, spin: 0, my, s: { ...goal }, g: held(mx, my), moved: 99 };
     }
@@ -711,6 +736,7 @@ export function createView(host, opts = {}) {
     const dx = e.clientX - gest.x, dy = e.clientY - gest.y; gest.moved += Math.abs(dx) + Math.abs(dy); gest.x = e.clientX; gest.y = e.clientY;
     if (gest.type === 'paint') { carry(); return; }
     if (gest.moved < 7) return;
+    if (gest.type === 'libre') { carry(); return; }
     if (gest.type === 'ghost') { carry(); return; }
     if (gest.type === 'rot') { goal.az -= dx * 0.0075; goal.el += dy * 0.0045; clampGoal(); syncCur(); return; }
     sigue = null; const g = gest.g && planeAt(gest.x, gest.y, gest.g[2], goal), x0 = goal.x, z0 = goal.z;
@@ -721,13 +747,14 @@ export function createView(host, opts = {}) {
   }
   // Lleva la calle o el edificio hasta donde está el dedo
   function carry() {
+    if (gest.type === 'libre') { const g = groundAt(gest.x, gest.y, cur); if (g) opts.libre.sigue(metros(g)); return; }
     if (gest.type === 'paint') { const c = cellAt(gest.x, gest.y, cur); if (c && (c[0] !== gest.c1[0] || c[1] !== gest.c1[1])) { gest.c1 = c; opts.paint.move(gest.c0, c); } return; }
     const g = ghostRec && groundAt(gest.x, gest.y, cur);
-    if (g && opts.onGhost) opts.onGhost(Math.round((g[0] - gest.ox - ghostRec.w / 2 + HALF) / CELL), Math.round((g[1] - gest.oz - ghostRec.d / 2 + HALF) / CELL));
+    if (g && opts.onGhost) { const m = [(g[0] - gest.ox) * 10, (g[1] - gest.oz) * 10]; opts.onGhost(Math.round((g[0] - gest.ox - ghostRec.w / 2 + HALF) / CELL), Math.round((g[1] - gest.oz - ghostRec.d / 2 + HALF) / CELL), m); } // m: el centro, en metros
   }
   // Al llegar al borde de la pantalla con un edificio o una calle, la vista avanza sola
   function edgePan(dt) {
-    if (!gest || (gest.type !== 'ghost' && gest.type !== 'paint') || gest.moved < 12) return;
+    if (!gest || !['ghost', 'paint', 'libre'].includes(gest.type) || gest.moved < 12) return;
     const E = 44, x = gest.x - rect.left, y = gest.y - rect.top, R = rect.width, B = rect.height - insetGoal, top = 74, push = (v) => clamp(v / E, 0, 1);
     const vx = push(x - (R - E)) - push(E - x), vy = push(y - (B - E)) - push(top + E - y); if (!vx && !vy) return;
     const k = goal.dist * 0.34 * dt, c = Math.cos(goal.az), s = Math.sin(goal.az);
@@ -739,6 +766,7 @@ export function createView(host, opts = {}) {
     pts.delete(e.pointerId);
     if (gest && pts.size === 0) {
       if (gest.type === 'paint') { if (e.type === 'pointercancel') opts.paint.cancel(); else opts.paint.end(gest.c0, gest.c1); }
+      else if (gest.type === 'libre') { const toque = gest.moved < 9; opts.libre.suelta(e.type === 'pointercancel', toque ? enPantalla(e.clientX, e.clientY).k : -1, toque); }
       else if (gest.type !== 'two' && gest.type !== 'tilt') {
         if (gest.moved < 9 && performance.now() - gest.t < 600 && e.type !== 'pointercancel') tap(e.clientX, e.clientY);
         else if (gest.type === 'pan' && !reduce && performance.now() - lastMove < 60) inertia = { x: clamp(gest.vx, -40, 40), z: clamp(gest.vz, -40, 40), az: 0 };
@@ -753,8 +781,9 @@ export function createView(host, opts = {}) {
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1); ray.setFromCamera(ndc, camera);
     const o = ray.ray.origin, d = ray.ray.direction, out = [];
     for (const r of list) {
-      let t0 = 0, t1 = 1e9;
-      for (const [p, v, a, b] of [[o.x, d.x, r.x - r.w / 2, r.x + r.w / 2], [o.y, d.y, r.y, r.y + r.h], [o.z, d.z, r.z - r.d / 2, r.z + r.d / 2]]) { const i = 1 / (Math.abs(v) < 1e-9 ? 1e-9 : v); let s = (a - p) * i, e = (b - p) * i; if (s > e) [s, e] = [e, s]; t0 = Math.max(t0, s); t1 = Math.min(t1, e); }
+      if (r.libre) { const t = suelto.choca([o.x, o.y, o.z], [d.x, d.y, d.z], r.o.L); if (t >= 0) out.push([t, r]); continue; }
+      let t0 = 0, t1 = 1e9; const gira = r.o && r.o.g != null, c = gira ? Math.cos(r.a) : 1, s = gira ? Math.sin(r.a) : 0, X = o.x - r.x, Z = o.z - r.z, w = (gira ? r.lw : r.w) / 2, f = (gira ? r.ld : r.d) / 2; // el rayo, visto desde los lados del edificio
+      for (const [p, v, a, b] of [[X * c - Z * s, d.x * c - d.z * s, -w, w], [o.y, d.y, r.y, r.y + r.h], [X * s + Z * c, d.x * s + d.z * c, -f, f]]) { const i = 1 / (Math.abs(v) < 1e-9 ? 1e-9 : v); let u = (a - p) * i, e = (b - p) * i; if (u > e) [u, e] = [e, u]; t0 = Math.max(t0, u); t1 = Math.min(t1, e); }
       if (t0 <= t1) out.push([t0, r]);
     }
     return out.sort((a, b) => a[0] - b[0]);
@@ -763,28 +792,34 @@ export function createView(host, opts = {}) {
   // que se ven a menos de cuarenta y cinco metros. Mientras se construye no salen, para que no estorben
   const vSitio = new THREE.Vector3();
   function rotulaSitios() {
-    const L = []; if (T && (pie ? true : !gridOn && !ghost && cur.dist < 62) && (llamados.length || (T.ermita && T.ermita.n))) {
+    const L = []; if (T && (pie ? !enCasa() : !gridOn && !ghost && cur.dist < 62) && (llamados.length || (T.ermita && T.ermita.n) || suelto.plazas.conNombre.length)) {
       const pon = (k, n, x, y, z, cx, cy) => { const d = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z), e = pie ? d : Math.hypot(x - cur.x, z - cur.z); vSitio.set(x, y, z).project(camera); if (vSitio.z < 1 && Math.abs(vSitio.x) < 1.05 && vSitio.y > -1 && (pie || vSitio.y < 1)) L.push({ id: `${k}:${n}`, k, cx, cy, nombre: n, x: ((vSitio.x + 1) / 2) * size.w, y: Math.max(((1 - vSitio.y) / 2) * size.h, pie ? 98 : 0), dist: e * 10 }); };
       for (const r of llamados) {
         if (r.hide) continue; if (!pie) { pon(r.k, r.o.n, r.x, r.y + r.h, r.z, r.o.x, r.o.y); continue; }
-        const f = r.o.r % 2 ? r.w : r.d, x = r.x + Math.sin(r.a) * f * 0.5, z = r.z + Math.cos(r.a) * f * 0.5, dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 4.5) continue;
-        let tapa = false; for (let i = 1, n = Math.ceil(d / 0.12); i < n && !tapa; i++) { const c = map[toCell(camera.position.z + (dz * i) / n) * N + toCell(camera.position.x + (dx * i) / n)]; tapa = c > 0 && c - 1 !== r.k && !DIAFANOS.has(byId[T.objs[c - 1].b].cat) && T.objs[c - 1].b !== 'plaza'; }
+        const f = r.libre ? (r.o.r % 2 ? r.w : r.d) : r.ld, x = r.x + Math.sin(r.a) * f * 0.5, z = r.z + Math.cos(r.a) * f * 0.5, dx = x - camera.position.x, dz = z - camera.position.z, d = Math.hypot(dx, dz); if (d > 4.5) continue;
+        let tapa = false; for (let i = 1, n = Math.ceil(d / 0.12); i < n && !tapa; i++) { const c = edificioEn(camera.position.x + (dx * i) / n, camera.position.z + (dz * i) / n); tapa = c > 0 && c - 1 !== r.k && !DIAFANOS.has(byId[T.objs[c - 1].b].cat) && T.objs[c - 1].b !== 'plaza'; }
         if (!tapa) pon(r.k, r.o.n, x, r.y + 0.24, z, r.o.x, r.o.y); // sobre la puerta, por debajo del rótulo de la tienda
       }
       if (T.ermita && T.ermita.n && ermita.caja) { const q = ermita.caja; if (!pie || Math.hypot(q.x - camera.position.x, q.z - camera.position.z) < 4.5) pon(K_ERMITA, T.ermita.n, q.x, q.y + (pie ? 0.4 : q.h), q.z, T.ermita.x, T.ermita.y); }
+      for (const q of suelto.plazas.conNombre) { const d = Math.hypot(q.x - camera.position.x, q.z - camera.position.z); if (!pie || (d < 4.5 && d > 0.7)) { pon(`P${q.c.id}`, q.c.n, q.x, G.at(q.x, q.z) + (pie ? 0.42 : 0.6), q.z, -1, -1); const u = L[L.length - 1]; if (u && u.k === `P${q.c.id}`) u.p = [q.x * 10, q.z * 10]; } }
       L.sort((a, b) => a.dist - b.dist); L.length = Math.min(L.length, 12);
     } placas.pon(L);
   }
   const probe = new THREE.Mesh(selGeo, selMat); probe.matrixAutoUpdate = false;
   function tap(cx, cy) {
+    if (opts.guia && opts.guia()) { const { k, p } = enPantalla(cx, cy), su = nombres.toca(cx - rect.left, cy - rect.top), q = su && gente.mio(su.id); if (!q) opts.alMandar(k, p); else if (!q.p.mio || !q.p.mio.yo) opts.alMandar(-1, [q.p.x, q.p.z]); return; }
     const su = nombres.toca(cx - rect.left, cy - rect.top), el1 = su && gente.mio(su.id); if (el1 && !el1.p.mio) { gente.llama(el1.p); if (opts.onVecino) opts.onVecino(el1.p.n); return; } if (el1 && opts.onGente) { if (!el1.p.mio.yo) gente.llama(el1.p); opts.onGente(el1.p.mio); return; }
-    const placa = placas.toca(cx - rect.left, cy - rect.top); if (placa && opts.onTap) { opts.onTap({ k: placa.k, x: placa.cx, y: placa.cy }); return; }
+    const placa = placas.toca(cx - rect.left, cy - rect.top); if (placa && opts.onTap) { opts.onTap(placa.p ? { k: -1, x: toCell(placa.p[0] / 10), y: toCell(placa.p[1] / 10), p: placa.p } : { k: placa.k, x: placa.cx, y: placa.cy }); return; }
+    const { k, c, p } = enPantalla(cx, cy); if (opts.onTap) opts.onTap({ k, x: c ? c[0] : -1, y: c ? c[1] : -1, p });
+  }
+  // Qué hay en ese punto de la pantalla: { k: edificio o -1, c: casilla, p: punto en metros }
+  function enPantalla(cx, cy) {
     let k = -1, best = 1e9; const hits = hitBox(cx, cy, recs), lift0 = groundAt(cx, cy, cur);
-    for (const [t0, r] of hits) { if (t0 > best) break; probe.geometry = model(r.o.b, r.o.v || 0, !!r.o.m, 1).geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < best) { best = q[0].distance; k = r.k; } }
+    for (const [t0, r] of hits) { if (t0 > best) break; if (r.libre) { best = t0; k = r.k; continue; } probe.geometry = model(r.o.b, r.o.v || 0, !!r.o.m, 1).geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < best) { best = q[0].distance; k = r.k; } }
     let c = null; if (lift0) { const x = toCell(lift0[0]), y = toCell(lift0[1]); if (x >= 0 && y >= 0 && x < N && y < N) c = [x, y]; }
-    if (k < 0 && c && map[c[1] * N + c[0]] > 0) k = map[c[1] * N + c[0]] - 1;
+    if (k < 0 && c) { const q = edificioEn(lift0[0], lift0[1]); if (q > 0) k = q - 1; }
     if (k < 0 && ermita.sitio && ((c && enErmita(T, ...c)) || hitBox(cx, cy, [ermita.caja]).length)) k = K_ERMITA;
-    if (opts.onTap) opts.onTap({ k, x: c ? c[0] : -1, y: c ? c[1] : -1 });
+    return { k, c, p: lift0 ? metros(lift0) : null };
   }
   const ctxMenu = (e) => e.preventDefault();
   canvas.addEventListener('pointerdown', onDown); canvas.addEventListener('pointermove', onMove);
@@ -798,11 +833,11 @@ export function createView(host, opts = {}) {
   let ojeo = 0, rumbo = null, vuelta = 0; const quien = (id) => (id === 'desfile' ? fiestas && fiestas.desfile && fiestas.desfile.foco(size.w > size.h ? 0.05 : 0.45) : gente.mio(id)); // a quién acompaña la cámara
   function despeja() {
     const y = lookY(goal.x, goal.z) + 0.15, cerca = recs.filter((r) => Math.abs(r.x - goal.x) < goal.dist + r.w && Math.abs(r.z - goal.z) < goal.dist + r.d);
-    const tapa = (az, el) => { for (let i = 1; i <= 16; i++) { const t = (i / 16) * goal.dist, x = goal.x + Math.sin(az) * Math.cos(el) * t, z = goal.z + Math.cos(az) * Math.cos(el) * t; if (cerca.some((r) => Math.abs(x - r.x) < r.w / 2 + 0.03 && Math.abs(z - r.z) < r.d / 2 + 0.03 && y + Math.sin(el) * t < r.y + r.h + 0.05)) return true; } return false; };
+    const tapa = (az, el) => { for (let i = 1; i <= 16; i++) { const t = (i / 16) * goal.dist, x = goal.x + Math.sin(az) * Math.cos(el) * t, z = goal.z + Math.cos(az) * Math.cos(el) * t; if (cerca.some((r) => enRec(r, x, z, 0.03) && y + Math.sin(el) * t < r.y + r.h + 0.05 && (!r.libre || suelto.casaEn(x, z) === r.o.L))) return true; } return false; };
     for (const el of [goal.el, 0.7, 1]) for (let i = 0; i < 16; i++) { const az = goal.az + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8); if (el >= goal.el && !tapa(az, el)) { goal.az = az; goal.el = el; return; } }
   }
   function stepCamera(dt) {
-    if (pie) { const m = pie.paseo.paso(dt); if (m) { ojear(); if (pie.cb.cuadro) pie.cb.cuadro(pie.paseo.e); } if (marcaT > 0) { marcaT = Math.max(0, marcaT - dt * 1.1); huellaM.material.opacity = marcaT * 0.85; huellaM.scale.setScalar(1.5 - marcaT * 0.5); huellaM.visible = marcaT > 0; dirty = true; } return m; }
+    if (pie) { const m = pie.paseo.paso(dt), c = pasoCasa(dt); if (m) { ojear(); if (pie.cb.cuadro) pie.cb.cuadro(pie.paseo.e); } if (marcaT > 0) { marcaT = Math.max(0, marcaT - dt * 1.1); huellaM.material.opacity = marcaT * 0.85; huellaM.scale.setScalar(1.5 - marcaT * 0.5); huellaM.visible = marcaT > 0; dirty = true; } return m || c; }
     if (Math.abs(inertia.x) + Math.abs(inertia.z) > 0.02) { goal.x += inertia.x * dt; goal.z += inertia.z * dt; clampGoal(); const k = Math.exp(-dt * 5); inertia.x *= k; inertia.z *= k; }
     if (sigue) { const q = quien(sigue); if (!q) sigue = null; else { goal.x = q.x; goal.z = q.z; if (q.a != null) { if (rumbo != null) vuelta += angDiff(q.a - rumbo); rumbo = q.a; const g = vuelta * Math.min(1, dt * 0.9); goal.az += g; vuelta -= g; } clampGoal(); if (!interacting && (ojeo -= dt) < 0) { ojeo = 0.5; despeja(); } } }
     const k = reduce ? 1 : 1 - Math.exp(-dt * (interacting ? 24 : 10));
@@ -830,7 +865,7 @@ export function createView(host, opts = {}) {
       if (a.kind === 'build' || a.kind === 'remove' || a.kind === 'rotate') shadowsDirty = true;
       if (t >= 1) {
         anims.splice(k, 1);
-        if (a.rec) { town.remove(a.obj); a.rec.mesh = null; binDirty = true; } // ya quieto, pasa a dibujarse con su lote
+        if (a.rec) { town.remove(a.obj); a.rec.mesh = null; binDirty = true; if (a.rec.libre) { a.obj.geometry.dispose(); if (!anims.some((q) => q.rec && q.rec.libre)) esconde(); } } // ya quieto, pasa a dibujarse con su lote
         else { (a.obj.parent || scene).remove(a.obj); if (a.kind === 'coin') a.obj.material.dispose(); }
       }
     }
@@ -857,7 +892,7 @@ export function createView(host, opts = {}) {
       const a = -time * 0.08; birds.position.set(HOME.x + Math.cos(a) * 13, 7.4, HOME.z + Math.sin(a) * 13 - 1); birds.rotation.y = -a + Math.PI;
       for (const bd of birds.children) { const [ox, oy, oz] = bd.userData.o; bd.position.set(ox, oy + Math.sin(time * 2 + bd.userData.ph) * 0.05, oz); const f = Math.sin(time * 9 + bd.userData.ph) * 0.6; bd.userData.w[0].rotation.z = f; bd.userData.w[1].rotation.z = -f; }
     }
-    stepWalkers(dt); camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, dt, gente, pie ? camera.position : null); gente.paso(dt, camera, !!pie, size.h);
+    stepWalkers(dt); camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, dt, gente, pie ? camera.position : null); gente.paso(dt, camera, !!pie, size.h); senala(dt);
     if (sel.visible) selMat.opacity = 0.65 + 0.35 * Math.sin(time * 4);
     markMat.opacity = 0.5 + 0.12 * Math.sin(time * 4);
   }
@@ -870,7 +905,7 @@ export function createView(host, opts = {}) {
   }
   function paint(now) {
     if ((needShadows() || (pie && Q.vivas)) && (!anims.length || now - lastShadow > 90 || sh.x > 1e8)) { drawShadows(); lastShadow = now; }
-    if (needBin()) { bin(camera); Object.assign(binned, cur, { inset }); binDirty = false; nearProps(); }
+    if (needBin()) { bin(camera, enCasa() ? Q.hi * 0.35 : Q.hi); Object.assign(binned, cur, { inset }); binDirty = false; nearProps(); }
     if (haloM && haloM.visible) placeHalos();
     pinta(); rotula(); rotulaSitios(); dirty = false;
   }
@@ -884,7 +919,7 @@ export function createView(host, opts = {}) {
     // en reposo basta con 30 imágenes por segundo para los adornos; con «reducir movimiento», solo cuando cambia algo
     if (!busy) { if (reduce && !dirty) return; if (!reduce && now - lastDraw < (reg.ahorra ? 65 : 31)) return; }
     const ddt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
-    if (!reduce) stepAmbient(ddt); else { camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, 0, gente, null); gente.paso(0, camera, !!pie, size.h); if (sel.visible) selMat.opacity = 0.9; }
+    if (!reduce) stepAmbient(ddt); else { camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, 0, gente, null); gente.paso(0, camera, !!pie, size.h); senala(0); if (sel.visible) selMat.opacity = 0.9; }
     const min = new Date().getMinutes();
     if (lightMode === 'auto' && min !== lastLightMin) { lastLightMin = min; applyLight(); }
     // antes de dibujar: si cambia el nivel, el lienzo se vacía y hay que rellenarlo en esta misma imagen
@@ -923,23 +958,37 @@ export function createView(host, opts = {}) {
   const tCam = new THREE.PerspectiveCamera(28, 1, 0.1, 60);
   const tGround = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xB4BE82 }));
   tGround.rotation.x = -Math.PI / 2; tGround.position.y = -0.002; tGround.receiveShadow = true; thumbScene.add(tGround);
+  // Miniatura de unas casas libres (datos de cada una), con la fachada hacia delante
+  function fotoCasas(L) {
+    const D = L.map((c) => fuera(c, planoDe(c)).M.datos()), geo = aGeo(D); geo.computeBoundingBox(); const B = geo.boundingBox, w = B.max.x - B.min.x, d = B.max.z - B.min.z; geo.translate(-(B.max.x + B.min.x) / 2, -0.013, -(B.max.z + B.min.z) / 2); const m = new THREE.Mesh(geo, cityMat); m.castShadow = m.receiveShadow = true;
+    const u = retrata(m, w, d, B.max.y, 0.9); geo.dispose(); return u;
+  }
+  const solar0 = (x, w, f) => [[x, 0], [x + w, 0], [x + w, -f], [x, -f]];
+  // La de una casa ya hecha: girada para que se le vea la fachada
+  function thumbCasa(c) { const a = c.poly[0], b = c.poly[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return fotoCasas([{ ...c, id: -1, suelta: 1, poly: c.poly.map((p) => { const x = p[0] - a[0], z = p[1] - a[1]; return [x * ux + z * uz, -x * uz + z * ux]; }) }]); }
+  function fotoCalle(t) { if (t === 'plaza') { const n = plazaDeMuestra(calleMat, cityMat), u = retrata(n.grupo, n.w, n.d, n.alto, 0.72); for (const m of n.grupo.children) m.geometry.dispose(); return u; } const L = [{ id: 1, p: [[-11, 0], [11, 0]], t }], red = crearRed(L), { malla } = sueloCalles(L, red, red.contornos('f'), calleMat); const u = retrata(malla, 2.1, 2.1, 0, 0.62); malla.geometry.dispose(); return u; }
+  // La casa propia: como está en el pueblo o, si aún no está, como quedaría
+  function thumbHogar() { const o = T.objs.find((q) => q.L && q.L.hog), c = (T.hogar && hayPlano(T.hogar.c) && T.hogar.c) || 'casita', { w, d } = solarDe(c); return thumbCasa(o ? o.L : { ...aspecto(c), hog: c, id: -1, nf: 1, suelta: 1, poly: solar0(0, w, d) }); }
   function thumb(id, v = 0, mini = false) {
+    if (id === 'hogar') return thumbHogar();
+    const de = id.split(':'); if (de[0] === 'via' || de[0] === 'modelo' || id === 'casas') { if (!thumbCache.has(id)) thumbCache.set(id, de[0] === 'via' ? fotoCalle(de[1]) : fotoCasas(id === 'casas' ? [[-9, 6, 1], [-3, 6.6, 0], [3.6, 5.8, 2]].map(([x, w, m], i) => ({ ...MODELOS[m].o, id: -2 - i, sem: 5 + i * 7, poly: solar0(x, w, 9), nf: 1, ...(i === 1 ? { cal: 2 } : {}) })) : [{ ...MODELOS[+de[1]].o, id: -1, sem: 9, poly: solar0(0, 8, 9), nf: 1, suelta: 1 }])); return thumbCache.get(id); }
     const key = id + (byId[id].caras && v >= 1000 ? `:${Math.floor(v / 1000)}` : '') + (mini ? ':m' : ''); if (thumbCache.has(key)) return thumbCache.get(key);
     const b = byId[id]; let g, w, d, hgt;
     if (b.street) { // un trocito de calle en ángulo
       const c = [[0, 1], [1, 1], [2, 1], [1, 2], [1, 0]], has = (x, y) => c.some((q) => q[0] === x - 20 && q[1] === y - 20);
       g = streetMesh(c.map((q) => [q[0] + 20, q[1] + 20, id]), (x, y) => (has(x, y) ? id : null), landMat); g.matrixAutoUpdate = true; g.position.set(-cellX(21), 0, -cellX(21)); w = d = 1.5; hgt = 0.2;
     } else { const m = model(id, v, mini), D = dims(b, 0, mini); g = new THREE.Mesh(m.geo, cityMat); g.castShadow = g.receiveShadow = true; w = D[0] * CELL; d = D[1] * CELL; hgt = m.h; if (id === 'noria') { const wh = new THREE.Mesh(whG, cityMat); wh.position.y = 0.96; g.add(wh); } }
-    const s = Math.max((w + d) * 0.62, hgt * 0.95, 0.5) + 0.1;
+    const url = retrata(g, w, d, hgt); if (b.street) g.geometry.dispose(); thumbCache.set(key, url); return url;
+  }
+  // Foto de algo solo, sobre un trocito de campo
+  function retrata(g, w, d, hgt, cerca = 1) {
+    const s = (Math.max((w + d) * 0.62, hgt * 0.95, 0.5) + 0.1) * cerca;
     thumbScene.add(g); tGround.scale.set(w + 0.08, d + 0.08, 1); uGlow.value.set(0x3E4A53);
     tSun.position.set(2.2 * s, 4 * s, 3 * s); Object.assign(tSun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 0.2, far: 11 * s }); tSun.shadow.camera.updateProjectionMatrix();
     tCam.position.set(1.62 * s, 1.75 * s + hgt * 0.4, 2.25 * s); tCam.lookAt(0, hgt * 0.4, 0);
     const { out, big } = readTarget(144, 144, () => { renderer.shadowMap.needsUpdate = true; renderer.render(thumbScene, tCam); });
-    thumbScene.remove(g); if (b.street) g.geometry.dispose();
-    if (L) uGlow.value.set(L.glow);
-    out.getContext('2d').drawImage(big, 0, 0, 144, 144);
-    const url = out.toDataURL('image/png'); thumbCache.set(key, url);
-    return url;
+    thumbScene.remove(g); if (L) uGlow.value.set(L.glow);
+    out.getContext('2d').drawImage(big, 0, 0, 144, 144); return out.toDataURL('image/png');
   }
   // Foto del pueblo para la pantalla de inicio: siempre de día y encuadrando lo construido
   function snapshot() {
@@ -961,8 +1010,8 @@ export function createView(host, opts = {}) {
 
   // ---------- API ----------
   return {
-    setTown, draft, select, preview, mark, focus, plots(l) { land.plots(l); dirty = true; }, harvestFx, thumb, snapshot, showGrid,
-    andar, get pie() { return pie; },
+    setTown, draft, select, preview, mark, focus, frente, thumbCasa, marca(o) { elegida = false; marcas.pon(o); }, get suelto() { return suelto; }, plots(l) { land.plots(l); dirty = true; }, harvestFx, thumb, snapshot, showGrid,
+    andar, get pie() { return pie; }, entrar(k) { const r = pie && recs.find((q) => q.k === k); return !!r && !!r.libre && entrar(r); }, salir, planta, casa, get dentro() { return enCasa(); },
     // Lo que tiene cerca quien mira, para el sonido (js/ambiente.js). Las personas, en metros; lo demás, en unidades del pueblo
     oye: () => ({ t: T, pie: pie && pie.paseo.e, cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: fiestas ? fiestas.banda() : null, sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
     // Dónde cae en la pantalla la puerta de un edificio, y a qué distancia: para el letrero de «Tu casa»
@@ -978,6 +1027,16 @@ export function createView(host, opts = {}) {
     aparta(min) { sigue = null; goal.dist = Math.max(goal.dist, min); goal.el = Math.max(goal.el, 0.72); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },
     // La cámara acompaña a uno de los personajes propios, o a un vecino, hasta que se arrastra el mapa
     sigue(id) { const q = id && gente.mio(id); sigue = q ? id : null; if (!q) return false; Object.assign(goal, { x: q.x, z: q.z, dist: Math.min(goal.dist, 1.9), el: Math.min(goal.el, 0.5) }); clampGoal(); despeja(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true; },
+    // El personaje de quien juega: dónde está, en metros
+    get yo() { const y = gente.yo; return y && { x: y.p.x, z: y.p.z, rumbo: y.rumbo, anda: !!y.ruta }; },
+    // Mandarlo a un edificio (k) o a un punto en metros (p). Devuelve { falta: a cuántos metros se queda del sitio, largo } o null si no hay por dónde · fin(): al llegar
+    manda({ k = -1, p = null, ya = false }, fin) {
+      const y = gente.yo; if (!y || pie || !G) return null; const v = pisada(), r = k >= 0 ? recs.find((q) => q.k === k) : null, e = k === K_ERMITA && ermita.caja, d = r ? v.puerta(r) || { x: r.x, z: r.z } : e ? { x: e.x, z: e.z } : p && { x: p[0] / 10, z: p[1] / 10 }; if (!d) return null;
+      const R = guiar(v.mundo, y, d); if (!R) return null; gente.manda(R.R, fin, ya); dirty = true; return { falta: R.falta * 10, largo: R.largo * 10 };
+    },
+    para() { gente.para(); dirty = true; },
+    // Si no se ve, la cámara va a buscarlo; y si está muy lejos, se acerca
+    asoma() { const y = gente.yo; if (!y) return; const v = new THREE.Vector3(y.x, G ? G.at(y.x, y.z) : 0, y.z).project(camera); if (v.z < 1 && Math.abs(v.x) < 0.8 && v.y < 0.6 && v.y > -0.35 && goal.dist < 60) return; sigue = null; Object.assign(goal, { x: y.x, z: y.z, dist: Math.min(goal.dist, 26) }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },
     home() { sigue = null; frameTown(); Object.assign(goal, { x: HOME.x, z: HOME.z, az: Math.round((goal.az - HOME.az) / PI2) * PI2 + HOME.az, el: HOME.el, dist: HOME.dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },
     calidad() { for (const k in regs) regs[k].empieza(); applyQuality(true); ensaya(reg); }, get reg() { return reg; }, caida, // al cambiar el ajuste «Gráficos» · el regulador en uso · si la vez anterior se cayó
     setLight(m) { lightMode = m; applyLight(); return LIGHT_NAMES[m] || ''; },
@@ -995,18 +1054,18 @@ export function createView(host, opts = {}) {
         clampGoal(); despeja(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true; }
       if (!s || pie) return false; sigue = null; const tv = Math.tan((baseFov * DEG) / 2), dist = clamp(Math.max((s.alto || 0.8) / tv, (s.ancho || 0.72) / (tv * (size.w / size.h))), 2.2, s.ancho ? 7 : 3.6);
       // de frente y bajo; si un tejado tapa algún punto, un poco de lado o desde más arriba
-      const libre = (az, el) => s.mira.every(([x, y, z]) => { const X = s.bx + Math.sin(az) * Math.cos(el) * dist, Z = s.bz + Math.cos(az) * Math.cos(el) * dist, Y = s.y + Math.sin(el) * dist; for (let i = 1; i <= 24; i++) { const t = i / 24, a = lerp(x, X, t), b = lerp(z, Z, t), c = lerp(y, Y, t); if (recs.some((r) => !(r.o.b === 'plaza') && Math.abs(a - r.x) < r.w / 2 && Math.abs(b - r.z) < r.d / 2 && c < r.y + r.h)) return false; } return true; });
+      const libre = (az, el) => s.mira.every(([x, y, z]) => { const X = s.bx + Math.sin(az) * Math.cos(el) * dist, Z = s.bz + Math.cos(az) * Math.cos(el) * dist, Y = s.y + Math.sin(el) * dist; for (let i = 1; i <= 24; i++) { const t = i / 24, a = lerp(x, X, t), b = lerp(z, Z, t), c = lerp(y, Y, t); if (recs.some((r) => !(r.o.b === 'plaza') && enRec(r, a, b) && c < r.y + r.h)) return false; } return true; });
       let m = [0.2, 0.75]; busca: for (const el of [0.34, 0.45, 0.58, 0.75]) for (const az of [0.2, -0.2, 0.5, -0.5, 0.8, -0.8]) if (libre(s.a + az, el)) { m = [az, el]; break busca; }
       Object.assign(goal, { x: s.bx, z: s.bz, az: goal.az + angDiff(s.a + m[0] - goal.az), el: m[1], dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true;
     },
     camara(q) { if (q) { framed = true; frameTown(); Object.assign(goal, q); clampGoal(); Object.assign(cur, goal); placeCamera(); binDirty = shadowsDirty = dirty = true; } return { ...goal }; },
-    dbg: { cur, goal, get gente() { return gente; }, get agents() { return agents; }, get walkSet() { return walkSet; }, paint, camera, limits: () => [MIN_DIST, maxDist()], lockQuality(n = reg.n) { for (const r of [regs.pueblo, regs.pie]) { r.cuadro = r.quieto = () => {}; Object.defineProperty(r, 'n', { value: n, configurable: true }); r.empieza = () => n; } applyQuality(); }, get reg() { return reg; }, step: stepAmbient, edgePan, stop() { cancelAnimationFrame(raf); raf = 0; running = false; }, tick(dt) { refine(1e9); stepCamera(dt); stepAnims(dt); stepGhost(dt); stepAmbient(dt); paint(performance.now()); } },
+    dbg: { cur, goal, get gente() { return gente; }, get agents() { return agents; }, get walkSet() { return walkSet; }, paint, camera, get ghost() { return ghostRec; }, limits: () => [MIN_DIST, maxDist()], lockQuality(n = reg.n) { for (const r of [regs.pueblo, regs.pie]) { r.cuadro = r.quieto = () => {}; Object.defineProperty(r, 'n', { value: n, configurable: true }); r.empieza = () => n; } applyQuality(); }, get reg() { return reg; }, step: stepAmbient, edgePan, stop() { cancelAnimationFrame(raf); raf = 0; running = false; }, tick(dt) { refine(1e9); stepCamera(dt); stepAnims(dt); stepGhost(dt); stepAmbient(dt); paint(performance.now()); } },
     destroy() {
-      if (!R3.lost) ensayado(); if (pie) { pie.paseo.para(); pie = null; } uPie.value = 0; running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nombres.suelta(); placas.suelta(); gente.suelta(); gente = null; animales.suelta(); if (fiestas) fiestas.suelta(); ermita.suelta();
+      if (!R3.lost) ensayado(); if (pie) { pie.paseo.para(); pie = null; } casa.cierra(false); uPie.value = 0; running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nombres.suelta(); placas.suelta(); senales.suelta(); gente.suelta(); gente = null; animales.suelta(); if (fiestas) fiestas.suelta(); ermita.suelta();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('contextmenu', ctxMenu);
-      const shared = new Set([cityMat, landMat, ghostMat, smokeMat]);
+      suelto.suelta(); marcas.suelta(); const shared = new Set([cityMat, landMat, calleMat, ghostMat, smokeMat]);
       for (const b of batches.values()) if (b.im) b.im.dispose();
       const seen = new Set([...batches.values()].map((b) => b.m.geo)); // la geometría de los edificios se guarda entre visitas
       for (const b of batches.values()) b.m.geo.dispose(); // se libera la memoria de la gráfica; se vuelve a subir al entrar

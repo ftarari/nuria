@@ -159,6 +159,7 @@ export const CERCA_PUEBLO = `		float capa = floor( vCapa + 0.5 ); if ( capa > 0.
 // Suelo: donde no hay capa puesta, hierba o tierra según lo verde que sea
 export const CERCA_SUELO = `		float capa = floor( vCapa + 0.5 ); if ( capa > 0.5 ) {
 			vec3 liso = capa == 9.0 ? vec3( ${LIN(0xC3B493)} ) : capa == 8.0 ? vec3( ${LIN(0xD4C198)} ) : capa == 12.0 ? vec3( ${LIN(0xE3D5B8)} ) : diffuseColor.rgb; // sin el ajedrezado con el que se ven desde arriba
+			float mx = max( diffuseColor.r, diffuseColor.g ), viv = smoothstep( 0.6, 0.72, 1.0 - diffuseColor.b / max( mx, 0.001 ) ) * step( 0.45, mx ); liso = mix( liso, diffuseColor.rgb, viv ); // el ladrillo y el albero de las plazas conservan su color
 			diffuseColor.rgb = mix( diffuseColor.rgb, liso, 0.8 ) * deCerca( capa, vPw.y, 1.0 );
 		} else {
 			float v = texture( uDet, vec3( vPw.xz * 0.9, 0.0 ) ).b, h = smoothstep( -0.02, 0.05, diffuseColor.g - diffuseColor.r * 0.97 + ( v - 0.5 ) * 0.08 ); diffuseColor.rgb *= deCerca( h > 0.5 ? 7.0 : 8.0, vPw.y, 1.0 ); diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * vec3( 1.16, 1.02, 0.74 ), h * smoothstep( 0.45, 0.75, v ) * 0.7 ); }`;

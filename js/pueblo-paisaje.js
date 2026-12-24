@@ -4,6 +4,7 @@
 import * as THREE from './lib/three.min.js';
 import { Builder, olive, oak, pine, bush, model } from './pueblo-modelos.js';
 import { cerca, cieloDeCerca, sombraDeHojas, CERCA_SUELO, CAPA, REFLEJO, uCielo, uSol, uSolCol } from './pueblo-cerca.js';
+import { menos } from './libre/casillas.js';
 import { N, CELL, HALF, PS, NP, K, WATER_Y, BED_Y, heightAt, cornerH, cellX, parcelOf, parcelXY, hash2, vnoise, fbm, smooth, terrain } from './pueblo-terreno.js';
 
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -69,7 +70,7 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 
 // ---------------- Mallas de color plano ----------------
 const _c = new THREE.Color();
-class Soup { // triángulos sueltos con color
+export class Soup { // triángulos sueltos con color
   constructor(suave = false) { this.P = []; this.C = []; this.N = suave ? [] : null; this.capa = 0; } // capa: detalle con el que se ve de cerca (pueblo-cerca.js)
   v(p, c, f, own) { this.P.push(p[0], p[1], p[2]); this.C.push(c.r * f, c.g * f, c.b * f, own + 2 * this.capa); }
   tri(a, b, c, col, f = 1, own = 1) {
@@ -190,6 +191,8 @@ export function createLandscape(scene, { cityMat, landMat }) {
   const chunks = Array.from({ length: NC * NC }, (_, i) => ({ cx: i % NC, cy: Math.floor(i / NC), sig: '', ground: null, water: null, st: null, stLite: null }));
   const isWet = (x, y) => x >= 0 && y >= 0 && x < N && y < N && g.wet[y * N + x];
   const cellOf = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : map[y * N + x]);
+  let libre = null; // lo que va sin cuadrícula (js/pueblo-suelto.js): tapa, casillas en las que no crece nada; corte, casas bajo las que se quita la cuesta
+  const quieta = (x, y) => cellOf(x, y) || (libre && libre.tapa && x >= 0 && y >= 0 && x < N && y < N && libre.tapa[y * N + x]);
   const fineBlock = (bx, by) => { // ¿hace falta dibujar este cuadro de 2 × 2 casilla a casilla?
     if (g.mine(bx * 2, by * 2)) return true;
     for (let y = by * 2 - 1; y <= by * 2 + 2; y++) for (let x = bx * 2 - 1; x <= bx * 2 + 2; x++) if (isWet(x, y)) return true;
@@ -208,7 +211,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
   function vert(x, y) {
     const key = y * (N + 1) + x; let v = vcache.get(key); if (v) return v;
     const X = x * CELL - HALF, Z = y * CELL - HALF, four = [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]];
-    const wet = four.filter(([a, b]) => isWet(a, b)), free = four.every(([a, b]) => !cellOf(a, b)), edge = x === 0 || y === 0 || x === N || y === N;
+    const wet = four.filter(([a, b]) => isWet(a, b)), free = four.every(([a, b]) => !quieta(a, b)), edge = x === 0 || y === 0 || x === N || y === N;
     const orilla = fino && wet.length && wet.length < 4 && free && !edge ? bordea(x, y) : null;
     if (orilla) v = [orilla[0], 0, orilla[1]];
     else if (wet.length === 4) v = [X, BED_Y + (hash2(x, y, 7) - 0.5) * 0.04, Z];
@@ -278,9 +281,10 @@ export function createLandscape(scene, { cityMat, landMat }) {
       for (let j = y; j < y + 2; j++) for (let i = x; i < x + 2; i++) {
         const k = map[j * N + i];
         if (k > 0) { const h = base[k - 1], f = (a, b) => [a * CELL - HALF, h, b * CELL - HALF], A = f(i, j), B = f(i + 1, j), C = f(i, j + 1), D = f(i + 1, j + 1); ownColor(_c, A[0], A[2], 0, false); S.quad(A, C, D, B, _c, 0.99); continue; }
-        const bank = bankOf(i, j), a = vert(i, j), b = vert(i + 1, j), c = vert(i, j + 1), d = vert(i + 1, j + 1); groundTri(S, a, c, d, own, bank); groundTri(S, a, d, b, own, bank);
+        const bank = bankOf(i, j), a = vert(i, j), b = vert(i + 1, j), c = vert(i, j + 1), d = vert(i + 1, j + 1), bajo = libre && libre.corte && libre.corte.get(j * N + i); if (bajo) { hundida(S, [a, c, d], own, bajo); hundida(S, [a, d, b], own, bajo); continue; } groundTri(S, a, c, d, own, bank); groundTri(S, a, d, b, own, bank);
       }
     }
+    if (libre) for (const q of libre.girados) { const cx = Math.floor((q.o.X / 10 + HALF) / CELL / CH), cy = Math.floor((q.o.Z / 10 + HALF) / CELL / CH); if (cx === ch.cx && cy === ch.cy) explanada(S, q); }
     // muros y linde: aristas de arriba y de la izquierda de cada casilla
     for (let y = y0; y < y0 + CH; y++) for (let x = x0; x < x0 + CH; x++) {
       const i = y * N + x, me = map[i], own = g.mine(x, y), X = x * CELL - HALF, Z = y * CELL - HALF;
@@ -295,6 +299,13 @@ export function createLandscape(scene, { cityMat, landMat }) {
     }
     return S.mesh(landMat);
   }
+  // La explanada de un edificio girado, a su altura, y el muro que salva la cuesta a su alrededor
+  function explanada(S, q) {
+    const P = q.poly.map((p) => [p[0] / 10, p[1] / 10]), v = (p) => [p[0], q.y, p[1]]; ownColor(_c, P[0][0], P[0][1], 0, false); S.quad(v(P[0]), v(P[1]), v(P[2]), v(P[3]), _c, 0.99);
+    for (let i = 0; i < 4; i++) { const a = P[i], b = P[(i + 1) % 4], n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25); for (let k = 0; k < n; k++) { const m = (t) => [a[0] + ((b[0] - a[0]) * t) / n, a[1] + ((b[1] - a[1]) * t) / n], p = m(k), r = m(k + 1); wallQuad(S, p, r, height(p[0], p[1]), height(r[0], r[1]), q.y, q.y, i + q.k); } }
+  }
+  // Suelo en cuesta con casas encima: se quita lo que cae dentro de ellas, para que no asome por el patio
+  function hundida(S, P, own, casas) { let L = [P]; for (const c of casas) { const Q = c.poly.map((q) => [q[0] / 10, q[1] / 10]), giro = libre.giro(c.poly), R = []; for (const p of L) R.push(...menos(p, Q, giro)); L = R; } for (const p of L) for (let i = 1; i < p.length - 1; i++) groundTri(S, p[0], p[i], p[i + 1], own, false); }
   function buildWater(ch) {
     const P = []; const x0 = ch.cx * CH, y0 = ch.cy * CH, m = fino ? 0.3 : 0.16;
     for (let y = y0; y < y0 + CH; y++) for (let x = x0; x < x0 + CH; x++) {
@@ -323,7 +334,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     }
   }
   const KINDS = ['camino', 'calle', 'paseo', 'carretera'];
-  const stAt = (x, y) => { const c = cellOf(x, y); return c < 0 ? KINDS[-c - 1] : c > 0 && T.objs[c - 1].b === 'plaza' ? 'plaza' : via.has(y * N + x) && x >= 0 && x < N ? 'camino' : null; };
+  const stAt = (x, y) => { const c = cellOf(x, y); return c < 0 ? KINDS[-c - 1] || 'libre' : c > 0 && T.objs[c - 1].b === 'plaza' ? 'plaza' : via.has(y * N + x) && x >= 0 && x < N ? 'camino' : null; };
   function buildStreets(ch) {
     const list = [], x0 = ch.cx * CH, y0 = ch.cy * CH, S = new Soup();
     for (let y = y0; y < y0 + CH; y++) for (let x = x0; x < x0 + CH; x++) { const i = y * N + x, c = map[i], out = !c && via.has(i), k = c < 0 ? KINDS[-c - 1] : null; if (!k && !out) continue; if (k) list.push([x, y, k]); if (g.wet[i]) bridge(S, x, y, k || 'camino'); }
@@ -335,7 +346,8 @@ export function createLandscape(scene, { cityMat, landMat }) {
   function signature(ch) {
     let a = 7, b = 11; const mix = (v) => { a = (Math.imul(a, 31) + v) | 0; b = (Math.imul(b ^ v, 16777619) + 3) | 0; };
     for (let y = Math.max(0, ch.cy * CH - 2); y < Math.min(N, ch.cy * CH + CH + 2); y++) for (let x = Math.max(0, ch.cx * CH - 2); x < Math.min(N, ch.cx * CH + CH + 2); x++) {
-      const i = y * N + x, c = map[i]; mix(c > 0 ? 1000 + Math.round(base[c - 1] * 1000) + (T.objs[c - 1].b === 'plaza' ? 7e5 : 0) + (T.objs[c - 1].x * 13 + T.objs[c - 1].y) * 1e4 : c); mix((g.wet[i] ? 1 : 0) + (g.mine(x, y) ? 2 : 0) + (via.has(i) ? 4 : 0) + (abierto && abierto(i) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => g.mine(x + p, y + q) !== g.mine(x, y)) ? 8 : 0));
+      const i = y * N + x, c = map[i]; mix(c > 0 ? 1000 + Math.round(base[c - 1] * 1000) + (T.objs[c - 1].b === 'plaza' ? 7e5 : 0) + (T.objs[c - 1].x * 13 + T.objs[c - 1].y) * 1e4 : c); mix((g.wet[i] ? 1 : 0) + (g.mine(x, y) ? 2 : 0) + (via.has(i) ? 4 : 0) + (libre && libre.tapa && libre.tapa[i] ? 16 : 0) + (abierto && abierto(i) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => g.mine(x + p, y + q) !== g.mine(x, y)) ? 8 : 0));
+      if (libre && libre.corte && libre.corte.has(i)) for (const q of libre.corte.get(i)) { if (q.o) mix(Math.round(q.y * 1000)); for (const p of q.poly) mix(Math.round(p[0] * 9 + p[1] * 131)); }
       if (!(x % 2) && !(y % 2)) mix(H[(y / 2) * K + x / 2] + 9);
     }
     for (let i = ch.cx * CH / 2; i <= (ch.cx * CH + CH) / 2; i++) { mix(H[((ch.cy * CH + CH) / 2) * K + i]); mix(H[i - ch.cx * CH / 2 + ch.cy * CH / 2 < K ? (i - ch.cx * CH / 2 + ch.cy * CH / 2) * K + (ch.cx * CH + CH) / 2 : 0]); }
@@ -430,13 +442,13 @@ export function createLandscape(scene, { cityMat, landMat }) {
   let extra = null, tapado = null; // casillas que ocupará lo que se está colocando, y las de las fiestas
   function tileSig(tl) {
     const x0 = Math.max(0, Math.round((tl.x + HALF) / CELL) - 1), y0 = Math.max(0, Math.round((tl.z + HALF) / CELL) - 1), x1 = Math.min(N, x0 + 14), y1 = Math.min(N, y0 + 14); let a = seed;
-    if (x1 > 0 && y1 > 0 && x0 < N && y0 < N) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * N + x; a = (Math.imul(a, 31) + (map[i] || (tapado && tapado(i)) ? 1 : 0) + (g.wet[i] ? 2 : 0) + (g.mine(x, y) ? 4 : 0) + (via.has(i) ? 8 : 0) + (extra && extra.has(i) ? 16 : 0) + (x % 2 || y % 2 ? 0 : H[(y / 2) * K + x / 2] * 32)) | 0; }
+    if (x1 > 0 && y1 > 0 && x0 < N && y0 < N) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = y * N + x; a = (Math.imul(a, 31) + (quieta(x, y) || (tapado && tapado(i)) ? 1 : 0) + (g.wet[i] ? 2 : 0) + (g.mine(x, y) ? 4 : 0) + (via.has(i) ? 8 : 0) + (extra && extra.has(i) ? 16 : 0) + (x % 2 || y % 2 ? 0 : H[(y / 2) * K + x / 2] * 32)) | 0; }
     return a + farSig.length;
   }
   function fillTile(tl) {
     const L = Object.fromEntries(KIND.map((k) => [k, []])), add = (k, x, z, sc, ry, y = height(x, z)) => { m4.compose(p3.set(x, y - 0.02, z), q4.setFromAxisAngle(UP, ry), s3.setScalar(sc)); L[k].push(...m4.elements); };
     const inside = (x, z) => x >= tl.x && z >= tl.z && x < tl.x + TILE && z < tl.z + TILE;
-    const cellFree = (x, z) => { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL); if (a < 0 || b < 0 || a >= N || b >= N) return exits.every((e) => nearExit(e, x, z) > e.w + 0.5) ? 1 : 0; const i = b * N + a; if (map[i] || g.wet[i] || via.has(i) || g.mine(a, b) || (tapado && tapado(i))) return 0; for (let y = b - 1; y <= b + 1; y++) for (let c = a - 1; c <= a + 1; c++) { if (isWet(c, y)) return 2; if (c >= 0 && y >= 0 && c < N && y < N && (g.mine(c, y) || via.has(y * N + c))) return 0; } return 1; };
+    const cellFree = (x, z) => { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL); if (a < 0 || b < 0 || a >= N || b >= N) return exits.every((e) => nearExit(e, x, z) > e.w + 0.5) ? 1 : 0; const i = b * N + a; if (quieta(a, b) || g.wet[i] || via.has(i) || g.mine(a, b) || (tapado && tapado(i))) return 0; for (let y = b - 1; y <= b + 1; y++) for (let c = a - 1; c <= a + 1; c++) { if (isWet(c, y)) return 2; if (c >= 0 && y >= 0 && c < N && y < N && (g.mine(c, y) || via.has(y * N + c))) return 0; } return 1; };
     const slopeAt = (x, z) => Math.hypot(height(x + 0.5, z) - height(x - 0.5, z), height(x, z + 0.5) - height(x, z - 0.5));
     const lattice = (Q, jit, sd, fn) => { for (let i = Math.floor(tl.x / Q) - 1; i <= (tl.x + TILE) / Q + 1; i++) for (let k = Math.floor(tl.z / Q) - 1; k <= (tl.z + TILE) / Q + 1; k++) { const x = (i + 0.5 + (hash2(i, k, sd) - 0.5) * jit) * Q, z = (k + 0.5 + (hash2(i, k, sd + 1) - 0.5) * jit) * Q; if (inside(x, z)) fn(x, z, hash2(i, k, sd + 2), hash2(i, k, sd + 3)); } };
     // fuera: cada cultivo con sus árboles
@@ -447,7 +459,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     // dentro: monte bajo en lo que está sin construir. Solo adorna
     const x0 = Math.round((tl.x + HALF) / CELL), y0 = Math.round((tl.z + HALF) / CELL);
     for (let y = Math.max(0, y0); y < Math.min(N, y0 + TILE / CELL); y++) for (let x = Math.max(0, x0); x < Math.min(N, x0 + TILE / CELL); x++) {
-      const i = y * N + x; if (!g.mine(x, y) || map[i] || g.wet[i] || (extra && extra.has(i)) || (tapado && tapado(i)) || hash2(x, y, 501) > 0.21) continue;
+      const i = y * N + x; if (!g.mine(x, y) || quieta(x, y) || g.wet[i] || (extra && extra.has(i)) || (tapado && tapado(i)) || hash2(x, y, 501) > 0.21) continue;
       const q = fbm(x * 0.13, y * 0.13, 505), k = hash2(x, y, 503); if (q < 0.4 && k < 0.75) continue;
       const X = cellX(x) + (hash2(x, y, 4) - 0.5) * 0.2, Z = cellX(y) + (hash2(x, y, 5) - 0.5) * 0.2, a = hash2(x, y, 7) * 6.28, s = 0.85 + hash2(x, y, 6) * 0.5;
       add(bankOf(x, y) && k < 0.5 ? 'adelfa' : k < 0.12 ? 'oak' : k < 0.5 ? 'bush' : k < 0.62 ? 'rock' : 'flor', X, Z, k < 0.12 ? s * 0.72 : s, a);
@@ -511,11 +523,11 @@ export function createLandscape(scene, { cityMat, landMat }) {
     fino(f) { if (f === fino) return false; fino = f; farSig = ''; for (const ch of chunks) ch.sig = ''; return true; },
     get stats() { return treeStats; },
     // Color de la hierba que hay en (x, z), o null si ahí no crece (para pueblo-cerca.js)
-    verde(x, z) { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL), i = b * N + a; if (a < 0 || b < 0 || a >= N || b >= N || g.wet[i] || via.has(i) || map[i] < 0) return null; if (g.mine(a, b)) ownColor(_c, x, z, 0, false); else outColor(_c, x, height(x, z), z, Math.hypot(height(x + 0.4, z) - height(x - 0.4, z), height(x, z + 0.4) - height(x, z - 0.4)) / 0.8, false); return _c.g > _c.r * 0.97 ? [_c.r, _c.g, _c.b] : null; },
+    verde(x, z) { const a = Math.floor((x + HALF) / CELL), b = Math.floor((z + HALF) / CELL), i = b * N + a; if (a < 0 || b < 0 || a >= N || b >= N || g.wet[i] || via.has(i) || (map[i] < 0 && KINDS[-map[i] - 1]) || (libre && libre.pisa(x, z))) return null; if (g.mine(a, b)) ownColor(_c, x, z, 0, false); else outColor(_c, x, height(x, z), z, Math.hypot(height(x + 0.4, z) - height(x - 0.4, z), height(x, z + 0.4) - height(x, z - 0.4)) / 0.8, false); return _c.g > _c.r * 0.97 ? [_c.r, _c.g, _c.b] : null; },
     // ¿Hay un tronco o una piedra a menos de r de (x, z)? Para no atravesarlos paseando
     tronco(x, z, r) { const a = Math.floor((x + FAR_TREES) / TILE), b = Math.floor((z + FAR_TREES) / TILE), tl = a >= 0 && b >= 0 && a < NT ? tiles[b * NT + a] : null; if (!tl || !tl.L) return false; for (const k in GORDO) { const L = tl.L[k]; if (L) for (let i = 0; i < L.length; i += 16) if (Math.abs(L[i + 12] - x) < 0.12 && Math.abs(L[i + 14] - z) < 0.12 && Math.hypot(L[i + 12] - x, L[i + 14] - z) < r + GORDO[k]) return true; } return false; },
     // t: pueblo · m: mapa de casillas · b: altura de cada edificio. Rehace solo lo que cambia; true si ha cambiado algo
-    update(t, m, b) { T = t; map = m; base = b; g = terrain(t); H = g.H; seed = (t.campo && t.campo.s) | 0; via = new Set(t.via || []); updateFar(); updateVia(); const n = updateChunks(); extra = null; return updateTiles() + n > 0; },
+    update(t, m, b, l = null) { T = t; libre = l; map = m; base = b; g = terrain(t); H = g.H; seed = (t.campo && t.campo.s) | 0; via = new Set(t.via || []); updateFar(); updateVia(); const n = updateChunks(); extra = null; return updateTiles() + n > 0; },
     // Alturas y agua de prueba mientras se da forma al terreno (sin guardar)
     // f(i): casillas en las que hay algo de una fiesta · abre(i): aquellas en las que, además, se abre la tapia
     tapa(f, abre = null) { tapado = f; const era = abierto; abierto = abre; return updateTiles() + (abre || era ? updateChunks() : 0) > 0; },

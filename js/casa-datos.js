@@ -7,8 +7,11 @@ import { MEDIDAS } from './casa-medidas.js';
 // ---------------- Planos ----------------
 // Medidas en metros; x hacia la derecha y z hacia la calle (la fachada mira a +Z).
 // sala: [x0, z0, x1, z1] por dentro. Entre dos salas quedan 16 cm de tabique y por fuera 40 cm de muro.
-// puertas: [sala, sala, centro, ancho, alto, tipo] · fuera: [sala, lado, centro, ancho, alto, desde el suelo, tipo]
-export const TABIQUE = 0.16, MURO = 0.4, ALTO = 2.9, OJOS = 1.56;
+// puertas: [sala, sala, centro, ancho, alto, tipo, desde el suelo] · fuera: [sala, lado, centro, ancho, alto, desde el suelo, tipo]
+// Con dos plantas (pl: 2), las habitaciones de arriba (k: 1) se dibujan al lado de las de abajo, corridas `paso` metros en x, como en el
+// papel de un arquitecto: así cada punto del plano es de una sola habitación. esc: la escalera, que sube de z0 a z1 y sale en las dos plantas
+// (abajo y arriba); de, a: las estancias a las que da. entre: va entre medianeras, sin huecos a los lados
+export const TABIQUE = 0.16, MURO = 0.4, ALTO = 2.9, OJOS = 1.56, PLANTA = 3.15; // PLANTA: de suelo a suelo (PISO en libre/planos.js)
 const s = (id, n, q, tipo, e, o = {}) => ({ id, n, q, tipo, e, ...o });
 const E1 = { s: 'barro', p: 'cal', z: 'almagra' }, EC = { s: 'hidra2', p: 'cal', z: 'azulejo' }, ED = { s: 'barro', p: 'cal', z: '', c: 'crudo' }, EB = { s: 'damero', p: 'cal', z: 'azulejo' }, EP = { s: 'empedrado', p: 'cal', z: 'anil' }, EH = { s: 'hidra', p: 'cal', z: '' };
 export const PLANOS = [
@@ -24,6 +27,11 @@ export const PLANOS = [
     s('sala', 'Sala', [0, 5.0, 5.4, 9.4], 'sala', EH), s('zaguan', 'Zaguán', [5.56, 5.0, 7.6, 9.4], 'paso', { s: 'hidra', p: 'cal', z: 'azulejo' }), s('dorm', 'Dormitorio', [7.76, 5.0, 11.8, 9.4], 'dorm', ED), s('cocina', 'Cocina', [0, 0, 4.4, 4.84], 'cocina', EC), s('patio', 'Patio', [4.56, 0, 8.4, 4.84], 'patio', { s: 'empedrado', p: 'cal', z: 'azulejo' }, { cielo: 1 }), s('bano', 'Baño', [8.56, 0, 11.8, 1.9], 'bano', EB), s('cuarto', 'Cuarto pequeño', [8.56, 2.06, 11.8, 4.84], 'dorm', ED)],
     puertas: [['sala', 'zaguan', 7.6, 1.1, 2.15, 'arco'], ['zaguan', 'dorm', 6.2, 0.9, 2.1, 'puerta'], ['zaguan', 'patio', 6.6, 1.5, 2.3, 'arco'], ['sala', 'cocina', 1.3, 1.0, 2.15, 'arco'], ['cocina', 'patio', 2.6, 1.0, 2.1, 'puerta'], ['patio', 'cuarto', 3.6, 0.9, 2.1, 'puerta'], ['dorm', 'cuarto', 10.9, 0.9, 2.1, 'puerta'], ['cuarto', 'bano', 9.4, 0.8, 2.1, 'puerta']],
     fuera: [['zaguan', 'S', 6.58, 1.2, 2.3, 0, 'calle'], ['sala', 'S', 1.5, 1.0, 1.5, 0.8, 'ventana'], ['sala', 'S', 4.0, 1.0, 1.5, 0.8, 'ventana'], ['dorm', 'S', 9.8, 1.0, 1.5, 0.8, 'ventana'], ['cocina', 'O', 2.3, 1.0, 1.0, 1.2, 'ventana'], ['cuarto', 'E', 3.4, 0.9, 1.1, 1.0, 'ventana'], ['bano', 'E', 0.9, 0.6, 0.6, 1.5, 'ventana']] },
+  { id: 'vecina', n: 'Casa de dos plantas', d: 'Va pegada a las de al lado. Abajo, sala, cocina, despacho y patio; arriba, dos dormitorios, el baño y balcones a la calle.', cost: 2200, ed: [], pl: 2, entre: 1, paso: 9, esc: { q: [0, 3.8, 0.95, 10], z0: 9.05, z1: 4.73, de: 'zaguan', a: 'paso' }, salas: [
+    s('sala', 'Sala', [3.16, 4.9, 7.2, 10], 'sala', EH), s('zaguan', 'Zaguán', [1.11, 3.8, 3.0, 10], 'paso', { s: 'hidra', p: 'cal', z: 'azulejo' }), s('cocina', 'Cocina', [3.16, 0, 7.2, 4.74], 'cocina', EC), s('despacho', 'Despacho', [0, 0, 3.0, 3.64], 'estudio', { s: 'hidra', p: 'cal', z: '' }), s('patio', 'Patio', [0, -4.4, 7.2, -0.4], 'patio', { s: 'empedrado', p: 'cal', z: 'azulejo' }, { cielo: 1 }),
+    s('paso', 'Pasillo de arriba', [10.11, 3.8, 12.0, 5.14], 'paso', { s: 'barro', p: 'cal', z: '' }, { k: 1 }), s('alcoba', 'Alcoba', [10.11, 5.3, 16.2, 10], 'dorm', { s: 'tarima', p: 'cal', z: '', c: 'crudo' }, { k: 1 }), s('dorm2', 'Segundo dormitorio', [12.16, 0, 16.2, 5.14], 'dorm', ED, { k: 1 }), s('bano', 'Baño', [9, 0, 12.0, 3.64], 'bano', EB, { k: 1 })],
+    puertas: [['sala', 'zaguan', 7.3, 1.2, 2.2, 'arco'], ['zaguan', 'esc', 9.52, 0.85, 2.15, 'arco'], ['zaguan', 'cocina', 4.27, 0.8, 2.1, 'puerta'], ['zaguan', 'despacho', 2.0, 0.85, 2.1, 'puerta'], ['sala', 'cocina', 5.6, 1.2, 2.2, 'arco'], ['cocina', 'patio', 4.3, 1.0, 2.15, 'puerta'], ['cocina', 'patio', 6.0, 1.0, 1.05, 'ventana', 1.15], ['despacho', 'patio', 1.5, 1.0, 1.25, 'ventana', 0.95], ['paso', 'esc2', 4.27, 0.85, 2.15, 'arco'], ['paso', 'alcoba', 11.2, 0.85, 2.1, 'puerta'], ['paso', 'dorm2', 4.47, 0.85, 2.1, 'puerta'], ['paso', 'bano', 11.1, 0.8, 2.1, 'puerta']],
+    fuera: [['zaguan', 'S', 2.05, 1.15, 2.3, 0, 'calle'], ['sala', 'S', 5.2, 1.1, 1.5, 0.8, 'ventana'], ['alcoba', 'S', 11.05, 1.0, 2.25, 0, 'balcon'], ['alcoba', 'S', 14.2, 1.0, 2.25, 0, 'balcon'], ['dorm2', 'N', 14.2, 1.0, 1.35, 0.9, 'ventana'], ['bano', 'N', 10.5, 0.7, 0.8, 1.4, 'ventana'], ['esc2', 'S', 9.475, 0.45, 0.8, 1.25, 'ventana']] },
   { id: 'casona', n: 'Casa señorial', d: 'Salón, comedor, biblioteca, dos alcobas y un gran patio en medio.', cost: 3000, alto: 3.3, ed: ['casona'], salas: [
     s('salon', 'Salón', [0, 8.6, 5.84, 13.4], 'sala', { s: 'damero', p: 'papelv', z: 'madera' }), s('zaguan', 'Zaguán', [6.0, 8.6, 9.0, 13.4], 'paso', { s: 'damero', p: 'cal', z: 'azulejo' }), s('comedor', 'Comedor', [9.16, 8.6, 15, 13.4], 'comedor', { s: 'hidra', p: 'papela', z: 'madera' }),
     s('alcoba', 'Alcoba', [0, 3.9, 4.6, 8.44], 'dorm', { s: 'tarima', p: 'papelc', z: '' }), s('patio', 'Patio', [4.76, 3.76, 10.24, 8.44], 'patio', { s: 'empedrado', p: 'cal', z: 'azulejo' }, { cielo: 1 }), s('biblio', 'Biblioteca', [10.4, 2.76, 15, 8.44], 'estudio', { s: 'tarima', p: 'salvia', z: 'madera' }),
@@ -37,17 +45,28 @@ export const PLANOS = [
     puertas: [['salon', 'zaguan', 13.4, 1.4, 2.4, 'arco'], ['zaguan', 'cocina', 13.4, 1.4, 2.4, 'arco'], ['zaguan', 'patio', 8.78, 2.0, 2.6, 'arco'], ['patio', 'alcoba', 8.0, 0.95, 2.1, 'puerta'], ['patio', 'comedor', 7.4, 1.1, 2.2, 'puerta'], ['patio', 'dorm3', 7.0, 0.95, 2.1, 'puerta'], ['patio', 'bano', 11.0, 0.9, 2.1, 'puerta'], ['alcoba', 'dorm2', 3.6, 0.9, 2.1, 'puerta'], ['comedor', 'bodega', 15.6, 1.1, 2.15, 'arco'], ['cocina', 'comedor', 16.4, 1.1, 2.15, 'arco'], ['salon', 'alcoba', 3.8, 0.95, 2.1, 'puerta']],
     fuera: [['zaguan', 'S', 8.78, 1.7, 2.5, 0, 'calle'], ['salon', 'S', 1.8, 1.1, 1.5, 0.85, 'ventana'], ['salon', 'S', 5.0, 1.1, 1.5, 0.85, 'ventana'], ['salon', 'O', 13.0, 1.1, 1.5, 0.85, 'ventana'], ['cocina', 'S', 12.4, 1.1, 1.4, 0.95, 'ventana'], ['cocina', 'S', 15.9, 1.1, 1.4, 0.95, 'ventana'], ['alcoba', 'O', 7.5, 1.0, 1.4, 0.9, 'ventana'], ['dorm2', 'N', 2.4, 1.0, 1.4, 0.9, 'ventana'], ['dorm3', 'N', 7.0, 1.0, 1.4, 0.9, 'ventana'], ['bano', 'N', 11.0, 0.8, 0.8, 1.5, 'ventana'], ['comedor', 'E', 7.4, 1.1, 1.5, 0.85, 'ventana'], ['bodega', 'E', 2.4, 0.7, 0.6, 1.7, 'ventana']] },
 ];
+for (const p of PLANOS) if (p.esc) { const e = p.esc, q = e.q, n = 'Escalera', o = { n, tipo: 'paso', e: {} }; e.abajo = { id: 'esc', q, ...o }; e.arriba = { id: 'esc2', k: 1, q: [q[0] + p.paso, q[1], q[2] + p.paso, q[3]], ...o }; }
 export const planoDe = Object.fromEntries(PLANOS.map((p) => [p.id, p]));
+// Todo lo que se pisa: las estancias y, si la hay, la escalera (que no se amuebla ni sale en las listas)
+export const todas = (p) => (p.esc ? [...p.salas, p.esc.abajo, p.esc.arriba] : p.salas);
+// El plano con los balcones que tiene la fachada (bal, como en libre/fachadas.js). Donde no hay balcón queda una ventana
+const CON = new Map();
+export function conBalcones(p, bal = 'sueltos') {
+  if (!p.fuera.some((f) => f[6] === 'balcon')) return p; const c = `${p.id}|${bal}`; if (CON.has(c)) return CON.get(c); let i = 0;
+  const v = { ...p, fuera: p.fuera.map((f) => (f[6] !== 'balcon' ? f : bal === 'no' || (i++ && (bal === 'uno' || bal === 'cierro')) ? [f[0], f[1], f[2], f[3], 1.35, 0.9, 'ventana'] : [...f.slice(0, 6), bal === 'cierro' ? 'cierro' : 'balcon'])) }; CON.set(c, v); return v;
+}
+// Lo que sube la escalera en cada punto, desde el suelo de abajo
+export const subida = (p, z) => { const e = p.esc; return PLANTA * Math.max(0, Math.min(1, (e.z0 - z) / (e.z0 - e.z1))); };
 export const metros = (p) => Math.round(p.salas.reduce((a, r) => a + (r.q[2] - r.q[0]) * (r.q[3] - r.q[1]), 0));
 
 // Puertas y ventanas con su sitio exacto: { eje, x0, x1, z0, z1, y0, y1, tipo, a, b } (el hueco, con el grueso del muro)
 export function huecos(p) {
   if (p._h) return p._h;
-  const R = Object.fromEntries(p.salas.map((r) => [r.id, r.q])), L = [];
-  for (const [a, b, c, w, h, tipo] of p.puertas) {
-    const A = R[a], B = R[b], near = (u, v) => Math.abs(u - v) < 0.3;
+  const R = Object.fromEntries(todas(p).map((r) => [r.id, r.q])), L = [];
+  for (const [a, b, c, w, h, tipo, y0 = 0] of p.puertas) {
+    const A = R[a], B = R[b], near = (u, v) => Math.abs(u - v) < 0.45;
     let g = null; if (near(A[2], B[0])) g = ['x', A[2], B[0]]; else if (near(B[2], A[0])) g = ['x', B[2], A[0]]; else if (near(A[3], B[1])) g = ['z', A[3], B[1]]; else g = ['z', B[3], A[1]];
-    L.push({ eje: g[0], ...(g[0] === 'x' ? { x0: g[1], x1: g[2], z0: c - w / 2, z1: c + w / 2 } : { x0: c - w / 2, x1: c + w / 2, z0: g[1], z1: g[2] }), y0: 0, y1: h, tipo, a, b });
+    L.push({ eje: g[0], ...(g[0] === 'x' ? { x0: g[1], x1: g[2], z0: c - w / 2, z1: c + w / 2 } : { x0: c - w / 2, x1: c + w / 2, z0: g[1], z1: g[2] }), y0, y1: y0 + h, tipo, a, b, ...(tipo === 'ventana' ? { lado: g[0] === 'x' ? (g[1] === A[2] ? 'E' : 'O') : g[1] === A[3] ? 'S' : 'N' } : {}) });
   }
   for (const [a, lado, c, w, h, y0, tipo] of p.fuera) {
     const A = R[a], q = lado === 'S' ? { eje: 'z', x0: c - w / 2, x1: c + w / 2, z0: A[3], z1: A[3] + MURO } : lado === 'N' ? { eje: 'z', x0: c - w / 2, x1: c + w / 2, z0: A[1] - MURO, z1: A[1] } : lado === 'E' ? { eje: 'x', x0: A[2], x1: A[2] + MURO, z0: c - w / 2, z1: c + w / 2 } : { eje: 'x', x0: A[0] - MURO, x1: A[0], z0: c - w / 2, z1: c + w / 2 };
@@ -378,11 +397,11 @@ export const deObra = (que, id) => DE[que][id || ''] || (PROPIO[que] && /^#[0-9a
 export const precio = (d, t = town()) => Math.max(1, Math.round((d.c * level(t).price) / 5) * 5);
 export const precioCasa = (p, t = town()) => Math.round((p.cost * level(t).price) / 10) * 10;
 export function precioObra(sala, que, id, t = town(), p = null) {
-  const d = deObra(que, id), q = sala.q, n = que === 'c' ? (p ? p.fuera.filter((f) => f[0] === sala.id && f[6] === 'ventana').length : 1) : que === 'm' ? (p ? p.fuera.length + p.puertas.filter((f) => f[5] === 'puerta').length : 1) : (q[2] - q[0]) * (q[3] - q[1]);
+  const d = deObra(que, id), q = sala.q, n = que === 'c' ? (p ? p.fuera.filter((f) => f[0] === sala.id && conCortina(f[6])).length + p.puertas.filter((f) => f[0] === sala.id && f[5] === 'ventana').length : 1) : que === 'm' ? (p ? p.fuera.length + p.puertas.filter((f) => f[5] === 'puerta').length : 1) : (q[2] - q[0]) * (q[3] - q[1]);
   return Math.round((d.c * n * level(t).price) / 5) * 5;
 }
 // Qué se puede reformar en una estancia: los patios no tienen techo, y sin ventanas no hay cortinas
-export const reformable = (p, sala, que) => (que === 't' ? !sala.cielo : que === 'c' ? !sala.cielo && p.fuera.some((f) => f[0] === sala.id && f[6] === 'ventana') : true);
+export const reformable = (p, sala, que) => (que === 't' ? !sala.cielo : que === 'c' ? !sala.cielo && (p.fuera.some((f) => f[0] === sala.id && conCortina(f[6])) || p.puertas.some((f) => f[0] === sala.id && f[5] === 'ventana')) : true);
 
 // ---------------- Guardado ----------------
 // t.hogar = { v:1, c: plano, ed: [x, y] edificio del pueblo donde se vive, pag: lo pagado por la casa,
@@ -396,9 +415,10 @@ export function hogar(t = town()) {
   h.pag = num(h.pag); h.u = num(h.u); if (!h.e || typeof h.e !== 'object') h.e = {};
   const ok = (o) => o && mueble[o.i]; h.m = (Array.isArray(h.m) ? h.m : []).filter((o) => ok(o) && [o.x, o.z].every((v) => typeof v === 'number' && isFinite(v))); h.g = (Array.isArray(h.g) ? h.g : []).filter(ok);
   for (const o of [...h.m, ...h.g]) { o.u = num(o.u) || ++h.u; h.u = Math.max(h.u, o.u); }
+  const mia = t.objs && t.objs[miCasa(t)]; if (mia && mia.L.bal) h.bal = mia.L.bal; else delete h.bal; // los balcones, como en la fachada del pueblo
   return h;
 }
-export const plano = (h) => planoDe[h.c];
+export const plano = (h) => conBalcones(planoDe[h.c], h.bal);
 const techoDe = (p, sala) => (sala.tipo === 'bano' || (p.alto || ALTO) > 3.25 ? 'moldura' : 'vigas'); // el que trae la casa
 export const estilo = (h, sala) => { const e = h.e[h.c] || {}; return { t: techoDe(plano(h), sala), ...sala.e, ...(e[sala.id] || {}), m: (e['*'] || {}).m || '' }; };
 export function ponEstilo(h, sala, que, id) { const e = h.e[h.c] || (h.e[h.c] = {}), k = que === 'm' ? '*' : sala.id; e[k] = { ...(e[k] || {}), [que]: id }; }
@@ -412,6 +432,7 @@ function separados(A, B) { // ejes separadores entre dos rectángulos girados
   return false;
 }
 const dentro = (q, P, m2 = 0) => P.every(([x, z]) => x >= q[0] - m2 && x <= q[2] + m2 && z >= q[1] - m2 && z <= q[3] + m2);
+const conCortina = (tipo) => tipo === 'ventana' || tipo === 'balcon' || tipo === 'cierro';
 // Hueco de paso delante de cada puerta: no se puede tapar
 const pasos = (p) => huecos(p).filter((h) => h.tipo !== 'ventana').map((h) => { const k = 0.32; return h.eje === 'x' ? [[h.x0 - k, h.z0 + 0.06], [h.x1 + k, h.z0 + 0.06], [h.x1 + k, h.z1 - 0.06], [h.x0 - k, h.z1 - 0.06]] : [[h.x0 + 0.06, h.z0 - k], [h.x1 - 0.06, h.z0 - k], [h.x1 - 0.06, h.z1 + k], [h.x0 + 0.06, h.z1 + k]]; });
 // ¿Se puede dejar ahí? Devuelve { ok, why, sala }
@@ -422,7 +443,7 @@ export function cabe(h, o) {
     const M2 = medidaPared(d, o), y0 = o.y + M2[2], y1 = o.y + M2[3], u = w.eje === 'x' ? o.z : o.x, s1 = w.eje === 'x' ? -w.n : w.n, a = u + (s1 > 0 ? M2[0] : -M2[1]), b = u + (s1 > 0 ? M2[1] : -M2[0]);
     if (a < w.d0 - 0.01 || b > w.d1 + 0.01) return no('No cabe en esta pared.');
     if ((!d.fijo && y0 < 0.02) || y1 > (p.alto || ALTO) - (w.sala.cielo ? 0 : 0.02) + (w.sala.cielo ? 0.4 : 0)) return no('Queda demasiado alto o demasiado bajo.');
-    for (const q of huecos(p)) { if (q.eje !== w.eje || (q.a !== w.sala.id && q.b !== w.sala.id)) continue; const pos = q.eje === 'x' ? [q.x0, q.x1] : [q.z0, q.z1]; if (Math.min(...pos.map((v) => Math.abs(v - w.en))) > 0.05) continue; const [q0, q1] = q.eje === 'x' ? [q.z0, q.z1] : [q.x0, q.x1]; const mg = q.tipo === 'ventana' && !w.sala.cielo && estilo(h, w.sala).c ? 0.3 : q.tipo === 'ventana' ? 0.05 : 0.09; if (a < q1 + mg && b > q0 - mg && y0 < q.y1 + 0.06 && y1 > q.y0 - 0.06) return no(q.tipo === 'ventana' ? 'Ahí está la ventana.' : 'Ahí está la puerta.'); }
+    for (const q of huecos(p)) { if (q.eje !== w.eje || (q.a !== w.sala.id && q.b !== w.sala.id)) continue; const pos = q.eje === 'x' ? [q.x0, q.x1] : [q.z0, q.z1]; if (Math.min(...pos.map((v) => Math.abs(v - w.en))) > 0.05) continue; const [q0, q1] = q.eje === 'x' ? [q.z0, q.z1] : [q.x0, q.x1]; const vt = conCortina(q.tipo), mg = vt && !w.sala.cielo && estilo(h, w.sala).c ? 0.3 : vt ? 0.05 : 0.09; if (a < q1 + mg && b > q0 - mg && y0 < q.y1 + 0.06 && y1 > q.y0 - 0.06) return no(q.tipo === 'ventana' ? 'Ahí está la ventana.' : q.tipo === 'balcon' || q.tipo === 'cierro' ? 'Ahí está el balcón.' : 'Ahí está la puerta.'); }
     for (const v of h.m) { if (v.u === o.u) continue; const e = mueble[v.i]; if (e.t !== 'pared') continue; const w2 = pared(p, v.x, v.z, v.a); if (!w2 || w2.sala !== w.sala || w2.lado !== w.lado) continue; const m3 = medidaPared(e, v), u2 = w.eje === 'x' ? v.z : v.x, a2 = u2 + (s1 > 0 ? m3[0] : -m3[1]), b2 = u2 + (s1 > 0 ? m3[1] : -m3[0]); if (a < b2 - 0.01 && b > a2 + 0.01 && y0 < v.y + m3[3] - 0.01 && y1 > v.y + m3[2] + 0.01) return no(`Choca con: ${e.n.toLowerCase()}.`); }
     return { ok: true, sala: w.sala };
   }
@@ -491,10 +512,10 @@ export const limpia = (o) => { for (const k of Object.keys(o)) if (o[k] === unde
 export function alTrastero(h, u) { const L = [u, ...hijos(h, u).map((o) => o.u)]; for (const v of L) { const i = h.m.findIndex((o) => o.u === v); if (i < 0) continue; const [o] = h.m.splice(i, 1); for (const k of ['x', 'z', 'y', 'a', 'en']) delete o[k]; h.g.push(o); } return L.length; }
 export function vende(t, h, u) { let n = 0; for (const v of [...hijos(h, u).map((o) => o.u)]) alTrastero(h, v); for (const L of [h.m, h.g]) { const i = L.findIndex((o) => o.u === u); if (i >= 0) { n = num(L[i].c); L.splice(i, 1); } } t.plata += n; return n; }
 // Edificio del pueblo donde se vive: el elegido o, si ya no está, otro del mismo tipo
-export function edificio(t, h = hogar(t)) { const p = plano(h), en = h.ed && t.objs.findIndex((o) => o.x === h.ed[0] && o.y === h.ed[1] && p.ed.includes(o.b)); if (en != null && en >= 0) return en; for (const b of p.ed) { const k = t.objs.findIndex((o) => o.b === b); if (k >= 0) return k; } return t.objs.findIndex((o) => EDIF[o.b] && EDIF[o.b].cat === 'casas'); }
+export const miCasa = (t) => t.objs.findIndex((o) => o.L && o.L.hog); // la casa propia, si está en el pueblo tal como es por dentro
+export function edificio(t, h = hogar(t)) { const mia = miCasa(t); if (mia >= 0) return mia; const p = plano(h), en = h.ed && t.objs.findIndex((o) => o.x === h.ed[0] && o.y === h.ed[1] && p.ed.includes(o.b)); if (en != null && en >= 0) return en; for (const b of p.ed) { const k = t.objs.findIndex((o) => o.b === b); if (k >= 0) return k; } return t.objs.findIndex((o) => EDIF[o.b] && EDIF[o.b].cat === 'casas'); }
 // Si se mueve en el pueblo el edificio donde se vive, la casa va con él. Hay que llamarla antes de cambiarlo de sitio
-export function siSeMueve(t, o, x, y) { const h = t.hogar; if (h && t.objs[edificio(t, h)] === o) h.ed = [x, y]; }
-export const hayPara = (t, p) => t.objs.some((o) => p.ed.includes(o.b));
+export function siSeMueve(t, o, x, y) { const h = t.hogar; if (h && !o.L && t.objs[edificio(t, h)] === o) h.ed = [x, y]; }
 // Lo que cuesta mudarse, descontando lo pagado por la casa de ahora
 export const mudanza = (t, h, p) => precioCasa(p, t) - num(h.pag);
 export function muda(t, h, id) {

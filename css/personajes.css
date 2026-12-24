@@ -83,6 +83,12 @@
 .gt-nombres span{position:absolute;left:0;top:0;padding:3px 9px 4px;border-radius:999px;background:var(--deep,var(--night));color:#fff;font:700 .78rem/1.15 var(--sans);white-space:nowrap;opacity:0;transition:opacity .25s;will-change:transform;box-shadow:0 1px 5px rgba(20,28,50,.25)}
 .gt-nombres span.yo{background:var(--fill,var(--green))}
 .gt-nombres span.on{opacity:.94}
+.gt-nombres span.pin{display:flex;align-items:center;gap:5px;height:32px;padding:0 13px 0 5px;border:2px solid #fff;font-size:.86rem;box-shadow:0 2px 9px rgba(20,28,50,.38)}
+.gt-nombres span.pin i{flex:none;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.22)}
+.gt-nombres span.pin svg{width:15px;height:15px}
+.gt-nombres span.pin.on{opacity:1}
+.gt-nombres span.pin::after{content:"";position:absolute;left:50%;top:100%;margin:0 0 0 -7px;border:7px solid transparent;border-top:9px solid #fff;border-bottom:0}
+.gt-nombres span.pin.borde::after{top:50%;margin:-8px 0 0 -6px;border:8px solid transparent;border-left:12px solid #fff;border-right:0;transform:translate(var(--ax,0),var(--ay,0)) rotate(var(--ag,0rad))}
 .gt-nombres.sitios span{padding:4px 10px 5px;border-radius:9px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .gt-nombres span.punto{width:14px;height:14px;padding:0;font-size:0;border:2.5px solid #fff}
 .rm .gt-nombres span{transition:none}

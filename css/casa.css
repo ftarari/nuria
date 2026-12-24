@@ -6,6 +6,7 @@
 .cs-salas[hidden],.cs-hud[hidden],.cs .pv-bottom[hidden],.cs .pv-tools[hidden],.cs-pie[hidden]{display:none}
 .cs-salas::-webkit-scrollbar{display:none}
 .cs-sala{flex:none;min-height:44px;padding:0 15px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:700 .95rem/1 var(--sans);box-shadow:var(--shadow)}
+.cs-planta{flex:none;align-self:center;padding:0 2px 0 8px;color:var(--ink);opacity:.75;font:600 .85rem/1 var(--sans)}
 .cs-sala.on{background:var(--deep,var(--night));border-color:var(--deep,var(--night));color:#fff}
 .cs .pv-harvest svg:last-child,.cs .pv-harvest>svg{width:24px;height:24px;margin:0;color:var(--green)}
 .cs .pv-build svg{width:24px;height:24px}

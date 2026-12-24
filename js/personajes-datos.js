@@ -198,6 +198,8 @@ export function ficha(p) {
 // Los que salen a la calle: su ficha y cómo se mueven, listos para js/gente.js
 const vivo = (p) => ({ id: p.id, nombre: p.n, yo: p.yo, casa: p.donde === 'casa', edad: p.f.edad, hombre: p.f.hombre, f: ficha(p), anda: p.anda, quieta: p.quieta });
 export const enLaCalle = (l = personajes()) => l.filter((p) => p.donde !== 'no').map(vivo);
+// Los que se ven en el pueblo. Quien juega sale siempre, aunque todavía no se haya hecho su personaje (sinHacer)
+export const enElPueblo = (l = personajes()) => (l.some((p) => p.yo) ? enLaCalle(l) : [{ ...vivo(nuevo('mujer', 1)), id: 'yo', sinHacer: 1 }, ...enLaCalle(l)]);
 
 // ---------------- Visitas ----------------
 // Hoy: a quién se ha invitado a casa y a quién se ha despedido. No va en la copia de seguridad: mañana se empieza de nuevo

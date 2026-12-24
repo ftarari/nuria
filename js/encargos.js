@@ -7,7 +7,7 @@
 //   { v:1, l: abiertos, vistos: los que ya han salido, por orden, por: {vecino: hechos}, hechos, hoy: { d, n: propuestos hoy }, reg: regalos dados }
 //   Lo que se construye por un encargo lleva en el pueblo q: el vecino que lo pidió.
 //   abierto = { i: cuál, e: 0 sin leer · 1 leído · 2 cumplido, m: monedas, r: regalo [mueble, color], b: cuántos había al leerlo, j: junto a qué }
-import { town, saveTown, byId, population, statusOf, price, cells, canPlace, terrain, objDims, STREETS, N, landPrice, landLeft } from './pueblo-datos.js';
+import { plazasDe, town, saveTown, byId, population, statusOf, price, cells, canPlace, terrain, objDims, deTipo, STREETS, N, landPrice, landLeft } from './pueblo-datos.js';
 import { settings, get } from './store.js';
 import { dayKey, clamp } from './util.js';
 import { worth, allPlus } from './monedas.js';
@@ -48,17 +48,20 @@ export const delVecino = (t, q) => estado(t).l.find((e) => TODOS[e.i].q === q);
 
 // ---------------- Lo que piden ----------------
 const hueco = (a, b) => { const [w, d] = objDims(a), [W, D] = objDims(b); return Math.max(a.x - (b.x + W), b.x - (a.x + w), a.y - (b.y + D), b.y - (a.y + d), 0); };
+const obras = (t) => (t.calles ? [...t.objs, ...plazasDe(t)] : t.objs);
 // Lo que hay ahora de lo que se pide
 function cuenta(t, x, j) {
-  if (x.calle) return STREETS.reduce((a, k) => a + (x.calle.includes(k) ? (t.st[k] || []).length : 0), 0);
+  if (x.calle) return STREETS.reduce((a, k) => a + (x.calle.includes(k) ? deTipo(t, k) : 0), 0);
   if (x.tierra) return Object.keys(t.land).length;
-  return t.objs.filter((o) => sirve(t, { i: x.i, j }, o)).length;
+  return obras(t).filter((o) => sirve(t, { i: x.i, j }, o)).length;
 }
 export const progreso = (t, e) => { const x = TODOS[e.i]; return { hay: x.juega || !e.e ? 0 : clamp(cuenta(t, x, e.j) - (e.b || 0), 0, x.n), de: x.n || 1 }; };
 export const alLado = (e) => { const l = LUGAR[e.j]; return l ? `junto a ${l}`.replace('junto a el ', 'junto al ') : ''; };
+// Las casas sin cuadrícula valen por las de siempre que se les parezcan
+const LIBRES = { casita: () => true, casa: () => true, hilera: (L) => !L.suelta, patio: (L) => !!L.pat && L.pat !== 'no', casa2: (L) => L.pl > 1, casona: (L) => L.pl > 1 };
 // ¿Vale para el encargo este edificio, puesto o por poner? o: { b, x, y, r }
-export const sirve = (t, e, o) => (TODOS[e.i].pon || []).includes(o.b) && (!e.j || t.objs.some((c) => c.b === e.j && c !== o && hueco(o, c) < CERCA));
-const hay = (t, l) => t.objs.some((o) => l.includes(o.b));
+export const sirve = (t, e, o) => (TODOS[e.i].pon || []).some((id) => id === o.b || (o.L && LIBRES[id] && LIBRES[id](o.L))) && (!e.j || obras(t).some((c) => c.b === e.j && c !== o && hueco(o, c) < CERCA));
+const hay = (t, l) => obras(t).some((o) => l.includes(o.b));
 // Lo que se puede construir ya de lo que vale para este encargo (desbloqueado y sin llegar al tope)
 const posibles = (t, x) => (x.pon || x.calle).filter((id) => { const s = statusOf(byId[id], t); return !s.lock && !s.full; });
 export function coste(t, x) {
@@ -68,7 +71,7 @@ export function coste(t, x) {
 // Un hueco libre junto a un edificio de los que dice el encargo: el más pegado, y mejor delante que detrás
 function huecoJunto(t, m, b, j) {
   let best = null;
-  t.objs.forEach((o) => {
+  obras(t).forEach((o) => {
     if (o.b !== j) return;
     const [W, D] = objDims(o), [w, d] = [b.w, b.d];
     for (let y = o.y - d - 1; y <= o.y + D + 1; y++) for (let x = o.x - w - 1; x <= o.x + W + 1; x++) {

@@ -5,14 +5,14 @@
 import { h, tap, toast, ICON } from './ui.js';
 import { get, set, settings } from './store.js';
 import { dayKey, esc } from './util.js';
-import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, farSpot, statusOf, addObj, removeObj, nuevaV, iglesiaMayor, ponMayor, IGLESIAS, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, SITIO_MAX, llamado, ponNombre, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, ampliables, tieneErmita, enErmita, sitioErmita, recinto, ERMITA, K_ERMITA, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
-import { hogar, edificio, plano, siSeMueve } from './casa-datos.js';
+import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, farSpot, statusOf, addObj, removeObj, ponSuelto, mideGiro, centroEn, casillasEn, nuevaV, iglesiaMayor, ponMayor, IGLESIAS, line, LIBRE, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, SITIO_MAX, llamado, ponNombre, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, ampliables, tieneErmita, sitioErmita, recinto, ERMITA, K_ERMITA, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
+import { hogar, edificio, plano, siSeMueve, miCasa } from './casa-datos.js';
 import { panelGraficos, enBreve } from './graficos.js';
 import { pasear, saludo } from './paseo.js';
 import { VOLUMENES, volumen, ponVolumen, fuerza } from './ambiente-volumen.js';
 import { calla as callaMusica } from './musica-fondo.js';
 import { efecto } from './efectos.js';
-import { enLaCalle, invita, invitado } from './personajes-datos.js';
+import { enElPueblo, invita, invitado } from './personajes-datos.js';
 import { crearTarjeta, LAPIZ } from './gente-tarjeta.js';
 import { crearDespacho, resumen } from './encargos-pantalla.js';
 import { avisos } from './encargos.js';
@@ -20,12 +20,13 @@ import { VECINOS } from './encargos-datos.js';
 import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad, falta, pendiente, saleSiempre, eligeHermandad, LAS_HERMANDADES, romeriaElegida, eligeRomeria, LAS_ROMERIAS } from './fiestas.js';
 import { COIN, num, coinsTxt } from './monedas.js';
 import { baremo } from './baremo.js';
+import { creaObra } from './pueblo-obra.js';
+import { trazado, cabeSuelto, arrima, huecoSuelto } from './pueblo-libre.js';
 
 export { population, townTitle };
 const rv = () => Math.floor(Math.random() * 1000);
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-const streetCost = (b) => `${coinsTxt(b.cost)} por casilla.`;
 
 // ---------------- Tarjeta de la pantalla de inicio ----------------
 const SIERRA = '<svg class="sierra" viewBox="0 0 300 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60V38l30-14 22 10 30-24 26 16 24-12 30 20 26-14 34 18 28-12 30 14 20-6v46z" fill="#C9D3C0"/><path d="M0 60V46l40-10 30 8 36-16 30 12 28-8 36 14 30-10 40 12 30-6v18z" fill="#A9B99B"/></svg>';
@@ -79,6 +80,7 @@ const I = {
   basket: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h18l-2 9H5z"/><path d="M8 10l3-6M16 10l-3-6"/></svg>',
 };
 Object.assign(I, {
+  stop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M9 6v12M15 6v12"/></svg>', check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg>',
   walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4.500" r="1.800"/><path d="M9 21l2.500-5.500L10 12l1-4 3 2 3 1M11 8l-3 2-1 3M11.500 15.500 15 21"/></svg>',
   star: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.500 3.500l1.700 3.700 4 .5-3 2.700.8 4-3.500-2-3.500 2 .8-4-3-2.700 4-.5z"/><path d="M9.300 14.200 3.500 20M7.300 11.200 3 14.300M12.700 16.300 9.500 20.500"/></svg>',
   key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M10 19v-5h4v5"/></svg>',
@@ -129,10 +131,9 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   const noGesture = (e) => e.preventDefault();
   root.addEventListener('gesturestart', noGesture);
 
-  const gente = irAGente ? enLaCalle() : []; // los personajes creados que andan por la calle
+  const gente = irAGente ? enElPueblo() : []; // los personajes creados que andan por la calle
   let view = null, suena = null, closed = false, mode = null, lastCat = get('puebloCat', 'casas'), confirmRm = false;
   let place = null;   // edificio que se está colocando: { id, x, y, r, v, m?, move?, turned }
-  let pen = null;     // trazado de calles: { kind, erase, undo }
   let dig = null;     // terreno: { tool, wide, dry, undo, sel: [parcelas elegidas], path }
   let spot = null;    // casilla elegida para construir
   // Los encargos de los vecinos (encargos-pantalla.js)
@@ -140,6 +141,12 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     root, tarjeta, abre: (m, c) => { clearMarks(); openTray(m, c); }, cierra: () => closeTray(), cabeza: (a, b) => head(a, b), cabecera: (p) => refreshHead(p), vista: () => view, modo: () => mode, juega: (id) => juega && juega(id),
     coloca: (id, s) => startPlace(id, -1, false, s), calles: (k) => startPaint(k), terreno: () => startLand('ampliar'), catalogo: (c) => { lastCat = c; openCatalog(null); }, pasea: (en) => startWalk(null, en), deja: () => { if (walk) walk.fuera(); },
     aPie: () => { if (!walk || !view.pie) return null; const e = view.pie.paseo.e; return { x: e.x, z: e.z, giro: e.giro }; },
+  });
+  // Calles y casas a medida (pueblo-obra.js)
+  const obra = creaObra({
+    vista: () => view, plana: () => root.classList.contains('pv-flatmode'), abre: (m, c) => { place = null; clearMarks(); openTray(m, c); }, cierra: () => closeTray(), cabeza: (a, b, c, d) => head(a, b, c, d), act: (...q) => act(...q), iconos: I,
+    cabecera: () => { refreshHead(true); goal.hidden = true; }, foto: () => snapSoon(), catalogo: () => openCatalog(spot), mira: () => desp.mira(), nuevas: () => novedades(), casaMia: (k) => !!irACasa && homeOf(town()) === k,
+    entra: (k) => entraEn(k), cajaNombre: (v, b) => sitioBox(v, b),
   });
   let lightMode = get('puebloLuz', 'auto');
   if (!LIGHTS.some((l) => l[0] === lightMode)) lightMode = 'auto';
@@ -187,15 +194,16 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   const insetNow = () => (tray.hidden ? 0 : tray.offsetHeight + 12);
   const trayRO = new ResizeObserver(() => { if (view) view.setInset(insetNow()); });
   trayRO.observe(tray);
-  function clearMarks() { if (!view) return; view.select(null); view.preview(null); view.mark([]); view.plots(null); }
+  function clearMarks() { if (!view) return; view.marca(null); view.select(null); view.preview(null); view.mark([]); view.plots(null); }
   function closeTray() {
-    root.classList.remove('pv-afina'); mode = null; place = null; pen = null; dig = null; spot = null; confirmRm = false;
+    obra.suelta(); root.classList.remove('pv-afina'); mode = null; place = null; dig = null; spot = null; confirmRm = false;
     tray.hidden = true; tray.innerHTML = ''; bar.hidden = false; ir.hidden = !irACasa || !!(view && !view.andar);
     if (view) { clearMarks(); view.showGrid(false); view.setInset(0); }
     refreshHead(); hayFiesta(); porSiCelebra(); if (walk) titleSub.textContent = 'A pie';
     desp.refresca(); desp.siguiente();
   }
   function openTray(m, content) {
+    if (!['paint', 'fachada'].includes(m) && ['paint', 'fachada'].includes(mode)) obra.suelta();
     mode = m; confirmRm = false; tarjeta.cierra();
     tray.className = 'pv-tray m-' + m;
     tray.innerHTML = ''; tray.append(...content.filter(Boolean)); tray.hidden = false;
@@ -233,7 +241,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
 
   // ---------- catálogo ----------
   function openCatalog(cell, showId) {
-    clearMarks(); place = null; pen = null; spot = cell;
+    clearMarks(); place = null; spot = cell;
     const t = town(), miss = growth(t).miss;
     let pick = showId || null;
     const tabs = h('div', { class: 'pv-tabs', role: 'tablist' }), cards = h('div', { class: 'pv-cards' }), foot = h('div', { class: 'pv-foot', hidden: true });
@@ -247,7 +255,16 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       [...tabs.children].forEach((tb) => { const on = tb.dataset.cat === cat; tb.classList.toggle('on', on); tb.setAttribute('aria-selected', on ? 'true' : 'false'); if (on) tabs.scrollTo({ left: tb.offsetLeft - 60, behavior: 'auto' }); });
       cards.innerHTML = ''; cards.scrollTop = 0;
       const x = town();
-      for (const b of BUILD.filter((bb) => bb.cat === cat)) {
+      if (cat === 'casas' && !root.classList.contains('pv-flatmode')) { // las que se amoldan a su solar, lo primero
+        const im = h('img', { alt: '', width: 72, height: 72, src: BLANK }), c = h('button', { class: 'pv-card pv-medida', type: 'button' }, im, h('span', { class: 'pv-medida-txt' }, h('b', {}, 'Casas a medida'), h('span', {}, 'Pegadas unas a otras o sueltas, en cualquier dirección. Tú eliges el tejado, los colores, los balcones…')));
+        lazyThumb(im, 'casas'); tap(c, () => obra.casas(), 160); cards.append(c);
+        if (irACasa) { const hay = miCasa(x) >= 0, im2 = h('img', { alt: '', width: 72, height: 72, src: BLANK }), m = h('button', { class: 'pv-card pv-medida', type: 'button' }, im2, h('span', { class: 'pv-medida-txt' }, h('b', {}, 'Mi casa'), h('span', {}, hay ? 'Ya está en el pueblo. Muévela, gírala o cámbiale la fachada.' : `Tu ${plano(hogar(x)).n.toLowerCase()}, igual por fuera que por dentro: las mismas ventanas, el mismo patio. Gratis.`))); lazyThumb(im2, 'hogar'); tap(m, () => obra.miCasa(), 160); cards.append(m); }
+      }
+      if (cat === 'ocio' && !root.classList.contains('pv-flatmode')) { // la que se dibuja con el dedo
+        const st = statusOf(byId.plaza, x), im = h('img', { alt: '', width: 72, height: 72, src: BLANK }), c = h('button', { class: 'pv-card pv-medida' + (st.lock ? ' off' : ''), type: 'button' }, im, h('span', { class: 'pv-medida-txt' }, h('b', {}, 'Plaza a mano alzada'), h('span', {}, st.lock ? st.long : 'De la forma que quieras: rodeas el sitio con el dedo. Tú eliges el suelo, los árboles y lo que va en medio.')));
+        lazyThumb(im, 'via:plaza'); tap(c, () => (st.lock ? toast(st.long) : startPaint('plaza')), 160); cards.append(c);
+      }
+      for (const b of BUILD.filter((bb) => bb.cat === cat && !bb.libre)) {
         const st = statusOf(b, x), im = h('img', { alt: '', width: 72, height: 72, src: BLANK }), want = miss && miss.any.includes(b.id);
         lazyThumb(im, b.id);
         const card = h('button', { class: 'pv-card' + (st.ok ? '' : ' off') + (pick === b.id ? ' sel' : ''), type: 'button', 'data-id': b.id, 'aria-label': `${b.name}, ${sizeTxt(b)}, ${coinsTxt(price(b, x))}${st.ok ? '' : '. ' + st.long}` },
@@ -271,54 +288,99 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   // ---------- los personajes propios ----------
   // Al tocarlos: qué dicen y qué se puede hacer. p: { id, nombre, yo, casa, edad… } · dice: lo que contesta · pie: se le ha encontrado paseando
   function tocaMio(p, dice) {
-    const cambia = irAGente && [LAPIZ, 'Cambiar', () => irAGente(p.id)]; if (p.yo) { tarjeta.abre({ nombre: p.nombre || 'Tu personaje', texto: 'Eres tú, dando una vuelta.', acciones: [[I.walk, 'Pasear', () => startWalk(), 1], cambia] }); return; }
+    if (p.yo) { abreGuia(); return; } const cambia = irAGente && [LAPIZ, 'Cambiar', () => irAGente(p.id)];
     const a = [cambia]; if (!dice) a.unshift([I.walk, 'Acompañar', () => { if (view && view.sigue) view.sigue(p.id); }, 1]); if (irACasa && !p.casa) a.unshift(invitado(p.id) ? null : [I.key, 'Invitar a casa', () => { invita(p.id); toast(`${p.nombre || 'Tu invitado'} se pasará hoy por tu casa.`, 3200); }, !!dice]);
     tarjeta.abre({ nombre: p.nombre || 'Sin nombre', texto: dice || (p.casa ? 'Ha salido un rato de casa.' : 'Paseando por el pueblo.'), acciones: a });
+  }
+
+  // ---------- mandar al personaje de Nuria ----------
+  // Desde arriba: se toca su rótulo y, después, el sitio al que tiene que ir. Queda abierto para poder mandarla a otro
+  const yoMia = () => gente.find((p) => p.yo); let va = null, guiaUI = null; // va: a dónde va, { k, n: cómo se llama, falta, ya: ha llegado }
+  const puedeEntrar = (k) => { const o = town().objs[k]; return !!o && !!view && !!view.andar && (!!o.L || k === homeOf(town())); }; // los sitios en los que se puede entrar
+  const sitioDe = (k) => { if (k === K_ERMITA) return town().ermita.n || 'la ermita'; const o = town().objs[k]; return !o ? '' : k === homeOf(town()) ? 'tu casa' : o.n ? `«${o.n}»` : o.L ? 'esa casa' : `«${byId[o.b].name}»`; };
+  function guardaYo() { const y = view && view.yo; if (y) { const m = get('puebloYo', {}) || {}; m[town().id] = [y.x, y.z, y.rumbo].map((v) => Math.round(v * 100) / 100); set('puebloYo', m); } }
+  function abreGuia() {
+    const p = yoMia(); if (!p || !view || !view.manda || !view.yo || walk) return; place = null; if (mode) closeTray(); clearMarks(); if (view.asoma) view.asoma(); if (!view.yo.anda) va = null;
+    const estado = h('p', { class: 'pv-status ok' }), manos = h('div', { class: 'pv-acts' }); guiaUI = { estado, manos }; openTray('guia', [head(esc(p.nombre || 'Tu personaje')), estado, manos]); pintaGuia();
+  }
+  function pintaGuia() {
+    if (mode !== 'guia' || !guiaUI) return; const { estado, manos } = guiaUI, p = yoMia(), anda = va && !va.ya, lejos = va && va.falta > 4;
+    estado.textContent = !va ? 'Toca en el pueblo adonde quieras que vaya.' : anda ? `${va.n ? `Va a ${va.n}` : 'Va para allá'}${lejos ? ', hasta donde se pueda llegar' : ''}. Puedes tocar otro sitio.` : lejos ? 'Más cerca no se puede llegar. Toca otro sitio.' : `${va.n ? `Ha llegado a ${va.n}` : 'Ya está ahí'}. Toca otro sitio para seguir.`;
+    manos.innerHTML = ''; manos.append(...(anda ? [act(I.check, 'Llegar ya', () => mandala(va.q, true)), act(I.stop, 'Que se pare', () => { view.para(); va = null; guardaYo(); pintaGuia(); })]
+      : [va && puedeEntrar(va.q.k) ? act(I.key, 'Entrar', () => { const k = va.q.k; closeTray(); entraEn(k); }, 'pv-grow') : null, view.andar ? act(I.walk, 'Pasear', () => startWalk()) : null, irAGente ? act(LAPIZ, 'Su aspecto', () => irAGente(p.sinHacer ? null : p.id)) : null].filter(Boolean)));
+    if (view) view.setInset(insetNow());
+  }
+  // q: { k } un edificio, o { p } un punto, en metros
+  function mandala(q, ya = false) {
+    const mio = { q, n: q.k !== -1 ? sitioDe(q.k) : '', falta: 0, ya: false }, r = view.manda({ ...q, ya }, () => { mio.ya = true; if (va !== mio) return; guardaYo(); pintaGuia(); }); if (!r) { toast('Hasta ahí no se puede llegar andando.'); return; }
+    mio.falta = r.falta; va = mio; if (!r.largo) mio.ya = true; if (mio.ya) guardaYo(); pintaGuia();
   }
 
   // ---------- pasear a pie y la casa propia ----------
   let walk = null;
   back.antes = () => { if (!walk) return false; walk.fuera(); return true; };
   const homeOf = (t) => edificio(t, hogar(t));
-  function startWalk(desde, en = null) {
+  const entraEn = (k) => { if (irACasa && homeOf(town()) === k) irACasa(); else if (view && view.andar) startWalk(null, null, k); };
+  function startWalk(desde, en = null, dentro = -1) { // dentro: casa a medida en la que se entra nada más empezar
     if (!view || !view.andar || walk) return; if (mode) closeTray(); hint.hidden = true;
-    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, en, pide: (n) => desp.toca(n), titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), afina: () => openGraficos(), alAcabar: () => { if (mode) closeTray(); walk = null; tarjeta.cierra(); refreshHead(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '', habla: (p, claves) => { if (suena) suena.habla(p, claves); } }); if (walk) tarjeta.cierra();
+    if (!en && !desde && dentro < 0 && view.yo) { const y = view.yo; en = { x: y.x / 10, z: y.z / 10, giro: y.rumbo + Math.PI }; } va = null; // desde donde está su personaje
+    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, en, ante: dentro, pide: (n) => desp.toca(n), titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), afina: () => openGraficos(), alAcabar: () => { if (mode) closeTray(); walk = null; guardaYo(); tarjeta.cierra(); refreshHead(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '', habla: (p, claves) => { if (suena) suena.habla(p, claves); } }); if (walk) { tarjeta.cierra(); if (dentro >= 0) view.entrar(dentro); }
   }
 
   // ---------- colocar un edificio (nuevo o que se mueve) ----------
   let pUI = null;
+  // Un edificio se coloca por casillas o fuera de la cuadrícula. Fuera va en metros (place.X, Z y g, hacia dónde mira): se arrima solo a la calle
+  // que tenga cerca, y a mano gira de quince en quince grados. Mientras no se elija, va suelto si en el pueblo hay calles sueltas
+  const plano3 = () => !view || root.classList.contains('pv-flatmode'), sueltos = (t) => !plano3() && get('puebloSuelto', !!(t.calles && t.calles.length)), solar = () => place.p || (place.p = trazado(town(), place.move));
   function startPlace(id, moving = -1, grow = false, sitio = null) {
     const t = town(), b = byId[id], o = moving >= 0 ? t.objs[moving] : moving === K_ERMITA ? t.ermita : null, mini = !!(o && o.m && !grow);
     const c = o ? [o.x, o.y] : spot || (view ? view.center() : [N / 2, N / 2]), m = cells(t);
-    place = { id, n: '', v: o ? o.v || 0 : nuevaV(t, id), m: mini ? 1 : 0, move: moving, turned: false, x: c[0], y: c[1], r: o ? o.r : 0 };
+    place = { id, b: id, n: '', v: o ? o.v || 0 : nuevaV(t, id), m: mini ? 1 : 0, move: moving, turned: false, x: c[0], y: c[1], r: o ? o.r : 0 };
     if (b.campo && !o) sitio = sitioErmita(t); // el mejor sitio del campo, para empezar
     if (sitio) Object.assign(place, { x: sitio.x, y: sitio.y, r: sitio.r });
-    else if (!b.campo && (!o || grow)) {
-      const s = findSpot(t, m, b, c[0], c[1], { mini, skip: moving, max: 14 }) || findSpot(t, m, b, c[0], c[1], { mini, skip: moving, street: false, max: 14 }) || (o ? null : farSpot(t, m, b, c[0], c[1]));
-      if (s) Object.assign(place, { x: s.x, y: s.y, r: s.r });
+    else if (o && o.g != null) { deja(o.X, o.Z, o.g); const q = arrima(solar(), b, o, mini); place.turned = !q || Math.abs(Math.sin((q.g - o.g) / 2)) > 0.02; } // si estaba girado a mano, así se queda
+    else if (!b.campo && !o && sueltos(t)) { // junto a la calle más cercana; si ahí no cabe, donde cabría por casillas
+      const q = centroEn(b, c[0], c[1], 0, false); let s = huecoSuelto(solar(), b, q.X, q.Z, false, 45); if (!s) { enCasillas(t, m, b, c, mini, moving, o); s = centroEn(b, place.x, place.y, place.r, false); if (!cabeSuelto(solar(), b, s).ok) s = huecoSuelto(solar(), b, q.X, q.Z, false, 400) || s; } deja(s.X, s.Z, s.g);
     }
-    const status = h('p', { class: 'pv-status' });
+    else if (!b.campo && (!o || grow)) enCasillas(t, m, b, c, mini, moving, o);
+    const status = h('p', { class: 'pv-status' }), manos = h('div', { class: 'pv-place' });
     const go = h('button', { class: 'btn pv-buildbtn', type: 'button' }); tap(go, commitPlace);
-    const nombre = b.nom && !o ? sitioBox('', b, (v) => { if (place) place.n = v; }) : null;
-    pUI = { status, go, nombre };
+    const nombre = b.nom && !o ? sitioBox('', b, (v) => { if (place) place.n = v; }) : null, llave = b.campo || plano3() ? null : obra.llave('Cuadrícula', cambiaModo);
+    pUI = { status, go, nombre, manos, llave };
     clearMarks();
     openTray('place', [
       head(o ? `${grow ? 'Ampliar' : 'Mover'}: ${llamado(o)}` : b.name, [sizeTxt(b, mini), esc(facts(b, t))].filter(Boolean).join(' · '), thumbNow(id, mini, b.caras ? place.v : 0), o ? null : () => openCatalog(spot)),
-      status, nombre,
-      h('div', { class: 'pv-place' }, act(I.turn, 'Girar', turnPlace), go),
+      h('div', { class: 'pv-estado' }, status, llave), nombre, manos,
     ]);
-    updatePlace();
-    const [w, d] = dims(b, place.r, mini);
+    pintaManos(); updatePlace();
+    const [w, d] = objDims(place);
     if (view) for (let i = sitio ? 2 : 1; i > 0; i--) view.focus({ x: place.x, y: place.y, w, d }, Math.max(12, Math.max(w, d) * 2.6), Math.max(4, Math.max(w, d) * 1.7)); // al sitio que pide un vecino, del todo
   }
+  function enCasillas(t, m, b, c, mini, moving, o) {
+    const s = findSpot(t, m, b, c[0], c[1], { mini, skip: moving, max: 14 }) || findSpot(t, m, b, c[0], c[1], { mini, skip: moving, street: false, max: 14 }) || (o ? null : farSpot(t, m, b, c[0], c[1]));
+    if (s) Object.assign(place, { x: s.x, y: s.y, r: s.r });
+  }
+  const deja = (X, Z, g) => { Object.assign(place, { X, Z, g }); mideGiro(place); };
+  function pintaManos() {
+    const libre = place.g != null, { manos, go, llave } = pUI; manos.innerHTML = ''; manos.className = 'pv-place' + (libre ? ' three giros' : '');
+    manos.append(...(libre ? [act(obra.iconos.izq, 'Girar', () => turnPlace(1)), act(obra.iconos.der, 'Girar', () => turnPlace(-1))] : [act(I.turn, 'Girar', () => turnPlace(1))]), go);
+    if (llave) { llave.classList.toggle('on', !libre); llave.setAttribute('aria-pressed', libre ? 'false' : 'true'); } if (view) view.showGrid(!libre);
+  }
+  // Con la cuadrícula o sin ella
+  function cambiaModo() {
+    if (!place) return; const b = byId[place.id], t = town();
+    if (place.g != null) { const q = casillasEn(b, place.X, place.Z, place.g, !!place.m); for (const k of ['X', 'Z', 'g', 'cw', 'cd']) delete place[k]; Object.assign(place, q, { turned: false }); set('puebloSuelto', false); pintaManos(); movePlace(q.x, q.y, true); return; }
+    const q = centroEn(b, place.x, place.y, place.r, !!place.m); place.turned = false; set('puebloSuelto', true); deja(q.X, q.Z, q.g); pintaManos(); lleva(q.X, q.Z); void t;
+  }
+  function cabe(t) { const b = byId[place.id]; return place.g != null ? cabeSuelto(solar(), b, place, !!place.m) : canPlace(t, cells(t), b, place.x, place.y, place.r, { mini: !!place.m, skip: place.move }); }
   function updatePlace() {
     if (!place) return;
-    const t = town(), b = byId[place.id], res = canPlace(t, cells(t), b, place.x, place.y, place.r, { mini: !!place.m, skip: place.move });
-    const cost = place.move !== -1 ? 0 : price(b, t), poor = cost > t.plata;
-    if (view) view.preview({ b: place.id, x: place.x, y: place.y, r: place.r, v: place.v, m: place.m, ok: res.ok, hide: place.move });
+    const t = town(), b = byId[place.id], res = cabe(t);
+    const cost = place.move !== -1 ? 0 : price(b, t), poor = cost > t.plata, q = { b: place.id, x: place.x, y: place.y, r: place.r, m: place.m, ...(place.g != null ? { X: place.X, Z: place.Z, g: place.g, cw: place.cw, cd: place.cd } : {}) };
+    if (view) view.preview({ ...q, v: place.v, ok: res.ok, hide: place.move });
     pUI.status.className = 'pv-status ' + (res.ok && !poor ? 'ok' : 'no');
-    pUI.status.textContent = poor ? `Te faltan ${coinsTxt(cost - t.plata)}.` : res.ok ? (b.campo ? 'Va fuera del pueblo, en medio del campo. Arrástrala adonde más te guste.' : 'Arrástralo, o toca otro sitio para cambiarlo.') : res.code === 'street' ? 'Tiene que dar a una calle: acércalo a una.' : res.code === 'out' ? 'Se sale de tu terreno.' : res.code === 'steep' ? 'Hay demasiada cuesta: busca un sitio más llano.' : res.why;
-    const op = res.ok && !poor && !b.campo && desp.opina(place.move >= 0 ? { ...t, objs: t.objs.filter((_, k) => k !== place.move) } : t, { b: place.id, x: place.x, y: place.y, r: place.r, m: place.m }); if (op) { pUI.status.className = 'pv-status ' + op[0]; pUI.status.textContent = op[1]; }
+    pUI.status.textContent = poor ? `Te faltan ${coinsTxt(cost - t.plata)}.` : res.ok ? (b.campo ? 'Va fuera del pueblo, en medio del campo. Arrástrala adonde más te guste.' : place.g != null && !place.turned ? 'Arrástralo: se arrima solo a la calle.' : 'Arrástralo, o toca otro sitio para cambiarlo.') : res.code === 'street' ? 'Tiene que dar a una calle: acércalo a una.' : res.code === 'out' ? 'Se sale de tu terreno.' : res.code === 'steep' ? 'Hay demasiada cuesta: busca un sitio más llano.' : res.why;
+    const op = res.ok && !poor && !b.campo && desp.opina(place.move >= 0 ? { ...t, objs: t.objs.filter((_, k) => k !== place.move) } : t, q); if (op) { pUI.status.className = 'pv-status ' + op[0]; pUI.status.textContent = op[1]; }
     pUI.go.disabled = !res.ok || poor;
     pUI.go.innerHTML = place.move !== -1 ? 'Dejar aquí' : `Construir <span class="pv-cost">${COIN}${cost}</span>`;
   }
@@ -340,83 +402,63 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     if (x === place.x && y === place.y && !magnet) return;
     place.x = x; place.y = y; faceStreet(); updatePlace();
   }
-  function turnPlace() {
+  // Fuera de la cuadrícula, hasta un punto en metros. Si ahí no cabe y se ha tocado con el dedo, al hueco más cercano
+  function lleva(X, Z, toque = false) {
+    const b = byId[place.id], M = (N * 5) / 2 - 8; X = Math.max(-M, Math.min(M, X)); Z = Math.max(-M, Math.min(M, Z)); let q = (!place.turned && arrima(solar(), b, { X, Z, g: place.g }, !!place.m)) || { X, Z, g: place.g };
+    if (toque && !place.turned && !cabeSuelto(solar(), b, q, !!place.m).ok) q = huecoSuelto(solar(), b, X, Z, !!place.m, 14) || q; deja(q.X, q.Z, q.g); updatePlace();
+  }
+  function turnPlace(s = 1) {
+    place.turned = true; if (place.g != null) { const g = place.g + (s * Math.PI) / 12; deja(place.X, place.Z, Math.atan2(Math.sin(g), Math.cos(g))); updatePlace(); return; }
     const b = byId[place.id], [w0, d0] = dims(b, place.r, !!place.m);
-    place.r = (place.r + 1) % 4; place.turned = true;
+    place.r = (place.r + 1) % 4;
     const [w, d] = dims(b, place.r, !!place.m), lim = (v, s) => Math.max(0, Math.min(N - s, v));
     place.x = lim(place.x + Math.round((w0 - w) / 2), w); place.y = lim(place.y + Math.round((d0 - d) / 2), d);
     updatePlace();
   }
   function commitPlace() {
-    const t = town(), b = byId[place.id], res = canPlace(t, cells(t), b, place.x, place.y, place.r, { mini: !!place.m, skip: place.move });
+    const t = town(), b = byId[place.id], res = cabe(t), libre = place.g != null ? { X: place.X, Z: place.Z, g: place.g } : null;
     if (!res.ok) { toast(res.why); return; }
     if (place.move >= 0) {
-      const o = t.objs[place.move], grew = o.m && !place.m; siSeMueve(t, o, place.x, place.y); o.x = place.x; o.y = place.y; o.r = place.r; if (!place.m) delete o.m;
+      const o = t.objs[place.move], grew = o.m && !place.m; siSeMueve(t, o, place.x, place.y); if (!place.m) delete o.m; ponSuelto(o, libre); if (!libre) { o.x = place.x; o.y = place.y; o.r = place.r; }
       saveTown(t); desp.mira(); if (view) { view.preview(null); view.setTown(t, { anim: true }); }
       closeTray(); snapSoon(); toast(grew ? `${b.name}: ¡ampliada!` : 'Ya está en su nuevo sitio.'); return;
     }
     if (place.move === K_ERMITA) { Object.assign(t.ermita, { x: place.x, y: place.y, r: place.r }); saveTown(t); if (view) { view.preview(null); view.setTown(t); } closeTray(); snapSoon(); toast('La ermita ya está en su nuevo sitio.'); return; }
     const st = statusOf(b, t); if (!st.ok) { toast(st.long); return; }
-    const pop0 = population(t), open0 = new Set(t.open);
-    const suyo = addObj(t, b, place.x, place.y, place.r, place.v, place.n).n; efecto('obra');
+    const cuenta = novedades(!!growthNeed(b.id));
+    const suyo = addObj(t, b, place.x, place.y, place.r, place.v, place.n, libre).n; efecto('obra');
     if (view) { view.preview(null); view.setTown(t, { anim: true }); }
     const para = desp.mira(), last = place; let again = !para && (b.cat === 'casas' || b.cat === 'jardin') && b.w <= 2 && statusOf(b, t).ok;
     if (again) { // para poner varias seguidas: se propone el hueco de al lado
-      const m = cells(t), [w, d] = dims(b, last.r), s = findSpot(t, m, b, last.x + (last.r % 2 ? (w - 1) >> 1 : w), last.y + (last.r % 2 ? d : (d - 1) >> 1), { max: 6, ...(last.turned ? { r: last.r } : {}) });
-      if (s) { place = { ...last, n: '', x: s.x, y: s.y, r: s.r, v: rv() }; if (pUI.nombre) pUI.nombre.value = ''; updatePlace(); if (view) view.focus({ x: s.x, y: s.y, w, d }); refreshHead(true); goal.hidden = true; } else again = false;
+      let sig = null; place = { ...last, n: '', v: rv(), p: null };
+      if (libre) { const w = dims(b, 0)[0] * 5, c = Math.cos(libre.g), s = Math.sin(libre.g); for (const l of [1, -1]) { const v = { X: libre.X + l * w * c, Z: libre.Z - l * w * s, g: libre.g }, q = last.turned ? v : arrima(solar(), b, v) || v; if (cabeSuelto(solar(), b, q).ok) { sig = q; break; } } sig = sig || (last.turned ? null : huecoSuelto(solar(), b, libre.X, libre.Z, false, 60)); if (sig) deja(sig.X, sig.Z, sig.g); }
+      else { const m = cells(t), [w, d] = dims(b, last.r); sig = findSpot(t, m, b, last.x + (last.r % 2 ? (w - 1) >> 1 : w), last.y + (last.r % 2 ? d : (d - 1) >> 1), { max: 6, ...(last.turned ? { r: last.r } : {}) }); if (sig) Object.assign(place, { x: sig.x, y: sig.y, r: sig.r }); }
+      if (sig) { if (pUI.nombre) pUI.nombre.value = ''; updatePlace(); const [w, d] = objDims(place); if (view) view.focus({ x: place.x, y: place.y, w, d }); refreshHead(true); goal.hidden = true; } else { place = last; again = false; }
     }
     if (!again) { closeTray(); refreshHead(true); }
     snapSoon();
     if (suyo) toast(`«${suyo}» ya está en el pueblo.`); else toast(`${b.name}: ¡construido!${again ? ' Puedes poner otro.' : ''}`.replace(/construido!/, FEM.has(b.id) ? 'construida!' : 'construido!').replace(/otro\./, FEM.has(b.id) ? 'otra.' : 'otro.'));
-    const pop1 = population(t), news = t.open.filter((id) => !open0.has(id)).map((id) => byId[id].name);
-    if (news.length) setTimeout(() => { if (!closed) toast(`¡${pop1} vecinos! Ya puedes construir: ${news.join(', ')}.`, 4200); }, 2500);
-    else if (growthNeed(b.id) && pop1 > pop0) setTimeout(() => { if (!closed) toast(`Llegan vecinos nuevos: ya son ${pop1}.`, 3000); }, 2500);
+    cuenta();
+  }
+
+  // Al construir se apunta cómo estaba el pueblo; la función que devuelve cuenta después lo que ha cambiado
+  function novedades(servicio = true) {
+    const t0 = town(), pop0 = population(t0), open0 = new Set(t0.open);
+    return () => {
+      const t = town(), pop1 = population(t), news = t.open.filter((id) => !open0.has(id)).map((id) => byId[id].name);
+      if (news.length) setTimeout(() => { if (!closed) toast(`¡${pop1} vecinos! Ya puedes construir: ${news.join(', ')}.`, 4200); }, 2500);
+      else if (servicio && pop1 > pop0) setTimeout(() => { if (!closed) toast(`Llegan vecinos nuevos: ya son ${pop1}.`, 3000); }, 2500);
+    };
   }
 
   // ---------- calles ----------
-  let sUI = null, lastStreet = 'calle';
-  function startPaint(kind = lastStreet) {
-    clearMarks(); place = null; lastStreet = kind; pen = { kind, erase: false, undo: pen ? pen.undo : [] };
-    const kinds = h('div', { class: 'pv-kinds' });
-    const status = h('p', { class: 'pv-status' });
-    const eraseB = act(I.erase, 'Borrar', () => { pen.erase = !pen.erase; draw(); });
-    const undoB = act(I.undo, 'Deshacer', () => { const u = pen.undo.pop(); if (!u) return; const t = town(); setStreets(t, u); if (view) view.setTown(t); refreshHead(true); goal.hidden = true; draw(); snapSoon(); });
-    const ok = h('button', { class: 'btn pv-buildbtn', type: 'button' }, 'Listo'); tap(ok, closeTray);
-    const draw = () => {
-      const t = town();
-      kinds.innerHTML = '';
-      for (const id of STREETS) {
-        const b = byId[id], st = statusOf(b, t);
-        const k = h('button', { class: 'pv-kind' + (pen.kind === id && !pen.erase ? ' on' : '') + (st.ok ? '' : ' off'), type: 'button', 'aria-pressed': pen.kind === id ? 'true' : 'false' }, h('img', { alt: '', src: thumbNow(id) }), h('span', {}, b.name.split(' ')[0]));
-        tap(k, () => { if (!st.ok) { toast(st.long); return; } pen.kind = lastStreet = id; pen.erase = false; draw(); }, 120); kinds.append(k);
-      }
-      eraseB.classList.toggle('on', pen.erase); undoB.disabled = !pen.undo.length;
-      status.className = 'pv-status ok'; status.textContent = pen.erase ? 'Pasa el dedo por lo que quieras quitar.' : `Traza la calle con el dedo. ${streetCost(byId[pen.kind])}`;
-    };
-    sUI = { status, draw };
-    openTray('paint', [head('Trazar calles', 'Con dos dedos te mueves', null, () => openCatalog(spot)), kinds, status, h('div', { class: 'pv-place three' }, eraseB, undoB, ok)]);
-    draw();
-    if (view) { const c = spot || view.center(); view.focus({ x: c[0], y: c[1] }, 16); }
-  }
-  const plan = (a, b) => { const t = town(); return [t, planStreet(t, cells(t), line(a, b), pen.kind, pen.erase)]; };
+  function startPaint(kind) { obra.calles(kind); if (view) { const c = spot || view.center(); view.focus({ x: c[0], y: c[1] }, 20); } }
   // El dedo traza calles o da forma al terreno, según la bandeja que esté abierta
   const paint = {
-    on: () => mode === 'paint' || mode === 'land',
-    move(a, b) {
-      if (mode === 'land') { landMove(a, b); return; }
-      const [, p] = plan(a, b); if (!view) return;
-      view.mark([...p.good.map((i) => [i, pen.erase ? 'erase' : 'ok']), ...p.bad.map((i) => [i, 'bad'])]);
-      sUI.status.className = 'pv-status ' + (p.good.length ? 'ok' : 'no');
-      sUI.status.textContent = pen.erase ? `Quitar ${many(p.good.length, 'casilla', 'casillas')}` : `${many(p.good.length, 'casilla', 'casillas')} · ${p.cost < 0 ? `te devuelvo ${num(-p.cost)}` : coinsTxt(p.cost)}${p.bad.length ? ' · lo rojo no se puede' : ''}`;
-    },
-    end(a, b) {
-      if (mode === 'land') { landMove(a, b); landEnd(); return; }
-      const [t, p] = plan(a, b); if (view) view.mark([]);
-      if (!p.good.length) { if (p.bad.length) toast(!pen.erase && t.plata < byId[pen.kind].cost ? 'No te quedan monedas para esta calle.' : p.bad.every((i) => !terrain(t).mine(i % N, Math.floor(i / N))) ? 'Eso está fuera de tu terreno.' : 'Ahí hay algo construido.'); sUI.draw(); return; }
-      pen.undo.push(t.st); if (pen.undo.length > 30) pen.undo.shift();
-      setStreets(t, p.st); if (view) view.setTown(t); refreshHead(true); goal.hidden = true; sUI.draw(); snapSoon(); const para = desp.mira(); if (para) toast(`Con esto, ${para} ya tiene lo que pedía. Pulsa «Listo» cuando acabes.`, 4000);
-    },
-    cancel() { if (mode === 'land') { landCancel(); return; } if (view) view.mark([]); if (mode === 'paint') sUI.draw(); },
+    on: () => mode === 'land' || (mode === 'paint' && obra.paint.on()),
+    move(a, b) { if (mode === 'land') landMove(a, b); else obra.paint.move(a, b); },
+    end(a, b) { if (mode === 'land') { landMove(a, b); landEnd(); } else obra.paint.end(a, b); },
+    cancel() { if (mode === 'land') landCancel(); else obra.paint.cancel(); },
   };
 
   // ---------- terreno: ampliar, subir, bajar, allanar y ríos ----------
@@ -429,7 +471,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   ];
   let lUI = null, lastTool = 'ampliar', stroke = null, strokeRaf = 0;
   function startLand(tool = lastTool, parcel = -1) {
-    clearMarks(); place = null; pen = null; lastTool = tool; dig = { tool, wide: false, dry: false, undo: [], sel: [] };
+    clearMarks(); place = null; lastTool = tool; dig = { tool, wide: false, dry: false, undo: [], sel: [] };
     const kinds = h('div', { class: 'pv-kinds n5' }), status = h('p', { class: 'pv-status' }), row = h('div', { class: 'pv-place' });
     const draw = (msg) => {
       const t = town(), amp = dig.tool === 'ampliar';
@@ -507,7 +549,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     clearMarks(); if (view) view.select({ x, y, w: 1, d: 1 });
     spot = [x, y];
     openTray('info', [head(terrain(t).wet[i] ? 'Puente' : byId[kind].name, kind === 'carretera' ? 'Por aquí circulan los coches' : 'Por aquí pasean los vecinos', thumbNow(kind)),
-      h('div', { class: 'pv-acts' }, act(I.draw, 'Trazar más', () => startPaint(kind)), act(I.erase, 'Borrar calles', () => { startPaint(kind); pen.erase = true; sUI.draw(); }), act(I.build, 'Construir al lado', () => openCatalog([x, y])))]);
+      h('div', { class: 'pv-acts' }, act(I.draw, 'Trazar más', () => startPaint(kind)), act(I.erase, 'Borrar calles', () => obra.calles(kind, true)), act(I.build, 'Construir al lado', () => openCatalog([x, y])))]);
   }
 
   // ---------- la ermita, en el campo ----------
@@ -531,15 +573,19 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
 
   // ---------- edificio ya construido ----------
   function openInfo(k) {
-    const t = town(), o = t.objs[k]; if (!o) return;
+    const t = town(), o = t.objs[k]; if (!o) return; if (o.L) { obra.ficha(k); return; }
     const b = byId[o.b], [w, d] = objDims(o), back = paid(o);
-    clearMarks(); if (view) { view.select({ x: o.x, y: o.y, w, d }); view.focus({ x: o.x, y: o.y, w, d }); }
-    const acts = [], suya = irACasa && homeOf(t) === k, vale = irACasa && !suya && plano(hogar(t)).ed.includes(o.b);
+    clearMarks(); if (view) { view.select({ x: o.x, y: o.y, w, d, o }); view.focus({ x: o.x, y: o.y, w, d }); }
+    const acts = [], suya = irACasa && homeOf(t) === k, vale = irACasa && !suya && miCasa(t) < 0 && plano(hogar(t)).ed.includes(o.b);
     if (suya) acts.push(act(I.key, 'Entrar', () => irACasa(), 'pv-grow'));
     if (o.b === 'ayuntamiento' && !t.pruebas) acts.push(act(I.flag, 'Despacho', () => desp.abre(), 'pv-grow'));
     if (canGrow(o)) acts.push(act(I.grow, 'Ampliar', () => startPlace(o.b, k, true), 'pv-grow'));
     acts.push(act(I.turn, 'Girar', () => {
       const y = town(), q = y.objs[k]; if (!q) return;
+      if (q.g != null) { // suelto: de quince en quince grados, hasta que quepa
+        const p = trazado(y, k); for (let i = 1; i < 12; i++) { const v = { X: q.X, Z: q.Z, g: q.g + (i * Math.PI) / 12 }; if (!cabeSuelto(p, b, v, !!q.m, false).ok) continue; const n = mideGiro({ b: q.b, m: q.m, ...v }); siSeMueve(y, q, n.x, n.y); ponSuelto(q, v); saveTown(y); if (view) { view.setTown(y); view.select({ x: q.x, y: q.y, w: q.cw, d: q.cd, o: q }); } snapSoon(); return; }
+        toast('Aquí no cabe girado. Muévelo a un sitio más ancho.'); return;
+      }
       const m = cells(y);
       for (const s of [1, 2, 3]) { // si de lado no cabe, da media vuelta
         const r = (q.r + s) % 4, [w0, d0] = objDims(q), [w1, d1] = dims(b, r, !!q.m), nx = Math.max(0, Math.min(N - w1, q.x + Math.round((w0 - w1) / 2))), ny = Math.max(0, Math.min(N - d1, q.y + Math.round((d0 - d1) / 2)));
@@ -565,6 +611,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       h('p', { class: 'pv-desc' }, b.desc + (mayor ? ' De aquí salen las procesiones de Semana Santa.' : '') + (since ? ` Está aquí desde el ${since}.` : '') + (VECINOS[o.q] ? ` Lo pidió ${VECINOS[o.q].n}.` : '')),
       canGrow(o) ? h('p', { class: 'pv-small' }, `Ahora puede ser más grande (${b.w} × ${b.d} casillas). Ampliar es gratis.`) : null,
       IGLESIAS.includes(o.b) && !mayor ? (() => { const v = h('button', { class: 'btn sec small', type: 'button' }, 'Que las procesiones salgan de aquí'); tap(v, () => { const y = town(); if (!y.objs[k] || y.objs[k].b !== o.b) return; ponMayor(y, k); if (view) view.setTown(y); openInfo(k); toast('En Semana Santa, las procesiones saldrán de aquí.'); }); return v; })() : null,
+      suya && !root.classList.contains('pv-flatmode') ? (() => { const v = h('button', { class: 'btn sec small', type: 'button' }, 'Que sea igual por fuera que por dentro'); tap(v, () => obra.miCasa()); return v; })() : null,
       vale ? (() => { const v = h('button', { class: 'btn sec small', type: 'button' }, 'Vivir en esta'); tap(v, () => { const y = town(); hogar(y).ed = [o.x, o.y]; saveTown(y); toast('Ahora vives aquí. La casa por dentro es la misma.'); openInfo(k); }); return v; })() : null,
       h('div', { class: 'pv-acts' }, ...acts),
     ]);
@@ -620,13 +667,15 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       h('div', { class: 'pv-help' },
         h('p', {}, h('b', {}, 'Mirar: '), 'arrastra con un dedo para mover el terreno. Con dos dedos, sepáralos para acercar, gíralos para girar el pueblo y súbelos o bájalos juntos para inclinarlo.'),
         h('p', {}, h('b', {}, 'Construir: '), 'toca «Construir» o un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo. A las iglesias, la ermita, las plazas, las tiendas y muchos más puedes ponerles nombre, al construirlos o después.'),
-        h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y traza la calle con el dedo. Los vecinos pasean por ellas.'),
+        h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y trázala con el dedo, recta o en curva y hacia donde quieras. Con «Cuadrícula» se ajusta a las casillas, y con «Un solo sentido» los coches van solo en la dirección en que la dibujas. Toca una calle ya hecha para cambiarla o quitarla.'),
+        h('p', {}, h('b', {}, 'Plazas: '), 'están con las calles. Rodea el sitio con el dedo y la plaza sale con esa forma, pegada a las calles y a las casas que tenga alrededor. Tócala después para cambiarle el suelo, los árboles o lo que va en medio, o para ponerle nombre. Dentro puedes poner quioscos, bancos y otras cosas pequeñas.'),
+        h('p', {}, h('b', {}, 'Casas a medida: '), 'están en «Construir», «Casas». Arrastra a lo largo de una calle y salen casas pegadas, sin huecos, también en las curvas y en las esquinas. Toca una para entrar o para cambiarle el tejado, los colores, la puerta, las ventanas, los balcones, el patio o las plantas.'),
         h('p', {}, h('b', {}, 'Terreno: '), 'toca el campo de alrededor para ampliar el pueblo hacia donde quieras. En «Construir», «Terreno», también puedes hacer cerros y ríos. Las calles cruzan el agua con puentes.'),
-        h('p', {}, h('b', {}, 'Pasear: '), 'bajas a la calle y ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar.'),
+        h('p', {}, h('b', {}, 'Pasear: '), 'bajas a la calle, donde esté tu personaje, y ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar. Si vas andando, otro toque te detiene.'),
         h('p', {}, h('b', {}, 'Encargos: '), 'eres la alcaldesa, y los vecinos te piden cosas. Quien quiere algo lleva una señal dorada encima: tócalo y te lo cuenta. Unos encargos son de construir y otros de jugar. Al cumplirlos te dan las gracias con monedas o con un detalle para tu casa. No caducan, y si uno no te apetece puedes cambiarlo en «Encargos», arriba a la izquierda.'),
         h('p', {}, h('b', {}, 'Sonido: '), 'desde arriba se oyen el río, los pájaros, las campanas y lo que has construido, según la hora y lo que tengas a la vista. Al pasear, acércate a un corrillo y oirás de qué hablan. El volumen está en los ajustes del pueblo.'),
-        h('p', {}, h('b', {}, 'Mi casa: '), 'entras en tu casa para amueblarla a tu gusto o mudarte a otra mayor. Si en el pueblo hay varias como la tuya, toca la que prefieras y elige «Vivir en esta».'),
-        h('p', {}, h('b', {}, 'Personajes: '), 'haz el tuyo y todos los que quieras: su cara, su peinado, su ropa y su forma de andar. Pasean por el pueblo con su nombre encima. Tócalos para que te saluden, acompañarlos o invitarlos a casa.'),
+        h('p', {}, h('b', {}, 'Mi casa: '), 'entras en tu casa para amueblarla a tu gusto o mudarte a otra mayor. En «Construir», «Casas», puedes ponerla en el pueblo: es igual por dentro que por fuera, se mueve, se gira y se le cambia la fachada.'),
+        h('p', {}, h('b', {}, 'Personajes: '), 'haz el tuyo y todos los que quieras: su cara, su peinado, su ropa y su forma de andar. Pasean por el pueblo con su nombre encima. Tócalos para que te saluden, acompañarlos o invitarlos a casa. Para mandar a tu personaje a algún sitio, toca su nombre y después el lugar: va andando y, si es una casa, puede entrar.'),
         h('p', {}, h('b', {}, 'Fiestas: '), 'el pueblo celebra las de verdad en sus fechas. Si te apetece otra, o ninguna, elígela en los ajustes del pueblo. Para la Semana Santa hace falta una iglesia (si hay varias, en la ficha de cada una puedes hacer que las procesiones salgan de ella), y para la romería, la ermita, que va en medio del campo. La estrella te lleva a lo que hay que ver.'),
         h('p', {}, h('b', {}, 'Monedas: '), 'sirven para el pueblo y para tu casa. Se ganan jugando y leyendo el artículo del día. En «Las monedas» está de dónde sale cada una.'),
         h('p', {}, h('b', {}, 'Cosecha: '), `el campo da monedas una vez al día, después de ganar ${coinsTxt(level(town()).work)} jugando.`),
@@ -663,6 +712,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   }
   // Cambia de pueblo sin salir de la pantalla
   function change(fn) {
+    guardaYo();
     if (snapT) snapNow();
     if (!fn()) { toast('No queda sitio en el móvil para otro pueblo.'); return; }
     const t = town(); closeTray();
@@ -692,14 +742,16 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   }
 
   // ---------- toques en el mapa ----------
-  function onTap({ k, x, y }) {
-    if (mode === 'place') { if (x < 0) return; const [w, d] = dims(byId[place.id], place.r, !!place.m); movePlace(x - ((w - 1) >> 1), y - ((d - 1) >> 1), true); return; }
+  function onTap({ k, x, y, p }) {
+    if (mode === 'paint') { if (obra.que === 'mover' && plano3() && p) { obra.lleva(p); return; } if (obra.que === 'casas' && k >= 0 && town().objs[k].L) obra.ficha(k); return; } if (mode === 'fachada') return;
+    if (mode === 'place') { if (x < 0) return; if (place.g != null) { if (p) lleva(p[0], p[1], true); return; } const [w, d] = dims(byId[place.id], place.r, !!place.m); movePlace(x - ((w - 1) >> 1), y - ((d - 1) >> 1), true); return; }
     const mine = x >= 0 && terrain(town()).mine(x, y);
     if (mode === 'catalog') { if (x < 0 || (!mine && k < 0 && k !== K_ERMITA)) { closeTray(); return; } if (k < 0 && k !== K_ERMITA) { spot = [x, y]; if (view) view.select({ x, y, w: 1, d: 1 }); return; } }
     if (['opts', 'graf', 'help', 'coins', 'towns', 'despacho'].includes(mode)) { closeTray(); return; }
     if (k >= 0) { openInfo(k); return; } if (k === K_ERMITA) { openErmita(); return; }
     if (x < 0) { closeTray(); return; }
-    if (cells(town())[y * N + x] < 0) { openStreet(x, y); return; }
+    const via = obra.calleEn(p); if (via != null) { obra.calle(via); return; }
+    if (cells(town())[y * N + x] < 0 && cells(town())[y * N + x] !== LIBRE) { openStreet(x, y); return; }
     if (mode === 'info') { closeTray(); return; }
     if (!mine) { const p = parcelOf(y * N + x); startLand('ampliar', ampliables(town()).has(p) ? p : -1); return; }
     openCatalog([x, y]);
@@ -708,7 +760,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   // ---------- foto del pueblo para la pantalla de inicio ----------
   let snapT = 0, tresD = null;
   function snapNow() { clearTimeout(snapT); snapT = 0; if (!view) return; try { const u = view.snapshot(); if (u && u.length < 400000) { set('puebloFoto', u); keepSmall(town().id, u); } } catch (e) { /* sin foto, se usa el dibujo */ } }
-  function snapSoon() { clearTimeout(snapT); snapT = setTimeout(() => { if (mode === 'place' || mode === 'paint' || mode === 'land') snapSoon(); else snapNow(); }, 2500); }
+  function snapSoon() { clearTimeout(snapT); snapT = setTimeout(() => { if (['place', 'paint', 'land', 'fachada'].includes(mode)) snapSoon(); else snapNow(); }, 2500); }
   const onHide = () => { if (document.hidden && snapT) snapNow(); if (!document.hidden && !mode && !walk) celebra(); }; // y al volver, por si ya es otra fiesta
   document.addEventListener('visibilitychange', onHide);
 
@@ -720,7 +772,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
 
   // ---------- primera vez ----------
   function showHint() {
-    const seen = get('puebloVisto', 0); if (seen === 3) { avisaFiesta(); return; }
+    const seen = get('puebloVisto', 0); if (seen === 3 && !get('puebloGuia', 0) && view && view.yo) { set('puebloGuia', 1); if (!view.andar) view.asoma(); hint.innerHTML = `<b>${yoMia().nombre ? `«${esc(yoMia().nombre)}» eres tú` : 'Esa eres tú'}</b><br>Toca tu nombre y después adonde quieras ir`; hint.hidden = false; return; } if (seen === 3) { avisaFiesta(); return; }
     hint.innerHTML = seen === 2 ? '<b>El pueblo ya puede crecer</b><br>Toca el campo de alrededor para ampliarlo hacia donde quieras' : 'Un dedo mueve el terreno · Dos dedos acercan y giran<br><b>Toca «Construir» para empezar</b>';
     hint.hidden = false;
   }
@@ -729,7 +781,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   const reduce = document.documentElement.classList.contains('rm');
   const opts = {
     reduceMotion: reduce, light: lightMode, fiesta: deHoy(),
-    population: () => population(town()), onTap, propios: () => gente, avisos: () => avisos(town()), onVecino: (n) => desp.toca(n), casa: () => homeOf(town()), onGente: (p) => { if (mode === 'info') closeTray(); if (!mode) tocaMio(p); }, onGhost: (x, y) => { if (place) movePlace(x, y, false); }, paint,
+    population: () => population(town()), onTap, propios: () => gente, avisos: () => avisos(town()), onVecino: (n) => desp.toca(n), casa: () => homeOf(town()), onGente: (p) => { if (mode === 'info' || (p.yo && mode === 'catalog')) closeTray(); if (!mode) tocaMio(p); }, guia: () => mode === 'guia', alMandar: (k, p) => { if (k !== -1 || p) mandala({ k, p }); }, donde: () => { const q = (get('puebloYo', {}) || {})[town().id]; return q && { x: q[0], z: q[1], rumbo: q[2] }; }, onGhost: (x, y, m) => { if (!place) return; if (place.g != null) lleva(m[0], m[1]); else movePlace(x, y, false); }, paint, libre: obra.libre,
     onInteract: () => { if (!hint.hidden) { hint.hidden = true; set('puebloVisto', 3); desp.bienvenida(1500); } },
   };
   import('./pueblo3d.js').then((m) => {
@@ -739,10 +791,10 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     window.__pv = view; if (view.caida) toast('La última vez, la app se cerró con la calidad que habías elegido. La he puesto en automático.', 6000);
     // El sonido va por su cuenta: si no se puede, el pueblo sigue igual, en silencio
     import('./ambiente.js').then((a) => { if (closed || !view) return; suena = window.__am = a.crearAmbiente({ vista: () => view && view.oye(), saludo }); if (fuerza() && !get('puebloOido', 0)) setTimeout(() => { if (closed) return; set('puebloOido', 1); toast('El pueblo ya tiene sonido. El volumen está en los ajustes del pueblo.', 5000); }, 2500); }).catch((e) => console.warn('Pueblo sin sonido:', e && e.message));
-  }).catch((e) => {
-    if (closed) return;
+  }).catch(async (e) => {
+    const { planoLlano } = await import('./pueblo-plano.js'); if (closed) return;
     root.classList.add('pv-flatmode');
-    view = flatView(stage, opts);
+    view = planoLlano(stage, opts);
     console.warn('Pueblo sin 3D:', e && e.message);
   }).then(() => {
     if (closed) return;
@@ -753,7 +805,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
 
   callaMusica('pueblo', true); // aquí suenan el río, los pájaros y los vecinos
   return () => {
-    closed = true; desp.suelta(); callaMusica('pueblo', false);
+    guardaYo(); closed = true; desp.suelta(); callaMusica('pueblo', false);
     document.removeEventListener('visibilitychange', onHide);
     if (walk) { walk.cierra(); walk = null; } else if (snapT) snapNow();
     trayRO.disconnect();
@@ -782,36 +834,4 @@ function keepSmall(id, u) {
     const f = get('pueblosFotos', {}) || {}; f[id] = c.toDataURL('image/jpeg', 0.8); set('pueblosFotos', f);
   };
   im.src = u;
-}
-
-// Si el móvil no puede mostrar 3D: plano sencillo con las mismas casillas y las mismas funciones que la vista 3D
-function flatView(stage, opts) {
-  const S = 14, cv = h('canvas', { width: N * S, height: N * S, class: 'pv-plan' }), wrap = h('div', { class: 'pv-flat' }, cv), g = cv.getContext('2d');
-  const COL = { casas: '#F4F0E7', servicios: '#C9DCE6', comercio: '#EBCFA8', ocio: '#F1E3C2', iglesias: '#E6D3DC', campo: '#D8C59C', jardin: '#A9C48E' }, SC = { camino: '#D9C79F', calle: '#C1B191', paseo: '#E3D8C2', carretera: '#77787B' };
-  let t = null, sel = null, ghost = null, marks = [], lots = [];
-  const rectOf = (o, m) => { const [w, d] = dims(byId[o.b], o.r, !!m); return [o.x * S, o.y * S, w * S, d * S]; };
-  function draw() {
-    if (!t) return; const T = terrain(t), K = N / 2 + 1;
-    for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const own = T.mine(x, y), k = T.H[(y / 2) * K + x / 2]; g.fillStyle = own ? `hsl(${68 - k} 34% ${64 + Math.min(20, k)}%)` : `hsl(${60 - k} 18% ${50 + Math.min(20, k)}%)`; g.fillRect(x * S, y * S, 2 * S, 2 * S); }
-    g.fillStyle = '#B9AC8A'; for (const i of t.via || []) g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S);
-    g.fillStyle = '#6CA3B8'; for (const i of t.agua || []) g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S);
-    for (const k of STREETS) { g.fillStyle = SC[k]; for (const i of t.st[k] || []) g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S); }
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 9px sans-serif';
-    t.objs.forEach((o, k) => { if (ghost && ghost.hide === k) return; const [x, y, w, d] = rectOf(o, o.m); g.fillStyle = COL[byId[o.b].cat]; g.fillRect(x + 1, y + 1, w - 2, d - 2); g.fillStyle = '#333'; g.fillText(o.n || byId[o.b].name.split(' ')[0], x + w / 2, y + d / 2, w - 4); });
-    if (t.ermita && !(ghost && ghost.hide === K_ERMITA)) { const q = recinto(t.ermita); g.fillStyle = COL.ocio; g.fillRect(q.x * S + 1, q.y * S + 1, q.w * S - 2, q.d * S - 2); g.fillStyle = '#333'; g.fillText(t.ermita.n || 'Ermita', (q.x + q.w / 2) * S, (q.y + q.d / 2) * S, q.w * S - 4); }
-    for (const [p, c] of lots) { const [x, y] = parcelXY(p); g.fillStyle = c === 'sel' ? 'rgba(79,185,124,.75)' : 'rgba(255,255,255,.35)'; g.fillRect(x * S + 2, y * S + 2, PS * S - 4, PS * S - 4); }
-    for (const [i, c] of marks) { g.fillStyle = c === 'ok' ? 'rgba(63,166,107,.6)' : c === 'agua' ? 'rgba(63,143,196,.7)' : 'rgba(210,73,58,.6)'; g.fillRect((i % N) * S, Math.floor(i / N) * S, S, S); }
-    if (ghost) { const [x, y, w, d] = rectOf(ghost, ghost.m); g.fillStyle = ghost.ok ? 'rgba(63,166,107,.7)' : 'rgba(210,73,58,.7)'; g.fillRect(x, y, w, d); }
-    if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(sel.x * S, sel.y * S, sel.w * S, sel.d * S); }
-  }
-  tap(cv, (e) => { const r = cv.getBoundingClientRect(), x = Math.floor(((e.clientX - r.left) / r.width) * N), y = Math.floor(((e.clientY - r.top) / r.height) * N); if (opts.paint.on()) { opts.paint.end([x, y], [x, y]); return; } opts.onTap({ x, y, k: enErmita(t, x, y) ? K_ERMITA : cells(t)[y * N + x] - 1 }); }, 120);
-  stage.append(h('p', { class: 'pv-flat-note' }, 'Este móvil no puede mostrar el pueblo en 3D. Aquí lo tienes en plano.'), wrap);
-  const none = () => {};
-  const focus = (q) => { wrap.scrollLeft = q.x * S - wrap.clientWidth / 2; wrap.scrollTop = q.y * S - wrap.clientHeight / 3; };
-  const inside = (x, y) => { if (terrain(t).mine(x, y)) return [x, y]; const [p] = Object.keys(t.land).map(Number).sort((a, b) => { const d = (q) => { const [c, e] = parcelXY(q); return Math.hypot(c + PS / 2 - x, e + PS / 2 - y); }; return d(a) - d(b); }); const [c, e] = parcelXY(p); return [c + PS / 2, e + PS / 2]; };
-  return {
-    setTown(x) { const first = !t; t = x; draw(); if (first) focus({ x: N / 2, y: N / 2 }); }, draft(x) { t = x; draw(); }, select(q) { sel = q; draw(); }, preview(q) { ghost = q; draw(); }, mark(l) { marks = l || []; draw(); }, plots(l) { lots = l || []; draw(); }, focus,
-    center: () => inside(Math.floor((wrap.scrollLeft + wrap.clientWidth / 2) / S), Math.floor((wrap.scrollTop + wrap.clientHeight / 3) / S)),
-    harvestFx: none, thumb: () => BLANK, snapshot: () => null, showGrid: none, setInset(px) { wrap.style.bottom = px + 'px'; }, zoom: none, rotate: none, home: none, setLight: none, destroy: none,
-  };
 }

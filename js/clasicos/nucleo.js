@@ -1,5 +1,5 @@
 // Juegos de mesa clásicos: lo que es común a todos. Quién se sienta en cada sitio, los turnos, el tiempo, la partida a medias,
-// el modo «en la mesa» (la tableta plana en el centro, con lo de cada jugador girado hacia su lado), las monedas y el final.
+// el modo «en la mesa» (la tableta plana en el centro, con lo de cada jugador girado hacia su lado), los retales y el final.
 // Cada juego pone solo sus reglas, su tablero y cómo juegan los rivales. La lista de juegos está en fichas.js.
 // Es primo de js/duelo/nucleo.js, pero de uno a cuatro sitios y con cada sitio para una persona o para un vecino del pueblo, que
 // lo mueve el móvil. Nada de esto toca las estadísticas ni los niveles: se guarda aparte, en «clasicos».
@@ -29,7 +29,7 @@
 //    sinNivel   ({ opts }) → true si en esa manera de jugar no se decide nada, y los rivales no tienen nivel (opcional)
 //    opciones   [{ key, titulo, def, valores: [[valor, 'Nombre', 'explicación']], si: ({ juegan }) → si se ofrece (opcional) }]
 //    como       ({ opts, juegan, solo }) → lista de textos (con <b>) para «Cómo se juega»
-//    segundos   ({ opts, juegan, personas }) → lo que dura una partida, para las monedas
+//    segundos   ({ opts, juegan, personas }) → lo que dura una partida, para los retales
 //    tiempo     [corto, normal, largo] en segundos por turno, o nada si no lo admite. Si se agota, el móvil hace la jugada
 //    aparte     true si los rivales calculan mucho y tienen que pensar en otro hilo (obrero.js); el id de las reglas es el de su archivo (opcional)
 //    cambiaColor true si empieza siempre el sitio 0 (las blancas): en la revancha se cambian los sitios (opcional)
@@ -57,7 +57,8 @@ import { h, tap, toast, openSheet, hideSheet, $ } from '../ui.js';
 import { get, set, settings, saveSettings } from '../store.js';
 import { norm, rnd, esc, listaY } from '../util.js';
 import { anim, pop, burst, confetti, clearFx, coinRain, still } from '../anim.js';
-import { duelWorth, lengthFor, earnDuel, rewardBox, rain, coinsTxt, plusTxt } from '../monedas.js';
+import { lengthFor, rain } from '../monedas.js';
+import { hastaRetales, premioRetales, cuadroRetales, retalesTxt } from '../retales.js';
 import { VECINOS } from '../encargos-datos.js';
 import { CLOCK } from '../reloj.js';
 import { semillaNueva, azarDe } from '../juntos/azar.js';
@@ -98,7 +99,7 @@ function optsDe(D, id, sitios) {
   o.tt = !D.tiempo ? 0 : t === 0 || D.tiempo.includes(t) ? t : varios ? D.tiempo[1] : 0;
   return o;
 }
-// El nivel que cuenta para las monedas: en lo que es pura suerte, el más bajo
+// El nivel que cuenta para los retales: en lo que es pura suerte, el más bajo
 const nivelDe = (D, opts, lv) => (D.sinNivel && D.sinNivel({ opts }) ? 1 : lv);
 const FIN_T = 'Si se acaba, el móvil hace esa jugada por quien tenía el turno.';
 const dura = (s) => { const m = Math.floor(s / 60); return !m ? `${s} segundos` : V(m, 'minuto', 'minutos') + (s % 60 ? ' y medio' : ''); };
@@ -160,7 +161,7 @@ export function preparaMesa(caja, id, ui, empieza) {
       tap(b, () => empieza({ resume: true }));
       caja.append(b);
     }
-    const vale = () => { const s = D.segundos({ opts, juegan: J, personas: P.length }); ui.worth(P.length === 1 ? `Hasta ${coinsTxt(duelWorth(id, s, nivelDe(D, opts, lv)))}${plusTxt(id)}` : `${coinsTxt(duelWorth(id, s, null))}, gane quien gane${plusTxt(id).replace(' por variar', '')}`); };
+    const vale = () => { const s = D.segundos({ opts, juegan: J, personas: P.length }); ui.worth(P.length === 1 ? `Hasta ${retalesTxt(hastaRetales(s, nivelDe(D, opts, lv)))}` : `${retalesTxt(hastaRetales(s, null))}, gane quien gane`); };
     const elige = (cls, lista, cur, alElegir) => {
       const g = h('div', { class: cls, role: 'group', style: { '--n': lista.length } });
       for (const [v, lab, sub] of lista) {
@@ -235,7 +236,7 @@ export function preparaMesa(caja, id, ui, empieza) {
 export function valeMesa(id) {
   const D = CLASICO[id].juego, sitios = sitiosDe(D, id), P = personas(sitios), lv = todo().lv[id] || todo().lv['*'] || 2;
   const opts = optsDe(D, id, sitios), s = D.segundos({ opts, juegan: ocupados(sitios), personas: P.length }), solo = P.length === 1, suerte = D.sinNivel && D.sinNivel({ opts });
-  return { n: duelWorth(id, s, solo ? nivelDe(D, opts, lv) : null), sub: `${lengthFor(s).name}, ${solo ? (suerte ? 'pura suerte' : 'rival ' + NIVELES[lv - 1].toLowerCase()) : 'entre ' + P.length}` };
+  return { n: hastaRetales(s, solo ? nivelDe(D, opts, lv) : null), sub: `${lengthFor(s).name}, ${solo ? (suerte ? 'pura suerte' : 'rival ' + NIVELES[lv - 1].toLowerCase()) : 'entre ' + P.length}` };
 }
 
 // ---------------- La partida ----------------
@@ -283,7 +284,7 @@ function mesaDe(ui, id, conf, otra) {
     const sigue = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando'), luego = h('button', { class: 'btn sec mt', type: 'button' }, 'Salir y seguirla otro día'), ya = h('button', { class: 'btn ghost mt', type: 'button' }, 'Terminar ahora');
     tap(sigue, hideSheet); tap(luego, () => { hideSheet(); ui.back(); });
     tap(ya, () => { hideSheet(); fin = cortada = true; cambia((x) => { delete x.save[id]; }); ui.back(); });
-    openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, 'Al salir, la partida queda guardada tal como está. Si la terminas ahora, se pierde y no cuenta ni da monedas.'), sigue, luego, ya));
+    openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, 'Al salir, la partida queda guardada tal como está. Si la terminas ahora, se pierde y no cuenta ni da retales.'), sigue, luego, ya));
   };
   const ayuda = h('button', { class: 'iconbtn helpbtn', type: 'button', 'aria-label': 'Cómo se juega' }, '?');
   tap(ayuda, () => reglasMesa(ui, id, { opts, sitios }));
@@ -373,12 +374,12 @@ function mesaDe(ui, id, conf, otra) {
       const c = x.cuenta[id] || (x.cuenta[id] = {});
       for (const i of P) { const r = c[norm(sitios[i].nombre)] || (c[norm(sitios[i].nombre)] = [0, 0]); r[0]++; if (L.length > 1 && ganan.includes(i)) r[1]++; }
     });
-    // Monedas: contra los vecinos, según lo cerca que se haya quedado del mejor de ellos; con más personas, gane quien gane
+    // Retales: contra los vecinos, según lo cerca que se haya quedado del mejor de ellos; con más personas, gane quien gane
     const rivales = juegan.filter((i) => i !== solo && !(parejas && (i + solo) % 2 === 0));
     const gana = solo != null && L.length > 1 && ganan.includes(solo), empata = solo != null && (L.length === 1 || ganan.some((i) => rivales.includes(i))) && ganan.includes(solo);
     const otro = solo == null ? 0 : Math.max(.001, ...rivales.map(de)), yo = solo == null ? 0 : empata ? otro : gana ? otro + .01 : Math.min(de(solo), otro * .99);
-    premio = earnDuel({ id, secs: D.segundos({ opts, juegan, personas: P.length }), rival: solo == null ? null : nivelDe(D, opts, lv), name: rivales.length > 1 ? 'los vecinos' : solo == null ? '' : g.nombre(rivales[0]), mine: solo == null ? 1 : Math.round(yo * 1000), other: solo == null ? 1 : Math.round(otro * 1000) });
-    enc = ui.encargo ? ui.encargo(id, premio.base > 0) : null;
+    premio = premioRetales({ secs: D.segundos({ opts, juegan, personas: P.length }), rival: solo == null ? null : nivelDe(D, opts, lv), name: rivales.length > 1 ? 'los vecinos' : solo == null ? '' : g.nombre(rivales[0]), mine: solo == null ? 1 : Math.round(yo * 1000), other: solo == null ? 1 : Math.round(otro * 1000) });
+    enc = ui.encargo ? ui.encargo(id, premio.n > 0) : null;
     g.pausa(900).then(() => final(L, detalle, texto));
   }
 
@@ -401,13 +402,13 @@ function mesaDe(ui, id, conf, otra) {
     const lista = h('ol', { class: 'me-orden' }, ...L.flatMap((l) => { puesto++; const n = puesto; puesto += l.length - 1; return l.map((i) => tinta(h('li', { class: n === 1 ? 'uno' : '' }, h('i', {}, String(n)), cara(sitios[i]), h('b', {}, g.nombre(i)), h('span', { html: detalle[i] || '' })), D, i)); }));
     const c = cuentaDe(id, sitios), quiere = h('p', { class: 'jn-quiere' });
     const box = h('div', { class: 'in du-end me-final' + (bien ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' }, h('h3', {}, tit), lista, texto ? h('div', { class: 'ex', html: texto }) : null, c ? h('p', { class: 'du-hist' }, c) : null,
-      premio && (premio.n || solo != null) ? h('div', { html: rewardBox(premio) }) : null, sala ? quiere : null, enc ? h('div', { html: enc.html }) : null, re, h('div', { class: 'gbar' }, op, out));
+      premio && (premio.n || solo != null) ? h('div', { html: cuadroRetales(premio) }) : null, sala ? quiere : null, enc ? h('div', { html: enc.html }) : null, re, h('div', { class: 'gbar' }, op, out));
     const vista = escena.closest('.view');
     escena.style.flex = `0 0 ${escena.offsetHeight}px`;
     openSheet(box, { modal: false });
     if (piden) piden();
     if (vista) { vista.style.setProperty('--sheet', box.offsetHeight + 'px'); vista.classList.add('has-sheet'); }
-    if (premio && premio.n) coinRain(box.querySelector('.reward'), rain(premio));
+    if (premio && premio.n) coinRain(box.querySelector('.reward'), rain(premio), false);
     if (bien) { confetti(); burst(lista.children[0], { n: 18, spread: 90, delay: 200 }); }
   }
 

@@ -89,7 +89,7 @@ const LIGHTS = [['auto', 'Según la hora'], ['manana', 'Mañana'], ['tarde', 'Me
 // Devuelve una función de limpieza (se llama al salir de la pantalla)
 // juega(id): abrir un juego que ha pedido un vecino
 // casa(entrada): ir a la pantalla de la casa ('andar' para entrar andando) · aPie: empezar paseando, a la puerta de casa
-export function townScreen(app, back, { casa: irACasa = null, personajes: irAGente = null, aPie = false, sigue = null, juega = null } = {}) {
+export function townScreen(app, back, { casa: irACasa = null, personajes: irAGente = null, aPie = false, sigue = null, juega = null, visita = null } = {}) {
   const today = dayKey();
   const root = h('div', { class: 'pv' });
   const stage = h('div', { class: 'pv-stage' });
@@ -614,8 +614,9 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   function openHelp() {
     clearMarks();
     const ok = h('button', { class: 'btn small', type: 'button' }, 'Entendido'); tap(ok, closeTray);
+    const ver = visita && !walk ? h('button', { class: 'btn sec small', type: 'button' }, 'Ver la visita guiada') : null; if (ver) tap(ver, () => { closeTray(); visita(); });
     openTray('help', [
-      head('Cómo funciona tu pueblo'),
+      head('Cómo funciona tu pueblo'), ver,
       h('div', { class: 'pv-help' },
         h('p', {}, h('b', {}, 'Mirar: '), 'arrastra con un dedo para mover el terreno. Con dos dedos, sepáralos para acercar, gíralos para girar el pueblo y súbelos o bájalos juntos para inclinarlo.'),
         h('p', {}, h('b', {}, 'Construir: '), 'toca «Construir» o un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo. A las iglesias, la ermita, las plazas, las tiendas y muchos más puedes ponerles nombre, al construirlos o después.'),

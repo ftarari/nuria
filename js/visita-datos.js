@@ -1,0 +1,132 @@
+// Lo que enseñan las visitas guiadas. El motor (velo, foco, tarjeta y botones) está en js/visita.js y no sabe nada de la app:
+// para añadir, quitar o cambiar una parada solo hay que tocar este archivo.
+//
+// Cada visita: { n: nombre, de: cómo se la llama en medio de una frase, portada: [título, texto], fin: [título, texto], avisa: texto
+// del interruptor, otra: la otra visita, otraAqui: se llega a ella desde la portada de esta, boton y final: en qué pantalla acaba, partes }.
+// Cada parte: { id, n: nombre, i: dibujo, paradas }. El id no se cambia: con él se recuerda por dónde se iba.
+// Cada parada:
+//   ruta      pantalla en la que está
+//   t, x      título y texto. xr: el texto cuando se maneja con ratón, si es distinto
+//   foco      lo que se ilumina: un selector, [selector, texto que contiene] o una lista { junto: [selectores] } que se ilumina de una pieza.
+//             Con @ delante se busca solo en la página abierta de las pestañas de arriba.
+//             Si no aparece, la tarjeta sale igual, sin iluminar nada: un cambio en una pantalla no rompe la visita
+//   pestana   pestaña de arriba que hay que abrir antes (el texto que lleva)
+//   bandeja   [botón que la abre, cómo es ya abierta]: se abre al llegar y se cierra al irse
+//   pulsa     [selector, texto]: otro toque más, con la bandeja ya abierta
+//   tresD     se salta (la parada o la parte entera) en un aparato que no puede con el 3D
+//   opcional  se salta si lo que ilumina no está ahora en la pantalla
+//   claro     velo suave, para que se vea el fondo
+//   sabe      avisos de la primera vez que ya no hacen falta después de esta parada (nombres de store.js)
+// Al cambiar una pantalla, node tools/visita_paradas.mjs dice qué parada se ha quedado sin foco.
+
+const PESTANA = '.segtab[aria-selected=true]';
+const pagina = (dentro = '.games') => ({ junto: [PESTANA, '@' + dentro] });
+const dibujo = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = {
+  inicio: dibujo('<path d="M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/>'),
+  juegos: dibujo('<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>'),
+  jugar: dibujo('<path d="M8 5.5v13l10.5-6.5z"/>'),
+  progreso: dibujo('<path d="M5 20v-8M12 20V5M19 20v-9"/>'),
+  ajustes: dibujo('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'),
+  pueblo: dibujo('<path d="M3 20h18M5 20v-8l4.5-4L14 12v8"/><path d="M14 13V6l3-2.5L20 6v14M8.5 20v-4h2v4"/>'),
+  construir: dibujo('<path d="M4 11.5 12 5l8 6.5"/><path d="M6.5 10v9h11v-9"/><path d="M12 12v5M9.5 14.5h5"/>'),
+  casa: dibujo('<path d="M5 12V8.5A2.5 2.5 0 0 1 7.5 6h9A2.5 2.5 0 0 1 19 8.5V12"/><path d="M3.5 12.5a1.7 1.7 0 0 1 3.4 0V15h10.2v-2.5a1.7 1.7 0 0 1 3.4 0V18h-17z"/>'),
+  gente: dibujo('<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 3-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.4 0 4.2 1.5 4.6 4.3"/>'),
+};
+
+const general = {
+  n: 'Visita guiada', de: 'la visita', otra: 'pueblo', otraAqui: 1,
+  portada: ['Te enseño NurIA', 'Hay juegos de muchas clases, un artículo cada día, un pueblo que construir… Te lo enseño parte por parte. Puedes parar cuando quieras: otro día sigue por donde iba.'],
+  avisa: 'Enseñarla al abrir NurIA',
+  fin: ['Ya conoces NurIA', '¿Quieres que la visita salga otra vez la próxima vez que la abras? Si no, la tendrás siempre en Ajustes.'],
+  partes: [
+    { id: 'inicio', n: 'Inicio', i: I.inicio, paradas: [
+      { ruta: 'inicio', foco: '.tabbar', t: 'Las cinco secciones', x: 'Con estos botones se va de un sitio a otro. Desde cualquier sección se vuelve a Inicio.' },
+      { ruta: 'inicio', foco: '.art-card', opcional: 1, t: 'Un artículo cada día', x: 'Una historia real de Guadalcanal, la Semana Santa, el Betis, la pintura, el cine o la música, con unas preguntas al final. Se puede dejar a medias.' },
+      { ruta: 'inicio', foco: '.art-prev', opcional: 1, t: 'Los artículos de otros días', x: 'Aquí se guardan los que ya han salido, para leerlos cuando apetezca.' },
+      { ruta: 'inicio', foco: '.hero', t: 'La misión de hoy', x: 'Unos cuantos retos variados, distintos cada día. Si la dejas a medias, luego sigue en el mismo punto, y al completarla da monedas de más.' },
+      { ruta: 'inicio', foco: ['.tiles .tile', 'Juegos al azar'], t: 'Juegos al azar', x: 'Un juego detrás de otro, sin tener que elegir, hasta que quieras parar.' },
+      { ruta: 'inicio', foco: '.tiles .tile.tt', t: 'Tu pueblo', x: 'Con las monedas que ganas jugando se construye un pueblo de la sierra. Es tan grande que tiene su propia visita: sale al entrar en él.' },
+      { ruta: 'inicio', foco: '.pillbtn.streak', t: 'Los días seguidos', x: 'Cuántos días llevas jugando o leyendo sin saltarte ninguno. Al tocarlo se ve tu progreso.' },
+    ] },
+    { id: 'juegos', n: 'Juegos', i: I.juegos, paradas: [
+      { ruta: 'juegos', pestana: 'Palabras', foco: '.segtabs', t: 'Todos los juegos, por grupos', x: 'Cada pestaña es un grupo. Se cambia tocándola o pasando el dedo hacia un lado.', xr: 'Cada pestaña es un grupo. Pulsa una para ver sus juegos.' },
+      { ruta: 'juegos', pestana: 'Palabras', foco: pagina(), t: 'De palabras', x: 'Crucigramas, sopas de letras, la palabra escondida, un tablero para cruzar palabras… Salen palabras corrientes y otras de tus temas.' },
+      { ruta: 'juegos', pestana: 'Palabras', foco: '@.gcard', sabe: ['nivelVisto', 'plusVisto'], t: 'Lo que dice cada tarjeta', x: '«Tu nivel» es la dificultad, del 1 al 10. Cambia sola según te salga, y también se puede elegir. La etiqueta dorada, si la hay, son las monedas que da de más.' },
+      { ruta: 'juegos', pestana: 'Fichas', foco: pagina(), t: 'De fichas y de lógica', x: 'Solitario, sudoku, mahjong de parejas, bloques que encajar, problemas de lógica…' },
+      { ruta: 'juegos', pestana: 'De mesa', foco: pagina(), t: 'De mesa', x: 'Parchís, oca, dominó, damas, ajedrez y muchos más, y Ferrocarriles del Sur. Se juega con más gente o contra los vecinos. No dan monedas para el pueblo, sino retales, que serán para la ropa de tus personajes.' },
+      { ruta: 'juegos', pestana: 'De mesa', foco: '@.jn-lista', t: 'Con alguien que está lejos', x: 'Los juegos de mesa y de cartas también se juegan cada uno en su aparato. Quien empieza recibe un código, y la otra persona lo escribe aquí.' },
+      { ruta: 'juegos', pestana: 'Cartas', foco: pagina(), t: 'De cartas', x: 'Cinquillo, escoba y brisca. No hace falta conocerlos: la partida guiada aconseja una carta en cada turno y explica por qué. También dan retales.' },
+      { ruta: 'juegos', pestana: 'Cuadros', foco: pagina(), t: 'Con cuadros e imágenes', x: 'Puzles, diferencias, colorear por números y varios juegos de memoria.' },
+      { ruta: 'juegos', pestana: 'Música', foco: pagina(':is(.games,.card)'), t: 'De música', x: 'Repetir un toque de campanas, tocar melodías conocidas, seguir un ritmo, encontrar fragmentos iguales…' },
+      { ruta: 'juegos', pestana: 'Para dos', foco: pagina(), t: 'Para dos', x: 'Los juegos de los otros grupos que también se juegan por turnos entre dos personas, o contra el móvil.' },
+      { ruta: 'juegos', foco: { junto: ['.appbar h1', '.monlink'] }, t: 'Las monedas', x: 'Cuánto da cada juego y por qué. Los que se eligen poco dan más, para que compense variar.' },
+      { ruta: 'juegos', foco: ['.appbar .pillbtn', 'Favoritos'], t: 'Tus favoritos', x: 'Marca con una estrella los que más te gusten: saldrán en Inicio y en la primera pestaña de Juegos.' },
+      { ruta: 'juegos', foco: ['.appbar .pillbtn', 'Lo mío'], t: 'Tus fotos y canciones', x: 'Añade las tuyas y saldrán en los puzles, las parejas y otros juegos. Se quedan en este aparato: no se envían a ningún sitio.' },
+    ] },
+    { id: 'jugar', n: 'Al abrir un juego', i: I.jugar, paradas: [
+      { ruta: 'juego/escondida', foco: '.gs-how', t: 'Con quién jugar', x: 'Antes de empezar se elige todo. En algunos juegos, también si se juega en solitario, entre dos o contra el móvil.' },
+      { ruta: 'juego/escondida', foco: '.gs-th', t: 'La temática', x: 'De qué van las palabras o las imágenes. Es solo ambientación: nunca hace falta saber nada del tema.' },
+      { ruta: 'juego/escondida', foco: { junto: ['.gs-body:not([hidden]) .lvpick', '.gs-body:not([hidden]) .lvinfo'] }, t: 'El nivel', x: 'Viene puesto el que te toca. Al elegir otro, debajo se lee qué cambia.' },
+      { ruta: 'juego/escondida', foco: ['.gs-body .lrow', 'reloj'], t: 'Con reloj, si apetece', x: 'Cuenta lo que tardas y guarda tu mejor tiempo. No hay límite ni quita puntos.' },
+      { ruta: 'juego/escondida', foco: '.appbar .helpbtn', t: 'Las instrucciones', x: 'Salen antes de empezar, hasta que se ocultan. Después están siempre en este botón. La estrella de al lado lo hace favorito.' },
+      { ruta: 'juego/parchis', foco: '.me-sitios', t: 'Los sitios de la mesa', x: 'En los juegos de mesa y de cartas, en cada sitio se pone a una persona o a un vecino del pueblo, que juega solo.' },
+      { ruta: 'juego/parchis', foco: ['.lrow', 'Cada uno en su aparato'], t: 'Cada uno en su aparato', x: 'Con esto encendido, al empezar sale el código para mandárselo a los demás. Se juega por turnos, sin tener que coincidir.' },
+    ] },
+    { id: 'progreso', n: 'Progreso', i: I.progreso, paradas: [
+      { ruta: 'estadisticas', pestana: 'Resumen', foco: { junto: [PESTANA, '@.kpis'] }, t: 'Tu progreso', x: 'Los días seguidos, los retos de hoy y el rato que juegas. Solo lo ves tú: se guarda en este aparato.' },
+      { ruta: 'estadisticas', pestana: 'Resumen', foco: '.segtabs', t: 'Con más detalle', x: 'Las otras pestañas lo cuentan por juegos, por tipos de ejercicio, por temas y por semanas.' },
+    ] },
+    { id: 'ajustes', n: 'Ajustes', i: I.ajustes, paradas: [
+      { ruta: 'ajustes/aspecto', foco: { junto: ['.segtabs', '@>*'] }, t: 'A tu gusto', x: 'Los colores, el modo oscuro, el tipo de letra y su tamaño, el dibujo de fondo y cuánto se mueven las cosas. Se ve al momento.' },
+      { ruta: 'ajustes/sonido', foco: '.son', sabe: ['musicaDicho'], t: 'Música y sonidos', x: 'La música de fondo, los efectos y los sonidos del pueblo, cada uno con su interruptor. El de arriba lo apaga todo.' },
+      { ruta: 'ajustes/opciones', foco: '.list.howto', t: 'Cómo se juega', x: 'Cuántos retos trae la misión, si las imágenes de memoria se tapan solas, si se ve el tiempo… Cada opción explica lo que hace.' },
+      { ruta: 'ajustes', foco: { junto: [['.lrow', 'Temas'], ['.lrow', 'Tipos de ejercicio'], ['.settings .lrow', 'Juegos']] }, t: 'Qué sale y qué no', x: 'Aquí se decide qué temas salen más o menos, y se quitan los juegos que no gusten.' },
+      { ruta: 'ajustes/copia', foco: '.view .card', t: 'La copia de seguridad', x: 'Lo que haces se guarda solo en este aparato. Con una copia no se pierde y se puede pasar a otro.' },
+      { ruta: 'ajustes/acerca', foco: ['.view .btn', 'Buscar actualizaciones'], t: 'Las versiones nuevas', x: 'NurIA avisa sola cuando hay una versión nueva. También se puede buscar desde aquí.' },
+      { ruta: 'ajustes', foco: '.vs-abre', t: 'Y esta visita', x: 'Se queda en este botón, para repetirla entera o solo una parte.' },
+    ] },
+  ],
+};
+
+const pueblo = {
+  n: 'Visita al pueblo', de: 'la visita al pueblo', otra: 'general',
+  portada: ['Te enseño el pueblo', 'Aquí se construye, se pasea, se decora una casa y se crean personajes. Te enseño cada cosa. Puedes parar cuando quieras: otro día sigue por donde iba.'],
+  avisa: 'Ofrecerla al entrar en el pueblo',
+  fin: ['El pueblo es tuyo', 'Si quieres repasar algo, la visita está en Ajustes y también en los ajustes del pueblo, en «Cómo funciona».'],
+  boton: 'Ir al pueblo', final: 'pueblo',
+  partes: [
+    { id: 'pueblo', n: 'El pueblo', i: I.pueblo, paradas: [
+      { ruta: 'pueblo', foco: '.pv-title', t: 'Tu pueblo', x: 'Empieza siendo un cortijo y crece con lo que construyes. Aquí se ven los vecinos que tiene. Al tocarlo, se le cambia el nombre o se empieza otro pueblo.' },
+      { ruta: 'pueblo', foco: '.pv-coins', t: 'Las monedas de plata', x: 'Se ganan jugando y leyendo, y con ellas se construye. Al tocarlas se ve de dónde salen.' },
+      { ruta: 'pueblo', foco: '.pv-tools', claro: 1, sabe: ['puebloVisto'], t: 'Mirarlo por todos lados', x: 'Un dedo mueve el pueblo, y con dos se acerca, se gira y se inclina. También se puede con estos botones.', xr: 'Arrastra para mover el pueblo y usa la rueda para acercarlo. También se puede acercar y girar con estos botones.' },
+      { ruta: 'pueblo', foco: '.en-chip', sabe: ['encargosVisto'], t: 'Eres la alcaldesa', x: 'Los vecinos te hacen encargos: construir algo o jugar a un juego. Quien quiere algo lleva una señal dorada encima. No hay prisa: esperan lo que haga falta.' },
+      { ruta: 'pueblo', foco: '.pv-goal', opcional: 1, t: 'Lo que pide para crecer', x: 'Para que vengan más vecinos hacen falta servicios. Aquí se lee cuál es el siguiente, y al tocarlo se construye.' },
+      { ruta: 'pueblo', foco: '.pv-harvest', opcional: 1, t: 'La cosecha', x: 'Si hay campos sembrados, una vez al día dan unas monedas.' },
+    ] },
+    { id: 'construir', n: 'Construir', i: I.construir, paradas: [
+      { ruta: 'pueblo', foco: '.pv-build', t: 'Construir', x: 'De aquí sale todo: casas, tiendas, iglesias, plazas, calles, ríos y cerros.' },
+      { ruta: 'pueblo', bandeja: ['.pv-build', '.pv-tray.m-catalog'], foco: '.pv-tray', t: 'Elegir y colocar', x: 'Cada pestaña es un grupo. Se elige un edificio y se arrastra a su sitio. Los del candado llegan cuando hay más vecinos.' },
+      { ruta: 'pueblo', claro: 1, t: 'Cambiar lo que ya está', x: 'Al tocar un edificio se puede girar, mover, quitar o ponerle nombre. Y al tocar el campo de alrededor, el pueblo se amplía hacia ese lado.' },
+      { ruta: 'pueblo', bandeja: ['.pv-tool[aria-label="Ajustes y ayuda"]', '.pv-tray.m-opts'], foco: '.pv-tray', sabe: ['puebloOido'], t: 'Las fiestas y los ajustes', x: 'Navidad, Reyes, Semana Santa, la feria y la romería llegan en su fecha, o cuando tú quieras. Aquí se cambian también la hora del día, el sonido y la dificultad.' },
+      { ruta: 'pueblo', foco: ['.pv-ir button', 'Pasear'], opcional: 1, t: 'Pasear por la calle', x: 'Baja al pueblo y recórrelo a pie. Los vecinos saludan y te cuentan cosas, y por la puerta de tu casa se entra en ella.' },
+      { ruta: 'pueblo', foco: ['.pv-ir button', 'Mi casa'], tresD: 1, opcional: 1, t: 'Mi casa', x: 'También se entra directamente con este botón, sin pasear. Vamos a verla.' },
+    ] },
+    { id: 'casa', n: 'Tu casa', i: I.casa, tresD: 1, paradas: [
+      { ruta: 'casa', foco: '.cs-salas', t: 'Tu casa por dentro', x: 'Cada botón es una habitación, y «Toda la casa» la enseña entera.' },
+      { ruta: 'casa', foco: '.pv-bar .pv-build', t: 'Amueblar', x: 'Camas, sillas, armarios, lámparas, cuadros, macetas… Al tocar un mueble que ya está, se mueve, se gira o se cambia.' },
+      { ruta: 'casa', bandeja: ['.cs-refo', '.pv-tray:not([hidden])'], foco: '.pv-tray', t: 'Hacer reformas', x: 'Suelos, paredes, techos, zócalos y cortinas, en una habitación o en toda la casa.' },
+      { ruta: 'casa', foco: '.cs-anda', sabe: ['casaVista'], t: 'Andar por ella', x: 'La casa también se recorre a pie, y por la puerta se sale a la calle.' },
+      { ruta: 'casa', foco: '.pv-title', t: 'Mudarse', x: 'Al tocar aquí salen las demás casas, por si algún día quieres una más grande.' },
+    ] },
+    { id: 'gente', n: 'Personajes', i: I.gente, tresD: 1, paradas: [
+      { ruta: 'personajes', foco: '.pj-lista', t: 'Tú y quien tú quieras', x: 'Aquí se llega desde el pueblo, con el botón «Personajes». La primera figura eres tú, y con «Nuevo» se crean más, que viven en el pueblo o en tu casa.' },
+      { ruta: 'personajes', bandeja: ['.pv-bar .pv-build', '.pv-tray.m-edita'], pulsa: ['.pv-tab', 'Cara'], foco: '.pv-tray', t: 'La cara', x: 'La forma, los ojos, las cejas, la nariz, la boca, las arrugas… Con paciencia, se parece a quien tú quieras.' },
+      { ruta: 'personajes', bandeja: ['.pv-bar .pv-build', '.pv-tray.m-edita'], pulsa: ['.pv-tab', 'Cuerpo'], foco: '.pv-tray', t: 'El cuerpo', x: 'La edad, la estatura, la complexión y el tono de piel. Casi todo se cambia moviendo una barra.' },
+      { ruta: 'personajes', bandeja: ['.pv-bar .pv-build', '.pv-tray.m-edita'], pulsa: ['.pv-tab', 'Ropa'], foco: '.pv-tray', t: 'Pelo, ropa y andares', x: 'En las otras pestañas están el peinado, la ropa con sus telas y colores, los complementos y hasta la manera de andar.' },
+      { ruta: 'personajes', foco: ['.pv-bar button', 'Nombre y más'], t: 'Su nombre y dónde vive', x: 'Aquí se le pone nombre y se decide si vive en el pueblo, contigo o se queda guardado.' },
+    ] },
+  ],
+};
+
+export const VISITAS = { general, pueblo };

@@ -205,10 +205,10 @@ export function confetti(n = 46) {
     anim(i, [{ translate: '0px 0px', rotate: '0deg', opacity: 1 }, { opacity: 1, offset: .8 }, { translate: `${px(x)} ${px(H * (.75 + Math.random() * .3))}`, rotate: rot + 'deg', opacity: 0 }], { duration: 1500 + Math.random() * 1300, delay: Math.random() * 420, fill: 'both', easing: 'cubic-bezier(.3,.3,.6,1)' }).then(() => i.remove());
   }
 }
-// Monedas ganadas: caen una a una junto al texto del premio
-export function coinRain(el, n) {
+// Monedas ganadas (o retales, sin su sonido): caen una a una junto al texto del premio
+export function coinRain(el, n, suenan = true) {
   const c = el && el.querySelector('svg');
-  if (c && n > 0) suenanMonedas(Math.min(n, 5), still());
+  if (c && n > 0 && suenan) suenanMonedas(Math.min(n, 5), still());
   if (!c || still()) return;
   for (let k = 0; k < Math.min(n, 5); k++) {
     const g = k ? c.cloneNode(true) : c;

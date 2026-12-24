@@ -3,6 +3,7 @@
 import { h } from './ui.js';
 import { town, level, population } from './pueblo-datos.js';
 import { PAGA } from './encargos.js';
+import { retales, retalesTxt, hastaRetales, RETAL, PARA_QUE, POR_DURACION, GANAR, EMPATAR, A_DOS, PERDER } from './retales.js';
 import { num, coinsTxt, share, resultOf, lengthOf, upTo, allPlus, LENGTHS, RESULTS, PER_LEVEL, PLUS, PLUS_AZAR, NEW_LEVEL, NEW_TIME, NEW_RECORD, MORE_WORD, MORE_MAX, HIDDEN, STREAK, MISSION_EACH, MISSION_ALL, DAY_COINS, DAY_MAX, ARTICLE, RIVAL_LV, DUO_LV, DUO, TIE, LOSE } from './monedas.js';
 
 const steps = (cls, list) => h('div', { class: 'pv-steps ' + cls }, ...list.map(([a, b, off]) => h('span', { class: off ? 'off' : null }, h('small', {}, a), h('b', {}, b))));
@@ -27,11 +28,14 @@ const APARTADOS = [
     li(`En Atril y Letras vecinas, cada palabra por encima de la meta (hasta +${MORE_MAX} %)`, `+${MORE_WORD} %`),
     li('En Letras vecinas, la palabra escondida', `+${HIDDEN} %`),
     ...Object.entries(STREAK).map(([k, n]) => li(`${k} retos seguidos muy bien, de lo que valen los ${k}`, `+${n} %`)))],
-  (t) => ['A dos y contra el móvil', h('p', {}, `Valen por lo largas que son, como un reto de nivel ${DUO_LV} si jugáis dos. Contra el móvil, de nivel ${RIVAL_LV.slice(0, -1).join(', ')} o ${RIVAL_LV.at(-1)}, según el rival.`), h('ul', {},
+  (t) => ['A dos y contra el móvil', h('p', {}, `Los juegos de la pestaña «Para dos». Valen por lo largas que son, como un reto de nivel ${DUO_LV} si jugáis dos. Contra el móvil, de nivel ${RIVAL_LV.slice(0, -1).join(', ')} o ${RIVAL_LV.at(-1)}, según el rival.`), h('ul', {},
     li('Jugar a dos, gane quien gane', pc(share(resultOf(DUO), t))),
     li('Ganar al móvil', pc(share(RESULTS[0], t))),
     li('Empatar con él', pc(share(resultOf(TIE), t))),
     li('Perder, según lo cerca que quedes', `hasta ${pc(share(resultOf(LOSE - 0.01), t)).toLowerCase()}`))],
+  () => ['Los juegos de mesa y de cartas', h('p', {}, `No dan monedas para el pueblo, sino retales. ${PARA_QUE}`), steps('n3', LENGTHS.map((x, i) => [x.name, retalesTxt(POR_DURACION[i])])),
+    h('p', {}, `Contra los vecinos suben un ${PER_LEVEL * 100} % por nivel, como los retos: una partida larga ganada da ${hastaRetales(LENGTHS[4].to - 1, 1)} con el rival más fácil y ${hastaRetales(LENGTHS[4].to - 1, 5)} con el más difícil. No cuentan para variar ni para los logros.`),
+    h('ul', {}, li('Ganar a los vecinos', pc(GANAR)), li('Empatar', pc(EMPATAR)), li('Jugar entre personas, gane quien gane', pc(A_DOS)), li('Perder, según lo cerca que quedes', `hasta el ${pc(PERDER)}`))],
   () => ['Los encargos de tus vecinos', h('p', {}, 'Se cobran en el pueblo, cuando te dan las gracias. Si además hay un detalle para tu casa, son la mitad de monedas.'), h('ul', {},
     li(`De jugar, aparte de lo que dé el juego (${PAGA.minJuego} o más)`, `+${PAGA.juego} %`),
     li(`De construir, de lo que cueste la obra (entre ${PAGA.minObra} y ${PAGA.maxObra})`, `${PAGA.obra} %`))],
@@ -50,15 +54,16 @@ export function baremo() {
 // Etiqueta con lo que da de más un juego, para las tarjetas y las listas
 export const plusTag = (p) => (p ? h('span', { class: 'gplus' }, `+${p} %`) : null);
 
-// Pantalla «Las monedas»: las reglas y, por grupos, lo más que da ahora cada juego en el nivel que lleva. ui son las piezas del
+// Pantalla «Las monedas»: las reglas y, por grupos, lo más que da ahora cada juego en el nivel que lleva (los de mesa y de cartas, retales). ui son las piezas del
 // armazón; secs, los grupos con sus juegos: [título, [id, …]] · levelOf(id): el nivel con el que empezaría ahora
 // clasico(id): si es un juego de mesa, que no tiene nivel: { n: lo que da, sub: por qué }
 export function baremoScreen({ layout, appbar, pager, lrow }, { back, tab, secs, name, icon, levelOf, clasico = () => null, open }) {
   const w = layout({ bar: appbar({ title: 'Las monedas', sub: 'Cuánto da cada cosa', back }), tab, cls: 'fill settings' });
   const plus = allPlus();
   pager(w, [['Cómo se ganan', (page) => page.append(h('div', { class: 'card' }, baremo()))], ...secs.map(([title, ids]) => [title, (page) => {
-    const rows = ids.map((id) => { const c = clasico(id); if (c) return { id, p: plus(id), ...c }; const lv = levelOf(id), p = plus(id); return { id, lv, p, n: upTo(id, lv, p), sub: `${lengthOf(id, lv).name}, nivel ${lv}` }; }).sort((a, b) => b.n - a.n);
-    page.append(h('p', { class: 'gnote' }, ids.some((id) => clasico(id)) ? 'Lo más que da ahora cada juego, con lo que tienes elegido.' : 'Lo más que da ahora cada juego, en tu nivel y sin contar los logros.'),
-      h('div', { class: 'list' }, ...rows.map(({ id, sub, p, n }) => lrow({ svg: icon(id), title: name(id), sub: h('span', {}, sub, plusTag(p)), value: num(n), onTap: () => open(id) }))));
+    const rows = ids.map((id) => { const c = clasico(id); if (c) return { id, p: 0, ...c, v: retalesTxt(c.n) }; const lv = levelOf(id), p = plus(id); return { id, lv, p, n: upTo(id, lv, p), sub: `${lengthOf(id, lv).name}, nivel ${lv}` }; }).sort((a, b) => b.n - a.n);
+    page.append(ids.some((id) => clasico(id)) ? h('p', { class: 'gnote re-nota', html: `${RETAL}<span>Dan retales, no monedas. Tienes <b>${num(retales())}</b>. ${PARA_QUE}</span>` })
+      : h('p', { class: 'gnote' }, 'Lo más que da ahora cada juego, en tu nivel y sin contar los logros.'),
+      h('div', { class: 'list' }, ...rows.map(({ id, sub, p, n, v }) => lrow({ svg: icon(id), title: name(id), sub: h('span', {}, sub, plusTag(p)), value: v || num(n), onTap: () => open(id) }))));
   }])], 'monedas');
 }

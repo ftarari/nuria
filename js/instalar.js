@@ -43,12 +43,12 @@ const steps = () => ios ? [
   ['Confirma con ', h('b', {}, '«Instalar»'), '.'],
 ];
 
-// auto = la que sale sola al abrir el enlace; «Ahora no» hace que no vuelva a salir sola
-export function installSheet({ go, auto = false } = {}) {
+// auto = la que sale sola al abrir el enlace; «Ahora no» hace que no vuelva a salir sola. despues(): se ha cerrado sin instalarla
+export function installSheet({ go, auto = false, despues = () => {} } = {}) {
   let how = !auto; // desde Ajustes se va directamente a los pasos si el navegador no ofrece instalarla
   const box = h('div', { class: 'in install' });
   const shut = () => { refresh = null; hideSheet(); };
-  const later = () => { note({ no: true }); shut(); if (auto) toast('Cuando quieras, está en Ajustes: «Instalar».', 3500); };
+  const later = () => { note({ no: true }); shut(); if (auto) toast('Cuando quieras, está en Ajustes: «Instalar».', 3500); despues(); };
   const paint = () => {
     const kids = [h('div', { class: 'inshead' }, brandmark(54), h('div', {}, h('h3', {}, 'Instalar NurIA'), h('p', {}, 'Con su icono en el móvil, a pantalla completa y también sin conexión.')))];
     let main = null;
@@ -63,8 +63,8 @@ export function installSheet({ go, auto = false } = {}) {
         const e = ask; ask = null; shut();
         try {
           await e.prompt(); const r = await e.userChoice;
-          if (r.outcome === 'accepted') toast('Instalando… El icono tarda unos segundos en salir.', 4000); else note({ no: true });
-        } catch (err) { how = true; ask = null; installSheet({ go }); }
+          if (r.outcome === 'accepted') toast('Instalando… El icono tarda unos segundos en salir.', 4000); else { note({ no: true }); despues(); }
+        } catch (err) { how = true; ask = null; installSheet({ go, despues }); }
       });
     } else {
       kids.push(h('ol', { class: 'inssteps' }, ...steps().map((x) => h('li', {}, h('span', {}, ...x)))));
@@ -76,25 +76,26 @@ export function installSheet({ go, auto = false } = {}) {
       }
     }
     const no = h('button', { class: 'btn ghost', type: 'button', 'data-back': true }, auto ? 'Ahora no' : 'Cerrar');
-    tap(no, auto ? later : shut);
+    tap(no, auto ? later : () => { shut(); despues(); });
     box.replaceChildren(...kids, h('div', { class: 'insbtns' }, main, no));
   };
   refresh = () => { if (box.isConnected) paint(); }; paint(); openSheet(box);
 }
 
-// Al abrir la app en Inicio desde el navegador del móvil, una sola vez hasta que se conteste
-export function offerInstall(where, go) {
-  if (isApp()) { if (!st().puesta) note({ puesta: true }); return; } // en Android, el navegador comparte lo guardado y así lo sabe
+// Al abrir la app en Inicio desde el navegador del móvil, una sola vez hasta que se conteste. despues(): lo que toca al cerrarla,
+// o enseguida si no hay nada que ofrecer. Si se instala no se llama: se sigue en la app instalada
+export function offerInstall(where, go, despues = () => {}) {
+  if (isApp()) { if (!st().puesta) note({ puesta: true }); setTimeout(despues, 500); return; } // en Android, el navegador comparte lo guardado y así lo sabe
   setTimeout(() => {
     const sheet = document.getElementById('sheet');
-    if (where() === 'inicio' && sheet.hidden && !st().no && canInstall()) installSheet({ go, auto: true });
+    if (where() === 'inicio' && sheet.hidden && !st().no && canInstall()) installSheet({ go, auto: true, despues }); else despues();
   }, 900);
 }
 
 // Para encontrarlo después: en la cabecera de Ajustes, mientras no esté instalada
 export function installButton(go) {
   if (!canInstall()) return null;
-  const b = h('button', { class: 'pillbtn', type: 'button', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg><span>Instalar NurIA</span>' });
+  const b = h('button', { class: 'pillbtn', type: 'button', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7.5 10.8L12 15.3l4.5-4.5M5 19.5h14"/></svg><span>Instalar</span>', 'aria-label': 'Instalar NurIA' });
   tap(b, () => installSheet({ go }));
   return b;
 }

@@ -11,8 +11,9 @@ import { bandaJuego, resultadoJuego, olvidaVuelta } from './encargos-pantalla.js
 import { houseScreen } from './casa.js';
 import { peopleScreen } from './personajes.js';
 import { LEVELS as TOWN_LEVELS, level as townLevel, setDif, town, towns } from './pueblo-datos.js';
-import { earn, earnMission, rewardBox, rain, upTo, allPlus, plusTxt, coinsTxt, COIN, PLUS_AZAR } from './monedas.js';
+import { earn, earnMission, rewardBox, rain, upTo, allPlus, plusTxt, coinsTxt, num, COIN, PLUS_AZAR } from './monedas.js';
 import { baremoScreen, plusTag } from './baremo.js';
+import { retales, RETAL } from './retales.js';
 import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen } from './articulos.js';
 import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
 import { end as audioEnd, stopAll as audioStop } from './sonido.js';
@@ -22,6 +23,7 @@ import { enBreve as sonidoEnBreve, pantallaSonido } from './ajustes-sonido.js';
 import { stopwatch, fmtClock, canClock, CLOCK } from './reloj.js';
 import { progressScreens } from './progreso.js';
 import { offerInstall, installButton } from './instalar.js';
+import { creaVisitas } from './visita.js';
 import { initFavoritos, isFav, favs, starBtn, favRow, favButton, favScreen } from './favoritos.js';
 import { preparaMesa, abreMesa, reglasMesa, valeMesa, creaLejos, sabeMesa, CLASICOS_HELP } from './clasicos/nucleo.js';
 import { hayNube, abre as abreSala, hojaEntrar, lista as listaLejos, aviso as avisoLejos, deFallo } from './juntos/pantalla.js';
@@ -102,17 +104,20 @@ function startNav() {
 let backW = null, screenBack = null;
 function armBack() {
   if (!CW) return;
-  const need = curRoute() !== 'inicio';
+  const need = curRoute() !== 'inicio' || visitas.activa();
   if (need && !backW) {
     try { const w = new CloseWatcher(); w.onclose = () => { if (backW === w) backW = null; onBackGesture(); armBack(); }; backW = w; } catch (e) { backW = null; }
   } else if (!need && backW) { const w = backW; backW = null; w.destroy(); }
 }
 function onBackGesture() {
+  if (visitas.activa()) { visitas.atras(); return; }
   const sh = $('#sheet');
   if (!sh.hidden) { const b = sh.querySelector('[data-back]'); if (b) b.click(); else hideSheet(); return; }
   if (screenBack) { screenBack(); return; }
   const p = parentOf(curRoute()); if (p) go(p);
 }
+// Las visitas guiadas (visita.js): la de la app y la del pueblo
+const visitas = creaVisitas({ go, ruta: curRoute, cambio: armBack });
 // Cambio de pantalla con una transición corta, como en las apps (si el móvil la admite y no se han reducido las animaciones)
 let vt = null;
 function route(dir = 'fade') {
@@ -130,11 +135,12 @@ function route(dir = 'fade') {
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
-    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, juega: (id) => { origin = 'pueblo'; go('juego/' + id); } }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
-    armBack();
+    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
+    app.dataset.ruta = curRoute();
+    armBack(); visitas.llega(curRoute());
     if (contentWaiting()) setTimeout(putContent, 600);
   };
-  if (!document.startViewTransition || reduced() || document.visibilityState === 'hidden') { render(); return; }
+  if (!document.startViewTransition || reduced() || visitas.activa() || document.visibilityState === 'hidden') { render(); return; }
   try { if (vt) vt.skipTransition(); } catch (e) {}
   document.documentElement.dataset.nav = dir;
   try {
@@ -772,7 +778,7 @@ function games() {
   const mon = h('button', { class: 'monlink', type: 'button', 'aria-label': 'Las monedas: cuánto da cada juego', html: `${COIN}<span>Monedas</span>${ICON.chev}` });
   tap(mon, () => { set('plusVisto', 1); verMonedas('juegos'); });
   const w = layout({ bar: appbar({ title: 'Juegos', sub: mon, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
-  const off = settings().off, fav = favs(), plus = allPlus();
+  const off = settings().off, fav = favs(), pl = allPlus(), plus = (id) => (CLASICO[id] ? 0 : pl(id));
   const gcard = (id, desc, badge, label, open) => {
     const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
       h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), badge),
@@ -803,7 +809,10 @@ function games() {
       page.append(h('div', { class: 'card' }, h('div', { class: 'mu-off' }, h('span', { class: 'mu-volic', html: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' }), h('p', { class: 'muted', style: { margin: 0 } }, 'Hay seis juegos con sonido, pero ahora está elegido «Sin sonido» en Ajustes.')), on));
       return;
     }
-    if ((title === 'Juegos de mesa' || title === 'Juegos de cartas') && hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
+    if (title === 'Juegos de mesa' || title === 'Juegos de cartas') {
+      if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
+      page.append(h('p', { class: 'gnote re-nota', html: `${RETAL}<span>Dan retales, no monedas. Tienes <b>${num(retales())}</b>.</span>` }));
+    }
     const shown = list.filter(([id]) => !off[id]);
     if (!shown.length) {
       const el = h('button', { class: 'btn sec small mt', type: 'button' }, 'Elegir juegos');
@@ -906,7 +915,8 @@ const hayMio = () => mio.lasFotos().length + mio.lasCanciones().length > 0;
 const temas = () => Object.keys(THEMES).filter((k) => k !== 'mio' || hayMio());
 function settingsScreen() {
   const s = settings();
-  const w = layout({ bar: appbar({ title: 'Ajustes', right: installButton((x) => go(x)) }), tab: 'ajustes', cls: 'settings raiz' });
+  const inst = installButton((x) => go(x)), ver = h('button', { class: 'pillbtn vs-abre', type: 'button', 'aria-label': 'Visita guiada' }, inst ? 'Visita' : 'Visita guiada'); tap(ver, () => visitas.abre('general'));
+  const w = layout({ bar: appbar({ title: 'Ajustes', right: [ver, inst] }), tab: 'ajustes', cls: 'settings raiz' });
   const nOn = (o) => Object.values(o).filter((v) => v > 0).length;
   const last = get('lastBackup', null);
   w.append(
@@ -1097,7 +1107,7 @@ function resetSheet() {
   tap(ok, () => { resetAll(); toast('El progreso empieza de cero'); go('inicio'); });
   openSheet(h('div', { class: 'in reset' }, h('h3', {}, '¿Poner el progreso a cero?'),
     h('div', { class: 'rs-col del' }, h('b', {}, 'Se borra'), h('ul', {}, li('Todo lo que enseña la pantalla «Progreso»: días jugados, racha, aciertos, tiempos y máximos'), li('La misión de hoy, que empieza otra vez'))),
-    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Los artículos que has leído'), li('El nivel de cada juego'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
+    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Tus personajes y los retales'), li('Los artículos que has leído'), li('El nivel de cada juego'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
     h('p', { class: 'note' }, 'No se puede deshacer, salvo que tengas guardada una copia de seguridad.'), ok, no));
 }
 
@@ -1268,7 +1278,7 @@ async function boot() {
   startNav(); cintaPruebas(go); // PRUEBAS
   window.addEventListener('popstate', onPop);
   route();
-  offerInstall(curRoute, go);
+  offerInstall(curRoute, go, () => { if (curRoute() === 'inicio' && $('#sheet').hidden) visitas.ofrece('general'); });
   await initVersiones();
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
   // Las imágenes, después: mientras la pantalla está descargando, Chrome recién abierto deja para luego la versión nueva

@@ -1,0 +1,38 @@
+/* Visitas guiadas (js/visita.js): un velo sobre la app, un hueco iluminado y una tarjeta que lo explica */
+.vs{position:fixed;inset:0;z-index:55;overflow:hidden;touch-action:none;--velo:rgb(13 19 30 / .66)}
+.vs.claro{--velo:rgb(13 19 30 / .28)}
+.vs-foco{position:absolute;left:50%;top:50%;width:0;height:0;border-radius:18px;box-shadow:0 0 0 3px var(--gold2),0 0 0 200vmax var(--velo);transition:box-shadow .3s}
+.vs-foco.no{width:0!important;height:0!important;box-shadow:0 0 0 200vmax var(--velo)}
+.vs.lista .vs-foco:not(.no,.nuevo){transition:left .34s,top .34s,width .34s,height .34s,border-radius .34s,box-shadow .3s;transition-timing-function:cubic-bezier(.3,.7,.2,1)}
+.vs-foco::after{content:"";position:absolute;inset:-3px;border-radius:inherit;border:3px solid var(--gold2);opacity:0;animation:vs-late 2.2s ease-out infinite}
+.vs-foco.no::after{display:none}
+@keyframes vs-late{0%{opacity:.75;transform:none}60%,100%{opacity:0;transform:scale(1.02,1.05)}}
+.vs-carta{position:absolute;left:0;top:0;width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px - var(--safe-t) - var(--safe-b));overflow:hidden auto;background:var(--paper);color:var(--ink);border-radius:26px;box-shadow:0 18px 50px rgb(0 0 0 / .34),0 0 0 1px rgb(var(--hair) / .4);padding:12px 16px 16px;outline:none;touch-action:pan-y}
+.vs.lista .vs-carta{transition:transform .34s cubic-bezier(.3,.7,.2,1)}
+.vs h2{font-size:1.4rem;line-height:1.2}
+.vs p{margin:6px 0 0;font-size:1.06rem;line-height:1.45}
+.vs-arriba{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -6px 4px 0}
+.vs-cap{display:inline-flex;align-items:center;gap:7px;min-height:44px;max-width:100%;padding:0 10px 0 0;border:0;background:none;color:var(--green);font-weight:700;font-size:.98rem;white-space:nowrap}
+.vs-cap .lic{width:32px;height:32px;border-radius:10px}.vs-cap .lic svg{width:19px;height:19px}
+.vs-cap i{display:inline-flex;width:15px;height:15px;rotate:90deg}.vs-cap i svg{width:100%;height:100%}
+.vs-x{flex:none;width:44px;min-width:44px;min-height:44px;padding:0;border:0;border-radius:50%;background:none;box-shadow:none;color:var(--muted)}.vs-x svg{width:22px;height:22px}
+.vs-barra{display:flex;gap:4px;margin:14px 0 12px}
+.vs-barra i{flex:1 1 0;height:5px;border-radius:3px;background:linear-gradient(var(--fill),var(--fill)) no-repeat 0 0/calc(var(--v)*100%) 100%,var(--line);transition:background-size .3s}
+.vs-pie{display:flex;gap:10px}
+.vs-pie .btn{flex:1.7;min-height:54px;font-size:1.08rem;padding:6px 14px;line-height:1.2;text-align:center}.vs-pie .btn.ghost{flex:1}
+.vs .btn small{display:block;font-size:.8rem;font-weight:600;opacity:.88;margin-top:1px}
+/* Portada, partes, dejarla y final */
+.vs-panel{display:flex;flex-direction:column;gap:10px;padding:22px 20px 18px}
+.vs-panel>.brandmark{margin:0 auto 2px;border-radius:16px;overflow:hidden}
+.vs-panel h2{font-size:1.6rem;text-align:center}.vs-panel>p{text-align:center;text-wrap:balance;margin:0 0 6px}
+.vs-panel>.btn{min-height:54px;font-size:1.08rem}
+.vs-sola{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;margin-top:2px;padding:4px 4px 0;border:0;background:none;text-align:left;font-weight:600;font-size:1rem;color:var(--muted)}
+.vs-lista{display:flex;flex-direction:column;border:1px solid rgb(var(--hair) / .6);border-radius:18px;overflow:hidden}
+.vs-parte{display:flex;align-items:center;gap:12px;min-height:54px;padding:6px 14px;border:0;background:none;text-align:left}
+.vs-parte+.vs-parte{border-top:1px solid rgb(var(--hair) / .55)}
+.vs-parte .lt{flex:1}.vs-parte b{display:block;font-size:1.06rem}.vs-parte small{color:var(--muted);font-size:.88rem}
+.vs-parte .chev{flex:none;display:inline-flex;color:var(--faint)}.vs-parte .chev svg{width:20px;height:20px}.vs-parte.ya .chev{color:var(--green)}
+/* Lo que las pantallas dicen la primera vez se calla mientras tanto */
+.vs-on .appbar h1{width:fit-content;max-width:100%}
+.vs-on :is(.pv-hint,.lvtip,.gt-tarjeta){display:none!important}
+@media (max-height:640px){.vs h2{font-size:1.25rem}.vs p{font-size:1rem}.vs-panel{gap:8px;padding:16px 18px 12px}.vs-panel>.brandmark{display:none}.vs-barra{margin:10px 0}}

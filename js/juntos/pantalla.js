@@ -6,7 +6,7 @@
 //   abre(ficha) → sala, para dársela a partida() (partida.js) o a porEstados() (estados.js)
 //   apunta(ficha, { t, d, … }) cada vez que cambia la partida, para que la lista esté al día sin preguntar a la nube
 // Ficha: lo que se recuerda en este aparato de cada partida { codigo, juego, nombre, el, sv, puestos, mios, t, d, hora } y, de los
-// juegos de mesa, visto (jugadas ya vistas aquí), cola (las que no se han podido mandar), cobrada (monedas ya dadas) y rev (piden revancha)
+// juegos de mesa, visto (jugadas ya vistas aquí), cola (las que no se han podido mandar), cobrada (retales ya dados) y rev (piden revancha)
 import { h, tap, toast, openSheet, hideSheet, ICON } from '../ui.js';
 import { get, set } from '../store.js';
 import { listaY } from '../util.js';

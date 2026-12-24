@@ -165,7 +165,7 @@ export function earnMission(results, days) {
     days > 1 && [`${days} días seguidos jugando`, DAY_COINS * Math.min(days, DAY_MAX)],
   ]), what: `Misión de ${n} retos` };
 }
-// Partidas a dos o contra el móvil: valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra el móvil,
+// Partidas a dos o contra el móvil de los juegos de siempre (los de mesa y de cartas dan retales: retales.js). Valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra el móvil,
 // ganar da el total y perder por poco también da algo; a dos, lo mismo gane quien gane. No cuentan para los logros,
 // pero sí para el plus por variar: también es un juego que se ha elegido.
 export const RIVAL_LV = [2, 4, 6, 8, 10], DUO_LV = 5; // a qué nivel de los juegos equivale cada rival
@@ -186,12 +186,12 @@ export const ARTICLE = 200;
 export const earnArticle = (ok, q) => ({ ...settle(ARTICLE, ok / q, () => []), what: 'Artículo del día' });
 
 // ---------------- Cómo se cuenta ----------------
-const row = (a, b, cls = '') => `<span class="${cls}">${a}</span><b class="${cls}">${b}</b>`;
+export const fila = (a, b, cls = '') => `<span class="${cls}">${a}</span><b class="${cls}">${b}</b>`;
 // Cuadro del premio: el total y, debajo, de dónde sale. Si no hay monedas, dice desde dónde se ganan
 export function rewardBox(r) {
-  if (!r.n) return `<div class="reward rw none"><div class="rw-rows">${row(r.what, `hasta ${num(r.value)}`)}</div><p>Esta vez sin monedas: ${r.duel ? 'se ganan al vencer o al quedar cerca del rival' : `se ganan al hacer bien al menos ${NEED[lowest().name]}`}.</p></div>`;
+  if (!r.n) return `<div class="reward rw none"><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`)}</div><p>Esta vez sin monedas: ${r.duel ? 'se ganan al vencer o al quedar cerca del rival' : `se ganan al hacer bien al menos ${NEED[lowest().name]}`}.</p></div>`;
   return `<div class="reward rw"><div class="rw-top">${COIN}<b>+${coinsTxt(r.n)}</b></div><div class="rw-rows">${
-    row(r.what, `hasta ${num(r.value)}`, 'dim')}${row(`${r.duel || `Resultado: ${r.result.name.toLowerCase()}`} (${r.part} %)`, num(r.base))}${r.extras.map(([a, n]) => row(a, '+' + num(n), 'plus')).join('')}</div></div>`;
+    fila(r.what, `hasta ${num(r.value)}`, 'dim')}${fila(`${r.duel || `Resultado: ${r.result.name.toLowerCase()}`} (${r.part} %)`, num(r.base))}${r.extras.map(([a, n]) => fila(a, '+' + num(n), 'plus')).join('')}</div></div>`;
 }
 // Cuántas monedas se dibujan cayendo (de 1 a 5)
 export const rain = (r) => (r.n ? Math.max(1, Math.round(r.part / 20)) : 0);

@@ -17,6 +17,7 @@ export const BI = {
   pista: svg('<path d="M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>'),
   pasar: svg('<path d="M5 5l8 7-8 7V5zM18 5v14"/>'),
   lapiz: svg('<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19z"/><path d="M14.500 6l3.500 3.500"/>'),
+  tachar: svg('<path d="M6.5 19.5L12 4.5l5.5 15M3 13.5h18"/>'),
   girar: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/>'),
   ver: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
   borde: svg('<path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z" stroke-dasharray="2 2.4"/>'),

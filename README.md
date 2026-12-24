@@ -7,7 +7,7 @@ ponen las imágenes y las palabras. En los juegos los temas son solo ambientaci�
 nunca hace falta saber nada de antemano.
 
 - Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
-- Una misión distinta cada día, una sección con los 50 juegos para elegir y «Juegos al azar»: cualquiera de esos 50, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
+- Una misión distinta cada día, una sección con los 34 juegos para elegir y «Juegos al azar»: cualquiera de ellos, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
 - Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
 - Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de fondo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
@@ -27,9 +27,9 @@ nunca hace falta saber nada de antemano.
 
 | Grupo | Juegos |
 | --- | --- |
-| Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama, Cuatro grupos, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Completar el refrán, Ordenar la frase, Letras desordenadas, Analogías, Encuentra las palabras, Lee y responde |
-| Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan, Series, Problema lógico, Mayor o menor, Clasificar, Orden cronológico, Color o palabra, Tocar en orden |
-| Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, Recordar imágenes, Nombres e imágenes, Reconocer el detalle, ¿Dónde estaba?, Orden de aparición, Recuerda la ficha, Reconstruir el patrón, Repetir la secuencia, Encuentra el diferente |
+| Palabras | Palabra escondida, Tablero de palabras, Atril de letras, Letras vecinas, Crucigrama, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Letras desordenadas, Analogías |
+| Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan, Problema lógico |
+| Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, Recordar imágenes, Nombres e imágenes, ¿Dónde estaba?, Orden de aparición |
 | Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
 
 Las imágenes de «Las diferencias», «Colorear por números» y «Puzle» las reparte `js/laminas.js`: escenas dibujadas para NurIA
@@ -38,9 +38,9 @@ además que no sean oscuras ni grises. Los dibujos para colorear y los puzles a 
 
 ### A dos o contra el móvil
 
-Diez de los juegos se pueden jugar también entre dos personas en el mismo móvil, por turnos, o contra el móvil, con cinco
+Nueve de los juegos se pueden jugar también entre dos personas en el mismo móvil, por turnos, o contra el móvil, con cinco
 rivales de dificultad creciente: Tablero de palabras, Palabra escondida, Atril de letras, Letras vecinas, Sopa de letras,
-Cuatro grupos, Azulejos en hilera, Parejas, Parejas de sonidos y Eco de campanas. Se elige en la pantalla previa de cada
+Azulejos en hilera, Parejas, Parejas de sonidos y Eco de campanas. Se elige en la pantalla previa de cada
 juego y están juntos en Juegos → Para dos. Estas partidas no cuentan para el nivel ni para Progreso; llevan su propio
 marcador, y si se dejan a medias se pueden seguir más tarde. Todo ocurre en el móvil: no hay servidor ni cuentas.
 
@@ -102,7 +102,7 @@ van en la copia de seguridad. Un encargo nuevo es una línea en `js/encargos-dat
 
 El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),
 elegir una fiesta en cualquier época o ninguna. Están la Navidad, la Noche de Reyes, la Semana Santa, la romería y la feria. Dos piden un
-edificio: sin iglesia no hay Semana Santa y sin la ermita no hay romería (`pide`, en `js/fiestas.js`). Si falta, los ajustes lo
+edificio: sin una iglesia no hay Semana Santa y sin la ermita no hay romería (`pide`, en `js/fiestas.js`). Si falta, los ajustes lo
 explican y ofrecen construirlo, y la fiesta empieza en cuanto está. En Navidad, desde el 8 de
 diciembre, hay arcos de luces en las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con
 vecinos, un coro, un puesto de castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay
@@ -119,10 +119,16 @@ el mapa. Con «Reducir animaciones» está parada delante del belén.
 En Semana Santa sale cada día la hermandad que le toca en Guadalcanal, con sus colores y sus pasos: la Borriquita, el Costalero, los
 Verdes, los Morados, los Negros, los Blancos y el Resucitado. `js/semana-santa.js` calcula la Pascua de cualquier año y dice quién
 sale; el lunes y el martes, que no sale nadie, se ven montados los pasos del miércoles. Fuera de su fecha sale una distinta cada día de la
-semana, o la que se elija en los ajustes (`nuria.puebloHermandad`). La procesión (`js/pueblo-semana.js`) usa el mismo recorrido que la
+semana, o la que se elija en los ajustes (`nuria.puebloHermandad`). Está en la calle todo su día, para que se pueda ver a cualquier hora, y los
+ajustes dicen a qué hora sale de verdad en Guadalcanal (`hora`). La procesión (`js/pueblo-semana.js`) usa el mismo recorrido que la
 cabalgata (`js/pueblo-ruta.js`): cruz de guía, parejas de nazarenos, ciriales, los pasos, que andan y paran, y la banda. Los pasos y sus
 imágenes se hacen por programa en `js/pueblo-pasos.js`, con más o menos detalle según lo cerca que se miren. En los balcones, colgaduras y
 palmas (`js/pueblo-colgaduras.js`). Los tambores se calculan en `js/ambiente-banda.js`: no hay grabación ni descarga.
+
+Puede haber varias iglesias: la de siempre, una mudéjar, una de piedra y una barroca (`IGLESIAS`, en `js/pueblo-datos.js`). Las procesiones salen de una:
+la primera que se construyó o la que se elija con el botón «Que las procesiones salgan de aquí» de su ficha, que pone `ss` en ese edificio
+(`iglesiaMayor()`). De la capilla y del convento no salen. Si se repite una iglesia, una capilla o un convento, el siguiente sale con otros colores:
+`caras` dice cuántos aspectos tiene y va en los millares de `v` (`nuevaV()`). Los modelos nuevos están en `js/pueblo-modelos4.js`.
 
 La feria va de miércoles a domingo, la última semana de agosto. `js/pueblo-ferial.js` busca un llano junto a una calle, el mayor que haya, y
 monta lo que quepa: portada, casetas con farolillos, tablao, paseo de caballos, noria, tiovivo y puestos (`js/pueblo-feria.js`). No ocupa
@@ -135,7 +141,7 @@ traza solo. Las parcelas donde está no se pueden añadir al pueblo mientras no 
 dentro del pueblo, que hasta la 6.3 se llamaba «Ermita» y conserva su nombre interno, `ermita`. El «Molino» se llamó «Almazara» hasta la 6.5 y por dentro sigue
 siendo `almazara`: los nombres internos no se cambian, porque están en los pueblos guardados.
 
-A la iglesia, la ermita, las plazas, las tiendas y otros muchos se les puede poner nombre, al construirlos o después. Va en `n`, dentro de
+A las iglesias, la ermita, las plazas, las tiendas y otros muchos se les puede poner nombre, al construirlos o después. Va en `n`, dentro de
 cada edificio, y en la copia de seguridad. En `js/pueblo-datos.js`, la lista `NOM` dice a cuáles y qué ejemplo se da en cada uno;
 `llamado()` devuelve el nombre o, si no tiene, qué edificio es. Encima de cada uno lo enseña `rotulaSitios()`, en `js/pueblo3d.js`.
 
@@ -184,6 +190,8 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
+| `js/ex/*-banco.js` | Lo que se escribe a mano para los juegos de palabras, una línea por cosa y con el formato explicado arriba: grupos de «Palabra intrusa» (`intrusa-banco`), palabras con sus sinónimos y contrarios (`sinonimos-banco`), analogías (`analogias-banco`) y palabras largas de «Letras desordenadas» (`letras-banco`), que usa además las del crucigrama |
+| `js/ex/logica*.js` | El problema lógico: el juego (`logica.js`), quien inventa las pistas y comprueba que hay una sola solución (`-motor`) y las situaciones (`-datos`) |
 | `js/ex/crucigrama*.js` | El crucigrama: el juego y cómo se elige cada uno (`crucigrama.js`), quien llena el cuadro (`-motor`), los cuadros de cada nivel (`-rejillas`), las palabras con sus definiciones (`-banco`) y las pensadas para cada tema (`-temas`) |
 | `js/laminas.js`, `js/escenas/` | De dónde salen las imágenes de los juegos que se miran despacio, y las escenas dibujadas con los cambios que admite cada una. Si se cambia un dibujo hay que rehacer `js/escenas/indice.js` con `tools/indice_escenas.mjs` |
 | `js/zonas.js`, `js/zonas-taller.js` | Convierte una imagen en zonas numeradas para colorear, en segundo plano |
@@ -192,7 +200,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `musica/` | Las nueve piezas de fondo, ya preparadas (19 MB en total; cada una se descarga solo cuando suena y ya no se vuelve a pedir). Se hacen con `tools/musica/`. Si se rehace una, hay que darle otro nombre de archivo |
 | `js/iconos.js` | El icono de cada juego, dibujado en SVG a varios colores. Los colores salen de `tools/make_temas.py` |
 | `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
-| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
+| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
 | `js/fiestas.js`, `js/semana-santa.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/pueblo-colgaduras.js`, `js/pueblo-luces.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y qué ropa lleva |

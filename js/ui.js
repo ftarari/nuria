@@ -77,11 +77,12 @@ export function bgImage(el, item) {
 export const ancha = () => matchMedia('(min-width:760px) and (min-height:521px) and (min-aspect-ratio:1/1)').matches;
 // Los textos de los juegos están escritos para el móvil: los mandos, debajo del tablero, y ampliar con dos dedos. En pantalla
 // ancha van al lado y, con ratón, se amplía con la rueda: aquí(texto) lo dice como es. Un texto que se queda vacío no se enseña
-const AL_LADO = [['oca una ficha de abajo', 'oca una de tus fichas'], ['a la definición de abajo', 'a la definición'], ['Elige abajo la marca', 'Elige la marca'], ['Elige un color abajo', 'Elige un color'],
+const AL_LADO = [['oca una ficha de abajo', 'oca una de tus fichas'], ['a la definición de abajo', 'a la definición'], ['Elige un color abajo', 'Elige un color'],
   ['vale abajo y también', 'vale antes de colocarla y también'], ['fuera, abajo. Arrástralas hacia arriba hasta su sitio', 'fuera, al lado. Arrástralas hasta su sitio'], ['Hacia los lados, la bandeja se desliza', 'La bandeja se desliza hacia abajo'],
   ['devolverla abajo', 'devolverla a la bandeja'], ['piezas desde abajo', 'piezas'], ['El recuadro de arriba', 'El recuadro grande'], ['Arriba está el encargo', 'Al lado está el encargo'], ['Arriba ves', 'Al lado ves'],
   ['Arriba puedes cambiar', 'También puedes cambiar'], ['el máximo: arriba pone', 'el máximo: también se dice']];
-const CON_RATON = [['on dos dedos', 'on la rueda del ratón'], [', y con uno moverlo', ', y moverlo arrastrando'], ['Pasa el dedo de', 'Arrastra el ratón de'], ['pasa el dedo de', 'arrastra el ratón de'], ['pasa el dedo por', 'arrastra el ratón por'],
+const CON_RATON = [['Con un toque marcas «quizá»; con otro toque en la misma casilla', 'Un clic marca «quizá»; otro clic en la misma casilla'], ['Para usar el otro lápiz sin cambiarlo, deja el dedo quieto en la casilla un momento.', 'El botón izquierdo del ratón usa el lápiz elegido, y el derecho, el otro.'],
+  ['mantenla pulsada o usa «Tachar»', 'púlsala con el botón derecho o usa «Tachar»'], ['on dos dedos', 'on la rueda del ratón'], [', y con uno moverlo', ', y moverlo arrastrando'], ['Pasa el dedo de', 'Arrastra el ratón de'], ['pasa el dedo de', 'arrastra el ratón de'], ['pasa el dedo por', 'arrastra el ratón por'],
   ['desliza el dedo', 'arrastra el ratón'], ['Desliza el dedo hacia un lado', 'Arrastra el ratón hacia un lado, o usa las flechas'], ['arrastra el dedo', 'arrastra el ratón'], ['Mientras la arrastras, también gira si tocas la pantalla con otro dedo.', '']];
 export const adapta = (t) => !ancha() ? t : [...AL_LADO, ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? CON_RATON : [])].reduce((x, [a, b]) => x.replace(a, b), t);
 

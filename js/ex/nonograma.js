@@ -1,4 +1,5 @@
-// Mosaico escondido (nonograma): cuatro marcas, seguras o por confirmar, que se ponen tocando o arrastrando.
+// Mosaico escondido (nonograma). Hay dos lápices, «Se pinta» y «No se pinta»: un toque (o un arrastre) es «quizá» y otro encima,
+// seguro. Con el ratón, el botón izquierdo usa el lápiz elegido y el derecho, el otro; en el móvil, el otro sale al mantener pulsado.
 import { h, tap, toast, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, borrar, terminar } from '../botones.js';
@@ -45,8 +46,11 @@ function rounds(rows, cols, n) {
 // Colores del mosaico terminado: del centro hacia fuera
 const TONOS = [['#1F4E8C', '#E0A32E', '#2E7D86'], ['#0B6B45', '#E0A32E', '#8DB63C'], ['#A8443A', '#1F3A68', '#E3B04B'], ['#6B3A63', '#D98A3D', '#2E7D86'], ['#1F3A68', '#C2563B', '#5E9BC4'], ['#8A5A2B', '#2F7A55', '#E0B04A']];
 export const ladoMos = (lv) => tier(lv, [6, 6, 7, 8, 8, 9, 10, 10, 11, 12]);
-const SI = 1, NO = 2, QSI = 3, QNO = 4;
-const MARCAS = [[SI, 'Sí', 'Pintar: seguro que sí'], [QSI, 'Quizá sí', 'Quizá se pinte'], [QNO, 'Quizá no', 'Quizá no se pinte'], [NO, 'No', 'Descartar: seguro que no']];
+const SI = 1, NO = 2, QSI = 3, QNO = 4, PULSADO = 480;
+const pinta = (v) => v === SI || v === QSI; // «quizá sí» también cuenta como pintada: si todo cuadra, está resuelto
+// Cada lápiz: [quizá, seguro], nombre y cómo se llama cada marca
+const LAPICES = [[QSI, SI, 'Se pinta', 'quizá, sí'], [QNO, NO, 'No se pinta', 'quizá, no']];
+const sigue = (v, k) => { const [q, x] = LAPICES[k]; return v === q ? x : v === x ? 0 : q; }; // nada → quizá → seguro → nada
 
 export const nonograma = {
   id: 'nonograma', fam: 'razon', name: 'Mosaico escondido', themed: false,
@@ -66,8 +70,8 @@ export const nonograma = {
     const { n } = s, m = (n - 1) / 2;
     rules(el, 'Descubre el mosaico', '');
     const st = Array(n * n).fill(0), given = new Set();
-    let hints = 0, ended = false, brush = SI;
-    const strokes = []; // cada toque o arrastre: { v, cells }
+    let hints = 0, ended = false, lapiz = 0;
+    const strokes = []; // cada toque o arrastre: { v, prev: lo que había en cada casilla }
     const grid = h('div', { class: 'nono' + (n >= 10 ? ' chico' : ''), style: { gridTemplateColumns: `auto repeat(${n},1fr)`, '--tint': s.tono[0] } });
     grid.append(h('div', { class: 'ncorner' }));
     const colEls = s.cols.map((cl) => { const d = h('div', { class: 'nclue nc' }, ...cl.map((x) => h('span', {}, String(x)))); grid.append(d); return d; });
@@ -81,7 +85,7 @@ export const nonograma = {
         cells.push(b); grid.append(b);
       }
     }
-    const lineOk = (k, row) => clueOf(lineOf(n, k, row).map((p) => (st[p] === SI ? 1 : 0))).join() === (row ? s.rows[k] : s.cols[k]).join();
+    const lineOk = (k, row) => clueOf(lineOf(n, k, row).map((p) => (pinta(st[p]) ? 1 : 0))).join() === (row ? s.rows[k] : s.cols[k]).join();
     const mark = (e, ok) => { if (ok && !e.classList.contains('ok')) pop(e, { to: 1.2 }); e.classList.toggle('ok', ok); };
     const NAMES = ['', 'on', 'x', 'qs', 'qn'];
     const draw = () => {
@@ -90,51 +94,58 @@ export const nonograma = {
     };
     const guide = (p) => { rowEls.forEach((e, k) => e.classList.toggle('cur', p != null && k === Math.floor(p / n))); colEls.forEach((e, k) => e.classList.toggle('cur', p != null && k === p % n)); };
 
-    // ---- Un toque o un arrastre: la primera casilla decide si se pone la marca o se quita ----
-    let cur = null;
-    const begin = (p) => { const off = st[p] === brush; cur = { v: off ? 0 : brush, was: brush, p0: p, axis: null, prev: new Map() }; paint(p, true); };
-    const paint = (p, first) => {
-      if (given.has(p) || cur.prev.has(p)) return;
-      const v = st[p]; if (!first && (cur.v ? v === cur.v || v === SI || v === NO : v !== cur.was)) return;
-      if (v === cur.v) return;
-      cur.prev.set(p, v); st[p] = cur.v; draw(); guide(p); pop(cells[p], { from: .6, ms: 150 });
+    // ---- Un toque o un arrastre: la primera casilla decide qué marca se pone, y cambian con ella las que estaban igual ----
+    let cur = null, espera = 0;
+    const begin = (p, k = lapiz) => { cur = { was: st[p], v: sigue(st[p], k), p0: p, axis: null, prev: new Map() }; paint(p); };
+    const paint = (p) => {
+      if (given.has(p) || cur.prev.has(p) || st[p] !== cur.was) return;
+      cur.prev.set(p, st[p]); st[p] = cur.v; draw(); guide(p); pop(cells[p], { from: .6, ms: 150 });
     };
+    const deshaz = () => { for (const [p, v] of cur.prev) st[p] = v; };
     const over = (x, y) => { const e = document.elementFromPoint(x, y), c = e && e.closest('.ncell'); return c && grid.contains(c) ? c._p : null; };
     const reach = (p) => { // todas las casillas entre la primera y p, en la fila o la columna por la que se va
       const [r0, c0, r, c] = [Math.floor(cur.p0 / n), cur.p0 % n, Math.floor(p / n), p % n];
-      if (!cur.axis) { if (p === cur.p0) return; cur.axis = Math.abs(r - r0) > Math.abs(c - c0) ? 'c' : 'f'; }
+      if (!cur.axis) { if (p === cur.p0) return; clearTimeout(espera); cur.axis = Math.abs(r - r0) > Math.abs(c - c0) ? 'c' : 'f'; }
       if (cur.axis === 'f') for (let k = c0; ; k += Math.sign(c - c0)) { paint(r0 * n + k); if (k === c) break; }
       else for (let k = r0; ; k += Math.sign(r - r0)) { paint(k * n + c0); if (k === r) break; }
     };
-    const finish = () => { if (!cur) return; const k = cur; cur = null; if (k.prev.size) { touch(); strokes.push({ v: k.v, cells: [...k.prev.keys()] }); check(); } };
-    grid.addEventListener('pointerdown', (e) => { if (ended || e.button > 0) return; const p = over(e.clientX, e.clientY); if (p == null) return; if (e.pointerType === 'mouse') e.preventDefault(); begin(p); cur.id = e.pointerId; });
+    const finish = () => { clearTimeout(espera); if (!cur) return; const k = cur; cur = null; if (k.prev.size) { touch(); strokes.push({ v: k.v, prev: k.prev }); check(); } };
+    grid.addEventListener('pointerdown', (e) => { 
+      if (ended || cur || (e.button && e.button !== 2)) return; const p = over(e.clientX, e.clientY); if (p == null) return;
+      const raton = e.pointerType === 'mouse', id = e.pointerId; if (raton) e.preventDefault();
+      begin(p, e.button === 2 ? 1 - lapiz : lapiz); cur.id = id;
+      // Con el dedo quieto en la casilla se cambia al otro lápiz, solo para este trazo
+      if (!raton) espera = setTimeout(() => { if (!cur || cur.axis || !grid.isConnected) return; deshaz(); begin(p, 1 - lapiz); cur.id = id; draw(); touch(); }, PULSADO);
+    });
+    grid.addEventListener('contextmenu', (e) => e.preventDefault());
     grid.addEventListener('pointermove', (e) => { if (!cur || e.pointerId !== cur.id) return; const p = over(e.clientX, e.clientY); if (p != null) reach(p); });
     grid.addEventListener('pointerup', (e) => { if (cur && e.pointerId === cur.id) finish(); });
     // Se ha apoyado un segundo dedo para ampliar: lo que se había empezado a marcar no cuenta
-    grid.addEventListener('pointercancel', (e) => { if (!cur || e.pointerId !== cur.id) return; for (const [p, v] of cur.prev) st[p] = v; cur = null; draw(); });
+    grid.addEventListener('pointercancel', (e) => { clearTimeout(espera); if (!cur || e.pointerId !== cur.id) return; deshaz(); cur = null; draw(); });
     addEventListener('pointerup', function up(e) { if (!grid.isConnected) { removeEventListener('pointerup', up); return; } if (cur && e.pointerId === cur.id) finish(); });
 
     // Al terminar, las casillas pintadas saltan desde el centro hacia fuera y toman sus colores
-    const show = () => { guide(null); zoom.reset(); grid.classList.add('solved'); const far = (p) => Math.hypot(Math.floor(p / n) - m, (p % n) - m); wave([...cells.keys()].filter((p) => s.sol[p]).sort((a, b) => far(a) - far(b)).map((p) => cells[p]), { step: 15, up: 6 }); burst(grid, { n: 22, spread: 130 }); };
+    const show = () => { s.sol.forEach((v, p) => (st[p] = v ? SI : 0)); draw(); guide(null); zoom.reset(); grid.classList.add('solved'); const far = (p) => Math.hypot(Math.floor(p / n) - m, (p % n) - m); wave([...cells.keys()].filter((p) => s.sol[p]).sort((a, b) => far(a) - far(b)).map((p) => cells[p]), { step: 15, up: 6 }); burst(grid, { n: 22, spread: 130 }); };
     const check = () => { if (ended) return; for (let k = 0; k < n; k++) if (!lineOk(k, true) || !lineOk(k, false)) return; ended = true; show(); setTimeout(() => done({ score: Math.max(0.4, 1 - 0.08 * hints), text: `¡Mosaico descubierto!${hints ? ` Con ${hints} ${hints === 1 ? 'pista' : 'pistas'}.` : ''}` }), 1100); };
-    // Borrar: lo que se puso en el último toque o arrastre
-    const undo = () => { if (ended) return; for (;;) { const k = strokes.pop(); if (!k) return; const l = k.v ? k.cells.filter((p) => st[p] === k.v && !given.has(p)) : []; if (l.length) { l.forEach((p) => (st[p] = 0)); guide(l[l.length - 1]); draw(); check(); return; } } };
+    // Borrar: lo que se puso en el último toque o arrastre (de seguro se vuelve a quizá, y de quizá, a nada)
+    const undo = () => { if (ended) return; for (;;) { const k = strokes.pop(); if (!k) return; const l = k.v ? [...k.prev.keys()].filter((p) => st[p] === k.v && !given.has(p)) : []; if (l.length) { l.forEach((p) => (st[p] = k.prev.get(p))); guide(l[l.length - 1]); draw(); check(); return; } } };
     const clear = () => { if (ended) return; st.forEach((_, p) => { if (!given.has(p)) st[p] = 0; }); strokes.length = 0; guide(null); draw(); };
     // Pista: primero corrige lo que esté mal; si no, da una casilla que ya se puede deducir de una sola línea
     const hint = () => {
       if (ended) return;
-      const wrong = [...st.keys()].filter((p) => (st[p] === SI && !s.sol[p]) || (st[p] === NO && s.sol[p])); let p = wrong.length ? pick(wrong) : null, why = 'Esta casilla estaba mal.';
+      const wrong = [...st.keys()].filter((p) => st[p] && pinta(st[p]) !== !!s.sol[p]), seguros = wrong.filter((p) => st[p] === SI || st[p] === NO); let p = wrong.length ? pick(seguros.length ? seguros : wrong) : null, why = seguros.length ? 'Esta casilla estaba mal.' : 'Este «quizá» no era.';
       if (p == null) {
-        const know = st.map((v) => (v === SI ? 1 : v === NO ? 0 : -1)), found = [];
+        const know = st.map((v) => (v ? (pinta(v) ? 1 : 0) : -1)), found = [];
         for (const row of [true, false]) for (let k = 0; k < n; k++) { const idx = lineOf(n, k, row), known = idx.map((q) => know[q]); if (known.every((v) => v >= 0)) continue; const f = forced(row ? s.rows[k] : s.cols[k], known); if (f) f.forEach((v, i) => { if (v >= 0 && known[i] < 0) found.push([idx[i], v, `${row ? 'la fila' : 'la columna'} ${k + 1}`]); }); }
         const f = pick(found.filter((x) => x[1] === 1).length ? found.filter((x) => x[1] === 1) : found);
-        if (f) { p = f[0]; why = `Por los números de ${f[2]}, aquí ${f[1] ? 'se pinta' : 'no se pinta'}.`; } else { p = pick([...st.keys()].filter((q) => (st[q] === SI) !== !!s.sol[q])); if (p == null) return; why = 'Una casilla del mosaico.'; }
+        if (f) { p = f[0]; why = `Por los números de ${f[2]}, aquí ${f[1] ? 'se pinta' : 'no se pinta'}.`; } else { p = pick([...st.keys()].filter((q) => pinta(st[q]) !== !!s.sol[q])); if (p == null) return; why = 'Una casilla del mosaico.'; }
       }
       hints++; st[p] = s.sol[p] ? SI : NO; given.add(p); guide(p); draw(); zoom.reveal(cells[p]); pop(cells[p], { from: .4 }); toast(why); check();
     };
-    const give = () => { if (ended) return; ended = true; const tot = s.sol.filter(Boolean).length, good = s.sol.filter((v, p) => v && st[p] === SI).length, bad = st.filter((v, p) => v === SI && !s.sol[p]).length; s.sol.forEach((v, p) => (st[p] = v ? SI : 0)); draw(); show(); setTimeout(() => done({ score: Math.max(0, 0.55 * (good - bad) / tot - 0.03 * hints), text: `Tenías bien ${good} de las ${tot} casillas pintadas. Este era el mosaico.` }), 1300); };
-    const marks = MARCAS.map(([v, t, lab]) => { const b = h('button', { type: 'button', class: 'nmark', 'aria-label': lab }, h('i', { class: 'ncell ' + NAMES[v] }), h('span', {}, t)); tap(b, () => { brush = v; pens(); pop(b.firstElementChild, { to: 1.25 }); }, 60); return b; });
-    const pens = () => marks.forEach((b, i) => b.setAttribute('aria-pressed', String(MARCAS[i][0] === brush)));
+    const give = () => { if (ended) return; ended = true; const tot = s.sol.filter(Boolean).length, good = s.sol.filter((v, p) => v && pinta(st[p])).length, bad = st.filter((v, p) => pinta(v) && !s.sol[p]).length; show(); setTimeout(() => done({ score: Math.max(0, 0.55 * (good - bad) / tot - 0.03 * hints), text: `Tenías bien ${good} de las ${tot} casillas pintadas. Este era el mosaico.` }), 1300); };
+    const raton = matchMedia('(hover:hover) and (pointer:fine)').matches;
+    const marks = LAPICES.map(([q, x, t, son], k) => { const b = h('button', { type: 'button', class: 'nmark', 'aria-label': `${t}: un toque, quizá; dos, seguro` }, h('i', { class: 'ncell ' + NAMES[q] }), h('i', { class: 'ncell ' + NAMES[x] }), h('span', {}, t, h('small', {}, son))); tap(b, () => { lapiz = k; pens(); pop(b, { to: 1.04 }); }, 60); return b; });
+    const pens = () => marks.forEach((b, k) => { b.setAttribute('aria-pressed', String(k === lapiz)); if (raton) b.querySelector('small').textContent = k === lapiz ? 'botón izquierdo' : 'botón derecho'; });
     const zoom = zoomable(grid, { pan: () => false });
     el.append(fit(zoom, 1, 200, 500), h('div', { class: 'nmarks', style: { '--tint': s.tono[0] } }, ...marks), gbar(borrar(undo, clear, { ask: 'Se borran todas las marcas que has puesto. Las casillas de las pistas se quedan.' }), gbtn('Pista', hint, 'ghost', 'pista'), terminar(give)));
     pens(); draw(); deal(cells, { from: 'crece', step: 9 });

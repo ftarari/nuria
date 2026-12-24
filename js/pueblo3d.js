@@ -8,6 +8,7 @@ import { crearFiestas, decorado } from './pueblo-fiestas.js';
 import { crearErmita } from './pueblo-ermita.js';
 import { wheel, cabin } from './pueblo-modelos2.js';
 import './pueblo-modelos3.js';
+import './pueblo-modelos4.js';
 import { N, CELL, STREETS, K_ERMITA, byId, dims, cells, groundOf, floorOf, terrain, enErmita } from './pueblo-datos.js';
 import { HALF, PS, NP, K, cellX, toCell, hash2, smooth, heightAt } from './pueblo-terreno.js';
 import { crearPaseo } from './andar.js';
@@ -923,7 +924,7 @@ export function createView(host, opts = {}) {
   const tGround = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ color: 0xB4BE82 }));
   tGround.rotation.x = -Math.PI / 2; tGround.position.y = -0.002; tGround.receiveShadow = true; thumbScene.add(tGround);
   function thumb(id, v = 0, mini = false) {
-    const key = id + (mini ? ':m' : ''); if (thumbCache.has(key)) return thumbCache.get(key);
+    const key = id + (byId[id].caras && v >= 1000 ? `:${Math.floor(v / 1000)}` : '') + (mini ? ':m' : ''); if (thumbCache.has(key)) return thumbCache.get(key);
     const b = byId[id]; let g, w, d, hgt;
     if (b.street) { // un trocito de calle en ángulo
       const c = [[0, 1], [1, 1], [2, 1], [1, 2], [1, 0]], has = (x, y) => c.some((q) => q[0] === x - 20 && q[1] === y - 20);

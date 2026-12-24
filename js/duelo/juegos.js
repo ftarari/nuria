@@ -14,9 +14,8 @@ import { tablero } from './tablero.js';
 import { escondida } from './escondida.js';
 import { atril, vecinas } from './letras.js';
 import { sopa } from './sopa.js';
-import { grupos } from './grupos.js';
 import { hilera } from './hilera.js';
 import { parejas, parejasSon } from './parejas.js';
 import { eco } from './eco.js';
 
-export const DUELS = { tablero, escondida, atril, vecinas, sopa, grupos, hilera, parejas, parejas_son: parejasSon, eco };
+export const DUELS = { tablero, escondida, atril, vecinas, sopa, hilera, parejas, parejas_son: parejasSon, eco };

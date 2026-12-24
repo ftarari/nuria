@@ -5,7 +5,7 @@
 import { h, tap, toast, ICON } from './ui.js';
 import { get, set, settings } from './store.js';
 import { dayKey, esc } from './util.js';
-import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, farSpot, statusOf, addObj, removeObj, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, SITIO_MAX, llamado, ponNombre, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, ampliables, tieneErmita, enErmita, sitioErmita, recinto, ERMITA, K_ERMITA, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
+import { N, CATS, BUILD, STREETS, LEVELS, byId, dims, objDims, canGrow, level, price, NEEDS, growth, town, saveTown, population, capacity, townTitle, harvestOf, paid, cells, frontage, canPlace, findSpot, farSpot, statusOf, addObj, removeObj, nuevaV, iglesiaMayor, ponMayor, IGLESIAS, line, planStreet, setStreets, towns, freeName, newTown, openTown, renameTown, removeTown, setDif, NAME_MAX, SITIO_MAX, llamado, ponNombre, terrain, parcelOf, parcelXY, PS, FIELDS, fieldOf, setField, ampliables, tieneErmita, enErmita, sitioErmita, recinto, ERMITA, K_ERMITA, linked, landPrice, landLeft, buyLand, shape, tilted } from './pueblo-datos.js';
 import { hogar, edificio, plano, siSeMueve } from './casa-datos.js';
 import { panelGraficos, enBreve } from './graficos.js';
 import { pasear, saludo } from './paseo.js';
@@ -213,7 +213,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       if (thumbQ.length) thumbRaf = requestAnimationFrame(run);
     });
   }
-  const thumbNow = (id, mini) => { try { return view ? view.thumb(id, 0, mini) : BLANK; } catch (e) { return BLANK; } };
+  const thumbNow = (id, mini, v = 0) => { try { return view ? view.thumb(id, v, mini) : BLANK; } catch (e) { return BLANK; } };
   const closeX = () => { const b = h('button', { class: 'pv-x', type: 'button', 'aria-label': 'Cerrar', html: ICON.close }); tap(b, closeTray); return b; };
   const head = (tit, sub, img, onBack) => {
     const kids = [];
@@ -290,7 +290,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   function startPlace(id, moving = -1, grow = false, sitio = null) {
     const t = town(), b = byId[id], o = moving >= 0 ? t.objs[moving] : moving === K_ERMITA ? t.ermita : null, mini = !!(o && o.m && !grow);
     const c = o ? [o.x, o.y] : spot || (view ? view.center() : [N / 2, N / 2]), m = cells(t);
-    place = { id, n: '', v: o ? o.v || 0 : rv(), m: mini ? 1 : 0, move: moving, turned: false, x: c[0], y: c[1], r: o ? o.r : 0 };
+    place = { id, n: '', v: o ? o.v || 0 : nuevaV(t, id), m: mini ? 1 : 0, move: moving, turned: false, x: c[0], y: c[1], r: o ? o.r : 0 };
     if (b.campo && !o) sitio = sitioErmita(t); // el mejor sitio del campo, para empezar
     if (sitio) Object.assign(place, { x: sitio.x, y: sitio.y, r: sitio.r });
     else if (!b.campo && (!o || grow)) {
@@ -303,7 +303,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     pUI = { status, go, nombre };
     clearMarks();
     openTray('place', [
-      head(o ? `${grow ? 'Ampliar' : 'Mover'}: ${llamado(o)}` : b.name, [sizeTxt(b, mini), esc(facts(b, t))].filter(Boolean).join(' · '), thumbNow(id, mini), o ? null : () => openCatalog(spot)),
+      head(o ? `${grow ? 'Ampliar' : 'Mover'}: ${llamado(o)}` : b.name, [sizeTxt(b, mini), esc(facts(b, t))].filter(Boolean).join(' · '), thumbNow(id, mini, b.caras ? place.v : 0), o ? null : () => openCatalog(spot)),
       status, nombre,
       h('div', { class: 'pv-place' }, act(I.turn, 'Girar', turnPlace), go),
     ]);
@@ -551,6 +551,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       toast('Aquí no cabe girado. Muévelo a un sitio más ancho.');
     }), act(I.move, 'Mover', () => startPlace(o.b, k)));
     if (b.nom) acts.push(act(I.pen, 'Nombre', () => openNombre(k)));
+    const mayor = iglesiaMayor(t) === o; // de esta salen las procesiones
     const rm = act(I.remove, 'Quitar', () => {
       if (!confirmRm) { confirmRm = true; rm.classList.add('pv-confirm'); rm.querySelector('span').textContent = `Sí, quitar (+${back})`; return; }
       const y = town(); if (!y.objs[k] || y.objs[k].b !== o.b) return;
@@ -560,9 +561,10 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     acts.push(rm);
     const since = o.d ? fechaCorta(o.d) : '';
     openTray('info', [
-      head(suya ? `${llamado(o)}, tu casa` : llamado(o), esc([o.n ? b.name : '', facts(b, t) || (o.n ? '' : 'Adorna el pueblo'), sizeTxt(b, !!o.m)].filter(Boolean).join(' · ')), thumbNow(o.b, !!o.m)),
-      h('p', { class: 'pv-desc' }, b.desc + (since ? ` Está aquí desde el ${since}.` : '') + (VECINOS[o.q] ? ` Lo pidió ${VECINOS[o.q].n}.` : '')),
+      head(suya ? `${llamado(o)}, tu casa` : llamado(o), esc([o.n ? b.name : '', facts(b, t) || (o.n ? '' : 'Adorna el pueblo'), sizeTxt(b, !!o.m)].filter(Boolean).join(' · ')), thumbNow(o.b, !!o.m, b.caras ? o.v : 0)),
+      h('p', { class: 'pv-desc' }, b.desc + (mayor ? ' De aquí salen las procesiones de Semana Santa.' : '') + (since ? ` Está aquí desde el ${since}.` : '') + (VECINOS[o.q] ? ` Lo pidió ${VECINOS[o.q].n}.` : '')),
       canGrow(o) ? h('p', { class: 'pv-small' }, `Ahora puede ser más grande (${b.w} × ${b.d} casillas). Ampliar es gratis.`) : null,
+      IGLESIAS.includes(o.b) && !mayor ? (() => { const v = h('button', { class: 'btn sec small', type: 'button' }, 'Que las procesiones salgan de aquí'); tap(v, () => { const y = town(); if (!y.objs[k] || y.objs[k].b !== o.b) return; ponMayor(y, k); if (view) view.setTown(y); openInfo(k); toast('En Semana Santa, las procesiones saldrán de aquí.'); }); return v; })() : null,
       vale ? (() => { const v = h('button', { class: 'btn sec small', type: 'button' }, 'Vivir en esta'); tap(v, () => { const y = town(); hogar(y).ed = [o.x, o.y]; saveTown(y); toast('Ahora vives aquí. La casa por dentro es la misma.'); openInfo(k); }); return v; })() : null,
       h('div', { class: 'pv-acts' }, ...acts),
     ]);
@@ -584,8 +586,8 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     clearMarks();
     const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' }), fields = h('div', { class: 'pv-lights' }), sonidos = h('div', { class: 'pv-lights' }), fies = h('div', { class: 'pv-lights' }), sale = h('div', { class: 'pv-lights' }), fiesTxt = h('p', { class: 'pv-small pv-intro' }), obra = h('div', { class: 'pv-obra' });
     const draw = () => {
-      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = ''; sonidos.innerHTML = ''; fies.innerHTML = ''; sale.innerHTML = ''; fiesTxt.textContent = explica(); const pide = pendiente(); obra.innerHTML = ''; if (pide) { const b = h('button', { class: 'btn small', type: 'button' }, `Construir ${pide === ERMITA ? 'la ermita' : 'la iglesia'}`); tap(b, () => construye(pide), 300); obra.append(b); }
-      for (const [id, name] of [['auto', 'Según el calendario'], ...FIESTAS.map((f) => [f.id, f.nombre]), ['no', 'Ninguna']]) { const no = falta(id), b = h('button', { class: 'pv-tab' + (id === elegida() ? ' on' : '') + (no ? ' falta' : ''), type: 'button', 'aria-label': no ? `${name}: falta ${byId[FIESTAS.find((f) => f.id === id).pide].name}` : name }, name); tap(b, () => { elige(id); draw(); celebra(); }, 300); fies.append(b); }
+      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = ''; sonidos.innerHTML = ''; fies.innerHTML = ''; sale.innerHTML = ''; fiesTxt.textContent = explica(); const pide = pendiente(); obra.innerHTML = ''; if (pide) { const b = h('button', { class: 'btn small', type: 'button' }, `Construir ${pide === ERMITA ? 'la ermita' : 'una iglesia'}`); tap(b, () => { if (pide === ERMITA) construye(pide); else { spot = null; lastCat = 'iglesias'; openCatalog(null); } }, 300); obra.append(b); }
+      for (const [id, name] of [['auto', 'Según el calendario'], ...FIESTAS.map((f) => [f.id, f.nombre]), ['no', 'Ninguna']]) { const no = falta(id), b = h('button', { class: 'pv-tab' + (id === elegida() ? ' on' : '') + (no ? ' falta' : ''), type: 'button', 'aria-label': no ? `${name}: falta ${FIESTAS.find((f) => f.id === id).pide === ERMITA ? 'la ermita' : 'una iglesia'}` : name }, name); tap(b, () => { elige(id); draw(); celebra(); }, 300); fies.append(b); }
       if (elegida() === 'romeria' && !falta('romeria')) for (const [id, name] of LAS_ROMERIAS) { const b = h('button', { class: 'pv-tab' + (id === romeriaElegida() ? ' on' : ''), type: 'button' }, name); tap(b, () => { eligeRomeria(id); draw(); celebra(); }, 300); sale.append(b); } // hacia dónde va
       if (elegida() === 'semana' && !falta('semana')) for (const [id, name] of [['auto', 'Cada día una'], ...LAS_HERMANDADES]) { const b = h('button', { class: 'pv-tab' + (id === saleSiempre() ? ' on' : ''), type: 'button' }, name); tap(b, () => { eligeHermandad(id); draw(); celebra(); }, 300); sale.append(b); } // qué hermandad sale
       for (const [id, name] of VOLUMENES) { const b = h('button', { class: 'pv-tab' + (id === volumen() ? ' on' : ''), type: 'button' }, name); tap(b, () => { ponVolumen(id); if (suena) suena.cambia(); draw(); }, 120); sonidos.append(b); }
@@ -616,7 +618,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
       head('Cómo funciona tu pueblo'),
       h('div', { class: 'pv-help' },
         h('p', {}, h('b', {}, 'Mirar: '), 'arrastra con un dedo para mover el terreno. Con dos dedos, sepáralos para acercar, gíralos para girar el pueblo y súbelos o bájalos juntos para inclinarlo.'),
-        h('p', {}, h('b', {}, 'Construir: '), 'toca «Construir» o un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo. A la iglesia, la ermita, las plazas, las tiendas y muchos más puedes ponerles nombre, al construirlos o después.'),
+        h('p', {}, h('b', {}, 'Construir: '), 'toca «Construir» o un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo. A las iglesias, la ermita, las plazas, las tiendas y muchos más puedes ponerles nombre, al construirlos o después.'),
         h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y traza la calle con el dedo. Los vecinos pasean por ellas.'),
         h('p', {}, h('b', {}, 'Terreno: '), 'toca el campo de alrededor para ampliar el pueblo hacia donde quieras. En «Construir», «Terreno», también puedes hacer cerros y ríos. Las calles cruzan el agua con puentes.'),
         h('p', {}, h('b', {}, 'Pasear: '), 'bajas a la calle y ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar.'),
@@ -624,7 +626,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
         h('p', {}, h('b', {}, 'Sonido: '), 'desde arriba se oyen el río, los pájaros, las campanas y lo que has construido, según la hora y lo que tengas a la vista. Al pasear, acércate a un corrillo y oirás de qué hablan. El volumen está en los ajustes del pueblo.'),
         h('p', {}, h('b', {}, 'Mi casa: '), 'entras en tu casa para amueblarla a tu gusto o mudarte a otra mayor. Si en el pueblo hay varias como la tuya, toca la que prefieras y elige «Vivir en esta».'),
         h('p', {}, h('b', {}, 'Personajes: '), 'haz el tuyo y todos los que quieras: su cara, su peinado, su ropa y su forma de andar. Pasean por el pueblo con su nombre encima. Tócalos para que te saluden, acompañarlos o invitarlos a casa.'),
-        h('p', {}, h('b', {}, 'Fiestas: '), 'el pueblo celebra las de verdad en sus fechas. Si te apetece otra, o ninguna, elígela en los ajustes del pueblo. Para la Semana Santa hace falta la iglesia, y para la romería, la ermita, que va en medio del campo. La estrella te lleva a lo que hay que ver.'),
+        h('p', {}, h('b', {}, 'Fiestas: '), 'el pueblo celebra las de verdad en sus fechas. Si te apetece otra, o ninguna, elígela en los ajustes del pueblo. Para la Semana Santa hace falta una iglesia (si hay varias, en la ficha de cada una puedes hacer que las procesiones salgan de ella), y para la romería, la ermita, que va en medio del campo. La estrella te lleva a lo que hay que ver.'),
         h('p', {}, h('b', {}, 'Monedas: '), 'sirven para el pueblo y para tu casa. Se ganan jugando y leyendo el artículo del día. En «Las monedas» está de dónde sale cada una.'),
         h('p', {}, h('b', {}, 'Cosecha: '), `el campo da monedas una vez al día, después de ganar ${coinsTxt(level(town()).work)} jugando.`),
         h('p', {}, h('b', {}, 'Varios pueblos: '), 'toca el nombre de arriba para empezar otro o cambiar de uno a otro. Cada uno guarda sus monedas y su dificultad.'),
@@ -762,7 +764,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     document.documentElement.classList.remove('pv-open');
   };
 }
-const FEM = new Set(['casita', 'casa', 'casa2', 'casona', 'patio', 'escuela', 'farmacia', 'bus', 'biblioteca', 'gasolinera', 'residencia', 'estacion', 'peluqueria', 'libreria', 'caja', 'fuente', 'plaza', 'ermita', ERMITA, 'iglesia', 'caseta', 'torre', 'hermandad', 'noria', 'piscina', 'abastos', 'churreria', 'ferreteria', 'ropa', 'bodega', 'dehesa', 'encina', 'farolita', 'estatua']);
+const FEM = new Set(['casita', 'casa', 'casa2', 'casona', 'patio', 'escuela', 'farmacia', 'bus', 'biblioteca', 'gasolinera', 'residencia', 'estacion', 'peluqueria', 'libreria', 'caja', 'fuente', 'plaza', 'ermita', ERMITA, ...IGLESIAS, 'caseta', 'torre', 'hermandad', 'noria', 'piscina', 'abastos', 'churreria', 'ferreteria', 'ropa', 'bodega', 'dehesa', 'encina', 'farolita', 'estatua']);
 const growthNeed = (id) => Math.max(0, ...NEEDS.filter((n) => n.any.includes(id)).map((n) => n.per));
 
 function fechaCorta(k) {
@@ -784,7 +786,7 @@ function keepSmall(id, u) {
 // Si el móvil no puede mostrar 3D: plano sencillo con las mismas casillas y las mismas funciones que la vista 3D
 function flatView(stage, opts) {
   const S = 14, cv = h('canvas', { width: N * S, height: N * S, class: 'pv-plan' }), wrap = h('div', { class: 'pv-flat' }, cv), g = cv.getContext('2d');
-  const COL = { casas: '#F4F0E7', servicios: '#C9DCE6', comercio: '#EBCFA8', ocio: '#F1E3C2', campo: '#D8C59C', jardin: '#A9C48E' }, SC = { camino: '#D9C79F', calle: '#C1B191', paseo: '#E3D8C2', carretera: '#77787B' };
+  const COL = { casas: '#F4F0E7', servicios: '#C9DCE6', comercio: '#EBCFA8', ocio: '#F1E3C2', iglesias: '#E6D3DC', campo: '#D8C59C', jardin: '#A9C48E' }, SC = { camino: '#D9C79F', calle: '#C1B191', paseo: '#E3D8C2', carretera: '#77787B' };
   let t = null, sel = null, ghost = null, marks = [], lots = [];
   const rectOf = (o, m) => { const [w, d] = dims(byId[o.b], o.r, !!m); return [o.x * S, o.y * S, w * S, d * S]; };
   function draw() {

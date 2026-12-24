@@ -685,34 +685,38 @@ MODELS.kiosco = (b, c) => {
   b.lamp(-0.42, 0.42, 0.3); b.lamp(0.42, -0.42, 0.3);
 };
 
-MODELS.ermita = (b, c) => {
+MODELS.ermita = (b, { v = 0 } = {}) => {
+  const zc = [PAL.cal2, PAL.anil, PAL.albero][v % 3], filo = [PAL.piedra, PAL.anil, PAL.albero][v % 3];
   b.plate(0.9, 0.96, PAL.albero2, { y: 0.01, n: 1 });
   const w = 0.4, d = 0.62, h = 0.36, z = -0.06, fz = z + d / 2;
   b.box(w, h, d, 0, 0, z, PAL.cal);
-  b.box(w + 0.008, 0.06, d + 0.008, 0, 0, z, PAL.cal2, { noao: true });
+  b.box(w + 0.008, 0.06, d + 0.008, 0, 0, z, zc, { noao: true });
   b.gable(d, w, 0.17, 0, h, z, { ry: PI / 2 });
   for (const sx of [-1, 1]) for (const zz of [-0.24, 0.04]) b.box(0.05, 0.24, 0.07, sx * (w / 2 + 0.02), 0, z + zz, PAL.cal);
   // espadaña
+  if (v % 3) { b.box(0.215, 0.018, 0.06, 0, h + 0.285, fz - 0.02, filo, { noao: true, keep: true }); for (const sx of [-1, 1]) b.box(0.035, h, 0.012, sx * (w / 2 - 0.016), 0, fz, filo, { noao: true }); }
   b.box(0.2, 0.2, 0.045, 0, h + 0.1, fz - 0.02, PAL.cal);
   b.push(0, h + 0.3, fz - 0.02); b.tri([-0.1, 0, 0.0225], [0.1, 0, 0.0225], [0, 0.07, 0.0225], PAL.cal, [0, 0, 0]); b.tri([-0.1, 0, -0.0225], [0.1, 0, -0.0225], [0, 0.07, -0.0225], PAL.cal, [0, 0, 0]); b.pop();
   b.cbox(0.075, 0.1, 0.05, 0, h + 0.2, fz - 0.02, 0x3B3A38, { noao: true });
   b.cone(0.028, 0.045, 8, 0, h + 0.17, fz - 0.02, PAL.bronce, { noao: true });
   b.cbox(0.012, 0.06, 0.012, 0, h + 0.39, fz - 0.02, PAL.forja, { noao: true }); b.cbox(0.04, 0.012, 0.012, 0, h + 0.4, fz - 0.02, PAL.forja, { noao: true });
-  b.door(0, fz, 0.12, 0.2, PAL.madera, { arch: true, frame: PAL.piedra });
+  b.door(0, fz, 0.12, 0.2, PAL.madera, { arch: true, frame: filo });
   b.win(0, 0.33, fz, 0.05, 0.05, { reja: false });
   for (const sx of [-1, 1]) b.win(sx * w / 2, 0.24, z - 0.1, 0.05, 0.1, { ry: sx * PI / 2, reja: false });
   cypress(b, -0.34, 0.34, 1.1); cypress(b, 0.34, 0.34, 1.0); cypress(b, 0.36, -0.3, 0.9);
   b.bench(-0.3, 0.12, PI / 2);
 };
 
-MODELS.iglesia = (b, c) => {
+MODELS.iglesia = (b, { v = 0 } = {}) => {
+  // cómo cambia de una a otra: a qué lado va la torre, sus colores y el chapitel
+  const [s, T1, T2, C, K1, K2, alto] = [[1, PAL.piedra, PAL.piedra2, PAL.piedra2, 0x5E8E9A, 0x4E7D8A, 0.2], [-1, PAL.cal, PAL.albero, PAL.albero, PAL.teja, PAL.teja2, 0.15], [1, PAL.cal, 0x9A4632, 0x9A4632, 0x5F6B74, 0x515C64, 0.34]][v % 3];
   b.plate(1, 1, PAL.piedra, { y: 0.02, n: 6, jit: 0.04 });
-  const w = 0.46, d = 0.78, h = 0.5, x = -0.1, z = -0.06, fz = z + d / 2;
+  const w = 0.46, d = 0.78, h = 0.5, x = -0.1 * s, z = -0.06, fz = z + d / 2;
   b.box(w, h, d, x, 0, z, PAL.cal);
-  b.box(w + 0.008, 0.07, d + 0.008, x, 0, z, PAL.piedra2, { noao: true });
+  b.box(w + 0.008, 0.07, d + 0.008, x, 0, z, C, { noao: true });
   b.gable(d, w, 0.2, x, h, z, { ry: PI / 2 });
   // contrafuertes
-  for (const zz of [-0.3, -0.05, 0.2]) b.box(0.06, 0.34, 0.07, x - w / 2 - 0.025, 0, z + zz, PAL.cal);
+  for (const zz of [-0.3, -0.05, 0.2]) b.box(0.06, 0.34, 0.07, x - s * (w / 2 + 0.025), 0, z + zz, PAL.cal);
   // ábside
   b.cyl(0.18, 0.18, 0.4, 8, x, 0, z - d / 2, PAL.cal, { t0: PI / 2, tl: PI });
   b.cone(0.215, 0.13, 8, x, 0.4, z - d / 2, PAL.teja, { noao: true });
@@ -722,11 +726,11 @@ MODELS.iglesia = (b, c) => {
   b.box(0.22, 0.03, 0.05, x, 0.36, fz, PAL.piedra2);
   b.cyl(0.05, 0.05, 0.012, 10, x, 0.47, fz + 0.006, 0, { rx: PI / 2, center: true, glow: true });
   b.cyl(0.062, 0.062, 0.01, 10, x, 0.47, fz + 0.002, PAL.piedra, { rx: PI / 2, center: true, noao: true });
-  for (const zz of [-0.2, 0.05]) b.win(x - w / 2, 0.36, z + zz, 0.05, 0.13, { ry: -PI / 2, reja: false });
+  for (const zz of [-0.2, 0.05]) b.win(x - (s * w) / 2, 0.36, z + zz, 0.05, 0.13, { ry: (-s * PI) / 2, reja: false });
   // torre
-  const tx = 0.26, tz = 0.18, tw = 0.24;
-  b.box(tw, 0.86, tw, tx, 0, tz, PAL.piedra);
-  for (const y of [0.3, 0.6]) b.box(tw + 0.02, 0.025, tw + 0.02, tx, y, tz, PAL.piedra2, { noao: true });
+  const tx = 0.26 * s, tz = 0.18, tw = 0.24;
+  b.box(tw, 0.86, tw, tx, 0, tz, T1); if (v % 3) { b.box(tw + 0.008, 0.07, tw + 0.008, tx, 0, tz, C, { noao: true }); for (const a of [-1, 1]) for (const e of [-1, 1]) b.box(0.03, 1.12, 0.03, tx + a * (tw / 2 - 0.012), 0, tz + e * (tw / 2 - 0.012), T2, { noao: true }); }
+  for (const y of [0.3, 0.6]) b.box(tw + 0.02, 0.025, tw + 0.02, tx, y, tz, T2, { noao: true });
   b.box(tw - 0.02, 0.26, tw - 0.02, tx, 0.86, tz, PAL.cal);
   for (let i = 0; i < 4; i++) {
     b.push(tx, 0, tz, i * PI / 2);
@@ -736,16 +740,16 @@ MODELS.iglesia = (b, c) => {
     b.win(0, 0.45, tw / 2, 0.04, 0.09, { reja: false });
     b.pop();
   }
-  b.box(tw + 0.03, 0.03, tw + 0.03, tx, 1.12, tz, PAL.piedra2, { noao: true });
+  b.box(tw + 0.03, 0.03, tw + 0.03, tx, 1.12, tz, T2, { noao: true });
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) b.ico(0.022, tx + sx * 0.12, 1.17, tz + sz * 0.12, PAL.cal, { noao: true });
-  b.hip(tw - 0.04, tw - 0.04, 0.2, tx, 1.15, tz, { ov: 0.01, col: 0x5E8E9A, col2: 0x4E7D8A, edge: PAL.piedra2 });
-  b.cbox(0.01, 0.1, 0.01, tx, 1.4, tz, PAL.forja, { noao: true }); b.cbox(0.05, 0.01, 0.01, tx, 1.41, tz, PAL.forja, { noao: true });
+  b.hip(tw - 0.04, tw - 0.04, alto, tx, 1.15, tz, { ov: 0.01, col: K1, col2: K2, edge: T2 });
+  b.cbox(0.01, 0.1, 0.01, tx, 1.2 + alto, tz, PAL.forja, { noao: true }); b.cbox(0.05, 0.01, 0.01, tx, 1.21 + alto, tz, PAL.forja, { noao: true });
   // nido de cigüeña en el tejado
   b.cyl(0.07, 0.05, 0.035, 8, x, h + 0.2, z - 0.22, 0x8A7254, { wob: 0.01, noao: true });
   b.prop('stork', x, h + 0.235, z - 0.22);
   b.prop('bell', tx, 1.0, tz);
-  cypress(b, 0.38, -0.38, 1.0); cypress(b, 0.24, -0.4, 0.85);
-  b.bench(0.28, -0.1, -PI / 2);
+  cypress(b, 0.38 * s, -0.38, 1.0); cypress(b, 0.24 * s, -0.4, 0.85);
+  b.bench(0.28 * s, -0.1, (-s * PI) / 2);
 };
 
 MODELS.escuela = (b, c) => {
@@ -914,10 +918,12 @@ MODELS.farola = (b, c) => {
 // se amplían para que guarden proporción con las casas. Los de pueblos antiguos siguen pequeños (mini).
 export const GROW = { cortijo: 1.5, escuela: 1.5, ayuntamiento: 1.5, mercado: 1.5, ermita: 1.5, plaza: 2, iglesia: 2 };
 const VARIANTS = { casa: 18, casa2: 4, casona: 2, olivar: 3, naranjo: 3, encina: 3, casita: 6, hilera: 3, chalet: 2, arbol: 3, macetas: 2 };
+// En estos la variante va en los millares de v (nuevaV en pueblo-datos.js): los de antes, por debajo de mil, siguen como eran
+const CARAS = { iglesia: 3, ermita: 3, mudejar: 2, gotica: 2, barroca: 2, convento: 2 };
 
 // Construye (y guarda) el modelo de un edificio: detallado (lite = 0), sencillo (1) o mínimo (2)
 const CACHE = new Map();
-export const modelKey = (id, v = 0, mini = false) => { const n = VARIANTS[id] || 1; return id + ':' + (((v % n) + n) % n) + (mini && GROW[id] ? ':m' : ''); };
+export const modelKey = (id, v = 0, mini = false) => { const n = VARIANTS[id] || 1; return id + ':' + (CARAS[id] ? Math.floor((v || 0) / 1000) % CARAS[id] : ((v % n) + n) % n) + (mini && GROW[id] ? ':m' : ''); };
 export function model(id, v = 0, mini = false, lite = 0) {
   const base = modelKey(id, v, mini), key = base + (lite ? ':l' + +lite : ''); // lite = -1: el fino
   if (CACHE.has(key)) return CACHE.get(key);

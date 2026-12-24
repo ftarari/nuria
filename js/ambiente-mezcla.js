@@ -1,6 +1,6 @@
 // Qué se oye en el pueblo según dónde se mira, lo que hay construido, la hora y el mes. Solo cuentas: el sonido lo hace js/ambiente.js.
 // Todo en metros (U por unidad del pueblo), como en js/gente.js.
-import { N, CELL, byId, dims, recinto } from './pueblo-datos.js';
+import { N, CELL, byId, dims, recinto, IGLESIAS } from './pueblo-datos.js';
 
 const U = 10, lim = (x, a, b) => Math.max(a, Math.min(b, x)), mez = (a, b, t) => a + (b - a) * t;
 // Sube de 0 a 1 entre a y b, y baja entre c y d
@@ -12,13 +12,13 @@ const SUENA = {
   bar: ['gente', 1], restaurante: ['gente', 0.9], kiosco: ['gente', 0.7], caseta: ['gente', 1], plaza: ['gente', 0.7], cineverano: ['gente', 0.6], teatro: ['gente', 0.5],
   gallinero: ['gallinas', 1], cortijo: ['gallinas', 0.6], ovejas: ['rebano', 1], dehesa: ['rebano', 0.5],
 };
-const CAMPANA = ['iglesia', 'ermita', 'torre'];
+const CAMPANA = [...IGLESIAS, 'convento', 'ermita', 'torre']; // de más a menos: toca la primera que haya
 
 // Lo que hay en el pueblo t: { agua: [[x, z]], focos: { fondo: [[x, z, fuerza]] }, campana: [x, z] | null, hay: Set de edificios }
 export function mapa(t) {
   const cen = (i) => (i - N / 2) * CELL * U, focos = {}, hay = new Set(); let campana = null, rango = 9;
   for (const o of t.objs) {
-    const b = byId[o.b]; if (!b) continue; hay.add(o.b); const s = SUENA[o.b], k = CAMPANA.indexOf(o.b); if (!s && k < 0) continue;
+    const b = byId[o.b]; if (!b) continue; hay.add(o.b); if (IGLESIAS.includes(o.b)) hay.add('iglesia'); const s = SUENA[o.b], k = CAMPANA.indexOf(o.b); if (!s && k < 0) continue;
     const [w, d] = dims(b, o.r, !!o.m), x = cen(o.x + w / 2), z = cen(o.y + d / 2);
     if (s) (focos[s[0]] = focos[s[0]] || []).push([x, z, s[1]]); if (k >= 0 && k < rango) { rango = k; campana = [x, z]; }
   }

@@ -251,7 +251,7 @@ function home() {
   const art = articleCard();
   if (art) w.append(art);
   // Misión de hoy: tarjeta baja si está el artículo encima; si no, grande
-  const len = d.mission.plan ? d.mission.plan.length : s.missionLen;
+  const len = d.mission.plan ? d.mission.plan.length : s.retos;
   const idx = d.mission.idx;
   const mdone = d.mission.done;
   const dots = h('div', { class: 'dots' });
@@ -426,7 +426,7 @@ function play(mode, gameId) {
   const d = day();
   if (mode === 'mission') {
     if (d.mission.done) { go('libre'); return; }
-    if (!d.mission.plan) { d.mission.plan = missionPlan(s.missionLen); d.mission.ms = 0; saveDay(d); }
+    if (!d.mission.plan) { d.mission.plan = missionPlan(s.retos); d.mission.ms = 0; saveDay(d); }
   }
   const sessionWatch = stopwatch(null, { sheets: false }); // tiempo de uso, sin contar la aplicación en segundo plano
   let session = { n: 0, s: 0, noSound: false };
@@ -702,12 +702,12 @@ function play(mode, gameId) {
 // ---------------- Juegos ----------------
 // [título, juegos]. Aquí están todos los ejercicios de la app: uno nuevo necesita su línea, su icono (iconos.js) y sus textos en ayuda.js
 const GAME_SECTIONS = [
-  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Con todas las letras cruzadas'], ['grupos', 'Dieciséis palabras con trampa'], ['sopa', 'Busca las palabras escondidas'],
-    ['intrusa', 'Una no es como las demás'], ['sinonimos', 'Lo mismo o lo contrario'], ['titulos', 'Falta una palabra'], ['ordenar', 'Pon cada palabra en su sitio'], ['anagrama', 'Con las letras sale una palabra'], ['analogias', 'Busca la misma relación'], ['fluidez', 'Marca todas las que valgan'], ['lectura', 'Un texto y unas preguntas']]],
+  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Con todas las letras cruzadas'], ['sopa', 'Busca las palabras escondidas'],
+    ['intrusa', '¿Cuál no encaja, y por qué?'], ['sinonimos', 'Junta iguales y contrarias'], ['anagrama', 'Ordena varias y sale otra'], ['analogias', 'Completa las comparaciones']]],
   ['Fichas y lógica', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Con números o con dibujos'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Arrastra y gira las piezas'],
-    ['series', 'Averigua qué viene después'], ['logica', 'Deduce el orden con las pistas'], ['comparar', 'Dos cuentas: elige una'], ['clasificar', 'Cada cosa en su grupo'], ['cronologia', 'Del más antiguo al más nuevo'], ['stroop', 'El color de las letras engaña'], ['tocar', 'Sigue el orden de los números']]],
+    ['logica', 'Averigua qué le toca a cada persona']]],
   ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales'],
-    ['recordar', 'Míralas y después reconócelas'], ['emparejar', 'Recuerda cómo se llaman'], ['detalle', '¿De qué imagen es este trozo?'], ['donde', 'Recuerda el sitio de cada una'], ['secuencia_img', 'Recuerda en qué orden salen'], ['reconocer', 'Lee unos datos y recuérdalos'], ['patron', 'Recuerda qué casillas eran'], ['simon', 'Repite el orden de los botones'], ['diferente', 'Uno no es como los demás']]],
+    ['recordar', 'Míralas y después reconócelas'], ['emparejar', 'Recuerda cómo se llaman'], ['donde', 'Recuerda el sitio de cada una'], ['secuencia_img', 'Recuerda en qué orden salen']]],
   ['Música', [['eco', 'Escucha las campanas y repite el toque'], ['melodia', 'Toca melodías conocidas en un teclado'], ['palmas', 'Repite el ritmo con palmas'], ['escalera', 'Ordena campanas de grave a aguda'], ['parejas_son', 'Parejas que se escuchan'], ['distinto', 'Encuentra la versión que cambia']]],
 ];
 // Con «Sin sonido» el grupo de música se oculta
@@ -905,7 +905,7 @@ const SUBSETTINGS = {
     };
     const enMarcha = day().mission.plan && !day().mission.done;
     const largo = (n) => `Al terminar ${n}, la misión queda completa.`;
-    row('Largo de la misión', 'Cuántos retos trae la misión de cada día.' + (enMarcha ? ' Si lo cambias ahora, vale desde mañana: la de hoy ya está empezada.' : ''), [8, 10, 12].map((n) => [n, `${n} retos`, largo(n)]), s.missionLen, (x, v) => { x.missionLen = v; });
+    row('Largo de la misión', 'Cuántos retos trae la misión de cada día.' + (enMarcha ? ' Si lo cambias ahora, vale desde mañana: la de hoy ya está empezada.' : ''), [5, 6, 8].map((n) => [n, `${n} retos`, largo(n)]), s.retos, (x, v) => { x.retos = v; });
     row('Retos de memoria', 'Enseñan unas imágenes o palabras y luego las tapan para que las recuerdes.', MEM_TIME, s.memTime, (x, v) => { x.memTime = v; });
     row('Elegir una respuesta', 'Cuando hay varias respuestas para elegir.', [[false, 'Al tocar', 'Vale la primera respuesta que toques.'], [true, 'Con «Enviar»', 'Puedes cambiar de idea: no vale hasta que pulses «Enviar».']], !!s.confirm, (x, v) => { x.confirm = v; });
     row('Tiempo jugado', 'En la misión y en los juegos al azar. No hay límite.', [[false, 'Oculto', 'No se ve ningún reloj.'], [true, 'A la vista', 'Arriba ves lo que llevas en cada reto y, al acabar, lo que ha durado la misión.']], !!s.showTimer, (x, v) => { x.showTimer = v; });

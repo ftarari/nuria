@@ -1,7 +1,7 @@
 // Qué fiesta celebra el pueblo. Por defecto manda el calendario; en los ajustes del pueblo se puede elegir otra o ninguna.
 // Aquí solo se decide cuál toca: lo que se ve está en js/pueblo-fiestas.js, js/pueblo-navidad.js, js/pueblo-reyes.js, js/pueblo-semana.js, js/pueblo-ferial.js y js/pueblo-romeria.js.
 import { get, set } from './store.js';
-import { town, ERMITA } from './pueblo-datos.js';
+import { town, ERMITA, iglesiaMayor } from './pueblo-datos.js';
 import { pascua, HERMANDADES, hermandad, deEseDia, porSemana } from './semana-santa.js';
 
 const dia = (a, m, d, h = 0) => new Date(a, m - 1, d, h), suma = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -14,7 +14,7 @@ export const FIESTAS = [
   { id: 'navidad', nombre: 'Navidad', aviso: 'Ya es Navidad en el pueblo', ver: 'el belén', que: 'Luces en las calles, un belén, un coro de villancicos y los vecinos abrigados.', de: (a) => dia(a, 12, 8), a: (a) => dia(a + 1, 1, 5, 18) },
   { id: 'reyes', nombre: 'Noche de Reyes', aviso: 'Ya llegan los Reyes Magos', ver: 'la cabalgata', que: 'Los Reyes Magos recorren las calles en sus carrozas y tiran caramelos.', de: (a) => dia(a, 1, 5, 18), a: (a) => dia(a, 1, 7) }, // y todo el día 6
   { id: 'feria', nombre: 'Feria', aviso: 'Ya es feria en Guadalcanal', ver: 'la feria', que: 'Casetas, farolillos, caballos, noria y sevillanas, y los vecinos vestidos para la feria.', de: (a) => suma(finDeAgosto(a), -4), a: (a) => suma(finDeAgosto(a), 1) }, // de miércoles a domingo
-  { id: 'semana', nombre: 'Semana Santa', aviso: 'Ya es Semana Santa en el pueblo', ver: 'la procesión', que: 'Cada día sale una hermandad, con sus nazarenos, sus pasos y su banda.', pide: 'iglesia', sin: 'Para celebrar la Semana Santa hace falta la iglesia, que es de donde salen las procesiones.', de: (a) => suma(pascua(a), -7), a: (a) => suma(pascua(a), 1) },
+  { id: 'semana', nombre: 'Semana Santa', aviso: 'Ya es Semana Santa en el pueblo', ver: 'la procesión', que: 'Cada día sale una hermandad, con sus nazarenos, sus pasos y su banda.', pide: 'iglesia', sin: 'Para celebrar la Semana Santa hace falta una iglesia, que es de donde salen las procesiones.', de: (a) => suma(pascua(a), -7), a: (a) => suma(pascua(a), 1) },
   { id: 'romeria', nombre: 'Romería', aviso: 'Es la romería de Guaditoca', ver: 'la romería', que: 'La Virgen de Guaditoca sale de su ermita, en medio del campo, y viene al pueblo con los romeros a pie, a caballo y en carretas.', pide: ERMITA, sin: 'Para celebrar la romería hace falta la ermita, que se construye en medio del campo.', de: (a) => suma(finDeMes(a, 4), -1), a: (a) => suma(finDeMes(a, 4), 2), // de viernes a domingo
     otra: { va: 'sube', que: 'La Virgen de Guaditoca vuelve del pueblo a su ermita, en medio del campo, con los romeros a pie, a caballo y en carretas.', de: (a) => suma(finDeMes(a, 9), -1), a: (a) => suma(finDeMes(a, 9), 2) } },
 ];
@@ -30,7 +30,7 @@ export const fiesta = (fecha = new Date()) => { const t = toca(fecha); return t 
 export const elegida = () => { const e = get('puebloFiesta', 'auto'); return e === 'no' || porId[e] ? e : 'auto'; };
 export const elige = (e) => set('puebloFiesta', e);
 // ¿Le falta a este pueblo el edificio que pide esa fiesta?
-export const falta = (id) => { const p = porId[id] && porId[id].pide; if (!p) return false; const t = town(); return p === ERMITA ? !t.ermita : !t.objs.some((o) => o.b === p); };
+export const falta = (id) => { const p = porId[id] && porId[id].pide; if (!p) return false; const t = town(); return p === ERMITA ? !t.ermita : !iglesiaMayor(t); }; // vale cualquiera de las iglesias
 // Lo que se ve ahora en el pueblo. En Semana Santa lleva detrás la hermandad, y «montada» si ese día solo se ven sus pasos:
 // 'semana:verdes'. En la romería, hacia dónde va: 'romeria:baja' al pueblo y 'romeria:sube' a la ermita
 export const deHoy = (fecha = new Date()) => { const e = elegida(), f = e === 'auto' ? fiesta(fecha) : e === 'no' ? null : e; return !f || falta(f) ? null : f === 'semana' ? `semana:${quienSale(fecha).join(':')}` : f === 'romeria' ? `romeria:${haciaDonde(fecha)}` : f; };
@@ -45,7 +45,7 @@ export const romeriaElegida = () => (get('puebloRomeria', 'baja') === 'sube' ? '
 export const eligeRomeria = (r) => set('puebloRomeria', r);
 function haciaDonde(fecha) { const t = elegida() === 'auto' && toca(fecha); return t ? t.f.va || 'baja' : romeriaElegida(); }
 function quienSale(fecha) { if (elegida() === 'auto') { const q = deEseDia(fecha); if (q) return q.sale ? [q.id] : [q.id, 'montada']; } const h = saleSiempre(); return [h === 'auto' ? porSemana(fecha) : h]; }
-const hoySale = (fecha) => { const [id, montada] = quienSale(fecha), h = hermandad(id); return montada ? 'Hoy no sale ninguna hermandad: se ven montados los pasos del Miércoles Santo.' : elegida() === 'auto' ? `${h.dia}. ${h.que}` : h.que; };
+const hoySale = (fecha) => { const [id, montada] = quienSale(fecha), h = hermandad(id); return montada ? 'Hoy no sale ninguna hermandad: se ven montados los pasos del Miércoles Santo.' : `${elegida() === 'auto' ? `${h.dia}. ` : ''}${h.que} En Guadalcanal, la salida es a ${h.hora}.`; };
 
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], pon = (d) => `${d.getDate()} de ${MES[d.getMonth()]}`;
 // Una frase con lo que hay puesto y hasta cuándo, para los ajustes

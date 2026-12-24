@@ -6,7 +6,7 @@ import { awning, sign, table, person, clock, shop } from './pueblo-modelos2.js';
 const PI = Math.PI, NO = { noao: true }, SE = { noao: true, keep: true }, GLASS = { glow: true };
 const MARMOL = 0xE9E6DE, MARMOL2 = 0xD3CFC6, HUECO = 0x8E8A83, HIERBA = 0x9DB06B, ACERO = 0xB9BDC2;
 
-const cruz = (b, x, y, z, s, col, g = s * 0.16) => { b.cbox(g, s, g, x, y + s / 2, z, col, SE); b.cbox(s * 0.62, g, g, x, y + s * 0.68, z, col, SE); };
+export const cruz = (b, x, y, z, s, col, g = s * 0.16) => { b.cbox(g, s, g, x, y + s / 2, z, col, SE); b.cbox(s * 0.62, g, g, x, y + s * 0.68, z, col, SE); };
 const ramo = (b, x, y, z, s = 1, k = 0) => { if (b.lite) return; b.ico(0.017 * s, x, y + 0.008 * s, z, PAL.hoja, NO); for (let i = 0; i < 3; i++) b.ico(0.011 * s, x + Math.cos(i * 2.1 + k) * 0.013 * s, y + 0.02 * s, z + Math.sin(i * 2.1 + k) * 0.013 * s, [PAL.geranio, PAL.blanco, 0xE0B03C, PAL.rosa][(i + k) % 4], NO); };
 
 // ---------- Plaza de abastos (4 × 3): nave alta con dos laterales más bajas y puestos a la calle ----------

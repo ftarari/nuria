@@ -1,11 +1,10 @@
-// Juegos de palabras: palabra escondida, atril de letras, letras vecinas, cuatro grupos y sopa de letras.
+// Juegos de palabras: palabra escondida, atril de letras, letras vecinas y sopa de letras.
 // Mecánicas propias; el tema solo aporta el vocabulario y las pistas.
 import { h, tap, toast, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, borrar, terminar, holdTap, BI } from '../botones.js';
 import { pick, shuffle, tier, esc, rnd, listaY, weighted } from '../util.js';
 import { drawWords, NAME_OF, THEME_WORD } from './vocab.js';
-import { grupos } from './grupos.js';
 import { plain } from '../content.js';
 import { anim, deal, flip, flyIn, ghostFly, pop, wave, burst, trail, touch } from '../anim.js';
 
@@ -540,4 +539,4 @@ const sopa = {
   },
 };
 
-export default [escondida, atril, vecinas, grupos, sopa];
+export default [escondida, atril, vecinas, sopa];

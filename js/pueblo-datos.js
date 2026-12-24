@@ -20,6 +20,7 @@ export const CATS = [
   { id: 'servicios', name: 'Servicios' },
   { id: 'comercio', name: 'Tiendas y bares' },
   { id: 'ocio', name: 'Plazas y ocio' },
+  { id: 'iglesias', name: 'Iglesias' },
   { id: 'campo', name: 'Campo' },
   { id: 'jardin', name: 'Jardines' },
 ];
@@ -75,14 +76,10 @@ export const BUILD = [
 
   { id: 'fuente', cat: 'ocio', name: 'Fuente', w: 2, d: 2, cost: 160, pop: 1, need: 8, free: true, desc: 'Agua fresca de la sierra, con su pilón de piedra.' },
   { id: 'plaza', cat: 'ocio', name: 'Plaza', w: 4, d: 4, cost: 240, pop: 2, need: 12, max: 3, desc: 'El corazón del pueblo: árbol, bancos y farolas.' },
-  { id: 'ermita', cat: 'ocio', name: 'Capilla', w: 3, d: 3, cost: 360, pop: 2, need: 16, max: 1, free: true, desc: 'Pequeña y blanca, con su espadaña y su campana.' },
   { id: 'kiosco', cat: 'ocio', name: 'Templete de música', w: 2, d: 2, cost: 240, pop: 0, need: 20, max: 1, free: true, desc: 'Para la banda en las fiestas.' },
-  { id: 'iglesia', cat: 'ocio', name: 'Iglesia', w: 4, d: 5, cost: 600, pop: 4, need: 24, max: 1, desc: 'Con su torre de campanas y un nido de cigüeñas. De aquí salen las procesiones de Semana Santa.' },
-  { id: ERMITA, cat: 'ocio', name: 'Ermita', w: EW, d: ED, cost: 520, pop: 0, need: 20, max: 1, free: true, campo: true, desc: 'En medio del campo, con su plazuela y su camino hasta el pueblo. Sin ella no hay romería.' },
   { id: 'infantil', cat: 'ocio', name: 'Parque infantil', w: 3, d: 3, cost: 280, pop: 0, need: 30, free: true, desc: 'Columpios, tobogán y arenero.' },
   { id: 'caseta', cat: 'ocio', name: 'Caseta de feria', w: 2, d: 2, cost: 300, pop: 0, need: 32, free: true, desc: 'Toldo de rayas y farolillos para la feria.' },
   { id: 'torre', cat: 'ocio', name: 'Torre con cigüeñas', w: 2, d: 2, cost: 440, pop: 0, need: 44, max: 1, free: true, desc: 'Una torre antigua de piedra. Las cigüeñas vuelven cada año.' },
-  { id: 'hermandad', cat: 'ocio', name: 'Casa de hermandad', w: 2, d: 3, cost: 520, pop: 0, need: 50, desc: 'Con el paso asomando por la puerta.' },
   { id: 'parque', cat: 'ocio', name: 'Parque', w: 4, d: 4, cost: 520, pop: 0, need: 54, free: true, desc: 'Paseos, un estanque con patos y buena sombra.' },
   { id: 'cineverano', cat: 'ocio', name: 'Cine de verano', w: 4, d: 4, cost: 800, pop: 0, need: 90, max: 1, desc: 'Pantalla grande y sillas al fresco.' },
   { id: 'noria', cat: 'ocio', name: 'Noria', w: 3, d: 3, cost: 900, pop: 0, need: 100, max: 1, free: true, desc: 'Da vueltas despacio y de noche se ilumina.' },
@@ -91,6 +88,15 @@ export const BUILD = [
   { id: 'futbol', cat: 'ocio', name: 'Campo de fútbol', w: 8, d: 5, cost: 1400, pop: 0, need: 150, max: 1, desc: 'Grada verde y blanca y focos para la noche.' },
   { id: 'museo', cat: 'ocio', name: 'Museo de pintura', w: 4, d: 3, cost: 1100, pop: 0, need: 160, max: 1, desc: 'Un palacio pequeño lleno de cuadros.' },
   { id: 'castillo', cat: 'ocio', name: 'Castillo', w: 6, d: 6, cost: 3000, pop: 0, need: 320, max: 1, free: true, desc: 'Murallas, torre del homenaje y patio de armas.' },
+  // caras: de cuántas maneras se hace, para que dos seguidas no salgan iguales (js/pueblo-modelos.js)
+  { id: 'ermita', cat: 'iglesias', name: 'Capilla', w: 3, d: 3, cost: 360, pop: 2, need: 16, caras: 3, free: true, desc: 'Pequeña y blanca, con su espadaña y su campana.' },
+  { id: ERMITA, cat: 'iglesias', name: 'Ermita', w: EW, d: ED, cost: 520, pop: 0, need: 20, max: 1, free: true, campo: true, desc: 'En medio del campo, con su plazuela y su camino hasta el pueblo. Sin ella no hay romería.' },
+  { id: 'iglesia', cat: 'iglesias', name: 'Iglesia', w: 4, d: 5, cost: 600, pop: 4, need: 24, caras: 3, desc: 'Encalada, con su torre de campanas y un nido de cigüeñas.' },
+  { id: 'mudejar', cat: 'iglesias', name: 'Iglesia mudéjar', w: 4, d: 5, cost: 760, pop: 4, need: 36, caras: 2, desc: 'De ladrillo, con la torre en la fachada y un pórtico de arcos a un lado.' },
+  { id: 'hermandad', cat: 'iglesias', name: 'Casa de hermandad', w: 2, d: 3, cost: 520, pop: 0, need: 50, desc: 'Con el paso asomando por la puerta.' },
+  { id: 'convento', cat: 'iglesias', name: 'Convento', w: 5, d: 6, cost: 960, pop: 6, need: 56, caras: 2, desc: 'Con su iglesia, su claustro y su huerto. Paseando se puede pasar al compás, donde está el torno de los dulces.' },
+  { id: 'gotica', cat: 'iglesias', name: 'Iglesia de piedra', w: 4, d: 6, cost: 1000, pop: 4, need: 70, caras: 2, desc: 'Antigua, con contrafuertes, un rosetón y una torre almenada.' },
+  { id: 'barroca', cat: 'iglesias', name: 'Iglesia barroca', w: 5, d: 5, cost: 1200, pop: 4, need: 100, caras: 2, desc: 'Dos torres y una cúpula de azulejos que se ve desde cualquier calle.' },
 
   { id: 'huerto', cat: 'campo', name: 'Huerto', w: 2, d: 2, cost: 80, pop: 0, need: 0, crop: 20, free: true, desc: 'Lechugas, tomates y un pozo.' },
   { id: 'olivar', cat: 'campo', name: 'Olivar', w: 2, d: 2, cost: 120, pop: 0, need: 4, crop: 40, free: true, desc: 'Olivos sobre tierra roja, como los de la campiña.' },
@@ -118,7 +124,7 @@ export const BUILD = [
 ];
 // A los que se les puede poner nombre, con el ejemplo que se da al escribirlo
 const NOM = {
-  ermita: 'Santa Ana', iglesia: 'Santa María', [ERMITA]: 'San Benito', cementerio: 'San Francisco', hermandad: 'La Soledad', caseta: 'Los de siempre',
+  ermita: 'San Vicente', iglesia: 'Santa María', mudejar: 'Santa Ana', gotica: 'San Sebastián', barroca: 'La Concepción', convento: 'Espíritu Santo', [ERMITA]: 'San Benito', cementerio: 'San Francisco', hermandad: 'La Soledad', caseta: 'Los de siempre',
   plaza: 'Plaza de la Fuente', parque: 'Parque de los Patos', fuente: 'Fuente del Olmo', estatua: 'La cantaora', torre: 'Torre del Homenaje', castillo: 'Castillo de la Encina',
   abastos: 'La Esperanza', escuela: 'Escuela de la Encina', colegio: 'Colegio de la Sierra', biblioteca: 'Biblioteca de la Sierra', residencia: 'Los Azahares', salud: 'Santa Lucía',
   farmacia: 'Farmacia de la Plaza', estacion: 'Estación de la Sierra', teatro: 'Teatro de la Zarzuela', cineverano: 'Cine Azahar', museo: 'Museo de la Sierra', futbol: 'La Encina', hotel: 'Hotel de la Sierra',
@@ -128,6 +134,11 @@ const NOM = {
 };
 for (const b of BUILD) if (NOM[b.id]) b.nom = NOM[b.id];
 export const byId = Object.fromEntries(BUILD.map((b) => [b.id, b]));
+// Las que valen como «la iglesia» para lo que hace falta una. Los conventos y las capillas, no
+export const IGLESIAS = ['iglesia', 'mudejar', 'gotica', 'barroca'];
+// De cuál salen las procesiones de Semana Santa: de la que se haya elegido en su ficha (ss) y, si no, de la primera que se construyó
+export const iglesiaMayor = (t) => { const l = t.objs.filter((o) => IGLESIAS.includes(o.b)); return l.find((o) => o.ss) || l[0] || null; };
+export function ponMayor(t, k) { for (const o of t.objs) delete o.ss; t.objs[k].ss = 1; saveTown(t); }
 export const STREETS = BUILD.filter((b) => b.street).map((b) => b.id);
 // Edificios que en pueblos antiguos ocupaban un solar de 2 × 2 y ahora son mayores (se pueden ampliar gratis)
 export const canGrow = (o) => !!(o && o.m && byId[o.b] && byId[o.b].w > 2);
@@ -184,6 +195,8 @@ export function growth(t) {
 //   y el terreno (land, rel, agua, via, campo), que se explica en pueblo-terreno.js
 // El formato 3 (v2.8 a v2.12) era igual, sin terreno y con 48 × 48 casillas. Las claves que no se conocen se conservan.
 const OX = (N3 - 20) / 2; // los pueblos de 10 × 10 solares quedan en el centro
+// Cómo sale lo que se construye: al azar y, en lo que tiene caras, además la primera que no haya ya en el pueblo (de mil en mil)
+export function nuevaV(t, id) { let k = 0; if (byId[id].caras) while (t.objs.some((o) => o.b === id && Math.floor(o.v / 1000) === k)) k++; return k * 1000 + rv(); }
 const rv = () => Math.floor(Math.random() * 1000);
 export function dims(b, r = 0, mini = false) { const w = mini && b.w > 2 ? 2 : b.w, d = mini && b.w > 2 ? 2 : b.d; return r % 2 ? [d, w] : [w, d]; }
 const objDims = (o) => dims(byId[o.b], o.r, !!o.m);

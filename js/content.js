@@ -39,7 +39,7 @@ function validatePack(p) {
 }
 
 function build(packs, manifest) {
-  const db = { manifest, packs: {}, items: [], byId: {}, byImg: {}, byTheme: {}, lang: null, dict: null, classify: {}, chrono: {}, words: {}, sentences: {}, texts: {}, cards: {} };
+  const db = { manifest, packs: {}, items: [], byId: {}, byImg: {}, byTheme: {}, lang: null, dict: null, words: {}, cards: {} };
   for (const p of packs) {
     db.packs[p.id] = p;
     if (p.id === 'lenguaje') { db.lang = p; continue; }
@@ -53,7 +53,7 @@ function build(packs, manifest) {
       db.byId[it.id] = it; db.items.push(it); db.byTheme[th].push(it);
       if (it.img) db.byImg[it.img] = it;
     }
-    for (const k of ['classify', 'chrono', 'words', 'sentences', 'texts', 'cards']) db[k][th] = (db[k][th] || []).concat(p[k] || []);
+    for (const k of ['words', 'cards']) db[k][th] = (db[k][th] || []).concat(p[k] || []);
   }
   DICT = null;
   return db;
@@ -157,8 +157,6 @@ export const C = {
   img(theme, f = () => true) { const b = get('broken', {}); return C.items(theme, (x) => !!x.img && !b[x.id] && f(x)); },
   allImg(f = () => true) { const b = get('broken', {}); return DB.items.filter((x) => !!x.img && !b[x.id] && f(x)); },
   byId(id) { return DB.byId[id] || mio.item(id); },
-  classify(theme) { return DB.classify[theme] || []; },
-  chrono(theme) { return DB.chrono[theme] || []; },
   words(theme) { return DB.words[theme] || []; },
   allWords() { return Object.values(DB.words).flat(); },
   // Vocabulario específico de un tema (o de todos): términos propios y nombres propios, con definición
@@ -166,8 +164,6 @@ export const C = {
   names(theme) { return pickTheme(DB.dict && DB.dict.propios, theme); },
   // Palabras corrientes del diccionario relacionadas con un tema, sin definición
   related(theme) { return DB.dict && DB.dict.base && DB.dict.base[theme] ? DB.dict.base[theme].split(' ').map((w) => ({ w })) : []; },
-  sentences(theme) { return DB.sentences[theme] || []; },
-  texts(theme) { return DB.texts[theme] || []; },
   cards(theme) { return DB.cards[theme] || []; },
   get lang() { return DB.lang || {}; },
   // Diccionario de los juegos de palabras (palabras sin tildes, con ñ)

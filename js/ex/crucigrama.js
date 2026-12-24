@@ -20,7 +20,7 @@ const flecha = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 const PICARDIA = [0, 0, 0.1, 0.25, 0.4, 0.5, 0.65, 0.8, 0.9, 1];
 
 let corrientes = null;
-function delBanco() {
+export function delBanco() {
   if (!corrientes) {
     corrientes = new Map(BANCO.trim().split('\n').map((l) => {
       const [shown, facil, dura] = l.split('|');
@@ -33,7 +33,7 @@ const MAXTEMA = 4;
 const VALE = /^[a-zñ]{3,11}$/;
 // Vocabulario y jerga de un tema (de todos, si no se dice cuál), con su definición; y, con un tema elegido, las palabras corrientes
 // que tienen una definición pensada para él. Mapa de palabra a { shown, d: [definiciones] }
-function deTema(C, theme) {
+export function deTema(C, theme) {
   const m = new Map(bank([...(theme ? C.words(theme) : C.allWords()), ...C.terms(theme)], (o) => o.d && VALE.test(o.w)).map((o) => [o.w, { shown: o.shown, d: [o.d] }]));
   for (const l of (TEMAS[theme] || '').trim().split('\n').filter(Boolean)) {
     const [shown, d] = l.split('|'), w = plain(shown), o = m.get(w);

@@ -227,7 +227,7 @@ export function countUp(el, to, { ms = 650, format = String } = {}) {
 
 // ---- Entrada de los retos ----
 // Grupos de piezas que entran en cascada al empezar un reto o al cambiar de fase
-const GROUPS = '.opts,.pool,.olist,.memgrid,.grid,.cards,.simon,.fichas,.match>.col';
+const GROUPS = '.opts,.olist,.memgrid,.grid,.cards';
 export function enter(node) {
   if (still() || !node || node.nodeType !== 1) return;
   const boxes = node.matches(GROUPS) ? [node] : [...node.querySelectorAll(GROUPS)];

@@ -241,7 +241,7 @@ const w = 0.12, a = [0.24, y + 1.8, 0.66], q = [0.2, y + 0.2, -2.02], v3 = (p) =
   },
   paz: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0xC9CCD0, manto: 0xE8E2D4, borda: 0x9DA3AA, tela: 0x1E4A36, flor: BLANCAS }), imagenes: [dolorosa(0xF1ECDF, PLATA)] },
   cruz: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x1C5A38, manto: 0x174A30, tela: 0x1C5A38, flor: BLANCAS }), imagenes: [dolorosa(0xEDE6D4, ORO)] },
-  amargura: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x3F2060, manto: 0x351A52, tela: 0x3C1F55, flor: BLANCAS }), imagenes: [dolorosa(0xE9DFC8, ORO, { x: -0.12 }), juan(0.62, -0.28, -0.55)] },
+  amargura: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x1A2850, manto: 0x1B2F69, tela: 0x18244A, flor: BLANCAS }), imagenes: [dolorosa(0xE9DFC8, ORO, { x: -0.12 }), juan(0.62, -0.28, -0.55)] },
   dolores: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x8A1622, manto: 0x1B1D3A, tela: 0x8A1622, flor: BLANCAS }), imagenes: [dolorosa(0xF1ECDF, ORO, { x: -0.12 }), juan(0.62, -0.28, -0.55)] },
   // La Virgen de Guaditoca, de pastora y en unas andas que se llevan a hombros (js/pueblo-romeria.js)
   pastora: {

@@ -1,8 +1,11 @@
 // Motor: elige el siguiente reto, ajusta la dificultad del día
-import LANG from './ex/lang.js';
+import INTRUSA from './ex/intrusa.js';
+import SINONIMOS from './ex/sinonimos.js';
+import ANAGRAMA from './ex/anagrama.js';
+import ANALOGIAS from './ex/analogias.js';
 import MEM from './ex/mem.js';
-import RAZON from './ex/razon.js';
-import COORD from './ex/coord.js';
+import LOGICA from './ex/logica.js';
+import PUZLE from './ex/puzle.js';
 import PALABRAS from './ex/palabras.js';
 import CRUCI from './ex/crucigrama.js';
 import TABLERO from './ex/tablero.js';
@@ -11,10 +14,10 @@ import MESA from './ex/mesa.js';
 import MUSICA from './ex/musica.js';
 import { C } from './content.js';
 import { settings, recentSet, THEMES } from './store.js';
-import { weighted, clamp, pick } from './util.js';
+import { weighted, clamp, pick, shuffle } from './util.js';
 import * as mio from './mio.js';
 
-export const EXERCISES = [...LANG, ...PALABRAS, ...CRUCI, ...MESA, ...MEM, ...IMAGEN, ...RAZON, ...TABLERO, ...COORD, ...MUSICA];
+export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...CRUCI, ...MESA, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...MUSICA];
 const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
 export const exercise = (id) => byId[id];
 
@@ -35,13 +38,10 @@ export function updateLevel(o, score, key = 'level') {
 // Plan de familias para la misión diaria (equilibrado y sin repetir seguidas)
 export function missionPlan(len) {
   const s = settings();
-  const fams = ['lang', 'mem', 'razon', 'coord'];
+  const todas = ['lang', 'mem', 'razon', 'coord'], quiere = todas.filter((f) => s.fams[f] > 0), on = quiere.length ? quiere : todas;
+  // Todas las familias las mismas veces y, si sobra sitio, una más de algunas, al azar
   const base = [];
-  // Cada familia al menos dos veces; lenguaje y memoria (visual) algo más
-  const extra = ['lang', 'mem', 'razon', 'lang', 'mem', 'coord'];
-  for (const f of fams) if (s.fams[f] > 0) base.push(f, f);
-  let i = 0;
-  while (base.length < len) { const f = extra[i++ % extra.length]; if (s.fams[f] > 0) base.push(f); }
+  while (base.length < len) base.push(...shuffle(on).slice(0, len - base.length));
   // Mezcla sin repeticiones consecutivas
   for (let t = 0; t < 50; t++) {
     const sh = base.slice(0, len).sort(() => Math.random() - 0.5);
@@ -105,7 +105,7 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
     return { ex, spec, lv, theme: themeOf(ex, spec, theme), fam: ex.fam };
   }
   // Último recurso: un reto sin tema
-  const ex = byId.series;
+  const ex = byId.sudoku;
   const lv = levelFor(level);
   return { ex, spec: ex.gen({ lv, C, recent, s }), lv, theme: null, fam: ex.fam };
 }

@@ -2,7 +2,7 @@
 // la procesión o la romería a la calle y dice quién va a cada sitio.
 // Lo usa js/pueblo3d.js, que lo llama al rehacer el pueblo. Nada de esto se guarda: sale del pueblo que haya en cada momento.
 import * as THREE from './lib/three.min.js';
-import { N, CELL, byId, dims, STREETS, terrain } from './pueblo-datos.js';
+import { N, CELL, byId, dims, STREETS, terrain, iglesiaMayor } from './pueblo-datos.js';
 import { HALF, cellX, toCell, hash2 } from './pueblo-terreno.js';
 import { Builder, PAL } from './pueblo-modelos.js';
 import { NAVIDAD, belen, bestias, castanas, arbol } from './pueblo-navidad.js';
@@ -110,8 +110,8 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
       if (!R.length) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente }; }
       let cx = 0, cz = 0; for (const r of R) { cx += r.x / R.length; cz += r.z / R.length; } const pl = R.find((r) => r.o.b === 'plaza'); if (pl) { cx = pl.x; cz = pl.z; } this.dbg.c = [toCell(cx), toCell(cz)];
       if (romeria) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente: desfile.monta(W, cx, cz, [], nivel) }; } // va por el campo, de la ermita a la plaza o al revés
-      if (santa) { // ni luces ni belén: la procesión, por delante de la iglesia si la hay
-        arcos(W, []); luces.acaba(); const ig = R.filter((r) => r.o.b === 'iglesia' || r.o.b === 'ermita').sort((a, b) => (a.o.b === 'ermita') - (b.o.b === 'ermita') || Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0], f = ig && ig.o.b === 'iglesia' ? ig.d / 2 + 0.25 : 0; return { lamps: [], smoke: [], gente: desfile.monta(W, ig && f ? ig.x + Math.sin(ig.a) * f : cx, ig && f ? ig.z + Math.cos(ig.a) * f : cz, [], nivel) };
+      if (santa) { // ni luces ni belén: la procesión, por delante de la iglesia de la que sale
+        arcos(W, []); luces.acaba(); const may = iglesiaMayor(W.t), ig = may && R.find((r) => r.o === may), f = ig ? (may.r % 2 ? ig.w : ig.d) / 2 + 0.25 : 0; return { lamps: [], smoke: [], gente: desfile.monta(W, ig ? ig.x + Math.sin(ig.a) * f : cx, ig ? ig.z + Math.cos(ig.a) * f : cz, [], nivel) };
       }
       if (ferial) { // el alumbrado de las calles y, donde quepa, el recinto
         const g = ferial.monta(W, cx, cz, nivel); arcos(W, calles(W, cx, cz)); for (const [p, q, comba, k, fase, junto] of ferial.tramos) luces.pon(p, q, comba, k, fase, junto); ferial.cuelga(colgados); luces.acaba(); return { lamps: g ? ferial.sitio.lamps : [], smoke: g && nivel > 3 ? ferial.sitio.humo : [], gente: g || [] };

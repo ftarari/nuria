@@ -1,18 +1,19 @@
 // Bloques que encajan: se arrastra cada pieza a su sitio y se gira con un toque, en la bandeja, en el tablero o mientras se arrastra.
 import { h, toast, fit, rules } from '../ui.js';
 import { gbar, gbtn, borrar, terminar } from '../botones.js';
-import { shuffle, tier, rnd } from '../util.js';
+import { shuffle, rnd } from '../util.js';
+import { tablero } from './bloques-formas.js';
 import { anim, deal, flip, flyIn, pop, wave, burst, wiggle, touch } from '../anim.js';
 
 // Azulejos vidriados: color de la cara y del canto
 const VIDRIO = [['#1D6B4F', '#0F4431'], ['#2B5C9E', '#173A6B'], ['#DDA02F', '#9C6A12'], ['#B8483C', '#7C2A21'], ['#74466E', '#4A2846'], ['#2F8C95', '#1A5A61'], ['#83963A', '#556320'], ['#C97433', '#8A4818'], ['#5F9BC7', '#366A90'], ['#C96F86', '#8E4257'], ['#5B6472', '#363D48'], ['#8F6A45', '#5F4328']];
 
 const lados = (w, hgt) => { const N = []; for (let p = 0; p < w * hgt; p++) { const r = Math.floor(p / w), c = p % w; N.push([[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < hgt && b < w).map(([a, b]) => a * w + b)); } return N; };
-// Parte el tablero en piezas de entre minS y maxS casillas
-function partition(w, hgt, minS, maxS) {
-  const nb = lados(w, hgt);
+// Parte el tablero en piezas de entre minS y maxS casillas. fuera[p]: esa casilla no es del tablero
+function partition(w, hgt, fuera, minS, maxS) {
+  const nb = lados(w, hgt).map((l) => l.filter((q) => !fuera[q]));
   for (let t = 0; t < 400; t++) {
-    const own = Array(w * hgt).fill(-1), sizes = []; let k = 0, ok = true;
+    const own = fuera.map((f) => (f ? -2 : -1)), sizes = []; let k = 0, ok = true;
     while (own.includes(-1)) {
       const cells = [own.indexOf(-1)], target = minS + rnd(maxS - minS + 1); own[cells[0]] = k;
       while (cells.length < target) { const fr = shuffle(cells.flatMap((p) => nb[p]).filter((q) => own[q] === -1)); if (!fr.length) break; own[fr[0]] = k; cells.push(fr[0]); }
@@ -24,7 +25,7 @@ function partition(w, hgt, minS, maxS) {
       const cells = own.map((o, p) => (o === i ? p : -1)).filter((p) => p >= 0), to = cells.flatMap((p) => nb[p]).map((q) => own[q]).filter((o) => o !== i && sizes[o] + sizes[i] <= maxS + 1)[0];
       if (to == null) ok = false; else { cells.forEach((p) => (own[p] = to)); sizes[to] += sizes[i]; sizes[i] = 0; }
     }
-    if (ok) return [...new Set(own)].map((id) => own.map((o, p) => (o === id ? p : -1)).filter((p) => p >= 0));
+    if (ok) return [...new Set(own)].filter((id) => id >= 0).map((id) => own.map((o, p) => (o === id ? p : -1)).filter((p) => p >= 0));
   }
   return null;
 }
@@ -68,14 +69,13 @@ function losa(cells, [cara, canto]) {
   return `<svg viewBox="0 0 ${C * U} ${R * U}" aria-hidden="true"><path d="${d}" fill="${canto}"/><g transform="translate(0 -2.200)"><path d="${d}" fill="${cara}" transform="translate(0 1)"/>${deco}</g></svg>`;
 }
 
-export const nivelBlq = (lv) => tier(lv, [[4, 4], [5, 4], [5, 4], [5, 5], [6, 5], [6, 6], [7, 6], [7, 7], [8, 7], [8, 8]]);
 export const bloques = {
   id: 'bloques', fam: 'coord', name: 'Bloques que encajan', themed: false,
   gen({ lv, mode }) {
-    const [w, hg] = nivelBlq(mode === 'mission' ? Math.min(lv, 7) : lv), parts = partition(w, hg, 3, lv <= 1 ? 4 : 5);
-    if (!parts) return null;
+    const filas = tablero(mode === 'mission' ? Math.min(lv, 7) : lv), w = filas[0].length, hg = filas.length, fuera = [...filas.join('')].map((x) => x !== '#');
+    const parts = partition(w, hg, fuera, 3, lv <= 1 ? 4 : 5); if (!parts) return null;
     const rotate = lv >= 2, cols = shuffle([...VIDRIO.keys()]);
-    return { w, h: hg, rotate, items: [], pieces: shuffle(parts.map((cells, i) => {
+    return { w, h: hg, fuera, rotate, items: [], pieces: shuffle(parts.map((cells, i) => {
       const home = cells.map((p) => [Math.floor(p / w), p % w]); let shape = norm(home);
       if (rotate) for (let k = rnd(4); k > 0; k--) shape = rot(shape);
       return { shape, home: norm(home), at: [Math.min(...home.map((x) => x[0])), Math.min(...home.map((x) => x[1]))], color: VIDRIO[cols[i % cols.length]] };
@@ -83,13 +83,19 @@ export const bloques = {
   },
   mount(el, s, done) {
     rules(el, 'Encaja todas las piezas en el tablero', '');
-    const { w } = s, H = s.h;
+    const { w, fuera } = s, H = s.h, total = fuera.filter((x) => !x).length;
     // pos: casilla de su esquina. suelta: está sobre el tablero, pero así no encaja
     const pcs = s.pieces.map((p, i) => ({ ...p, i, cur: p.shape, pos: null, suelta: false, n: 0 }));
     let hints = 0, ended = false, count = 0, drag = null;
     const board = h('div', { class: 'blk', style: { '--w': w, '--h': H, aspectRatio: `${w}/${H}` } });
-    const cells = Array.from({ length: w * H }, (_, p) => { const c = h('i', { class: 'bcell', style: { left: `${(p % w) * 100 / w}%`, top: `${Math.floor(p / w) * 100 / H}%` } }); board.append(c); return c; });
-    const tray = h('div', { class: 'tray', style: { '--u': (w * H <= 25 ? 24 : w * H <= 42 ? 20 : 17) + 'px' } });
+    // Cada casilla lleva debajo su trozo de marco: juntos hacen el borde del tablero, tenga la forma que tenga
+    const sitio = (p) => ({ left: `${(p % w) * 100 / w}%`, top: `${Math.floor(p / w) * 100 / H}%` });
+    const abierto = new Set(), cola = [...fuera.keys()].filter((p) => fuera[p] && (p < w || p >= w * (H - 1) || p % w === 0 || p % w === w - 1)), nb = lados(w, H);
+    while (cola.length) { const p = cola.pop(); if (abierto.has(p)) continue; abierto.add(p); cola.push(...nb[p].filter((q) => fuera[q])); }
+    // Los agujeros de dentro se ven macizos, para que no parezcan casillas
+    fuera.forEach((f, p) => { if (!abierto.has(p)) board.append(h('i', { class: 'bmarco' + (f ? ' lleno' : ''), style: sitio(p) })); });
+    const cells = fuera.map((f, p) => { if (f) return null; const c = h('i', { class: 'bcell', style: sitio(p) }); board.append(c); return c; }), deVerdad = cells.filter(Boolean);
+    const tray = h('div', { class: 'tray', style: { '--u': (total <= 25 ? 24 : total <= 42 ? 20 : 17) + 'px' } });
     pcs.forEach((p) => { p.el = h('button', { class: 'bpiece', type: 'button', 'data-k': p.i }); p.el.addEventListener('pointerdown', (e) => grab(p, e)); p.el.addEventListener('contextmenu', (e) => e.preventDefault()); p.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turnPiece(p); } }); });
     const paint = (p) => {
       p.el.innerHTML = losa(p.cur, p.color); const R = alto(p.cur), C = ancho(p.cur);
@@ -98,7 +104,7 @@ export const bloques = {
       Object.assign(p.el.style, p.pos ? { left: `${p.pos[1] * 100 / w}%`, top: `${p.pos[0] * 100 / H}%`, width: `${C * 100 / w}%`, height: `${R * 100 / H}%` } : { left: '', top: '', width: `calc(var(--u)*${C} + 12px)`, height: `calc(var(--u)*${R} + 12px)` });
       const to = p.pos ? board : tray; if (p.el.parentNode !== to) to.append(p.el);
     };
-    const occ = (skip) => { const o = Array(w * H).fill(-1); pcs.forEach((p) => { if (p.pos && !p.suelta && p !== skip) p.cur.forEach(([r, c]) => (o[(p.pos[0] + r) * w + p.pos[1] + c] = p.i)); }); return o; };
+    const occ = (skip) => { const o = fuera.map((f) => (f ? 99 : -1)); pcs.forEach((p) => { if (p.pos && !p.suelta && p !== skip) p.cur.forEach(([r, c]) => (o[(p.pos[0] + r) * w + p.pos[1] + c] = p.i)); }); return o; };
     const fits = (o, cur, r0, c0) => cur.every(([r, c]) => { const a = r0 + r, b = c0 + c; return a >= 0 && b >= 0 && a < H && b < w && o[a * w + b] < 0; });
     // Casilla libre más cercana a (r, c), que pueden tener decimales, sin alejarse más de max
     const near = (p, cur, r, c, max) => { const o = occ(p); let best = null, bd = max; for (let a = Math.floor(r) - 1; a <= Math.ceil(r) + 1; a++) for (let b = Math.floor(c) - 1; b <= Math.ceil(c) + 1; b++) { const d = Math.hypot(a - r, b - c); if (d <= bd && fits(o, cur, a, b)) { bd = d; best = [a, b]; } } return best; };
@@ -137,7 +143,7 @@ export const bloques = {
       const id = e0.pointerId, touchy = e0.pointerType !== 'mouse', x0 = e0.clientX, y0 = e0.clientY, t0 = Date.now(), r0 = p.el.getBoundingClientRect();
       let g = null, at = null, u = 0, x = x0, y = y0, off = null, cur = p.cur, seat = null;
       drag = p;
-      const clear = () => cells.forEach((c) => c.classList.remove('drop'));
+      const clear = () => deVerdad.forEach((c) => c.classList.remove('drop'));
       const shape = () => { g.innerHTML = losa(cur, p.color); Object.assign(g.style, { width: u * ancho(cur) + 'px', height: u * alto(cur) + 'px' }); };
       const start = () => {
         u = board.clientWidth / w; seat = p.pos ? { pos: p.pos, suelta: p.suelta, cur: p.cur } : null;
@@ -150,7 +156,7 @@ export const bloques = {
         const W = u * ancho(cur), HH = u * alto(cur), left = x + off[0] - W / 2, top = y + off[1] - HH / 2;
         g.style.left = left + 'px'; g.style.top = top + 'px';
         const b = board.getBoundingClientRect(), c = (left - b.left - board.clientLeft) / u, r = (top - b.top - board.clientTop) / u, q = near(p, cur, r, c, .95);
-        const cx = c + ancho(cur) / 2, cy = r + alto(cur) / 2, inside = cx > 0 && cx < w && cy > 0 && cy < H;
+        const cx = c + ancho(cur) / 2, cy = r + alto(cur) / 2, inside = cx > 0 && cx < w && cy > 0 && cy < H && cur.some(([a, d]) => { const y1 = Math.round(r) + a, x1 = Math.round(c) + d; return y1 >= 0 && x1 >= 0 && y1 < H && x1 < w && !fuera[y1 * w + x1]; });
         clear(); at = q ? { pos: q } : inside ? { pos: [Math.min(H - alto(cur), Math.max(0, Math.round(r))), Math.min(w - ancho(cur), Math.max(0, Math.round(c)))], suelta: true } : null;
         if (q) cur.forEach(([a, d]) => cells[(q[0] + a) * w + q[1] + d].classList.add('drop'));
         g.classList.toggle('mal', !q && inside);
@@ -186,7 +192,7 @@ export const bloques = {
       if (ended || drag) return;
       const loose = pcs.filter((p) => p.suelta); let on = pcs.filter((p) => p.pos && !p.suelta).sort((a, b) => a.n - b.n), out = loose.slice(), sol = null;
       for (;;) {
-        const busy = Array(w * H).fill(false); on.forEach((p) => p.cur.forEach(([r, c]) => (busy[(p.pos[0] + r) * w + p.pos[1] + c] = true)));
+        const busy = fuera.slice(); on.forEach((p) => p.cur.forEach(([r, c]) => (busy[(p.pos[0] + r) * w + p.pos[1] + c] = true)));
         sol = resuelve(w, H, busy, pcs.filter((p) => !on.includes(p)), s.rotate);
         if (sol === undefined) { const atHome = (p) => p.pos[0] === p.at[0] && p.pos[1] === p.at[1] && same(p.cur, p.home); if (on.every(atHome)) sol = pcs.filter((p) => !on.includes(p)).map((p) => ({ p, cur: p.home, pos: p.at })); }
         if (sol || !on.length) break;
@@ -203,7 +209,7 @@ export const bloques = {
     // Terminar: las piezas van a su sitio y cuenta la parte del tablero que estaba cubierta
     const giveUp = () => {
       if (ended) return; ended = true;
-      const full = occ().filter((x) => x >= 0).length / (w * H), from = pcs.map((p) => p.el.getBoundingClientRect());
+      const full = occ().filter((x) => x >= 0 && x < 99).length / total, from = pcs.map((p) => p.el.getBoundingClientRect());
       pcs.forEach((p) => { p.cur = p.home; p.pos = p.at; p.suelta = false; paint(p); }); pcs.forEach((p, k) => flyIn(p.el, from[k], { ms: 360, delay: k * 30 }));
       setTimeout(() => done({ score: Math.max(0, 0.5 * full - 0.05 * hints), text: 'Así encajaban todas las piezas.' }), 1500);
     };
@@ -212,6 +218,6 @@ export const bloques = {
     addEventListener('resize', function again() { if (!tray.isConnected) { removeEventListener('resize', again); return; } tray.style.minHeight = ''; hold(); });
     pcs.forEach(paint);
     el.append(fit(board, w / H, 170, w * 72), tray, gbar(borrar(() => takeBack(-1), () => takeBack(0)), gbtn('Pista', hint, 'ghost', 'pista'), terminar(giveUp)));
-    hold(); deal(cells, { from: 'crece', step: 8 }); deal(tray.children, { step: 60, delay: 160 });
+    hold(); deal(deVerdad, { from: 'crece', step: 8 }); deal(tray.children, { step: 60, delay: 160 });
   },
 };

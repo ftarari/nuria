@@ -54,7 +54,7 @@ const DEFAULTS = {
   clock: {},         // juegos que se juegan con reloj: { id: 1 }. Sin nada elegido, ninguno
   fav: [],           // juegos favoritos, en el orden en que se han marcado
   noHelp: {},        // juegos cuyas instrucciones ya no salen al empezar («Ocultar en adelante»): { id: 1 }
-  missionLen: 10,
+  retos: 6,          // los que trae la misión de cada día
   musica: true,      // música tranquila de fondo (musica-fondo.js)
   musicaVol: 1,      // 0 baja | 1 normal | 2 alta
   efectos: true,     // al acertar, al ganar monedas y al terminar (efectos.js)
@@ -62,7 +62,9 @@ const DEFAULTS = {
   sound: true,       // todo el sonido. Sin él, los juegos de música no salen en la misión ni en los juegos al azar
 };
 export function settings() {
-  const s = get('settings', {});
+  const { missionLen, ...s } = get('settings', {});
+  // Hasta la 6.6 la misión era de 8, 10 o 12 retos, más cortos que los de ahora: se cambia por la que dura lo mismo
+  if (missionLen && !s.retos) s.retos = { 8: 5, 12: 8 }[missionLen] || 6;
   return { ...DEFAULTS, ...s, themes: { ...DEFAULTS.themes, ...(s.themes || {}) }, fams: { ...DEFAULTS.fams, ...(s.fams || {}) }, off: { ...(s.off || {}) }, clock: { ...(s.clock || {}) }, noHelp: { ...(s.noHelp || {}) }, fav: Array.isArray(s.fav) ? [...s.fav] : [] };
 }
 export function saveSettings(s) { set('settings', s); }

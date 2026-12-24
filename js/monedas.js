@@ -26,23 +26,21 @@ export const LENGTHS = [
 // Segundos aproximados en los niveles 1, 4, 7 y 10. Están estimados por lo que hay que hacer en cada uno
 // (fichas, casillas, preguntas, jugadas), no medidos: se pueden afinar con los tiempos que guarda Progreso.
 const SECS = {
-  intrusa: [12, 14, 17, 20], sinonimos: [10, 12, 16, 20], titulos: [12, 14, 17, 20], analogias: [15, 20, 25, 30],
-  ordenar: [25, 32, 40, 50], anagrama: [25, 40, 60, 90], fluidez: [20, 30, 45, 60], lectura: [60, 80, 90, 130],
+  intrusa: [50, 80, 100, 120], sinonimos: [50, 90, 130, 170], analogias: [50, 80, 120, 150],
+  anagrama: [60, 120, 200, 300],
   escondida: [120, 180, 215, 270], atril: [100, 160, 240, 330], vecinas: [120, 180, 260, 360], crucigrama: [90, 300, 480, 720],
-  grupos: [90, 170, 250, 330], sopa: [100, 170, 250, 360], tablero: [480, 600, 780, 840],
-  recordar: [30, 45, 60, 90], parejas: [40, 75, 120, 170], emparejar: [30, 40, 55, 70], detalle: [12, 16, 20, 25],
-  donde: [25, 40, 55, 75], reconocer: [30, 50, 80, 90], patron: [20, 30, 45, 60], secuencia_img: [25, 35, 50, 70],
+  sopa: [100, 170, 250, 360], tablero: [480, 600, 780, 840],
+  recordar: [35, 55, 80, 120], parejas: [70, 125, 175, 250], emparejar: [45, 80, 115, 150],
+  donde: [25, 40, 55, 75], secuencia_img: [25, 35, 50, 70],
   diferencias: [60, 110, 190, 330], colorear: [110, 230, 480, 900], deslizante: [75, 150, 360, 540], puzle: [60, 300, 900, 1800],
-  series: [15, 20, 28, 35], cronologia: [35, 50, 70, 80], clasificar: [30, 45, 60, 75], comparar: [25, 30, 40, 50],
-  logica: [25, 40, 60, 90], diferente: [20, 25, 40, 50], stroop: [20, 27, 30, 37],
+  logica: [60, 180, 420, 700],
   gemelas: [100, 190, 290, 390], sudoku: [120, 420, 660, 900], nonograma: [90, 180, 360, 560], solitario: [300, 360, 420, 480],
   combinar: [45, 80, 150, 430], caminos: [40, 90, 160, 240], bloques: [30, 95, 230, 420], hilera: [50, 95, 140, 190],
-  tocar: [10, 14, 20, 25], simon: [25, 35, 45, 65],
   eco: [35, 65, 95, 130], escalera: [30, 45, 80, 110], parejas_son: [50, 90, 130, 190], distinto: [45, 110, 150, 210],
   melodia: [40, 110, 150, 220], palmas: [45, 65, 75, 110],
 };
 // En la misión algunos juegos largos salen recortados: cuentan como si fueran de este nivel, o este trozo de su duración
-const SHORT = { colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, grupos: 8, sudoku: 1 };
+const SHORT = { logica: 4, colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, sudoku: 1, parejas: 4, emparejar: 6 };
 const TROZO = { tablero: 0.6, solitario: 0.65 };
 function seconds(id, lv, mission) {
   const s = SECS[id]; if (!s) return 60;
@@ -158,8 +156,8 @@ export function earn({ id, lv, score, mission = false, azar = mission, time = nu
   set('logros', L);
   return { ...r, what: `Reto ${lengthOf(id, lv, mission).name.toLowerCase()}, nivel ${lv}` };
 }
-// La misión completa: 15 monedas por reto, según el resultado medio, y algo más si todos han salido bien y por los días seguidos
-export const MISSION_EACH = 15, MISSION_ALL = 50, DAY_COINS = 15, DAY_MAX = 7;
+// La misión completa: 25 monedas por reto, según el resultado medio, y algo más si todos han salido bien y por los días seguidos
+export const MISSION_EACH = 25, MISSION_ALL = 50, DAY_COINS = 15, DAY_MAX = 7;
 export function earnMission(results, days) {
   const n = results.length || 1, value = MISSION_EACH * n;
   return { ...settle(value, results.reduce((a, x) => a + x, 0) / n, () => [

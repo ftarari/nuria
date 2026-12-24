@@ -106,10 +106,6 @@
 .duel .sw.done.p0{color:var(--green)}.duel .sw.done.p1{color:var(--gold-ink)}
 .duel .vgrid{gap:min(8px,2.2cqmin)}
 .duel .vcell{min-height:0;line-height:1;font-size:min(1.7rem,10cqmin);border-radius:min(14px,4cqmin)}
-.duel .gband{padding:7px 10px}
-.duel .gband.p0,.duel .gband.p1{background:var(--pc)}
-.duel .gband.none{background:var(--track);color:var(--ink)}
-.duel .gsolved{gap:6px}
 .du-cards{gap:8px}
 .du-cards .mcard{aspect-ratio:var(--car,.8)}
 .du-cards .mcard .f::after{width:38%}

@@ -1,6 +1,6 @@
 // Datos y reglas del pueblo: catálogo, retícula, dificultad, monedas y paso de pueblos antiguos al formato nuevo.
 // No dibuja nada (la pantalla está en pueblo.js y la vista 3D en pueblo3d.js).
-import { get, set, del, enPruebas } from './store.js';
+import { get, set, del } from './store.js';
 import { dayKey } from './util.js';
 import { N, CELL, PS, NP, STEP, FLAT, terrain, footing, CUT, heightAt, parcelOf, parcelXY, square, landscape, roads, newSeed, readRel, writeRel, cellX, toCell, shape, frontier, linked, FIELDS, fieldOf } from './pueblo-terreno.js';
 import { suyas, pisadas, deCalle, rozaCalle, cajaDe, casillaDe } from './libre/casillas.js';
@@ -362,7 +362,6 @@ function clean(t) {
   if (!Array.isArray(t.open)) t.open = [];
   if (t.ermita && !(num(t.ermita.x, -1) >= 0 && num(t.ermita.y, -1) >= 0 && t.ermita.x < N - EW && t.ermita.y < N - EW && [0, 1, 2, 3].includes(t.ermita.r))) delete t.ermita;
   if (t.ermita) conNombre(t.ermita);
-  if (enPruebas) { t.pruebas = 1; t.plata = 99999; t.open = BUILD.map((b) => b.id); } // PRUEBAS (js/pruebas.js): monedas de sobra y todo a la vista
   for (const k of ['id', 'name']) if (typeof t[k] !== 'string') delete t[k];
   return t;
 }

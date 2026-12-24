@@ -3,23 +3,15 @@ import { dayKey, addDays } from './util.js';
 
 const P = 'nuria.';
 const mem = {};
-// PRUEBAS (js/pruebas.js): mientras dura el modo de pruebas, estas cosas se leen y se guardan aparte
-const APARTE = new Set(['days', 'best', 'recent', 'day', 'gameLv', 'times', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'personajesVisita', 'pueblo', 'pueblos', 'puebloFoto', 'pueblosFotos', 'puebloAntes', 'puebloAntes3', 'pueblosAntes3', 'puebloFiesta',
-  'puebloVisto', 'puebloYo', 'puebloGuia', 'puebloObra', 'puebloObraDicho', 'puebloPlazaDicho', 'puebloFiestaVista', 'puebloPaseo', 'casaVista', 'casaPaseo', 'puebloOido', 'encargosVisto', 'nivelVisto', 'plusVisto', 'puzle', 'colorear', 'crucigrama', 'lastBackup', 'copiaMio', 'graficos', 'graficosEnsayo', 'graficosMedida']);
-export const enPruebas = (() => { try { return sessionStorage.getItem('nuria.pruebas') === '1'; } catch (e) { return false; } })();
-APARTE.add('visita').add('visitaGuarda'); // las visitas guiadas (js/visita.js)
-APARTE.add('temasHoy').add('temasPartidos'); // lo que se ha elegido ver hoy en el pueblo y los partidos jugados (js/temas/programa.js)
-export function olvidaPruebas() { for (const k of APARTE) try { localStorage.removeItem(P + 'pruebas.' + k); } catch (e) {} }
-const donde = (k) => P + (enPruebas && APARTE.has(k) ? 'pruebas.' : '') + k;
 export function get(k, def) {
-  try { const v = localStorage.getItem(donde(k)); return v == null ? (k in mem ? mem[k] : def) : JSON.parse(v); }
+  try { const v = localStorage.getItem(P + k); return v == null ? (k in mem ? mem[k] : def) : JSON.parse(v); }
   catch (e) { return k in mem ? mem[k] : def; }
 }
 export function set(k, v) {
   mem[k] = v;
-  try { localStorage.setItem(donde(k), JSON.stringify(v)); return true; } catch (e) { return false; /* sin almacenamiento: seguimos en memoria */ }
+  try { localStorage.setItem(P + k, JSON.stringify(v)); return true; } catch (e) { return false; /* sin almacenamiento: seguimos en memoria */ }
 }
-export function del(k) { delete mem[k]; try { localStorage.removeItem(donde(k)); } catch (e) {} }
+export function del(k) { delete mem[k]; try { localStorage.removeItem(P + k); } catch (e) {} }
 
 export const THEMES = {
   guadalcanal: { name: 'Guadalcanal', short: 'Guadalcanal' },
@@ -228,9 +220,9 @@ export function resetAll() {
 // Versión 2: el pueblo pasa a 10 × 10. Versión 3: retícula fina, con lista de edificios y calles.
 // Versión 4: terreno ampliable, con alturas y ríos. Las copias de versión 1 a 3 se siguen pudiendo recuperar: el pueblo se convierte al abrirlo.
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
-const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario'];
+const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo'];
 // Lo que no traen las copias de versiones anteriores: al recuperar una de esas, se queda lo que haya
-const NUEVAS = new Set(['juntos', 'retales', 'armario']);
+const NUEVAS = new Set(['juntos', 'retales', 'armario', 'solfeo']);
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 export function exportProgress() {
   const data = {};

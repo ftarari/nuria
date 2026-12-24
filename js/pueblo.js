@@ -308,7 +308,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   function pintaGuia() {
     if (mode !== 'guia' || !guiaUI) return; const { estado, manos } = guiaUI, p = yoMia(), anda = va && !va.ya, lejos = va && va.falta > 4;
     estado.textContent = !va ? 'Toca en el pueblo adonde quieras que vaya.' : anda ? `${va.n ? `Va a ${va.n}` : 'Va para allá'}${lejos ? ', hasta donde se pueda llegar' : ''}. Puedes tocar otro sitio.` : lejos ? 'Más cerca no se puede llegar. Toca otro sitio.' : `${va.n ? `Ha llegado a ${va.n}` : 'Ya está ahí'}. Toca otro sitio para seguir.`;
-    manos.innerHTML = ''; manos.append(...(anda ? [act(I.check, 'Llegar ya', () => mandala(va.q, true)), act(I.stop, 'Que se pare', () => { view.para(); va = null; guardaYo(); pintaGuia(); })]
+    manos.innerHTML = ''; manos.append(...(anda ? [view.andar ? act(I.walk, 'Ir paseando', () => startWalk(), 'pv-grow') : null, act(I.check, 'Llegar ya', () => mandala(va.q, true)), act(I.stop, 'Que se pare', () => { view.para(); va = null; guardaYo(); pintaGuia(); })].filter(Boolean)
       : [va && puedeEntrar(va.q.k) ? act(I.key, 'Entrar', () => { const k = va.q.k; closeTray(); entraEn(k); }, 'pv-grow') : null, view.andar ? act(I.walk, 'Pasear', () => startWalk()) : null, irAGente ? act(LAPIZ, 'Su aspecto', () => irAGente(p.sinHacer ? null : p.id)) : null].filter(Boolean)));
     if (view) view.setInset(insetNow());
   }
@@ -327,9 +327,9 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   document.addEventListener('pueblo:juego', aJugar);
   const entraEn = (k) => { if (irACasa && homeOf(town()) === k) irACasa(); else if (view && view.andar) startWalk(null, null, k); };
   function startWalk(desde, en = null, dentro = -1) { // dentro: casa a medida en la que se entra nada más empezar
-    if (!view || !view.andar || walk) return; if (mode) closeTray(); hint.hidden = true;
+    if (!view || !view.andar || walk) return; const hacia = !desde && !en && dentro === -1 && va && !va.ya && view.yo && view.yo.anda ? va : null; if (mode) closeTray(); hint.hidden = true; // hacia: si iba de camino a un sitio, sigue a pie
     if (!en && !desde && dentro === -1 && view.yo) { const y = view.yo; en = { x: y.x / 10, z: y.z / 10, giro: y.rumbo + Math.PI }; } va = null; // desde donde está su personaje
-    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, en, ante: dentro, pide: (n) => desp.toca(n), titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), afina: () => openGraficos(), alAcabar: () => { if (mode) closeTray(); walk = null; guardaYo(); tarjeta.cierra(); refreshHead(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '', habla: (p, claves) => { if (suena) suena.habla(p, claves); } }); if (walk) { tarjeta.cierra(); if (dentro !== -1) view.entrar(dentro); }
+    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, en, ante: dentro, pide: (n) => desp.toca(n), titulo: (x) => { titleSub.textContent = x; }, alEntrar: () => irACasa('andar'), afina: () => openGraficos(), hacia: hacia && { q: hacia.q, n: hacia.n, falta: 0 }, puede: (k) => k !== homeOf(town()) && puedeEntrar(k), alAcabar: (de) => { if (mode) closeTray(); walk = null; guardaYo(); tarjeta.cierra(); refreshHead(); if (de) { abreGuia(); mandala(de.q); } }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '', habla: (p, claves) => { if (suena) suena.habla(p, claves); } }); if (walk) { tarjeta.cierra(); if (dentro !== -1) view.entrar(dentro); }
   }
 
   // ---------- colocar un edificio (nuevo o que se mueve) ----------
@@ -585,7 +585,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     const acts = [], suya = irACasa && homeOf(t) === k, vale = irACasa && !suya && miCasa(t) < 0 && plano(hogar(t)).ed.includes(o.b);
     if (suya) acts.push(act(I.key, 'Entrar', () => irACasa(), 'pv-grow'));
     else if (puedeEntrar(k)) acts.push(act(I.key, 'Entrar', () => { closeTray(); entraEn(k); }, 'pv-grow'));
-    if (o.b === 'ayuntamiento' && !t.pruebas) acts.push(act(I.flag, 'Despacho', () => desp.abre(), 'pv-grow'));
+    if (o.b === 'ayuntamiento') acts.push(act(I.flag, 'Despacho', () => desp.abre(), 'pv-grow'));
     if (canGrow(o)) acts.push(act(I.grow, 'Ampliar', () => startPlace(o.b, k, true), 'pv-grow'));
     acts.push(act(I.turn, 'Girar', () => {
       const y = town(), q = y.objs[k]; if (!q) return;

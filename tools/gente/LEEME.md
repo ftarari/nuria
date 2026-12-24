@@ -29,7 +29,8 @@ Después, `python3 tools/sellar.py` escribe en `sw.js` la marca de `gente/`; si 
 | `arma.py`, `reposo.py`, `huesos.py`, `mh.py` | El maniquí: cuerpo aligerado, huesos, pesos y la postura de partida, con los brazos caídos |
 | `formas.py` | Lo que se puede cambiar del cuerpo y de la cara |
 | `ropa.py`, `piezas1.py`, `piezas2.py`, `piezas3.py` | Las prendas: las de MakeHuman, las faldas y gorros propios, y los trajes de fiesta con sus complementos |
-| `mapas.py`, `texturas.py`, `texturas3.py` | Las texturas |
+| `peinados.py`, `piezas4.py`, `piezas5.py`, `adornos.py` | Los peinados, la ropa, el calzado y los complementos de la 7.x, todos hechos aquí |
+| `mapas.py`, `texturas.py`, `texturas3.py`, `texturas4.py` | Las texturas |
 | `andares.py`, `ciclos.py`, `posturas.py`, `empaca_andares.py` | De los movimientos grabados a un paso que se repite sin salto, y las posturas |
 | `empaqueta.py` | Lo junta todo en `cuerpos.bin` |
 

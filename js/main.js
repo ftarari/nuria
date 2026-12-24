@@ -2,8 +2,6 @@
 import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning } from './ui.js';
 import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
 import { loadContent, C, missingImages, precacheImages, fetchContent, contentWaiting, lazyPack } from './content.js';
-import { pantallaPruebas, cintaPruebas, escondido } from './pruebas.js'; // PRUEBAS
-import { enPruebas } from './store.js'; // PRUEBAS
 import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress } from './store.js';
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, gameChallenge, gameThemes } from './engine.js';
 import { townTile, townScreen, population } from './pueblo.js';
@@ -38,7 +36,9 @@ import { VERSION } from './version.js';
 import { GAME_ICONS } from './iconos.js';
 import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
+import { solfeoCard, solfeoScreen, solfeoCreditos } from './solfeo/entrada.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
+import { hayNovedades, ofreceNovedades, verNovedades } from './novedades.js';
 
 const app = $('#app');
 let leaveCurrent = null; // limpieza al salir de una pantalla
@@ -63,7 +63,7 @@ let quien = null, alguien = null; // el personaje que se abre en el editor, y al
 let entraAndando = false, saleAndando = false; // se entra en casa por la puerta, o se sale por ella al pueblo
 // Botón de volver del pueblo y de la casa: paseando, primero deja el paseo (la pantalla pone en antes() qué hacer; true si ya está hecho)
 const volverDe = (txt, a) => { const b = iconBtn(ICON.back, txt, () => { if (!(b.antes && b.antes())) go(a); }); return b; };
-const parentOf = (r) => r === 'inicio' ? null : r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r.startsWith('solfeo/') ? 'solfeo' : r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
 const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
 const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
 // Sentido de la animación al cambiar de pantalla: entrar (de derecha a izquierda), volver, o pestaña
@@ -104,7 +104,7 @@ function startNav() {
 let backW = null, screenBack = null;
 function armBack() {
   if (!CW) return;
-  const need = curRoute() !== 'inicio' || visitas.activa();
+  const need = curRoute() !== 'inicio' || visitas.activa() || !!$('.in.novedades');
   if (need && !backW) {
     try { const w = new CloseWatcher(); w.onclose = () => { if (backW === w) backW = null; onBackGesture(); armBack(); }; backW = w; } catch (e) { backW = null; }
   } else if (!need && backW) { const w = backW; backW = null; w.destroy(); }
@@ -118,6 +118,14 @@ function onBackGesture() {
 }
 // Las visitas guiadas (visita.js): la de la app y la del pueblo
 const visitas = creaVisitas({ go, ruta: curRoute, cambio: armBack });
+const ofreceVisita = () => { if (curRoute() === 'inicio' && $('#sheet').hidden) visitas.ofrece('general'); };
+// Las novedades (novedades.js), la primera vez que se entra tras actualizar. Van después de la hoja de instalar y antes de la visita,
+// nunca encima. Solo en las pantallas con pestañas: si se abre la app en un juego o en el pueblo, esperan a que se salga
+let abierta = false; // ya ha pasado la hoja de instalar, si tocaba
+function novedades(despues = () => {}) {
+  if (!abierta || visitas.activa() || !calm() || !ofreceNovedades(() => { armBack(); despues(); })) return false;
+  armBack(); return true;
+}
 // Cambio de pantalla con una transición corta, como en las apps (si el móvil la admite y no se han reducido las animaciones)
 let vt = null;
 function route(dir = 'fade') {
@@ -132,6 +140,7 @@ function route(dir = 'fade') {
     if (r.startsWith('partida/')) { history.replaceState(history.state, '', '#juegos'); verDeMesa(); games(); if (hayNube()) conCodigo(r.slice(8)); }
     else if (r.startsWith('juego/') && CLASICO[r.slice(6)]) mesaClasica(r.slice(6));
     else if (r.startsWith('juego/') && exercise(r.slice(6))) play('game', r.slice(6));
+    else if (r.startsWith('solfeo')) leaveCurrent = solfeoScreen(r.slice(7), { layout, appbar, pager, go });
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
@@ -139,6 +148,7 @@ function route(dir = 'fade') {
     app.dataset.ruta = curRoute();
     armBack(); visitas.llega(curRoute());
     if (contentWaiting()) setTimeout(putContent, 600);
+    if (abierta && hayNovedades()) setTimeout(novedades, 600);
   };
   if (!document.startViewTransition || reduced() || visitas.activa() || document.visibilityState === 'hidden') { render(); return; }
   try { if (vt) vt.skipTransition(); } catch (e) {}
@@ -283,6 +293,7 @@ function home() {
   const libre = h('button', { class: 'tile', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro'));
   tap(libre, () => go('libre'));
   w.append(h('div', { class: 'tiles' }, libre, townTile(go)));
+  w.append(solfeoCard(go));
   fitHome(w);
 }
 // Aprieta el inicio por pasos (.t1 a .t5) hasta que cabe en la pantalla; se repite si cambia el alto (barra del navegador, aviso de arriba)
@@ -304,7 +315,9 @@ const SEAL = '<svg viewBox="0 0 96 96" fill="none"><circle cx="48" cy="48" r="44
 
 // Banner de preparación de imágenes para usar sin conexión
 const prepBanner = h('div', { class: 'prep', hidden: true }, h('span', {}, 'Guardando imágenes para usar sin conexión…'), h('div', { class: 'track' }, h('i')), h('b', {}, ''));
+// Son unos 150 MB: con los datos del móvil o con ahorro de datos no se guardan de golpe. Cada una se baja al verla y las demás, otro día con wifi
 async function prepareImages() {
+  const red = navigator.connection || {}; if (red.saveData || red.type === 'cellular') return;
   try {
     const miss = await missingImages(C.imageUrls());
     if (!miss.length || !navigator.onLine) return;
@@ -868,6 +881,7 @@ const SET_IC = {
   cero: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12a7 7 0 1 0 2.3-5.2"/><path d="M7.5 3.5v3.6h3.6"/></svg>',
   graficos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="12" rx="2"/><path d="M9 20h6M12 16.5V20M7 13l3-3.5 2.3 2.4 1.7-1.7L17 13"/></svg>',
   pueblo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M5 20v-8l4.5-4L14 12v8"/><path d="M14 13V6l3-2.5L20 6v14M8.5 20v-4h2v4"/></svg>',
+  novedades: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4l1.900 5.100L18 11l-5.100 1.900L11 18l-1.900-5.100L4 11l5.100-1.900z"/><path d="M18.500 15.500v5M16 18h5"/></svg>',
   acerca: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.8h.01"/></svg>',
 };
 // Fila de una lista: icono, texto, valor y flecha (o interruptor)
@@ -999,16 +1013,14 @@ const SUBSETTINGS = {
     w.append(...group(null, ...Object.entries(FAMS).map(([k, t]) => amountRow(t.name, s.fams[k], (v) => upd((x) => { x.fams[k] = v; if (Object.values(x.fams).every((y) => y === 0)) x.fams.lang = 1; })))));
   },
   copia() {
-    if (enPruebas) { toast('En el modo de pruebas no hay copia de seguridad.'); go('ajustes/pruebas'); return; } // PRUEBAS
     const w = subLayout('Copia de seguridad');
     w.append(backupCard());
   },
-  pruebas() { pantallaPruebas(subLayout('Modo de pruebas', 'Un pueblo aparte, sin monedas', 'ajustes/acerca'), { go, group, lrow }); }, // PRUEBAS
   acerca() {
     const w = subLayout('Acerca de NurIA');
     const ver = h('p', { class: 'note' }), says = h('p', { class: 'note', role: 'status' });
     const draw = () => { ver.textContent = `Versión ${VERSION} · Contenido del ${contentDate()}`; };
-    draw(); escondido(ver, () => go('ajustes/pruebas')); // PRUEBAS
+    draw();
     const look = h('button', { class: 'btn sec', type: 'button' }, 'Buscar actualizaciones');
     tap(look, async () => {
       look.disabled = true; look.textContent = 'Buscando…'; says.textContent = '';
@@ -1020,7 +1032,7 @@ const SUBSETTINGS = {
       wordmark('big'),
       h('p', {}, 'Juegos y retos para la mente, un artículo para leer cada día y un pueblo de la sierra que crece con lo que haces.'),
       ver, look, says));
-    w.append(...group(null, lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, música, sonidos, diccionario y letras', onTap: () => go('creditos') })));
+    w.append(...group(null, lrow({ icon: 'novedades', title: 'Novedades', sub: 'Lo que ha traído cada versión', onTap: verNovedades }), lrow({ icon: 'temas', tone: 'gold', title: 'Créditos', sub: 'Imágenes, música, sonidos y letras', onTap: () => go('creditos') })));
   },
 };
 // Fecha del contenido: «23 de diciembre», con el año si no es este
@@ -1210,6 +1222,7 @@ async function credits() {
         h('p', { class: 'note' }, suyas.map((g) => `${g.titulo ? g.titulo + ', de ' : ''}${g.obra} (${g.autor}): ${g.quien}, ${g.anyo}`).join('. ') + '.'));
     })));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Melodías de ópera'), h('p', { class: 'note' }, 'Son de dominio público. Las partituras vienen de Mutopia Project (Carmen, licencia CC BY-SA), de la colección PDMX (CC BY 4.0) y del corpus de music21.')));
+  w.append(solfeoCreditos());
   const { AUTORES } = await import('./ambiente-lista.js');
   w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Sonidos del pueblo'),
     h('p', { class: 'note' }, 'Son grabaciones de campos, pueblos y animales, casi todas hechas en España, tomadas de ', enlace('https://aporee.org/maps/', 'radio aporee'), ' y ', enlace('https://freesound.org', 'Freesound'), '. Están recortadas, limpias de ruido e igualadas de volumen. Cada una conserva la licencia de su original.'),
@@ -1275,10 +1288,10 @@ async function boot() {
     open: (r) => { origin = curRoute() === 'inicio' ? 'inicio' : 'juegos'; go(r); } });
   initArticulos({ go, layout, appbar, onBack: (f) => { screenBack = f; } });
   empiezaMusica(toast);
-  startNav(); cintaPruebas(go); // PRUEBAS
+  startNav();
   window.addEventListener('popstate', onPop);
   route();
-  offerInstall(curRoute, go, () => { if (curRoute() === 'inicio' && $('#sheet').hidden) visitas.ofrece('general'); });
+  offerInstall(curRoute, go, () => { abierta = true; if (!novedades(ofreceVisita)) ofreceVisita(); });
   await initVersiones();
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
   // Las imágenes, después: mientras la pantalla está descargando, Chrome recién abierto deja para luego la versión nueva

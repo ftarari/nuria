@@ -19,7 +19,7 @@ export const PORQUE = {
   rodea: 'Rodea el sitio con el dedo: la plaza se cierra sola.', grande: 'Es demasiado grande para una plaza.', rio: 'Una plaza no puede ir encima del río.', plaza: 'Eso ya es plaza.', torcida: 'Hay demasiada cuesta para una plaza. Busca un sitio más llano o allánalo en Construir, Terreno.',
 };
 // Cuántas plantas se pueden levantar según lo que haya crecido el pueblo
-export const plantasDe = (t) => { const p = Math.max(population(t), t.peak || 0); return p >= 30 || t.pruebas ? 3 : p >= 8 ? 2 : 1; };
+export const plantasDe = (t) => { const p = Math.max(population(t), t.peak || 0); return p >= 30 ? 3 : p >= 8 ? 2 : 1; };
 
 // El trazado del pueblo t: un Pueblo de js/libre/pueblo.js que sabe además lo que hay por casillas. Se rehace si cambia el pueblo
 export function trazado(t, menos = -1) { // menos: un edificio que se está moviendo

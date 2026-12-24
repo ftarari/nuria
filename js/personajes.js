@@ -2,6 +2,7 @@
 // Lo que se puede elegir y cómo se guarda está en js/personajes-datos.js, y la figura en 3D, en js/personajes3d.js.
 import { h as el, tap, toast, ICON, hideSheet } from './ui.js';
 import * as D from './personajes-datos.js';
+import { RETAL, retales, retalesTxt } from './retales.js';
 
 const svg = (d, w = 2.2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = {
@@ -25,16 +26,27 @@ export function peopleScreen(app, volver, { quien = null, verlo = null } = {}) {
   bottom.addEventListener('wheel', (e) => { const f = e.target.closest('.pv-tabs,.pj-lista,.cs-colores,.cs-grupos'); if (!f || f.scrollWidth <= f.clientWidth + 1 || e.deltaX || e.ctrlKey) return; f.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
   root.append(stage, top, tools, bottom); app.append(root); document.documentElement.classList.add('pv-open'); const noGesto = (e) => e.preventDefault(); root.addEventListener('gesturestart', noGesto);
 
-  let view = null, cerrada = false, modo = null, p = lista.find((x) => x.id === quien) || lista[0], pest = 'ropa', sub2 = {}, pila = [], ultimo = '', cuando = 0, tg = 0, seguro = false, tanda = 0;
+  let view = null, cerrada = false, modo = null, p = lista.find((x) => x.id === quien) || lista[0], pest = 'ropa', sub2 = {}, pila = [], ultimo = '', cuando = 0, tg = 0, seguro = false, tanda = 0, probando = null;
   const quieto = document.documentElement.classList.contains('rm');
 
   // ---------- guardar y deshacer ----------
   const guarda = () => { clearTimeout(tg); tg = 0; D.guarda(lista); }, luego = () => { clearTimeout(tg); tg = setTimeout(guarda, 500); };
   // Antes de cada cambio se apunta cómo estaba. Mover la misma barra varias veces seguidas cuenta como un solo cambio
-  function apunta(k) { const t = performance.now(); if (k && k === ultimo && t - cuando < 1500) { cuando = t; return; } ultimo = k || ''; cuando = t; pila.push(JSON.stringify(p)); if (pila.length > 60) pila.shift(); tAtras.disabled = false; }
+  function apunta(k) { deja(); const t = performance.now(); if (k && k === ultimo && t - cuando < 1500) { cuando = t; return; } ultimo = k || ''; cuando = t; pila.push(JSON.stringify(p)); if (pila.length > 60) pila.shift(); tAtras.disabled = false; }
   function pon(q) { const i = lista.findIndex((x) => x.id === q.id); lista[i] = p = q; }
-  function deshaz() { if (!pila.length) return; pon(JSON.parse(pila.pop())); ultimo = ''; tAtras.disabled = !pila.length; cambia(); repinta(); }
+  function deshaz() { if (probando) { deja(); repinta(); return; } if (!pila.length) return; pon(JSON.parse(pila.pop())); ultimo = ''; tAtras.disabled = !pila.length; cambia(); repinta(); }
   function cambia() { if (view) view.viste(p); luego(); }
+
+  // ---------- probarse lo que cuesta retales ----------
+  // Se ve puesto antes de decidirse; hasta que no se consigue, el personaje sigue vestido como estaba. que: { k, n, ids, q, pone }
+  function pruebate(que) { deja(); probando = que; if (view) view.viste(que.q); tAtras.disabled = false; repinta(); }
+  function deja() { if (!probando) return; probando = null; prob.hidden = true; prob.innerHTML = ''; tAtras.disabled = !pila.length; if (view) view.viste(p); }
+  function pintaPrueba() {
+    prob.innerHTML = ''; prob.hidden = !probando; if (!probando) return; const { n, ids, pone } = probando, c = ids.reduce((a, id) => a + D.precio(id), 0), hay = retales(), falta = c - hay;
+    const no = el('button', { class: 'pv-x', type: 'button', 'aria-label': 'Quitárselo', html: ICON.close }); tap(no, () => { deja(); repinta(); }, 80);
+    const si = falta > 0 ? null : el('button', { class: 'btn small', type: 'button' }, 'Conseguir'); if (si) tap(si, () => { if (!D.consigue(ids)) return; apunta(); pone(); cambia(); repinta(); toast(ids.length > 1 ? 'Conseguido. Todo esto ya es de todos tus personajes.' : 'Conseguido. Ya es de todos tus personajes.'); }, 300);
+    prob.append(el('i', { html: RETAL }), el('p', {}, el('b', {}, n), falta > 0 ? `Cuesta ${retalesTxt(c)}. Te faltan ${falta}, que se ganan en los juegos de mesa y de cartas.` : `Cuesta ${retalesTxt(c)} y tienes ${hay}.`), ...[si, no].filter(Boolean));
+  }
 
   // ---------- cabecera y lista ----------
   function cabeza() {
@@ -48,12 +60,12 @@ export function peopleScreen(app, volver, { quien = null, verlo = null } = {}) {
     if (lista.length < D.TOPE) { const b = el('button', { class: 'pj-quien nuevo', type: 'button', 'aria-label': 'Crear otro personaje' }, el('i', { html: I.mas }), el('span', {}, 'Nuevo')); tap(b, () => crear(), 160); fila.append(b); }
     const on = fila.querySelector('.on'); if (on) fila.scrollTo({ left: on.offsetLeft - fila.clientWidth / 2 + 40 });
   }
-  function elige(q) { if (q.id === p.id && view) { view.saluda(); return; } p = q; pila = []; ultimo = ''; tAtras.disabled = true; if (view) { view.enfoca('cuerpo', true); view.viste(p).then(() => view && view.saluda()); } [...fila.children].forEach((b, i) => { const on = lista[i] === p; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); vista(); cabeza(); }
+  function elige(q) { deja(); if (q.id === p.id && view) { view.saluda(); return; } p = q; pila = []; ultimo = ''; tAtras.disabled = true; if (view) { view.enfoca('cuerpo', true); view.viste(p).then(() => view && view.saluda()); } [...fila.children].forEach((b, i) => { const on = lista[i] === p; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); }); vista(); cabeza(); }
 
   // ---------- bandeja ----------
   const alLado = () => innerWidth >= 1000 && innerHeight >= 560;
   const ajusta = () => { root.classList.toggle('cs-abierta', !tray.hidden); if (!view) return; if (!tray.hidden && alLado()) view.margen(76, 26, tray.offsetWidth + 34); else view.margen(76, (tray.hidden ? bottom.offsetHeight : tray.offsetHeight + 10) + 8, 0); }, RO = new ResizeObserver(ajusta); RO.observe(tray); RO.observe(fila);
-  function cierra() { if (tg) guarda(); if (view) { view.anda(false); view.enfoca('cuerpo', true); } modo = null; seguro = false; tanda++; root.classList.remove('pj-edita'); tray.hidden = true; tray.innerHTML = ''; bar.hidden = fila.hidden = false; vista(); cabeza(); retratos(); ajusta(); }
+  function cierra() { deja(); if (tg) guarda(); if (view) { view.anda(false); view.enfoca('cuerpo', true); } modo = null; seguro = false; tanda++; root.classList.remove('pj-edita'); tray.hidden = true; tray.innerHTML = ''; bar.hidden = fila.hidden = false; vista(); cabeza(); retratos(); ajusta(); }
   function bandeja(m, cosas) { modo = m; seguro = false; root.classList.toggle('pj-edita', m === 'edita'); tray.className = 'pv-tray m-' + m; tray.innerHTML = ''; tray.append(...cosas.filter(Boolean)); tray.hidden = false; bar.hidden = fila.hidden = true; ajusta(); }
   const equis = (fn) => { const b = el('button', { class: 'pv-x', type: 'button', 'aria-label': 'Cerrar', html: ICON.close }); tap(b, fn || cierra); return b; };
   const cab = (tit, s) => el('div', { class: 'pv-head' }, el('div', { class: 'pv-head-txt' }, el('h3', {}, tit), s ? el('p', {}, s) : null), equis());
@@ -80,14 +92,14 @@ export function peopleScreen(app, volver, { quien = null, verlo = null } = {}) {
   }
 
   // ---------- cambiar ----------
-  let cuerpo = null, tabs = null;
+  let cuerpo = null, tabs = null; const prob = el('div', { class: 'pj-probar', hidden: true, 'aria-live': 'polite' });
   function editar(de) {
     if (de) pest = de; tabs = el('div', { class: 'pv-tabs', role: 'tablist' }); for (const [k, n] of PESTANAS) { const b = el('button', { class: 'pv-tab', type: 'button', role: 'tab', 'data-k': k }, n); tap(b, () => { if (pest === k) return; pest = k; repinta(true); }, 80); tabs.append(b); }
     const listo = el('button', { class: 'btn small pj-listo', type: 'button' }, 'Listo'); tap(listo, () => { cierra(); if (view) view.saluda(); }); cuerpo = el('div', { class: 'pj-cuerpo' }); tAtras.disabled = !pila.length;
-    bandeja('edita', [el('div', { class: 'pj-arriba' }, tabs, listo), cuerpo]); repinta(true);
+    bandeja('edita', [el('div', { class: 'pj-arriba' }, tabs, listo), prob, cuerpo]); repinta(true);
   }
   function repinta(enfoca) {
-    if (modo !== 'edita') { cabeza(); retratos(); return; } tanda++; if (view) view.olvida(); cabeza(); [...tabs.children].forEach((b) => { const on = b.dataset.k === pest; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); if (on) tabs.scrollTo({ left: b.offsetLeft - tabs.offsetLeft - 60, behavior: enfoca ? 'smooth' : 'auto' }); });
+    if (enfoca) deja(); if (modo !== 'edita') { cabeza(); retratos(); return; } pintaPrueba(); tanda++; if (view) view.olvida(); cabeza(); [...tabs.children].forEach((b) => { const on = b.dataset.k === pest; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); if (on) tabs.scrollTo({ left: b.offsetLeft - tabs.offsetLeft - 60, behavior: enfoca ? 'smooth' : 'auto' }); });
     const alto = cuerpo.scrollTop; cuerpo.innerHTML = ''; const [cosas, encuadre] = PAGINA[pest](); cuerpo.append(...cosas.filter(Boolean)); cuerpo.scrollTop = enfoca ? 0 : alto; if (view) { if (enfoca) { view.enfoca(encuadre, encuadre !== view.encuadre && encuadre !== 'cuerpo'); vista(); } if (pest !== 'andar') view.anda(false); }
   }
   // Grupos dentro de una pestaña
@@ -105,14 +117,26 @@ export function peopleScreen(app, volver, { quien = null, verlo = null } = {}) {
   }
   const h4 = (t) => el('h4', {}, t), conRotulo = (t, f) => el('div', { class: 'cs-tinte' }, el('span', {}, t), f);
   // Cartas con la prenda o el peinado puestos en este mismo personaje
-  function cartas(l, v, e, fn) { const g = el('div', { class: 'pj-cartas' }); for (const [k, n, q] of l) { const b = el('button', { class: 'pv-card' + (k === v ? ' sel' : ''), type: 'button', 'aria-pressed': k === v ? 'true' : 'false' }, q ? muestra(q, e) : el('i', { class: 'pj-nada' }), el('b', {}, n)); tap(b, () => { if (k === v) return; apunta(); fn(k); cambia(); repinta(); }, 100); g.append(b); } return g; }
+  // l: [clave, nombre, el personaje con ello puesto, precio en retales y las prendas que hay que conseguir]
+  function cartas(l, v, e, fn) { // e: cómo se enseña, igual para todas o según cuál
+    const g = el('div', { class: 'pj-cartas' });
+    for (const [k, n, q, precio, ids] of l) {
+      const se = !!probando && probando.k === k, on = probando ? se : k === v, b = el('button', { class: 'pv-card' + (on ? ' sel' : '') + (precio ? ' cerrada' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false' }, q ? muestra(q, typeof e === 'function' ? e(k) : e) : el('i', { class: 'pj-nada' }), el('b', {}, n), precio ? el('em', { class: 'pj-precio', 'aria-label': retalesTxt(precio), html: `${RETAL}${precio}` }) : null);
+      tap(b, () => { if (precio) { if (!se) pruebate({ k, n, ids, q, pone: () => fn(k) }); return; } if (k === v) { if (probando) { deja(); repinta(); } return; } apunta(); fn(k); cambia(); repinta(); }, 100); g.append(b);
+    }
+    return g;
+  }
+  const nota = () => el('p', { class: 'pj-nota re-nota' }, el('i', { html: RETAL }), el('span', {}, 'Tienes ', el('b', {}, retalesTxt(retales())), retales() < 40 ? '. Se ganan en los juegos de mesa y de cartas.' : '.'));
   const prueba = (fn) => { const q = copia(p); fn(q); return q; };
 
-  const DE_SITIO = { arriba: 'torso', abajo: 'piernas', encima: 'torso', pies: 'pies', cabeza: 'cabeza', gafas: 'cara', pendientes: 'cara', collar: 'cara', flor: 'pelo', cuello: 'torso', cintura: 'torso' };
-  // Todo lo de un sitio (arriba, calzado, gafas…): qué se pone y de qué color y tela
-  function sitio(s) {
-    const S = D.SITIOS[s], x = p.r[s], tapa = D.tapado(p, s), l = D.prendasDe(s, p.f).map((id) => [id, D.PRENDAS[id][1], prueba((q) => { if (q.r[s] && q.r[s][0] === id) return; D.pon(q, s, id); if (s === 'abajo' && D.tapado(q, 'abajo')) D.pon(q, 'arriba', 'camiseta'); })]); if (!S.pide) l.unshift(['', 'Nada', null]);
-    const cos = [cartas(l, x && !tapa ? x[0] : '', DE_SITIO[s], (id) => { if (tapa && id) D.pon(p, 'arriba', 'camiseta'); D.pon(p, s, id); })]; if (tapa) return [el('p', { class: 'pj-nota' }, tapa), ...cos]; if (!x) return cos; const d = D.PRENDAS[x[0]], o = d[5], dos = o.dos || (x[3] ? 'Dibujo' : ''); const F = [];
+  const DE_SITIO = { arriba: 'torso', abajo: 'piernas', encima: 'torso', pies: 'pies', medias: 'medias', cabeza: 'cabeza', gafas: 'cara', pendientes: 'cara', collar: 'torso', flor: 'cabeza', cuello: 'torso', cintura: 'torso', muneca: 'manos', mano: 'cuerpo' };
+  const DE_MUESTRA = { pendientes: 'oreja', collar: 'escote', cuello: 'escote', reloj: 'muneca', pulseras: 'munecad', flor: 'sien', ramillete: 'sien', lazo_lado: 'sien', flor_peinas: 'cabeza', lazo: 'nuca', velo: 'velo', mochila: 'espalda' }; // las muestras de lo pequeño y de lo que va por detrás
+  // Todo lo de un apartado (vestidos, calzado, gafas…): qué se pone y de qué color y tela
+  function sitio(g) {
+    const s = D.sitioDe(g), S = D.SITIOS[s], x = p.r[s], ids = D.prendasDe(g, p.f), suya = !!x && ids.includes(x[0]), tapa = D.tapado(p, g), alta = g === 'vestidos' || g === 'mano';
+    const l = ids.map((id) => [id, D.PRENDAS[id][1], prueba((q) => { if (!q.r[s] || q.r[s][0] !== id || tapa) D.pon(q, s, id); D.destapa(q, g); if (s === 'medias') D.piernas(q); if (s === 'pendientes' && D.tapaOrejas(q)) q.f.pelo[0] = 'mono'; }), x && x[0] === id ? 0 : D.precio(id), [id]]), hayPrecio = l.some((y) => y[3]); if (!S.pide) l.unshift(['', 'Nada', null]);
+    const c = cartas(l, suya && !tapa ? x[0] : '', (id) => DE_MUESTRA[id] || (s !== 'flor' && DE_MUESTRA[s]) || (alta ? 'cuerpo' : DE_SITIO[s]), (id) => { D.pon(p, s, id); if (id) D.destapa(p, g); }); if (alta) c.classList.add('altas'); const poco = probando ? '' : s === 'medias' ? D.tapaPiernas(p) : s === 'pendientes' ? D.tapaOrejas(p) : '', cos = [hayPrecio ? nota() : null, poco ? el('p', { class: 'pj-nota' }, poco) : null, c];
+    if (tapa) return [el('p', { class: 'pj-nota' }, tapa), ...cos]; if (!suya || probando) return cos; const d = D.PRENDAS[x[0]], o = d[5], dos = o.dos || (x[3] ? 'Dibujo' : ''), F = [];
     if (o.dib) F.push(h4('Tela'), chapas(D.ESTAMPADOS, x[3] || 'liso', (k) => { x[3] = k === 'liso' ? null : k; }, 'Tela')); F.push(dos ? conRotulo(o.dos ? 'Tela' : 'Fondo', colores(D.TELAS, x[1], (c) => { x[1] = c; }, { k: s + 1 })) : colores(D.TELAS, x[1], (c) => { x[1] = c; }, { k: s + 1 })); if (dos) F.push(conRotulo(dos, colores(D.TELAS, x[2], (c) => { x[2] = c; }, { k: s + 2 })));
     return [el('div', { class: 'pj-tinte' }, ...F), ...cos];
   }
@@ -131,10 +155,10 @@ export function peopleScreen(app, volver, { quien = null, verlo = null } = {}) {
     },
     pelo() { const f = p.f, q = f.hombre ? 2 : 1, tapa = p.r.cabeza && /panuelo|capirote/.test(p.r.cabeza[0]); return [[tapa ? el('p', { class: 'pj-nota' }, 'Lo que lleva en la cabeza le tapa el pelo.') : null, f.pelo[0] === 'calvo' ? null : colores(D.TINTES, f.pelo[1], (c) => { f.pelo[1] = c; }, { rotulo: 'Color del pelo', k: 'tinte' }), cartas(D.PEINADOS.filter((x) => x[2] & q).map(([k, n]) => [k, n, prueba((z) => { z.f.pelo[0] = k; delete z.r.cabeza; })]), f.pelo[0], 'pelo', (k) => { f.pelo[0] = k; })], 'pelo']; },
     ropa() {
-      const [g, fil] = grupos([['trajes', 'Trajes hechos'], ...D.DE_ROPA.map((s) => [s, D.SITIOS[s].n])]); if (g !== 'trajes') return [[fil, ...sitio(g)], g === 'pies' ? 'pies' : g === 'abajo' ? 'piernas' : 'cuerpo'];
-      const ya = JSON.stringify(p.r), T = D.trajesDe(p.f).map((t, i) => { const q = prueba((z) => D.ponTraje(z, t)); return [i, t[0], q]; }), v = (T.find((t) => JSON.stringify(t[2].r) === ya) || [-1])[0], c = cartas(T, v, 'cuerpo', (i) => { D.ponTraje(p, D.trajesDe(p.f)[i]); }); c.classList.add('altas'); return [[fil, c], 'cuerpo'];
+      const [g, fil] = grupos([['trajes', 'Trajes hechos'], ...D.DE_ROPA.filter((s) => D.prendasDe(s, p.f).length).map((s) => [s, D.nombreDe(s)])]); if (g !== 'trajes') return [[fil, ...sitio(g)], g === 'pies' || g === 'medias' ? g : g === 'abajo' ? 'piernas' : 'cuerpo'];
+      const ya = JSON.stringify(p.r), T = D.trajesDe(p.f).map((t, i) => { const q = prueba((z) => D.ponTraje(z, t)); return [i, t[0], q, D.precioTraje(t), Object.values(t[2]).map((x) => x[0]).filter((id) => D.precio(id))]; }), v = (T.find((t) => JSON.stringify(t[2].r) === ya) || [-1])[0], c = cartas(T, v, 'cuerpo', (i) => { D.ponTraje(p, D.trajesDe(p.f)[i]); }); c.classList.add('altas'); if (v >= 0) T[v][3] = 0; return [[fil, T.some((t) => t[3]) ? nota() : null, c], 'cuerpo'];
     },
-    adornos() { const l = D.DE_ADORNO.filter((s) => D.prendasDe(s, p.f).length), [g, fil] = grupos(l.map((s) => [s, D.SITIOS[s].n])); return [[fil, ...sitio(g)], DE_SITIO[g] === 'torso' ? 'cuerpo' : DE_SITIO[g]]; },
+    adornos() { const l = D.DE_ADORNO.filter((s) => D.prendasDe(s, p.f).length), [g, fil] = grupos(l.map((s) => [s, D.nombreDe(s)])); return [[fil, ...sitio(g)], DE_SITIO[g] === 'torso' ? 'cuerpo' : DE_SITIO[g]]; },
     andar() {
       const [g, fil] = grupos([['anda', 'Al andar'], ['quieta', 'Al pararse']]), q = p.f.hombre ? 2 : 1; if (view) view.anda(g === 'anda');
       return [[fil, g === 'anda' ? chapas(D.ANDARES.filter((x) => x[2] & q), p.anda, (k) => { p.anda = k; }, 'Forma de andar') : chapas(D.POSTURAS, p.quieta, (k) => { p.quieta = k; }, 'Postura'), el('p', { class: 'pj-nota' }, 'Los movimientos están tomados de personas reales.')], 'cuerpo'];
@@ -147,8 +171,8 @@ export function peopleScreen(app, volver, { quien = null, verlo = null } = {}) {
     if (pest === 'cuerpo') { f.alto = mas(1); f.peso = mas(1); f.musculo = mas(0.8); f.piel = Math.floor(Math.random() * D.PIELES.length); }
     else if (pest === 'cara') { f.ovalo = Math.floor(Math.random() * 6); f.ojos = Math.floor(Math.random() * 6); f.cara = {}; for (const g in D.CARA) if (g !== 'piel') for (const [k] of D.CARA[g][1]) { let v = mas(0.9); if (D.soloMas(k)) v = Math.max(0, v - 0.2); if (/papada|cabeza|ojeras/.test(k)) v *= 0.4; if (Math.abs(v) > 0.08) f.cara[k] = v; } f.cara.sonrisa = Math.round((0.2 + Math.random() * 0.6) * 100) / 100; f.labios = f.hombre ? 0 : Math.round(Math.random() * 70) / 100; }
     else if (pest === 'pelo') { const q = f.hombre ? 2 : 1; f.pelo = [uno(D.PEINADOS.filter((x) => x[2] & q && !/calvo|rapado/.test(x[0])))[0], uno(f.edad > 1.6 ? D.TINTES : D.TINTES.slice(0, 8))[1]]; }
-    else if (pest === 'ropa') { if (Math.random() < 0.35) D.ponTraje(p, uno(D.trajesDe(f))); else { const g = p.r; p.r = z.r; for (const s of D.DE_ADORNO) if (g[s] && !p.r[s] && s !== 'cintura') p.r[s] = g[s]; D.arregla(p); } }
-    else if (pest === 'adornos') { for (const s of D.DE_ADORNO) { const l = D.prendasDe(s, f); delete p.r[s]; if (l.length && Math.random() < 0.38) { D.pon(p, s, uno(l)); if (!/gafas|pendientes|collar/.test(s)) p.r[s][1] = uno(D.TELAS)[1]; } } }
+    else if (pest === 'ropa') { if (Math.random() < 0.45) D.ponTraje(p, uno(D.trajesDe(f).filter((t) => !D.precioTraje(t)))); else { const g = p.r; p.r = z.r; for (const s of D.DE_ADORNO) if (g[s] && !p.r[s] && s !== 'cintura') p.r[s] = g[s]; D.arregla(p); } }
+    else if (pest === 'adornos') { for (const s of D.DE_ADORNO) { const l = D.prendasDe(s, f).filter((id) => !D.precio(id)); delete p.r[s]; if (l.length && Math.random() < 0.34) { D.pon(p, s, uno(l)); if (!/gafas|pendientes|collar|muneca/.test(s)) p.r[s][1] = uno(D.TELAS)[1]; } } }
     else { const q = f.hombre ? 2 : 1; p.anda = uno(D.ANDARES.filter((x) => x[2] & q))[0]; p.quieta = uno(D.POSTURAS)[0]; }
     pon(D.limpia(p)); cambia(); repinta();
   }

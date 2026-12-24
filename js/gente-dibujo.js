@@ -49,9 +49,9 @@ float raya( float x, float a ) { float d = abs( fract( x ) - 0.5 ) * 2.0, w = fw
 float azar( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
 vec3 estampa( vec3 a, vec3 b, float n, vec2 p ) { // p en metros
 	if ( n < 0.5 ) return a;
-	if ( n > 9.5 ) { if ( vPosM.y < 0.6 ) discard; return a; } // el calzón, cortado por encima de la rodilla
-	if ( n > 8.5 ) { float x = vPosM.x * 9.0, d = abs( fract( x ) - 0.5 ) * 2.0, z = fwidth( x ) * 2.0; return mix( mix( a, b, smoothstep( 0.5 - z, 0.5 + z, d ) ), ( a + b ) * 0.5, clamp( z - 0.4, 0.0, 1.0 ) ); } // las bandas verdes y blancas, de cinco centímetros y medio
-	if ( n > 7.5 ) { float s = vPosM.z > 0.0 ? 1.0 : -1.0, d = abs( ( vPosM.y - 1.2 ) * 0.74 - vPosM.x * s * 0.67 ), z = fwidth( vPosM.y ); return mix( b, a, max( smoothstep( 0.052 - z, 0.052 + z, d ), step( 0.205, abs( vPosM.x ) ) ) ); } // la banda cruzada de una camiseta de fútbol
+	if ( n > 13.5 ) { if ( vPosM.y < 0.6 ) discard; return a; } // el calzón, cortado por encima de la rodilla
+	if ( n > 12.5 ) { float x = vPosM.x * 9.0, d = abs( fract( x ) - 0.5 ) * 2.0, z = fwidth( x ) * 2.0; return mix( mix( a, b, smoothstep( 0.5 - z, 0.5 + z, d ) ), ( a + b ) * 0.5, clamp( z - 0.4, 0.0, 1.0 ) ); } // las bandas verdes y blancas, de cinco centímetros y medio
+	if ( n > 11.5 ) { float s = vPosM.z > 0.0 ? 1.0 : -1.0, d = abs( ( vPosM.y - 1.2 ) * 0.74 - vPosM.x * s * 0.67 ), z = fwidth( vPosM.y ); return mix( b, a, max( smoothstep( 0.052 - z, 0.052 + z, d ), step( 0.205, abs( vPosM.x ) ) ) ); } // la banda cruzada de una camiseta de fútbol
 	float w = max( fwidth( p.x ), fwidth( p.y ) ), lejos;
 	if ( n < 1.5 ) { float d = abs( fract( p.x * 9.0 ) - 0.5 ) * 2.0, z = w * 18.0; return mix( mix( a, b, smoothstep( 0.5 - z, 0.5 + z, d ) ), ( a + b ) * 0.5, clamp( z, 0.0, 1.0 ) ); } // rayas anchas
 	if ( n < 2.5 ) { float d = abs( fract( p.x * 60.0 ) - 0.5 ) * 2.0, z = w * 120.0; return mix( mix( a, b, smoothstep( 0.62 - z, 0.62 + z, d ) ), mix( a, b, 0.38 ), clamp( z * 0.8, 0.0, 1.0 ) ); } // mil rayas
@@ -60,8 +60,17 @@ vec3 estampa( vec3 a, vec3 b, float n, vec2 p ) { // p en metros
 	if ( n < 5.5 ) { // florecitas
 		vec2 q = p * 22.0, c = floor( q ), f = fract( q ) - 0.5; float h = azar( c ), an = h * 6.28, z = w * 22.0; f -= ( vec2( azar( c + 3.1 ), azar( c + 7.7 ) ) - 0.5 ) * 0.42; float r = length( f ), t = atan( f.y, f.x ) + an, pe = 0.09 + 0.16 * sqrt( abs( cos( t * 2.5 ) ) ); vec3 col = h < 0.6 ? b : mix( b, vec3( 0.9, 0.78, 0.45 ), 0.6 );
 		vec3 o = mix( a, col, ( 1.0 - smoothstep( pe - z, pe + z, r ) ) * step( 0.22, h ) ); o = mix( o, vec3( 0.95, 0.85, 0.5 ), ( 1.0 - smoothstep( 0.05 - z, 0.05 + z, r ) ) * step( 0.22, h ) ); return mix( o, mix( a, b, 0.16 ), clamp( z * 1.3, 0.0, 1.0 ) ); }
-	vec2 q = p * 11.0, d = abs( fract( q ) - 0.5 ) * 2.0; float z = w * 22.0; vec2 s = smoothstep( vec2( 0.55 - z ), vec2( 0.55 + z ), d ), l = 1.0 - smoothstep( vec2( 0.05 ), vec2( 0.05 + z + 0.02 ), abs( d - 0.25 ) ); // cuadros de lana
-	return mix( mix( a, b, ( s.x + s.y ) * 0.42 ) * ( 1.0 - 0.0 * l.x ), mix( a, b, 0.45 ), clamp( z, 0.0, 1.0 ) ) + ( l.x + l.y ) * 0.06 * ( 1.0 - clamp( z, 0.0, 1.0 ) );
+	if ( n < 7.5 ) { vec2 q = p * 11.0, d = abs( fract( q ) - 0.5 ) * 2.0; float z = w * 22.0; vec2 s = smoothstep( vec2( 0.55 - z ), vec2( 0.55 + z ), d ), l = 1.0 - smoothstep( vec2( 0.05 ), vec2( 0.05 + z + 0.02 ), abs( d - 0.25 ) ); return mix( mix( a, b, ( s.x + s.y ) * 0.42 ) * ( 1.0 - 0.0 * l.x ), mix( a, b, 0.45 ), clamp( z, 0.0, 1.0 ) ) + ( l.x + l.y ) * 0.06 * ( 1.0 - clamp( z, 0.0, 1.0 ) ); } // cuadros de lana
+	if ( n < 8.5 ) { vec2 q = p * 11.0; q.x += mod( floor( q.y ), 2.0 ) * 0.5; float d = length( fract( q ) - 0.5 ), z = w * 11.0; return mix( mix( b, a, smoothstep( 0.29 - z, 0.29 + z, d ) ), mix( a, b, 0.26 ), clamp( z * 1.4, 0.0, 1.0 ) ); } // lunares grandes
+	if ( n < 9.5 ) { // flores grandes, con sus hojas
+		vec2 q = p * 8.0; q.x += mod( floor( q.y ), 2.0 ) * 0.5; vec2 c = floor( q ), f = fract( q ) - 0.5; float h = azar( c ), z = w * 8.0; f -= ( vec2( azar( c + 3.1 ), azar( c + 7.7 ) ) - 0.5 ) * 0.2; float r = length( f ), t = atan( f.y, f.x ) + h * 6.28, pe = 0.15 + 0.2 * sqrt( abs( cos( t * 2.5 ) ) ), ho = 0.43 * pow( abs( cos( t * 1.5 + 0.8 ) ), 3.0 );
+		vec3 o = mix( a, mix( a, vec3( 0.1, 0.19, 0.06 ), 0.8 ), 1.0 - smoothstep( ho - z, ho + z, r ) ), col = b * ( 0.55 + 0.45 * smoothstep( 0.05, 0.3, r ) ); o = mix( o, col, 1.0 - smoothstep( pe - z, pe + z, r ) ); o = mix( o, vec3( 0.75, 0.52, 0.12 ), 1.0 - smoothstep( 0.055 - z, 0.055 + z, r ) ); return mix( o, mix( a, b, 0.34 ), clamp( z * 1.3, 0.0, 1.0 ) ); }
+	if ( n < 10.5 ) { // pata de gallo: la sarga de siempre, con los hilos de cuatro en cuatro
+		vec2 q = p * 34.0, f = step( 0.5, fract( q ) ); float s = step( 0.5, fract( ( q.x + q.y ) * 2.0 ) ), z = w * 68.0; return mix( mix( a, b, mix( f.x, f.y, s ) ), mix( a, b, 0.5 ), clamp( z * 0.9, 0.0, 1.0 ) ); }
+	vec2 q = p * 24.0, c = floor( q ), f = fract( q ); float m = 9.0, z = w * 24.0, h = 0.0; vec2 v = vec2( 0.0 ); // leopardo: anillos partidos
+	for ( int y = -1; y <= 1; y++ ) for ( int x = -1; x <= 1; x++ ) { vec2 g = vec2( float( x ), float( y ) ), e = f - g - 0.5 - ( vec2( azar( c + g ), azar( c + g + 5.3 ) ) - 0.5 ) * 0.4; float k = dot( e, e ); if ( k < m ) { m = k; v = e; h = azar( c + g + 2.7 ); } }
+	m = sqrt( m ) * ( 1.0 + 0.16 * sin( atan( v.y, v.x ) * 2.0 + h * 20.0 ) ); float t = atan( v.y, v.x ) + h * 6.28, r = 0.36 + 0.05 * sin( t * 3.0 + h * 9.0 ), an = smoothstep( 0.2 - z, 0.2 + z, m + 0.03 * sin( t * 4.0 ) ) * ( 1.0 - smoothstep( r - z, r + z, m ) ) * smoothstep( -0.96, -0.84, sin( t * 2.0 ) ) * smoothstep( -0.97, -0.9, sin( t + 1.0 ) );
+	return mix( mix( mix( a, a * vec3( 0.68, 0.5, 0.36 ), 1.0 - smoothstep( 0.2 - z, 0.2 + z, m ) ), b, an ), mix( a, b, 0.36 ), clamp( z * 1.2, 0.0, 1.0 ) );
 }`;
 const FRAG_COLOR = /* glsl */`
 	vec4 lp = texture( tPiel, vec3( vLam, vCapa.x ) ), lt; gPiel = gPelo = gTela = 0.0; gRel = vec2( 0.0 ); gOclu = 1.0;

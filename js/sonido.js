@@ -61,6 +61,8 @@ export function begin() {
   try { const s = AC.createBufferSource(); s.buffer = AC.createBuffer(1, 1, AC.sampleRate); s.connect(AC.destination); s.start(0); } catch (e) {}
   return AC;
 }
+export const contexto = () => AC;
+export const mezcla = () => bus; // donde se conecta lo que no pasa por play() (js/solfeo/voces.js)
 export const now = () => (AC ? AC.currentTime : 0);
 export const running = () => !!AC && AC.state === 'running';
 

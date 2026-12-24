@@ -130,7 +130,7 @@ html[data-oscuro] .pa-svg{filter:brightness(.93) drop-shadow(0 6px 16px rgb(0 0 
 
 /* ---------- Tabletas y ordenador ---------- */
 /* --alt: el alto que queda bajo la cabecera. El tablero, tan grande como quepa; las tarjetas crecen con la pantalla */
-.view.clasico{--alt:calc(100dvh - 66px)}html.en-pruebas .view.clasico{--alt:calc(100dvh - 92px)}
+.view.clasico{--alt:calc(100dvh - 66px)}
 @media (min-width:600px) and (min-height:521px){
 .view.play.clasico .wrap{max-width:none;padding:8px 24px 16px}
 .view.play .mesa-clasica{--ld:52px;--sep:12px;width:100%;max-width:none;padding:0}

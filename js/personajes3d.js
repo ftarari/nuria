@@ -11,8 +11,12 @@ const FOV = 24, RAD = Math.PI / 180, LOSA = 0.68, lim = (x, a, b) => (x < a ? a 
 const MUESTRA = 208; // lado de las muestras, en puntos
 // Qué se mira en cada encuadre: altura del centro y alto que ha de caber, en metros. c: altura de los ojos · a: alto con sombrero y todo
 const ENCUADRE = {
-  cuerpo: (c, a) => [a * 0.5 - 0.06, a * 1.1 + 0.16, 0.85, 0], torso: (c) => [c - 0.33 * (c / 1.55), 0.86 * (c / 1.55), 0.7, 0.02], piernas: (c) => [c * 0.31, c * 0.72, 0.6, 0], pies: (c) => [c * 0.06, c * 0.3, 0.42, 0.04],
+  cuerpo: (c, a) => [a * 0.5 - 0.06, a * 1.1 + 0.16, 0.85, 0], torso: (c) => [c - 0.33 * (c / 1.55), 0.86 * (c / 1.55), 0.7, 0.02], piernas: (c) => [c * 0.31, c * 0.72, 0.6, 0], pies: (c) => [c * 0.06, c * 0.3, 0.42, 0.04], medias: (c) => [c * 0.17, c * 0.4, 0.5, 0.02], manos: (c) => [c * 0.55, 0.5 * (c / 1.55), 0.74 * (c / 1.55), 0],
   cara: (c) => [c - 0.012, 0.34, 0.27, 0.05], pelo: (c) => [c - 0.03, 0.47, 0.36, 0.03], cabeza: (c, a) => [(c - 0.2 + a) / 2, Math.max(0.47, a - c + 0.26), 0.38, 0.04],
+  // Solo para las muestras, con su giro, su altura de cámara y cuánto se va a un lado: lo pequeño, de cerca; lo que va por detrás, por detrás
+  oreja: (c) => [c - 0.045, 0.24, 0.2, 0.02, 0.98, 0.02, 0.02], escote: (c) => [c - 0.2 * (c / 1.55), 0.42 * (c / 1.55), 0.4, 0.04, 0.32, 0.1], nuca: (c) => [c - 0.02, 0.47, 0.36, -0.02, 2.55, 0.12], espalda: (c) => [c - 0.3 * (c / 1.55), 0.8 * (c / 1.55), 0.7, -0.05, 2.5, 0.08],
+  sien: (c) => [c - 0.03, 0.47, 0.36, 0.03, -0.75, 0.08], munecad: (c) => [c * 0.545, 0.3 * (c / 1.55), 0.3, 0, -0.75, 0.05, -0.15 * (c / 1.55)],
+  velo: (c, a) => [(c - 0.75 + a) / 2, a - c + 0.86, 0.7, -0.05, 2.35, 0.05], muneca: (c) => [c * 0.545, 0.3 * (c / 1.55), 0.3, 0, 0.75, 0.05, 0.15 * (c / 1.55)],
 };
 const ojosDe = (y) => y + 0.04 * (y / 1.45); // de la articulación de la cabeza a los ojos
 
@@ -75,9 +79,9 @@ export async function crearEscena(caja, { quieto = false, alFallar = () => {}, a
   // Cada prenda o peinado, puesto en este mismo personaje: se dibuja en una esquina del lienzo y se copia, antes de pintar la escena
   const cola = [], hechas = new Map(); let turno = 0, lista = null; const lado = MUESTRA;
   function pinta1() {
-    if (!lista) return; const { fig, g, q } = lista; lista = null; const pr = render.getPixelRatio(), l = Math.min(lado / pr, W, H), esq = crearEsqueleto(g.J), c = ojosDe(g.J[huesoDe('head') * 3 + 1]);
-    posa(esq, { anda: 'normal', fase: 0, quieta: 'neutra', t: 1, k: 0, mira: [0, 0], aire: 0, sep: Math.max(0, q.f.peso || 0) * 0.13 }); fig.mueve(esq.m, 0); fig.malla.position.set(30, 0, 0); fig.malla.material = mat; fig.malla.receiveShadow = true; fig.malla.frustumCulled = false; fig.nivel(1); esc.add(fig.malla);
-    const [y, h, w, z] = ENCUADRE[q.enc](c, g.alto); mira(camM, { th: q.enc === 'pelo' ? 0.62 : 0.42, ph: q.enc === 'pies' ? 0.35 : 0.05, y, h: h * 1.02, w: Math.max(w, h * 0.8), z, zoom: 1 }, 100, 100, [0, 0, 0]); camM.position.x += 30; camM.updateMatrixWorld();
+    if (!lista) return; const { fig, g, q } = lista; lista = null; const pr = render.getPixelRatio(), l = Math.min(lado / pr, W, H), esq = crearEsqueleto(g.J, g), c = ojosDe(g.J[huesoDe('head') * 3 + 1]);
+    posa(esq, { anda: 'normal', fase: 0, quieta: 'neutra', t: 1, k: 0, mira: [0, 0], aire: 0, sep: Math.max(0, q.f.peso || 0) * 0.13 }); fig.mueve(esq.m, 0); fig.malla.position.set(30, 0, 0); fig.malla.material = mat; fig.malla.receiveShadow = true; fig.malla.frustumCulled = false; fig.nivel(0); esc.add(fig.malla);
+    const [y, h, w, z, th = q.enc === 'pelo' ? 0.62 : 0.42, ph = q.enc === 'pies' ? 0.35 : 0.05, dx = 0] = ENCUADRE[q.enc](c, g.alto); mira(camM, { th, ph, y, h: h * 1.02, w: Math.max(w, h * 0.8), z, zoom: 1 }, 100, 100, [0, 0, 0]); camM.position.x += 30 + dx; camM.updateMatrixWorld();
     const au = render.shadowMap.autoUpdate; render.shadowMap.autoUpdate = false; render.setScissorTest(true); render.setViewport(0, 0, l, l); render.setScissor(0, 0, l, l); losa.visible = canto.visible = pozo.visible = false; const v = per && per.fig ? per.fig.malla : null; if (v) v.visible = false; render.render(esc, camM);
     const px = Math.round(l * pr), K = Object.assign(document.createElement('canvas'), { width: lado, height: lado }); K.getContext('2d').drawImage(lienzo, 0, lienzo.height - px, px, px, 0, 0, lado, lado);
     if (v) v.visible = true; losa.visible = canto.visible = pozo.visible = true; render.setScissorTest(false); render.setViewport(0, 0, W, H); render.shadowMap.autoUpdate = au; esc.remove(fig.malla); fig.dispose(); if (hechas.size > 160) hechas.delete(hechas.keys().next().value); hechas.set(q.k, K); q.si(K); sucio = 3; siguiente();

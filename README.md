@@ -14,7 +14,7 @@ nunca hace falta saber nada de antemano.
 - Las instrucciones de cada juego salen antes de empezarlo, hasta que se pulsa «Ocultar en adelante». Después quedan en el botón «?», y en Ajustes → Cómo se juega se puede pedir que vuelvan a salir.
 - Sin cuentas atrás. El tiempo solo se ve si se activa: en Ajustes para la misión y los juegos al azar, y al entrar en cada juego suelto para ese juego (con su mejor tiempo por nivel). Nunca cambia el acierto ni el nivel.
 - Cada reto da monedas de plata según lo largo que es, el nivel, cómo ha salido y los logros, y al acabar se ve de dónde sale cada una. Terminar sin hacer nada no da ninguna. Los juegos que se eligen poco dan más, hasta el doble, para que compense variar; en la misión y al azar, donde no se elige, dan siempre un 25 % más. El baremo completo está en Juegos → Monedas, con lo que da ahora cada juego. Con ellas se construye un pueblo de la sierra en 3D, ambientado en Guadalcanal, y se pueden empezar tantos pueblos como se quiera: cada uno guarda sus monedas y su dificultad. Nada se pierde ni se estropea.
-- Los juegos de mesa, los de cartas y Ferrocarriles del Sur no dan monedas, para que no sustituyan a los que ejercitan la memoria, el lenguaje o la lógica. Dan **retales**, que son para la ropa y los complementos de los personajes. Son de quien juega, no de cada pueblo.
+- Los juegos de mesa, los de cartas y Ferrocarriles del Sur no dan monedas, para que no sustituyan a los que ejercitan la memoria, el lenguaje o la lógica. Dan **retales**, con los que se consigue parte de la ropa y de los complementos de los personajes. Son de quien juega, no de cada pueblo.
 - Los juegos favoritos se marcan con la estrella de su pantalla (o todos a la vez en Juegos → Favoritos): salen en Inicio, para entrar con un toque, y en la primera pestaña de Juegos.
 - Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
@@ -205,9 +205,13 @@ hombros vestida de pastora, romeros a pie y carretas de bueyes, y de vez en cuan
 ### Personajes
 
 «Personajes» es un editor de figuras de cuerpo entero: el personaje de Nuria y todos los que se quieran crear. Se eligen edad,
-estatura, complexión, cara (forma, ojos, cejas, nariz, boca, piel), quince peinados, la ropa y sus colores y dibujos, los complementos
-y la forma de andar. Hay trajes completos, de calle, de otra época, de flamenca, de mantilla, de corto y de nazareno. Cada uno vive en
-el pueblo, en casa o en ninguno de los dos sitios.
+estatura, complexión, cara (forma, ojos, cejas, nariz, boca, piel), treinta peinados, la ropa y sus colores y dibujos, los complementos
+y la forma de andar. Hay trajes completos, de calle, de fiesta, de novia, de otra época, de flamenca, de mantilla, de corto y de nazareno. Cada uno
+vive en el pueblo, en casa o en ninguno de los dos sitios.
+
+La cara, el cuerpo, el pelo y la ropa de diario son gratis. Las prendas más vistosas llevan un precio en retales: se pueden probar puestas antes
+de decidirse, y una vez conseguidas valen para todos los personajes. Lo que un personaje ya llevaba no se pierde nunca. Los precios están en
+`PRENDAS` (`js/personajes-datos.js`, `p`) y lo conseguido, en `nuria.armario`.
 
 Pasean por las calles con su nombre encima, entre los demás vecinos, que se generan solos con los mismos cuerpos. Se les puede acompañar, saludar e
 invitar. En casa andan entre los muebles, se sientan, miran los cuadros y las ventanas y charlan. Al pasear, quien anda es el personaje
@@ -241,6 +245,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/instalar.js` | «Instalar NurIA»: el aviso al abrir el enlace en el navegador del móvil, los pasos para el iPhone y el botón de Ajustes |
 | `js/visita.js`, `js/visita-datos.js`, `css/visita.css` | Las visitas guiadas: la de la app, que sale al abrirla mientras no se desactive, y la del pueblo, la primera vez que se entra. Qué se enseña está solo en `visita-datos.js` (una línea por parada; arriba explica el formato). Al cambiar una pantalla, conviene mirar si alguna parada la enseña |
 | `js/actualizar.js`, `js/version.js` | El aviso de versión nueva y el cambio a ella; el número de versión |
+| `js/novedades-datos.js`, `js/novedades.js`, `css/novedades.css` | Las novedades: la hoja que se abre sola la primera vez que se entra tras actualizar, y en Ajustes → Acerca de NurIA. Lo que cuenta está solo en `novedades-datos.js`: cada versión nueva lleva allí su línea, arriba del todo |
 | `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/clasicos/`, `css/clasicos.css` | Los juegos de mesa: `nucleo.js` (quién se sienta, turnos, tiempo, retales y final), `fichas.js` (la lista), un archivo de reglas y otro de pantalla por juego, y lo que comparten: dados (`dado.js`), fichas que saltan de casilla en casilla (`salta.js`), manos tapadas y consejos de la partida guiada (`mano.js`), la baraja (`baraja.js`) y lo de los juegos de cartas (`cartas.js`), tableros de dos bandos (`tablero.js`) y el rival que calcula jugadas (`busca.js`) |
@@ -265,8 +270,6 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/fiestas.js`, `js/semana-santa.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/pueblo-colgaduras.js`, `js/pueblo-luces.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y qué ropa lleva |
 | `js/pueblo-reyes.js`, `js/pueblo-semana.js`, `js/pueblo-pasos.js`, `js/pueblo-ruta.js`, `js/ambiente-banda.js` | Lo que recorre las calles: la cabalgata, la procesión y sus pasos, el recorrido y los tambores |
 | `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
-| `js/pruebas.js` | Modo de pruebas, provisional: un pueblo aparte, sin monedas. En la cabecera del archivo dice cómo quitarlo |
-| `js/pruebas-pueblo.js` | Los dos pueblos de muestra sin cuadrícula del modo de pruebas: calles, plazas, edificios, casas y campo, siempre iguales. Se carga solo al pedirlos |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
 | `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |
@@ -289,7 +292,9 @@ Para publicar una versión:
 1. Poner el número en `js/version.js`. Si necesita contenido nuevo para funcionar, poner su fecha en `NEED` (`js/content.js`).
 2. Añadir los archivos nuevos a la lista `FILES` de `sw.js` (los de `gente/`, a `PERSONAS`, y los de `ambiente/`, a `SONIDOS`: van en
    cajas aparte y solo se vuelven a descargar cuando cambian). Los de `musica/` no van en ninguna lista: se guardan al sonar.
-3. Lo último, `python3 tools/sellar.py`: comprueba las listas y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
+3. Escribir sus novedades en `js/novedades-datos.js`, arriba del todo: es lo que se lee al entrar por primera vez tras actualizar.
+   Sin ellas, el paso siguiente se para y lo dice.
+4. Lo último, `python3 tools/sellar.py`: comprueba las listas y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
    paso los móviles no se enteran de que hay una versión nueva.**
 
 La app busca versiones nuevas al abrirse, al volver a ella y con «Buscar actualizaciones» (Ajustes → Acerca de NurIA). La nueva se

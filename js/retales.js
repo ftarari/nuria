@@ -1,11 +1,11 @@
 // Los retales: lo que dan los juegos de mesa, los de cartas y Ferrocarriles del Sur. No sirven en el pueblo, que se construye con las
 // monedas de los demás juegos: son para la ropa y los complementos de los personajes. Son de quien juega, no de cada pueblo.
 //   lo que vale una partida = lo larga que es × el rival · de eso se gana una parte según el resultado
-import { get, set, enPruebas } from './store.js';
+import { get, set } from './store.js';
 import { LENGTHS, lengthFor, PER_LEVEL, RIVAL_LV, DUO_LV, num, fila } from './monedas.js';
 
-// Pasa a true cuando la ropa se pueda desbloquear en el editor de personajes: solo cambia lo que dicen los textos
-export const ARMARIO = false;
+// La ropa se consigue en el editor de personajes (js/personajes.js; los precios, en js/personajes-datos.js)
+export const ARMARIO = true;
 export const RETAL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g transform="rotate(-9 12 12)"><path d="M3.5 5l1.7-1.6L6.9 5l1.7-1.6L10.3 5 12 3.4 13.7 5l1.7-1.6L17.1 5l1.7-1.6L20.5 5v14l-1.7 1.6L17.1 19l-1.7 1.6L13.7 19 12 20.6 10.3 19l-1.7 1.6L6.9 19l-1.7 1.6L3.5 19z" fill="#CC4B36"/><path d="M8 4.3h3.2v15.4H8zM14 4.3h3.2v15.4H14zM3.5 7.5h17v3.2h-17zM3.5 13.5h17v3.2h-17z" fill="#FFF1DC" fill-opacity=".36"/></g></svg>';
 export const retalesTxt = (n) => `${num(n)} ${n === 1 ? 'retal' : 'retales'}`;
 export const PARA_QUE = ARMARIO ? 'Con ellos se consiguen ropa y complementos para tus personajes, en el pueblo.' : 'Se guardan para la ropa y los complementos de tus personajes, que llegarán en una versión próxima.';
@@ -14,9 +14,8 @@ export const PARA_QUE = ARMARIO ? 'Con ellos se consiguen ropa y complementos pa
 const lee = () => { const x = get('retales', {}); return { n: 0, total: 0, ...x }; }; // n: los que quedan · total: los ganados desde el principio
 export const retales = () => lee().n;
 export function gana(n) { const x = lee(); if (n > 0) { x.n += n; x.total += n; set('retales', x); } return x.n; }
-// true si había bastantes, y los descuenta. En el modo de pruebas todo es gratis
+// true si había bastantes, y los descuenta
 export function gasta(n) {
-  if (enPruebas) return true;
   const x = lee(); if (!(n >= 0) || x.n < n) return false;
   x.n -= n; set('retales', x); return true;
 }

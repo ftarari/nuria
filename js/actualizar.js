@@ -6,6 +6,7 @@ import { get, set } from './store.js';
 import { dayKey } from './util.js';
 import { VERSION } from './version.js';
 import { cola } from './mio-entrada.js';
+import { anotaNovedades } from './novedades.js';
 
 const SW = 'serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') ? navigator.serviceWorker : null;
 let reg = null;
@@ -22,11 +23,12 @@ const descargada = (w) => new Promise((ok) => {
 });
 
 export async function initVersiones() {
-  // La primera vez que se abre una versión nueva, sea con el aviso o porque se cerró la app, se dice
+  // La primera vez que se abre una versión nueva, sea con el aviso o porque se cerró la app, main.js enseña sus novedades. Si no
+  // tiene, se dice en una línea. En una instalación nueva, ni una cosa ni otra
   const antes = get('version', null);
   if (antes !== VERSION) {
     set('version', VERSION);
-    if (antes || Object.keys(get('days', {})).length) toast(`NurIA se ha actualizado a la versión ${VERSION}.`, 4000);
+    if ((antes || Object.keys(get('days', {})).length) && !anotaNovedades(antes)) toast(`NurIA se ha actualizado a la versión ${VERSION}.`, 4000);
   }
   if (!SW) return;
   let habia = !!SW.controller; // la primera vez que se abre NurIA no hay versión anterior

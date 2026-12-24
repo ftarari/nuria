@@ -167,8 +167,8 @@ export function createView(host, opts = {}) {
   const senales = crearSenales({ grupo: scene, suelo: (x, z) => G.at(x, z), quieto: reduce });
   function senala(dt) { const y = !pie && gente.yo; senales.pon(y && (y.ruta || (opts.guia && opts.guia())) ? y : null, y && y.ruta, cur.dist, dt); }
   const pisada = () => calzada({ recs, map, suelo: G.at, agua: G.wet, area: alcance(), tronco: (x, z, r) => land.tronco(x, z, r) || suelto.plazas.choca(x, z, r) || ermita.choca(x, z, r) || (!!fiestas && fiestas.choca(x, z, r)), modelo: (r) => r.lo.geo, suelto, casa, recinto: temas.campo });
-  function andar(o = {}) {
-    if (!o) { if (!pie) return; pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, 11) }); pie = null; casa.cierra(); hierba.g.visible = false; cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
+  function andar(o = {}, lejos = 11) { // lejos: al volver arriba, desde qué distancia se mira como mucho
+    if (!o) { if (!pie) return; pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, lejos) }); gente.vuelve(e.x, e.z, e.giro + Math.PI); pie = null; casa.cierra(); hierba.g.visible = false; cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
     const v = pisada(), cb = o;
     const suya = o.k !== -1 ? todos().find((r) => r.k === o.k) : null; let en = o.en || null; if (en && !v.mundo.libre(en.x, en.z)) { const q = enLaCalle(v.mundo, en.x, en.z); en = q && { ...en, ...q }; }
     if (!en && suya) { const q = v.puerta(suya); if (q) en = o.desde === 'casa' ? { x: q.x, z: q.z } : enLaCalle(v.mundo, q.x, q.z) || { x: q.x, z: q.z }; if (en) en.giro = despejado(v.mundo, en.x, en.z, o.desde === 'casa' ? q.giro + Math.PI : null); }
@@ -179,6 +179,8 @@ export function createView(host, opts = {}) {
   }
   // Hacia dónde se ve más lejos; con giro, solo entre las direcciones que no se aparten mucho de él
   function despejado(m, x, z, giro) { let b = 0, bv = -1; for (let i = 0; i < 32; i++) { const g = (i / 32) * PI2, dx = -Math.sin(g), dz = -Math.cos(g); let l = 0; while (l < 7 && m.libre(x + dx * (l + 0.08), z + dz * (l + 0.08))) l += 0.08; let c = 0; for (let t = 0.5; t <= l; t += 0.5) { const k = toCell(z + dz * t) * N + toCell(x + dx * t); if (map[k] < 0) c++; } const v = Math.min(l, 5) + c * 0.45 - (giro == null ? 0 : (1 - Math.cos(g - giro)) * 1.4); if (v > bv) { bv = v; b = g; } } return b; }
+  // Por dónde se llega a un edificio (k) o a un punto en metros (p). v: por dónde se puede andar, de calzada()
+  const aDonde = (v, { k = -1, p = null }) => { const r = k >= 0 ? recs.find((q) => q.k === k) : null, e = k === K_ERMITA && ermita.caja; return r ? v.puerta(r) || { x: r.x, z: r.z } : e ? { x: e.x, z: e.z } : p && { x: p[0] / 10, z: p[1] / 10 }; };
   // La calle más cercana a una puerta
   function enLaCalle(m, x, z) { let b = null, bv = 2.2; for (const i of walk) { const X = red.X(i), Z = red.Z(i), d = Math.hypot(X - x, Z - z); if ((walkSet[i] === 1 || i >= N * N) && d < bv && m.libre(X, Z)) { bv = d; b = { x: X, z: Z }; } } return b; }
   // ---------- entrar en una casa a medida o en un edificio (js/visitas) ----------
@@ -1056,13 +1058,18 @@ export function createView(host, opts = {}) {
     // La cámara acompaña a uno de los personajes propios, o a un vecino, hasta que se arrastra el mapa
     sigue(id) { const q = id && gente.mio(id); sigue = q ? id : null; if (!q) return false; Object.assign(goal, { x: q.x, z: q.z, dist: Math.min(goal.dist, 1.9), el: Math.min(goal.el, 0.5) }); clampGoal(); despeja(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true; },
     // El personaje de quien juega: dónde está, en metros
-    get yo() { const y = gente.yo; return y && { x: y.p.x, z: y.p.z, rumbo: y.rumbo, anda: !!y.ruta }; },
+    get yo() { if (pie) { const e = pie.paseo.e; return { x: e.x * 10, z: e.z * 10, rumbo: e.giro + Math.PI, anda: !!e.ruta }; } const y = gente.yo; return y && { x: y.p.x, z: y.p.z, rumbo: y.rumbo, anda: !!y.ruta }; },
     // Mandarlo a un edificio (k) o a un punto en metros (p). Devuelve { falta: a cuántos metros se queda del sitio, largo } o null si no hay por dónde · fin(): al llegar
     manda({ k = -1, p = null, ya = false }, fin) {
-      const y = gente.yo; if (!y || pie || !G) return null; const v = pisada(), r = k >= 0 ? recs.find((q) => q.k === k) : null, e = k === K_ERMITA && ermita.caja, d = r ? v.puerta(r) || { x: r.x, z: r.z } : e ? { x: e.x, z: e.z } : p && { x: p[0] / 10, z: p[1] / 10 }; if (!d) return null;
+      const y = gente.yo; if (!y || pie || !G) return null; const v = pisada(), d = aDonde(v, { k, p }); if (!d) return null;
       const R = guiar(v.mundo, y, d); if (!R) return null; gente.manda(R.R, fin, ya); dirty = true; return { falta: R.falta * 10, largo: R.largo * 10 };
     },
     para() { gente.para(); dirty = true; },
+    // Lo mismo, pero a pie: va sola hasta allí si no se toca nada. Devuelve { falta, ruta: lo que queda por andar, que va menguando, o null si ya está, fin: [x, z] } o null
+    camina(q) {
+      if (!pie || !G) return null; const e = pie.paseo.e, d = aDonde(pie, q), R = d && guiar(pie.mundo, e, d); if (!R) return null; if (e.sentado) pie.paseo.levanta(); pie.meta = null; const ruta = R.R.length > 1 ? R.R.slice(1) : null;
+      e.ruta = ruta; e.final = R.falta < 0.2 && d.giro != null ? d.giro : null; e.girando = null; e.frenado = false; dirty = true; return { falta: R.falta * 10, ruta, fin: R.R[R.R.length - 1] };
+    },
     // Si no se ve, la cámara va a buscarlo; y si está muy lejos, se acerca
     asoma() { const y = gente.yo; if (!y) return; const v = new THREE.Vector3(y.x, G ? G.at(y.x, y.z) : 0, y.z).project(camera); if (v.z < 1 && Math.abs(v.x) < 0.8 && v.y < 0.6 && v.y > -0.35 && goal.dist < 60) return; sigue = null; Object.assign(goal, { x: y.x, z: y.z, dist: Math.min(goal.dist, 26) }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },
     home() { sigue = null; frameTown(); Object.assign(goal, { x: HOME.x, z: HOME.z, az: Math.round((goal.az - HOME.az) / PI2) * PI2 + HOME.az, el: HOME.el, dist: HOME.dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; },

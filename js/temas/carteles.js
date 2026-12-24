@@ -24,13 +24,14 @@ function litografia(g, im, x, y, w, h, tinta) {
 }
 
 // ---------- Cine ----------
+const firma = (p) => (p.propia ? 'Una película de Nuria' : p.de), clase = (p) => (p.propia ? 'SESIÓN ESPECIAL' : `CINE MUDO · ${p.anyo}`);
 export function cartelPeli(g, w, h, p, im, k = 0) {
   const T = p.tinta, C = mezcla(T, 0xFFF1D0, 0.86); g.save(); g.fillStyle = css(C); g.fillRect(0, 0, w, h); const m = w * 0.045;
   if (k % 2 === 0) { // la foto arriba y el título debajo, sobre el color
     litografia(g, im, 0, 0, w, h * 0.58, T); const q = g.createLinearGradient(0, h * 0.4, 0, h * 0.6); q.addColorStop(0, 'rgba(0,0,0,0)'); q.addColorStop(1, css(T)); g.fillStyle = q; g.fillRect(0, h * 0.4, w, h * 0.2); g.fillStyle = css(T); g.fillRect(0, h * 0.58, w, h * 0.42);
-    titular(g, p.titulo.toUpperCase(), w / 2, h * 0.7, w * 0.88, h * 0.22, h * 0.105, 0xFBEFD2, { peso: 800 }); g.fillStyle = css(ORO); g.fillRect(w * 0.3, h * 0.828, w * 0.4, h * 0.006); titular(g, p.de, w / 2, h * 0.875, w * 0.86, h * 0.07, h * 0.036, 0xFBEFD2, { fuente: LISA, peso: 600 }); letras(g, `CINE MUDO · ${p.anyo}`, w / 2, h * 0.95, h * 0.026, ORO, { fuente: LISA, peso: 700 });
+    titular(g, p.titulo.toUpperCase(), w / 2, h * 0.7, w * 0.88, h * 0.22, h * 0.105, 0xFBEFD2, { peso: 800 }); g.fillStyle = css(ORO); g.fillRect(w * 0.3, h * 0.828, w * 0.4, h * 0.006); titular(g, firma(p), w / 2, h * 0.875, w * 0.86, h * 0.07, h * 0.036, 0xFBEFD2, { fuente: LISA, peso: 600 }); letras(g, clase(p), w / 2, h * 0.95, h * 0.026, ORO, { fuente: LISA, peso: 700 });
   } else { // el título arriba, y la foto en un marco
-    g.fillStyle = css(T); g.fillRect(0, 0, w, h * 0.04); g.fillRect(0, h * 0.96, w, h * 0.04); titular(g, p.titulo.toUpperCase(), w / 2, h * 0.17, w * 0.88, h * 0.22, h * 0.11, T, { peso: 800 }); litografia(g, im, m * 1.6, h * 0.31, w - m * 3.2, h * 0.46, T); marco(g, T, m * 1.6, h * 0.31, w - m * 3.2, h * 0.46, w * 0.012); titular(g, p.de, w / 2, h * 0.835, w * 0.86, h * 0.08, h * 0.038, TINTA, { fuente: LISA, peso: 600 }); letras(g, `CINE MUDO · ${p.anyo}`, w / 2, h * 0.918, h * 0.026, T, { fuente: LISA, peso: 700 });
+    g.fillStyle = css(T); g.fillRect(0, 0, w, h * 0.04); g.fillRect(0, h * 0.96, w, h * 0.04); titular(g, p.titulo.toUpperCase(), w / 2, h * 0.17, w * 0.88, h * 0.22, h * 0.11, T, { peso: 800 }); litografia(g, im, m * 1.6, h * 0.31, w - m * 3.2, h * 0.46, T); marco(g, T, m * 1.6, h * 0.31, w - m * 3.2, h * 0.46, w * 0.012); titular(g, firma(p), w / 2, h * 0.835, w * 0.86, h * 0.08, h * 0.038, TINTA, { fuente: LISA, peso: 600 }); letras(g, clase(p), w / 2, h * 0.918, h * 0.026, T, { fuente: LISA, peso: 700 });
   } papel(g, w, h); marco(g, k % 2 ? T : ORO, m * 0.6, m * 0.6, w - m * 1.2, h - m * 1.2, w * 0.007); g.restore();
 }
 

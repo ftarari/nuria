@@ -24,13 +24,18 @@ def main():
     sobran = sorted(set(hay) - set(files) - set(otros))
     if sobran:
         sys.exit('Faltan en las listas de sw.js (sin ellos la app no funcionaría sin conexión): ' + ', '.join(sobran))
+    num = re.search(r"VERSION = '([\d.]+)'", leer('js/version.js').decode()).group(1)
+    novedades = re.search(rf"^ *\{{ v: '{re.escape(num)}', cosas: \[(.*)", leer('js/novedades-datos.js').decode(), re.M)
+    if not novedades:
+        sys.exit(f'Faltan las novedades de la versión {num}: escríbelas arriba del todo en js/novedades-datos.js (el formato está explicado allí). Si no trae nada que se note, cosas: []')
+    if novedades.group(1).startswith(']'):
+        print(f'Aviso: la versión {num} no lleva novedades. Al actualizar saldrá solo una línea.')
     antes = sw
     for caja, nombres in aparte.items():
         p = hashlib.sha256()
         for f in sorted(nombres):
             p.update(f.encode() + b'\0' + leer(f))
         sw = re.sub(rf"^const {caja} = '(nuria-\w+-)[^']*';", lambda m: f"const {caja} = '{m.group(1)}{p.hexdigest()[:10]}';", sw, flags=re.M)
-    num = re.search(r"VERSION = '([\d.]+)'", leer('js/version.js').decode()).group(1)
     h = hashlib.sha256(LINEA.sub('', sw).replace('\r\n', '\n').encode())
     for f in sorted(files):
         b = leer(f)

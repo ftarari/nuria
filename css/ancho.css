@@ -5,8 +5,8 @@
    - Pantallas principales: pestañas a la izquierda, en vertical, y el contenido repartido a lo ancho. */
 @media (min-width:760px) and (min-height:521px) and (min-aspect-ratio:1/1){
 
-/* --dh: alto de la pantalla, sin la franja del modo de pruebas (js/pruebas.js) */
-:root{--dh:100dvh}html.en-pruebas{--dh:calc(100dvh - 26px)}
+/* --dh: alto de la pantalla */
+:root{--dh:100dvh}
 
 /* ---------- La pantalla de un reto ---------- */
 .view.play{--alto:calc(var(--dh) - 96px);--total:min(100vw - 48px,1440px)}

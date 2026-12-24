@@ -3,19 +3,20 @@
 import { get, set } from '../store.js';
 import { crearPartido } from './partido.js';
 import { PELIS, FUNCIONES, EXPOS } from './cartelera.js';
+import { miaEn, quitaMia } from './mia.js';
 
 const cl = (f) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
 export const numeroDeDia = (f = new Date()) => Math.floor(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) / 864e5);
 // Lo elegido a mano para hoy: { d: día, partido, peli, funcion, expo }
 const elegido = (f = new Date()) => { const e = get('temasHoy', null); return e && e.d === cl(f) ? e : { d: cl(f) }; };
-export const elige = (que, v) => set('temasHoy', { ...elegido(), [que]: v });
+export const elige = (que, v) => { quitaMia(que); set('temasHoy', { ...elegido(), [que]: v }); };
 // De una lista, el que toca: el elegido hoy o el que sale por fecha. cada: cuántos días dura · mas: cuántos va por delante
 export function toca(lista, que, cada = 1, mas = 0, f = new Date()) { const e = elegido(f)[que], i = e ? lista.findIndex((x) => x.id === e) : -1; return lista[((i < 0 ? Math.floor(numeroDeDia(f) / cada) : i) + mas) % lista.length]; }
 export const esElegido = (que) => elegido()[que] != null;
-// Lo de hoy en cada sitio. El cine de verano y el de sala no echan lo mismo
+// Lo de hoy en cada sitio. El cine de verano y el de sala no echan lo mismo. Si se ha puesto una película propia (mia.js), hoy es esa
 export const QUE = { cine: 'peli', cineverano: 'verano', teatro: 'funcion', museo: 'expo' };
 export const LISTA = { peli: PELIS, verano: PELIS, funcion: FUNCIONES, expo: EXPOS };
-export const hoy = (que, mas = 0) => toca(LISTA[que], que, que === 'expo' ? 7 : 1, mas + (que === 'verano' && !esElegido(que) ? 4 : 0));
+export const hoy = (que, mas = 0) => (!mas && miaEn(que)) || toca(LISTA[que], que, que === 'expo' ? 7 : 1, mas + (que === 'verano' && !esElegido(que) ? 4 : 0));
 export const PELIS_DE = (id) => PELIS.find((p) => p.id === id);
 export const siguiente = (que) => { const L = LISTA[que], i = L.indexOf(hoy(que)); return L[(i + 1) % L.length]; };
 

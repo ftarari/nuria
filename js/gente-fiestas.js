@@ -70,7 +70,11 @@ export function devoto(i, luto) {
 // ---------------- La feria ----------------
 const FLAMENCAS = [[0xB3202A, 0xF6F2E8], [0x0D6E48, 0xF6F2E8], [0x2B5C9B, 0xF6F2E8], [0x17161A, 0xD9364A], [0xF1EEE6, 0xB3202A], [0xD9788A, 0xF6F2E8], [0xE0A92F, 0xB3202A], [0x7A4FA0, 0xF6F2E8], [0xF1EEE6, 0x2B5C9B], [0x8E1F28, 0x17161A]], CORTO = [[0x2E2A30, 0x4A4A50, 0x7A7A80], [0x3A3A40, 0x3A3A40, 0x6A6A70], [0x5B4636, 0x6B5A48, 0x8C7A64], [0x2B3448, 0x4A5264, 0x7C8496]];
 // Vestida de flamenca, con su flor y sus aros; de corto, como los caballistas. s: suerte de cada uno
-export const flamenca = (v, n) => { const [a, b] = FLAMENCAS[Math.floor(suerte(n, 21) * FLAMENCAS.length)], nina = v.f.edad < 0.5; return { ...v, f: { ...v.f, pelo: nina ? v.f.pelo : ['mono', v.f.pelo[1]], labios: nina ? 0 : 0.7, ropa: [['traje_flamenca', a, b, suerte(n, 22) < 0.82 ? 'lunares' : 'flores'], ['mocasin', a], ['flor', suerte(n, 23) < 0.7 ? 0xD02A30 : b], ['aros', 0xD9B45A]] } }; };
+export const flamenca = (v, n) => {
+  const [a, b] = FLAMENCAS[Math.floor(suerte(n, 21) * FLAMENCAS.length)], nina = v.f.edad < 0.5, k = nina ? 0 : suerte(n, 28), t = suerte(n, 22), alta = !nina && suerte(n, 29) < 0.4, oro = suerte(n, 31) < 0.5, manton = !nina && k < 0.78 && suerte(n, 30) < 0.4;
+  return { ...v, f: { ...v.f, pelo: nina ? v.f.pelo : [alta || suerte(n, 32) < 0.6 ? 'monobajo' : 'mono', v.f.pelo[1]], labios: nina ? 0 : 0.7, ropa: [[k < 0.55 ? 'traje_flamenca' : k < 0.78 ? 'flamenca_larga' : 'flamenca_hombros', a, b, t < 0.58 ? 'lunares' : t < 0.84 ? 'topos' : 'flores'], nina ? ['mocasin', a] : ['tacon_flamenco', a], [alta ? 'flor_peinas' : 'flor', suerte(n, 23) < 0.7 ? 0xD02A30 : b, 0x4A2412],
+    nina ? ['aros', 0xD9B45A] : oro ? ['aros_grandes', 0xD9B45A, 0, 0, 0.8] : ['pen_flamenca', b === 0x17171B ? 0xD02A30 : b, 0, 0, 0.4], ...(manton ? [['mantoncillo_flecos', b, a, null]] : [])] } };
+};
 export const deCorto = (v, n, sombrero = true) => { const [a, b, c] = CORTO[Math.floor(suerte(n, 24) * CORTO.length)]; return { ...v, f: { ...v.f, ropa: [['remetida', 0xF1EEE6], ['traje_pant', b, c, 'milrayas'], ['chaquetilla', a, 0x7A2430], ['faja', 0x8E1F28], ...(sombrero ? [['cordobes', suerte(n, 25) < 0.6 ? 0x26221F : 0xA9A399, 0x121010]] : []), ['zapato', 0x2A1C14]] } }; };
 // Cómo va a la feria el vecino v: más de la mitad de ellas, de flamenca; ellos, de camisa clara y algunos de corto
 export function deFeria(v, n) {
@@ -125,12 +129,20 @@ export function romeros(L) {
 
 // ---------------- Ropa de abrigo ----------------
 const LANAS = [[0xA3202B, 0xF1EEE6], [0x2F5E46, 0xE7DCC4], [0x7A2430, 0xC9A05A], [0x33506E, 0xE7DCC4], [0xE7DCC4, 0x7A2430], [0x4A4A52, 0xC9CCCE], [0xB98F47, 0x5A3A22]], ABRIGOS = [0x55604E, 0x3A4A5E, 0x6B4A38, 0x7A2430, 0x2B3448, 0x4A4438, 0x5A2F3A, 0x3E4148];
-const FUERA = /chaq|rebeca|manton|capa/, GORRO = /gorra|boina|fedora|panuelo/;
+const FUERA = /chaq|rebeca|manton|capa|americana|punto_largo|torera/, GORRO = /gorra|boina|fedora|panuelo/;
+// Lo de verano, por algo que abrigue: [lo que lleva, lo que se pone]
+const POR = { blusa_corta: 'blusa_f', falda_corta: 'falda_midi', vestido_vuelo: 'vestido_manga', vestido_tirantes: 'vestido_manga', vestido_playa: 'vestido_punto', cuerpo_ancho: 'cuello_alto', tirantes: 'manga_larga', bermudas: 'vaquero_f', sandalias: 'botines', alpargatas: 'botines' }, SOLO = /^(vestido_|pichi|mono_)/;
 // El vecino v, con lo que se pone para salir en invierno. n: su número, para que siempre se vista igual
 export function abriga(v, n) {
-  const s = (k) => { const x = Math.sin(n * 91.7 + k * 47.3) * 43758.5453; return x - Math.floor(x); }, una = (l, k) => l[Math.floor(s(k) * l.length)], h = v.f.hombre > 0.5, nino = v.f.edad < 0.5, ropa = v.f.ropa.filter((r) => r[0] !== 'delantal').map((r) => (r[0] === 'blusa_corta' && v.f.ropa.some((q) => q[0].startsWith('falda')) ? ['blusa_f', ...r.slice(1)] : r[0] === 'falda_corta' ? ['falda_midi', ...r.slice(1)] : r)), l = una(LANAS, 1);
-  if (!ropa.some((r) => FUERA.test(r[0]))) ropa.push(s(2) < 0.62 || h ? ['chaqueta_m', una(ABRIGOS, 3)] : ['rebeca', una(ABRIGOS, 3)]);
-  if (s(4) < 0.68) ropa.push(['bufanda', l[0], l[1], una(['lana', 'rayas', null], 5)]);
-  if (!nino && !ropa.some((r) => GORRO.test(r[0])) && s(6) < (h ? 0.34 : 0.2)) ropa.push(['boina', h ? una([0x24242A, 0x3E3A36, 0x33384A], 7) : una([0xA3202B, 0xE7DCC4, 0x2F5E46, 0x33384A], 7)]);
+  const s = (k) => { const x = Math.sin(n * 91.7 + k * 47.3) * 43758.5453; return x - Math.floor(x); }, una = (l, k) => l[Math.floor(s(k) * l.length)], h = v.f.hombre > 0.5, nino = v.f.edad < 0.5, l = una(LANAS, 1), falda = v.f.ropa.some((q) => /^falda/.test(q[0]));
+  let ropa = v.f.ropa.filter((r) => !/^(delantal|diadema|chaleco)$/.test(r[0])).map((r) => (r[0] === 'blusa_corta' && !falda ? r : POR[r[0]] ? [POR[r[0]], POR[r[0]] === 'botines' ? una([0x2A2220, 0x4A3426, 0x6B4326], 10) : r[1], r[2], r[3] === 'florones' ? null : r[3], r[4]] : r));
+  if (!ropa.some((r) => FUERA.test(r[0]))) {
+    const k = s(2), c = una(ABRIGOS, 3), largo = ropa.some((r) => SOLO.test(r[0])) || falda;
+    if (h || nino) ropa.push(k < (nino ? 0.45 : 0.18) ? ['plumas', c] : !nino && k < 0.42 ? ['abrigo_largo', c, 0x2A2220, k < 0.26 ? 'lana' : null] : !nino && k < 0.5 ? ['gabardina_larga', 0xC9B08A] : ['chaqueta_m', c]);
+    else ropa.push(k < (largo ? 0.55 : 0.3) ? ['abrigo_largo', una([0x7A2430, 0xB08A5A, 0x2B3448, 0x2F5E46, 0x4A4A52, 0x5A2F3A], 8), 0x2A2220, null] : k < 0.68 ? ['plumas', c] : k < 0.76 ? ['poncho', l[0], l[1], 'rayas'] : k < 0.88 && !largo ? ['chaqueta_m', c] : ['rebeca', c]);
+  }
+  if (s(4) < 0.68 && !ropa.some((r) => r[0] === 'poncho')) ropa.push(['bufanda', l[0], l[1], una(['lana', 'rayas', null], 5)]);
+  if (!ropa.some((r) => GORRO.test(r[0]))) { const k = s(6); if (k < (nino ? 0.45 : h ? 0.12 : 0.18)) ropa.push(['gorro_lana', l[0], l[1]]); else if (!nino && k < (h ? 0.4 : 0.32)) ropa.push(['boina', h ? una([0x24242A, 0x3E3A36, 0x33384A], 7) : una([0xA3202B, 0xE7DCC4, 0x2F5E46, 0x33384A], 7)]); }
+  if (!h && ropa.some((r) => /^falda|^vestido|^pichi/.test(r[0])) && !ropa.some((r) => r[0] === 'calcetines' || r[0] === 'medias') && s(9) < 0.7) ropa.push(['medias', 0x33302E]);
   return { ...v, f: { ...v.f, ropa } };
 }

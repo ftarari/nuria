@@ -34,7 +34,7 @@ export function crearPersona(ficha, { anda = 'normal', quieta = 'neutra', ritmo 
       if (p.gesto) { const q = p.gesto; q.t += dt; q.w = suave(lim(Math.min(q.t / 0.45, (GESTO - q.t) / 0.5), 0, 1)); if (q.t > GESTO) p.gesto = null; }
     },
     // Le da cuerpo: la figura (gente-dibujo.js) y las medidas con las que se hizo
-    encarna(fig, g) { p.fig = fig; p.alto = g.alto / (ficha.ropa.some((r) => r[0] === 'capirote') ? 1.345 : 1); /* sin contar el capirote */ p.esq = crearEsqueleto(g.J); if (!existe('anda', p.anda)) p.anda = 'normal'; if (!existe('quieta', p.quieta)) p.quieta = 'neutra'; },
+    encarna(fig, g) { p.fig = fig; p.alto = g.alto / (ficha.ropa.some((r) => r[0] === 'capirote') ? 1.345 : 1); /* sin contar el capirote */ p.esq = crearEsqueleto(g.J, g); if (!existe('anda', p.anda)) p.anda = 'normal'; if (!existe('quieta', p.quieta)) p.quieta = 'neutra'; },
     dibuja() {
       if (!p.fig) return; const v = p.viene; posa(p.esq, { anda: p.anda, fase: p.fase, quieta: p.quieta, t: p.t, k: suave(p.k), viene: v && { quieta: v.quieta, w: suave(v.w) }, gesto: p.gesto, mira: p.mira, aire: p.t, sep: p.sep, chepa: p.chepa, manos: p.manos, fuerza: p.fuerza });
       p.fig.mueve(p.esq.m, p.ojos); p.fig.malla.position.set(p.x, p.y, p.z); p.fig.malla.rotation.y = p.rumbo;

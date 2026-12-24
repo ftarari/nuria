@@ -6,7 +6,7 @@ import { C } from '../content.js';
 import { carga } from '../laminas.js';
 import { hoy } from './programa.js';
 import { cartelPeli, cartelFuncion, colgadura, cartelExpo, banderola, rotulo } from './carteles.js';
-import { crearProyector, fotoDe, imagen, carton, W as PW, H as PH } from './proyector.js';
+import { crearProyector, fotoPeli, titulo, carton, W as PW, H as PH } from './proyector.js';
 
 const PI = Math.PI;
 // Qué lleva cada edificio: [qué pinta, x, y, z del centro, hacia dónde mira, ancho, alto, cuál]
@@ -29,7 +29,7 @@ function crearPanel(b, avisa) {
   function pon() {
     const que = { cine: 'peli', cineverano: 'verano', teatro: 'funcion', museo: 'expo' }[b], k = [0, 1, 2, 3].map((i) => hoy(que, i).id).join(); if (k === clave) return; clave = k; const sigue = () => vivo && clave === k;
     L.forEach(([tipo, , , , , , , n], i) => {
-      if (tipo === 'letrero') pinta(i, (q, w, h) => rotulo(q, w, h, `HOY · ${hoy('peli').titulo.toUpperCase()}`)); else if (tipo === 'peli' || tipo === 'verano') { const p = hoy(tipo, n); pinta(i, (q, w, h) => cartelPeli(q, w, h, p, null, n)); imagen(fotoDe(p.id)).then((im) => { if (im && sigue()) pinta(i, (q, w, h) => cartelPeli(q, w, h, p, im, n)); }); }
+      if (tipo === 'letrero') pinta(i, (q, w, h) => rotulo(q, w, h, `HOY · ${hoy('peli').titulo.toUpperCase()}`)); else if (tipo === 'peli' || tipo === 'verano') { const p = hoy(tipo, n); pinta(i, (q, w, h) => cartelPeli(q, w, h, p, null, n)); fotoPeli(p).then((im) => { if (im && sigue()) pinta(i, (q, w, h) => cartelPeli(q, w, h, p, im, n)); }); }
       else if (tipo === 'tela') pinta(i, (q, w, h) => colgadura(q, w, h, hoy('funcion'))); else if (tipo === 'funcion') pinta(i, (q, w, h) => cartelFuncion(q, w, h, hoy('funcion', n))); else { const e = hoy('expo'), f = tipo === 'expo' ? cartelExpo : banderola, it = C.byId(e.cuadros[tipo === 'expo' ? n : n + 2].id); pinta(i, (q, w, h) => f(q, w, h, e, null)); if (it) carga([it.img, it.orig]).then((im) => { if (sigue()) pinta(i, (q, w, h) => f(q, w, h, e, im)); }).catch(() => {}); }
     });
   }
@@ -45,7 +45,7 @@ function crearPantalla(quieto, avisa) {
   // El haz del proyector, que se ve de noche
   const O = [0, 0.62, 0.86], E = [[-ancho / 2, PANT.y - alto / 2], [ancho / 2, PANT.y - alto / 2], [ancho / 2, PANT.y + alto / 2], [-ancho / 2, PANT.y + alto / 2]].map(([x, y]) => [x, y, PANT.z + 0.01]), P = [], K = []; for (let i = 0; i < 4; i++) { P.push(...O, ...E[i], ...E[(i + 1) % 4]); K.push(0.009, 0.0085, 0.0075, 0, 0, 0, 0, 0, 0); } const hg = new THREE.BufferGeometry(); hg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); hg.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); const haz = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false })); haz.visible = false; haz.renderOrder = 6;
   G.add(tela, film, haz); G.matrixAutoUpdate = false; let P0 = null, noche = false, id = '', luz = 1; const ojo = new THREE.Vector3();
-  const anuncia = () => { const p = hoy('verano'); g.setTransform(1, 0, 0, 1, 0, 0); carton(g, [['Esta noche', 104, 26, 500], [p.titulo, 172, 42, 700], [`de ${p.de}`, 226, 19, 500], [String(p.anyo), 260, 19, 500]]); fija.needsUpdate = true; };
+  const anuncia = () => { const p = hoy('verano'); g.setTransform(1, 0, 0, 1, 0, 0); carton(g, p.propia ? titulo(p) : [['Esta noche', 104, 26, 500], [p.titulo, 172, 42, 700], [`de ${p.de}`, 226, 19, 500], [String(p.anyo), 260, 19, 500]]); fija.needsUpdate = true; };
   const para = () => { if (P0) { P0.suelta(); P0 = null; } mat.map = fija; };
   return {
     G, pon(r) { G.matrix.copy(r.m); G.matrixWorldNeedsUpdate = true; const p = hoy('verano'); if (p.id !== id) { id = p.id; anuncia(); if (P0) P0.pon(p); } }, luz(lamp) { luz = lamp; const n = lamp > 0.5; if (n !== noche) { noche = n; if (!n) para(); } mat.color.setScalar(n ? 1 : 0.82); haz.visible = n; },

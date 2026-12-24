@@ -1,0 +1,46 @@
+// Novedades de cada versión, para quien usa la app: es lo que se abre solo al entrar por primera vez después de actualizar, y lo
+// que se vuelve a ver en Ajustes → Acerca de NurIA → Novedades. La hoja está en js/novedades.js.
+//
+// CADA VERSIÓN NUEVA LLEVA AQUÍ SU LÍNEA, arriba del todo. Sin ella, tools/sellar.py no la cierra. Si no trae nada que se note
+// (solo arreglos), se deja la lista vacía, cosas: [], y en vez de la hoja sale un aviso de una línea.
+//
+// { v: número, igual que en js/version.js, cosas: [[dibujo, título, texto], …] }
+//   dibujo   calle, casa, fiesta, gente, lectura, mueble, musica, pueblo o nuria (la app en general); o el id de un juego, y sale su icono
+//   título   hasta 30 letras
+//   texto    una frase, hasta 70 letras (dos renglones en un móvil). Qué hay y dónde está, sin palabras técnicas
+// De 1 a 5 cosas por versión, primero la más vistosa: con más, en un móvil pequeño hay que desplazar la lista.
+// Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
+// («Un juego de memoria…») que lo que había antes.
+export const NOVEDADES = [
+  { v: '8.0', cosas: [
+    ['musica', 'Mi voz en el coro', 'Aprende a leer partituras desde cero y ensaya cada obra con tu voz.'],
+    ['gente', 'Más pelo, ropa y complementos', 'Peinados, vestidos, abrigos y trajes de flamenca para los personajes.'],
+    ['calle', 'Ir paseando', 'Elige un sitio en el mapa y ve a pie hasta él, o míralo desde arriba.'],
+    ['fiesta', 'Tu película, en el cine', 'Toca el cine, «Poner una mía», y elige un vídeo de tu aparato.'],
+    ['mueble', 'Máquina de coser antigua', 'Con su mesa y su pedal de hierro, en los muebles de «Mi casa».'],
+  ] },
+  { v: '7.3', cosas: [
+    ['pueblo', 'Se entra en los edificios', 'En la iglesia, el bar, las tiendas, la escuela y casi todos los demás.'],
+    ['fiesta', 'Cine, teatro y museo', 'Películas clásicas, ópera, zarzuela y cuadros de grandes pintores.'],
+    ['gente', 'Partido en El Coso', 'Los domingos juegan el Guadalcanal y el Betis, y se ve desde la grada.'],
+    ['casa', 'Siete edificios nuevos', 'Casino, confitería, mercería, estanco, azulejos, peña y música.'],
+  ] },
+  { v: '7.2', cosas: [
+    ['memoria', '¿Qué recuerdas?', 'Recordar qué imágenes han salido, dónde estaban y en qué orden.'],
+    ['formar', 'Formar palabras', 'Con fichas sueltas o con un cuadro que esconde una palabra.'],
+    ['nonograma', 'Mosaico escondido', 'Al resolverlo aparece un dibujo.'],
+    ['caminos', 'Caminos de colores', 'El tablero es un paño de azulejos que toma color al unir cada pareja.'],
+    ['intrusa', 'Palabra intrusa', 'Al subir de nivel hay más palabras, y puede sobrar más de una.'],
+  ] },
+  { v: '7.1', cosas: [
+    ['mueble', 'Muebles con solera', 'Cama de aros, armario de dos lunas, baúl, mecedora… para «Mi casa».'],
+    ['casa', 'Azulejos y suelos antiguos', 'Un zócalo de azulejos y dos suelos con dibujo, en «Reformas».'],
+  ] },
+  { v: '7.0', cosas: [
+    ['calle', 'Calles y plazas a tu gusto', 'Se trazan con el dedo, rectas o en curva, con puentes y cuestas.'],
+    ['casa', 'Casas de cualquier forma', 'Se arrastra a lo largo de una calle y sale la fila entera.'],
+    ['pueblo', 'Por dentro, como por fuera', 'Paseando se entra en todas las casas, y en algunas se sube a la azotea.'],
+    ['gente', 'Tu personaje, desde arriba', 'Toca su nombre y después un sitio, y va andando por las calles.'],
+    ['fiesta', 'Cine de sala', 'Un edificio más para el pueblo. Está en «Plazas y ocio».'],
+  ] },
+];

@@ -6,6 +6,7 @@ import { esc } from '../util.js';
 import { hayPartido, esDomingo, elige, partido, enJuego, historial, deNuevo, hoy, siguiente, QUE } from './programa.js';
 import { abreVisor } from './visor.js';
 import { EQUIPOS } from './equipos.js';
+import { mia, ponMia, quitaMia, eligeMia, dura } from './mia.js';
 
 const BALON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 3v5.2M20.6 9.4l-5 1.4M17.3 19.3L14.200 15M6.700 19.300l3.100-4.300M3.400 9.400l5 1.400"/></svg>';
 const GRADA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V7l5 0v4.300h5v4.300h5V20zM3 20h18"/><path d="M3 3.500h9"/></svg>';
@@ -46,12 +47,16 @@ export function crearFichas({ raiz, vista, cierra, abre, pasea = null }) {
 
   // ---------- los cines, el teatro y el museo ----------
   const cambiado = () => { const v = vista(); if (v && v.rehazTemas) v.rehazTemas(); };
-  const mira = (que, mas) => abreVisor({ que: que === 'verano' ? 'peli' : que, alElegir: (id) => { elige(que, id); cambiado(); }, ...mas });
+  const mira = (que, mas) => abreVisor({ que: que === 'verano' ? 'peli' : que, alElegir: (id) => { const m = mia(); if (m && m.id === id) ponMia(que); else elige(que, id); cambiado(); }, ...mas });
+  // Una película de este aparato (mia.js)
+  let mal = ''; const propia = (que, k, texto) => linea(texto, async () => { const r = await eligeMia(); if (!r) return; mal = r.mal || ''; if (r.peli) { ponMia(que); cambiado(); } abre(k); });
   function sitio(k, o) {
     const que = QUE[o.b], x = hoy(que), otra = (texto) => linea(texto, () => { elige(que, siguiente(que).id); cambiado(); abre(k); }), ve = (mas) => () => mira(que, { alCerrar: () => abre(k), ...mas });
     if (que === 'expo') return [caja('En las salas', x.titulo, `${x.texto} ${aTamano(x)}`), h('div', { class: 'ct-filas' }, boton(MARCO, 'Ver los cuadros', ve({ expo: x })), otra('Otra exposición'))];
     if (que === 'funcion') return [caja(`Hoy se representa · ${x.gen}`, x.titulo, `De ${x.de}. ${x.texto}`), h('div', { class: 'ct-filas' }, boton(PLAY, 'Ver la función', ve({ id: x.id })), otra('Otra obra'))];
-    return [caja(que === 'verano' ? 'Esta noche, al aire libre' : 'Hoy echan', `${x.titulo} (${x.anyo})`, `De ${x.de}. ${x.texto}`), h('div', { class: 'ct-filas' }, boton(PLAY, 'Ver la película', ve({ id: x.id })), otra('Otra película'))];
+    const no = mal ? h('p', { class: 'ct-mal', role: 'alert' }, mal) : null; mal = '';
+    if (x.propia) return [caja('Sesión especial', x.titulo, `${x.dur ? `Dura ${dura(x.dur)}. ` : ''}Se abre desde este aparato y no sale de él. ${que === 'verano' ? 'De noche se ve también en la pantalla grande.' : vista() ? 'Se ve aquí, o en la pantalla grande si entras.' : ''}`.trim(), no), h('div', { class: 'ct-filas' }, boton(PLAY, x.t > 30 ? 'Seguir viéndola' : 'Ver la película', ve({ id: x.id })), propia(que, k, 'Elegir otra mía'), linea('Volver a la cartelera', () => { quitaMia(que); cambiado(); abre(k); }))];
+    return [caja(que === 'verano' ? 'Esta noche, al aire libre' : 'Hoy echan', `${x.titulo} (${x.anyo})`, `De ${x.de}. ${x.texto}`, no), h('div', { class: 'ct-filas' }, boton(PLAY, 'Ver la película', ve({ id: x.id })), otra('Otra película'), propia(que, k, 'Poner una mía'))];
   }
 
   const DE = { futbol: campo, cine: sitio, cineverano: sitio, teatro: sitio, museo: sitio };

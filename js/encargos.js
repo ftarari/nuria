@@ -36,8 +36,7 @@ export function estado(t) {
   return s;
 }
 // Los vecinos que ya han llegado: con cuatro habitantes, los cuatro primeros
-// En un pueblo de pruebas (t.pruebas) no hay alcaldesa ni encargos
-export const llegados = (t) => (t.pruebas ? 0 : Math.min(VECINOS.length, population(t)));
+export const llegados = (t) => Math.min(VECINOS.length, population(t));
 const aLaVez = (t) => (population(t) < 8 ? 2 : 3);
 export const quedanHoy = (t) => Math.max(0, POR_DIA - estado(t).hoy.n);
 export const abiertos = (t) => estado(t).l.filter((e) => e.e < 2);
@@ -140,7 +139,6 @@ function propone(t, s, juego, fuera) {
 }
 // Pone al día los encargos: mira cuáles se han cumplido, quita los que ya no tienen sentido y propone otros. Dice si ha cambiado algo
 export function repasa(t) {
-  if (t.pruebas) { const s = estado(t), habia = s.l.length > 0; s.l = []; return habia; }
   const s = estado(t), antes = JSON.stringify(s.l), st = settings(), mudo = st.sound === false, cuantos = llegados(t);
   for (const e of s.l) if (e.e === 1 && !esJuego(e) && progreso(t, e).hay >= TODOS[e.i].n) {
     e.e = 2; const l = TODOS[e.i].pon ? t.objs.filter((o) => sirve(t, e, o)).slice(-TODOS[e.i].n) : []; for (const o of l) if (o.q == null) o.q = TODOS[e.i].q; // para que se recuerde quién lo pidió

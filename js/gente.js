@@ -169,8 +169,9 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
   // A pie, Nuria es su personaje: no se la ve, y al volver arriba sigue donde se quedó
   let antes = null; function turno(era) {
     if (yo.pie && !ausente) { const p = L.find((q) => q.mio && q.mio.yo); if (!p) return; if (p.corro) deshace(p.corro); if (p.fig) p.fig.malla.visible = false; ausente = p; L = L.filter((q) => q !== p); }
-    else if (!yo.pie && ausente) { const p = ausente; ausente = null; if (era && era.pie) { p.x = era.x; p.z = era.z; p.rumbo = p.quiere = era.rumbo; } p.vel = 0; p.pts = p.fin = p.mando = null; p.para = 20; p.pisa = false; suelo(p); L.push(p); reparto = 0; }
+    else if (!yo.pie && ausente) vuelve(era && era.pie ? era : null);
   }
+  function vuelve(q) { const p = ausente; ausente = null; if (q) { p.x = q.x; p.z = q.z; p.rumbo = p.quiere = q.rumbo; } p.vel = 0; p.pts = p.fin = p.mando = null; p.para = 20; p.pisa = false; suelo(p); L.push(p); reparto = 0; }
 
   // El rótulo del personaje de quien juega, desde arriba: se ve siempre. Si cae fuera de lo que se ve, va al borde con una flecha (borde: hacia dónde, en radianes desde la derecha)
   function suya(p, cam, w, h, m) {
@@ -201,6 +202,8 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
       if (ya || quieto) { p.x = u[0] * U; p.z = u[1] * U; p.rumbo = p.quiere = Math.atan2(u[0] - v[0], u[1] - v[1]); p.vel = p.pide = 0; p.pts = p.fin = null; p.pisa = false; p.mando = null; p.para = ESPERA; suelo(p); reparto = 0; fin(); return true; }
       p.pts = R.slice(1).map((q) => [q[0] * U, q[1] * U]); if (!p.pts.length) p.pts = [[p.x, p.z]]; p.i = 0; p.fin = fin; p.para = p.atasco = p.atento = 0; p.entra = false; p.mando = Math.max(1, R.reduce((s, q, i) => (i ? s + Math.hypot(q[0] - R[i - 1][0], q[1] - R[i - 1][1]) : 0), 0) / 4.5); return true;
     },
+    // Deja de ir a pie: ahí está otra vez, sin esperar al cuadro siguiente. En unidades del pueblo
+    vuelve(x, z, rumbo) { if (ausente) vuelve({ x: x * U, z: z * U, rumbo }); },
     vacia() { for (const p of L) if (p.mio) muere(p); L = L.filter((p) => !p.mio); },
     para() { const p = L.find((q) => q.mio && q.mio.yo); if (p && p.mando) { p.pts = p.fin = p.mando = null; p.para = ESPERA; } },
     fijo: (k) => fijos.get(k), // quien tiene un puesto, por su clave

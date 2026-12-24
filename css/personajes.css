@@ -48,6 +48,18 @@
 .m-crear .cs-pie .btn{display:flex;align-items:center;justify-content:center;gap:9px}
 .m-crear .cs-pie svg{width:22px;height:22px}
 .pj-nota{margin:2px 0 10px;font-size:.92rem;line-height:1.35;color:var(--muted)}
+.pj-nota.re-nota i{display:flex}
+/* lo que se consigue con retales */
+.pj-precio{display:flex;align-items:center;gap:4px;margin-top:-2px;font:700 .86rem/1.2 var(--sans);color:var(--muted)}
+.pj-precio svg{width:18px;height:18px}
+.pj-cartas .pv-card.cerrada b{min-height:0}
+.pj-probar{flex:none;display:flex;align-items:center;gap:10px;margin:0 0 8px;padding:8px 6px 8px 12px;border-radius:16px;background:color-mix(in srgb,var(--fill,var(--green)) 12%,var(--paper))}
+.pj-probar[hidden]{display:none}
+.pj-probar p{flex:1;min-width:0;margin:0;font-size:.95rem;line-height:1.3}
+.pj-probar p b{display:block}
+.pj-probar .btn{flex:none;width:auto;margin:0;min-height:44px;padding:0 16px}
+.pj-probar>i{flex:none;display:flex}
+.pj-probar>i svg{width:26px;height:26px}
 .pj-dos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-bottom:4px}
 .pj-dos .btn{flex:1 1 40%;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
 .pj-dos svg{width:20px;height:20px;flex:none}

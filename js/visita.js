@@ -8,7 +8,7 @@
 // Se guarda en nuria.visita = { general: { cap, n, hechas: { parte: 1 }, no: ya no sale sola }, pueblo: { … } }. Es de cada
 // aparato: no va en la copia de seguridad.
 import { h, tap, toast, ICON, brandmark } from './ui.js';
-import { get, set, del, enPruebas } from './store.js';
+import { get, set, del } from './store.js';
 import { anim } from './anim.js';
 import { VISITAS } from './visita-datos.js';
 
@@ -223,7 +223,7 @@ export function creaVisitas({ go, ruta, cambio = () => {} }) {
   // ---------- Cuándo sale sola ----------
   const ya = (cual) => { try { return sessionStorage.getItem('nuria.visita.' + cual); } catch (e) { return null; } };
   function ofrece(cual) {
-    if (id || enPruebas || est(cual).no || ya(cual)) return false;
+    if (id || est(cual).no || ya(cual)) return false;
     try { sessionStorage.setItem('nuria.visita.' + cual, '1'); } catch (e) { /* saldrá otra vez en esta sesión */ }
     abre(cual, { ofrecida: true }); return true;
   }

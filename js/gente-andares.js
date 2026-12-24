@@ -43,11 +43,12 @@ function mul(o, i, ax, ay, az, aw, bx, by, bz, bw) { o[i] = aw * bx + ax * bw + 
 function eje(o, x, y, z, a) { const s = Math.sin(a / 2); o[0] = x * s; o[1] = y * s; o[2] = z * s; o[3] = Math.cos(a / 2); return o; }
 
 const IND = {}; // índice de cada hueso por su nombre
-export function crearEsqueleto(J) {
+// ropa: lo que manda lo que lleva puesto: sep, cuánto separa los brazos; agarra, 'l' si lleva algo en la mano izquierda y 'a' si es un abanico
+export function crearEsqueleto(J, { sep = 0, agarra = '' } = {}) {
   const H = M.H, pad = H.padre; if (!IND.pelvis && IND.pelvis !== 0) H.huesos.forEach((h, i) => { IND[h] = i; });
   const d = (a, b) => Math.hypot(J[a * 3] - J[b * 3], J[a * 3 + 1] - J[b * 3 + 1], J[a * 3 + 2] - J[b * 3 + 2]), I = IND, pierna = d(I.thigh_l, I.calf_l) + d(I.calf_l, I.foot_l), apoyos = [];
   for (const l of ['l', 'r']) { const f = I['foot_' + l] * 3, b = I['ball_' + l] * 3, ux = J[b] - J[f], uz = J[b + 2] - J[f + 2]; apoyos.push([f / 3, J[f] - ux * 0.35, 0, J[f + 2] - uz * 0.35], [f / 3, J[b], 0, J[b + 2]], [b / 3, J[b] + ux * 0.55, 0, J[b + 2] + uz * 0.55]); } // talón, planta y punta
-  return { J, pad, nombres: I, L: new Float32Array(NB * 4), W: new Float32Array(NB * 4), P: new Float32Array(NB * 3), m: new Float32Array(NB * 16), pierna, apoyos, r: new Float32Array(3) };
+  return { J, sep, agarra, pad, nombres: I, L: new Float32Array(NB * 4), W: new Float32Array(NB * 4), P: new Float32Array(NB * 3), m: new Float32Array(NB * 16), pierna, apoyos, r: new Float32Array(3) };
 }
 // Deja en e.L la postura de un ciclo (fase 0..1); w < 1 la mezcla con la que hubiera
 function pon(e, T, f, w) {
@@ -65,7 +66,9 @@ function gira(e, b, x, y, z, a) { if (Math.abs(a) < 1e-4) return; const o = b * 
 function antes(e, b, x, y, z, a) { if (Math.abs(a) < 1e-4) return; const o = b * 4, L = e.L; eje(_q, x, y, z, a); mul(L, o, _q[0], _q[1], _q[2], _q[3], L[o], L[o + 1], L[o + 2], L[o + 3]); }
 
 // s: { anda, fase, quieta, t, k (0 quieto · 1 andando), viene: {quieta, w} (postura que se está dejando y cuánto queda de ella), gesto: {quieta, t, w, lado}, mira: [lado, arriba], manos: [izq, der] (-0.6 abierta · 0 relajada · 1 puño), aire (respiración), sep (brazos separados) }
+const OCUPA = /jarras|cruzados|bolsillos|atras|movil|baston/;
 export function posa(e, s) {
+  if (e.agarra) { const o = (a, b) => (OCUPA.test(a) ? b : e.agarra === 'l' && /^sentada/.test(a) ? 'sentada_c' : a); s = { ...s, anda: o(s.anda, 'normal'), quieta: o(s.quieta, 'neutra'), viene: s.viene && { ...s.viene, quieta: o(s.viene.quieta, 'neutra') } }; } // con algo en la mano; sentada, el bolso va en el regazo
   const I = IND, A = tabla('anda', s.anda), Z = tabla('quieta', s.quieta), k = s.k; let p, q, r = e.r, esc = e.pierna / M.H.pierna;
   for (let i = 0; i < NB; i++) { e.L[i * 4] = e.L[i * 4 + 1] = e.L[i * 4 + 2] = 0; e.L[i * 4 + 3] = 1; }
   r[0] = r[1] = r[2] = 0;
@@ -75,13 +78,22 @@ export function posa(e, s) {
   }
   if (k > 0 && A) { q = pon(e, A, s.fase, k < 1 && Z ? k : 1); const z = Z ? 1 - k : 0, f = Z ? k : 1; r[0] = r[0] * z + q(0) * esc * f; r[2] = r[2] * z + q(2) * esc * f; }
   if (s.gesto && s.gesto.w > 0.001) { const G = tabla('quieta', s.gesto.quieta); if (G) { const w = (e.wg || (e.wg = new Float32Array(M.H.usa.length))); M.H.usa.forEach((b, i) => { const n = M.H.huesos[b]; w[i] = (n.endsWith(s.gesto.lado || '_r') && /clavicle|arm|hand/.test(n)) ? s.gesto.w : /neck|head|spine_03/.test(n) ? s.gesto.w * 0.35 : 0; }); pon(e, G, s.gesto.t / G.t, w); } }
+  if (e.agarra === 'l' && k < 1 && !/^sentad/.test(s.quieta)) { // de pie, el brazo del bolso cuelga aunque el otro gesticule
+    const w = e.wb || (e.wb = new Float32Array(M.H.usa.length)), N = tabla('quieta', 'neutra'), c = (1 - k) * (s.viene && /^sentad/.test(s.viene.quieta) ? 1 - s.viene.w : 1); M.H.usa.forEach((b, i) => { w[i] = /(arm|hand).*_l$/.test(M.H.huesos[b]) ? c : 0; }); pon(e, N, s.t / N.t, w);
+  }
   // Respirar, separar los brazos del cuerpo y mirar
   const aire = s.aire || 0, re = Math.sin(aire * 1.55); gira(e, I.spine_02, 1, 0, 0, -0.012 * re); gira(e, I.spine_03, 1, 0, 0, -0.01 * re); gira(e, I.neck_01, 1, 0, 0, 0.018 * re); gira(e, I.clavicle_l, 0, 0, 1, 0.014 * re); gira(e, I.clavicle_r, 0, 0, 1, -0.014 * re);
-  if (s.sep) { antes(e, I.upperarm_l, 0, 0, 1, s.sep); antes(e, I.upperarm_r, 0, 0, 1, -s.sep); }
+  const lib = (a) => (/jarras|cruzados|bolsillos|atras/.test(a) ? 0 : 1), v = s.viene ? s.viene.w : 0, sep = Math.max(s.sep || 0, e.sep * ((lib(s.quieta) * (1 - v) + (v ? lib(s.viene.quieta) * v : 0)) * (1 - k) + lib(s.anda) * k));
+  if (sep) { antes(e, I.upperarm_l, 0, 0, 1, sep); antes(e, I.upperarm_r, 0, 0, 1, -sep); }
   if (s.chepa) { gira(e, I.spine_02, 1, 0, 0, s.chepa * 0.5); gira(e, I.spine_03, 1, 0, 0, s.chepa * 0.5); gira(e, I.neck_01, 1, 0, 0, s.chepa * 0.2); gira(e, I.head, 1, 0, 0, -s.chepa * 0.9); }
   if (s.mira) { antes(e, I.spine_03, 0, 1, 0, s.mira[0] * 0.18); antes(e, I.neck_01, 0, 1, 0, s.mira[0] * 0.34); antes(e, I.head, 0, 1, 0, s.mira[0] * 0.48); gira(e, I.neck_01, 1, 0, 0, -s.mira[1] * 0.4); gira(e, I.head, 1, 0, 0, -s.mira[1] * 0.6); }
-  for (const l of ['l', 'r']) { const E = M.H.ejes[l], c = s.manos ? s.manos[l === 'l' ? 0 : 1] : 0; gira(e, I['dedos1_' + l], E.dedos[0], E.dedos[1], E.dedos[2], c * 0.95); gira(e, I['dedos2_' + l], E.dedos[0], E.dedos[1], E.dedos[2], c * 1.1); gira(e, I['pulgar_' + l], E.pulgar[0], E.pulgar[1], E.pulgar[2], c * 0.45); }
-  matrices(e, s.fuerza);
+  for (const l of ['l', 'r']) { const E = M.H.ejes[l], c = e.agarra === (l === 'l' ? 'l' : 'a') ? 0.85 : s.manos ? s.manos[l === 'l' ? 0 : 1] : 0; gira(e, I['dedos1_' + l], E.dedos[0], E.dedos[1], E.dedos[2], c * 0.95); gira(e, I['dedos2_' + l], E.dedos[0], E.dedos[1], E.dedos[2], c * 1.1); gira(e, I['pulgar_' + l], E.pulgar[0], E.pulgar[1], E.pulgar[2], c * 0.45); }
+  matrices(e, s.fuerza || (e.agarra === 'a' ? abanica(aire) : null));
+}
+// Con un abanico abierto en la mano: el antebrazo delante del pecho, y a ratos se da aire
+function abanica(t) {
+  const r = Math.min(1, Math.max(0, Math.sin(t * 0.45) * 3 + 0.6)), v = Math.sin(t * 7) * r;
+  return [['upperarm_r', -0.42, -1, 0.10, 0], ['lowerarm_r', 0.55, 0.42 + v * 0.04, 0.86, 0], ['hand_r', 0.30 - v * 0.10, 0.92, 0.22 + v * 0.22, 0]];
 }
 // A qué altura le queda la cadera, después de posa()
 export const altoCadera = (e) => e.P[IND.pelvis * 3 + 1];

@@ -17,6 +17,7 @@ export const CONJUNTOS = {
   mantilla: [['peineta', CAREY, 0, 0, 0.5], ['mantilla', 1]], manton: [['manton', 1, 2, 'd'], ['fleco', 1]],
   cordobes: [['cordobes', 1], ['cinta', 2]], gafas_sol: [['gafas', 1, 0, 0, 0.5], ['cristales', 0x16181C, 0, 0, 0.95]],
   tunica: [['sayo', 1], ['tunica', 1], ['cingulo', CUERDA, 0xA88A52, 'milrayas']],
+  habito: [['sayo', 1], ['tunica', 1], ['cingulo', 2]], // el de los nazarenos, con el cíngulo de su color
 };
 const SOMBREROS = /gorra|boina|fedora|cordobes/, TAPAN = /panuelo|capirote/; // con esto no se ve el pelo
 const DENTRO = { blusa_f: 'blusa_dentro' }; // con falda de vuelo, la blusa va por dentro
@@ -47,11 +48,11 @@ export function arma(f) {
 }
 const colorPelo = (f) => hex(typeof f.pelo[1] === 'string' ? PELOS[f.pelo[1]] : f.pelo[1]), tonoDe = (f) => TONOS[f.tono || 'clara'] || f.tono;
 // Los colores con los que se ve de lejos: piel, pelo, lo de arriba, lo de abajo y el calzado; y si lleva falda y cuánto pelo
-const MEZCLA = [0, 0.5, 0.38, 0.5, 0.18, 0.16, 0.45, 0.5], FUERA = /chaque|traje_chaq|rebeca|jersey|manton|^capa$/, ARRIBA = /blusa|camis|remetida|chaleco|tirantes|flamenca|tunica|peto/, FALDA = /falda|flamenca|tunica/, ABAJO = /vaquero|traje_pant|corto_|falda|flamenca|tunica|peto/, GORRO = /gorra|boina|fedora|cordobes|panuelo|capirote|mantilla/;
+const MEZCLA = [0, 0.5, 0.38, 0.5, 0.18, 0.16, 0.45, 0.5], FUERA = /chaque|traje_chaq|rebeca|jersey|manton|^capa$/, ARRIBA = /blusa|camis|remetida|chaleco|tirantes|flamenca|tunica|habito|peto/, FALDA = /falda|flamenca|tunica|habito/, ABAJO = /vaquero|traje_pant|corto_|falda|flamenca|tunica|habito|peto/, GORRO = /gorra|boina|fedora|cordobes|panuelo|capirote|mantilla/;
 export function deLejos(f) {
   const c = (r) => { if (!r) return [150, 146, 138]; const a = hex(r[1]), b = r[2] == null ? a : hex(r[2]), k = r[3] ? MEZCLA[Math.max(0, DIBUJOS.indexOf(r[3] === 'marinera' ? 'rayas' : r[3]))] : 0; return a.map((x, i) => Math.round(x + (b[i] - x) * k)); };
   const de = (re) => f.ropa.filter((r) => re.test(r[0])), arr = de(FUERA)[0] || de(ARRIBA)[0], aba = de(ABAJO)[0], piel = [244, 208, 186].map((x, i) => Math.round((x * tonoDe(f)[i]) / 255));
-  return { piel, pelo: /calvo/.test(f.pelo[0]) ? piel : colorPelo(f), arriba: c(arr), abajo: c(aba), pies: c(de(/zapat|mocasin/)[0]), falda: de(FALDA).length ? 1 : 0, larga: de(/tunica|falda_larga/).length ? 1 : 0, melena: /melena|recta|larga|trenza|coleta/.test(f.pelo[0]) ? 1 : 0, gorro: de(GORRO)[0] ? c(de(GORRO)[0]) : null };
+  return { piel, pelo: /calvo/.test(f.pelo[0]) ? piel : colorPelo(f), arriba: c(arr), abajo: c(aba), pies: c(de(/zapat|mocasin/)[0]), falda: de(FALDA).length ? 1 : 0, larga: de(/tunica|habito|falda_larga/).length ? 1 : 0, melena: /melena|recta|larga|trenza|coleta/.test(f.pelo[0]) ? 1 : 0, gorro: de(GORRO)[0] ? c(de(GORRO)[0]) : null, capirote: de(/capirote/).length > 0, capa: de(/^capa$/).length > 0 };
 }
 const pielDe = (f) => (f.hombre > 0.5 ? 3 : 0) + ((f.edad == null ? 1 : f.edad) < 1.3 ? 0 : f.edad < 1.72 ? 1 : 2);
 const memo = {};

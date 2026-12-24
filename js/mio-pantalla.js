@@ -164,7 +164,7 @@ export function mioScreen({ layout, appbar, pager, go, back, icon }) {
     inp.addEventListener('input', () => { clearTimeout(inp.t); inp.t = setTimeout(guarda, 500); });
     inp.addEventListener('blur', guarda);
     inp.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; e.preventDefault(); if (k < l.length - 1) pasa(1); else { guarda(); inp.blur(); } });
-    const jug = h('div', { class: 'mio-jug' }, ...JUEGOS.map(([g, t]) => { const b = h('button', { type: 'button' }, h('span', { class: 'gic', html: `<svg viewBox="0 0 24 24">${icon(g)}</svg>` }), t); tap(b, () => { guarda(); hideSheet(); mio.elige(l[k].id); go('juego/' + g); }); return b; }));
+    const jug = h('div', { class: 'mio-jug' }, ...JUEGOS.map(([g, t]) => { const b = h('button', { type: 'button' }, h('span', { class: 'gic', html: icon(g) }), t); tap(b, () => { guarda(); hideSheet(); mio.elige(l[k].id); go('juego/' + g); }); return b; }));
     const listo = cierra(); listo.addEventListener('click', guarda, true);
     openSheet(h('div', { class: 'in mio-ver', role: 'dialog', 'aria-label': 'Foto' }, h('div', { class: 'mio-marco' }, im, ant, sig, num), inp,
       h('p', { class: 'mio-con' }, 'Jugar con esta foto'), jug,

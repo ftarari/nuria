@@ -3,6 +3,7 @@
 import { esMia, sonido } from './mio.js';
 import { render, INSTR } from './sintes.js';
 import { settings } from './store.js';
+import { calla } from './musica-fondo.js';
 
 let AC = null, bus = null, master = null;
 const buffers = new Map();   // «instrumento:nota» -> AudioBuffer
@@ -11,6 +12,17 @@ let timers = [];
 let gen = 0;                 // se incrementa al parar: las secuencias en curso se cancelan
 let activeScreen = false;    // hay un juego de música en pantalla
 export function screen(on) { activeScreen = on; }
+export const enJuegoDeMusica = () => activeScreen;
+
+// Mientras suene algo de aquí, o haya un juego de música en pantalla, la música de fondo se calla
+let vela = 0;
+function callaFondo() {
+  calla('juego', true);
+  if (vela) return;
+  let quieto = 0;
+  vela = setInterval(() => { quieto = activeScreen || live.size || timers.length ? 0 : quieto + 1; if (quieto > 3) sueltaFondo(); }, 1000);
+}
+function sueltaFondo() { clearInterval(vela); vela = 0; calla('juego', false); }
 
 export const soundOn = () => settings().sound !== false;
 export const audioAvailable = () => typeof window !== 'undefined' && !!(window.AudioContext || window.webkitAudioContext);
@@ -29,6 +41,7 @@ function impulse(ac, secs = 1.5, decay = 3) {
 // Crea (o reanuda) el contexto de audio. Llamar desde un toque: los navegadores lo exigen.
 export function begin() {
   if (!audioAvailable()) return null;
+  callaFondo();
   if (!AC) {
     // En iPhone, que suene aunque el interruptor de silencio esté puesto (es un juego de música elegido a propósito)
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
@@ -54,7 +67,7 @@ export const running = () => !!AC && AC.state === 'running';
 // Al salir de una pantalla con sonido: silencio y se libera el audio del móvil
 export function end() {
   activeScreen = false;
-  stopAll();
+  stopAll(); sueltaFondo();
   if (AC && AC.state === 'running') AC.suspend().catch(() => {});
   try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
 }
@@ -99,6 +112,7 @@ export async function prepare(list) {
 export function play(inst, m, { at = 0, dur = 0.8, vel = 0.85, pan = 0, ring = false } = {}) {
   const ac = AC || begin();
   if (!ac) return 0;
+  callaFondo();
   const t = Math.max(ac.currentTime + 0.005, at || 0);
   const src = ac.createBufferSource();
   src.buffer = bufferFor(inst, m);
@@ -186,6 +200,7 @@ export async function prepareClips(ids) {
 export function clip(id, { vel = 1 } = {}) {
   const ac = AC || begin(), b = clips.get(id);
   if (!ac || !b) return Promise.resolve(true);
+  callaFondo();
   const g = gen, src = ac.createBufferSource(), v = ac.createGain();
   src.buffer = b; v.gain.value = vel;
   src.connect(v); v.connect(master); // sin la reverberación: la sala ya está en el disco

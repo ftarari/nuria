@@ -1,15 +1,15 @@
 # NurIA
 
 Juegos y retos para la mente (lenguaje, memoria y percepción visual, atención y razonamiento, y coordinación), un artículo
-para leer cada día y un pueblo de la sierra que crece con lo que se juega. Para el móvil.
+para leer cada día y un pueblo de la sierra que crece con lo que se juega. Para el móvil, la tableta y el ordenador.
 Seis ambientaciones (Guadalcanal, Semana Santa de Sevilla, Real Betis, pintura española e italiana, cine clásico y música)
 ponen las imágenes y las palabras. En los juegos los temas son solo ambientación: todo se resuelve con lo que hay en pantalla,
 nunca hace falta saber nada de antemano.
 
 - Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
 - Una misión distinta cada día, una sección con los 50 juegos para elegir y «Juegos al azar»: cualquiera de esos 50, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
-- Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página.
-- Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de azulejo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
+- Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Progreso, Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
+- Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de fondo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
 - Las instrucciones de cada juego salen antes de empezarlo, hasta que se pulsa «Ocultar en adelante». Después quedan en el botón «?», y en Ajustes → Cómo se juega se puede pedir que vuelvan a salir.
 - Sin cuentas atrás. El tiempo solo se ve si se activa: en Ajustes para la misión y los juegos al azar, y al entrar en cada juego suelto para ese juego (con su mejor tiempo por nivel). Nunca cambia el acierto ni el nivel.
@@ -19,7 +19,8 @@ nunca hace falta saber nada de antemano.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
 - En Ajustes → Copia de seguridad se puede guardar todo el progreso en un archivo y recuperarlo en otro móvil.
 - En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas de sonidos. Se guardan solo en ese móvil y, si se quiere, en la copia de seguridad: no se suben a ningún sitio ni están en este repositorio.
-- Juegos con sonido (grupo «Música»). En Ajustes → Sonido se puede elegir «Sin sonido»: entonces no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
+- Música tranquila de fondo (piano, guitarra y cuarteto) y efectos al jugar. En Ajustes → Sonido hay un interruptor para cada cosa y otro que lo quita todo. La música se calla sola en el pueblo, que tiene sus propios sonidos, y en los juegos de música, y cada pieza se descarga cuando le toca (unos 2 MB).
+- Juegos con sonido (grupo «Música»). Si en Ajustes → Sonido se quita el sonido, no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
 - Botón «Salir» en la pantalla principal. En Android cierra la app, y el gesto «Atrás» vuelve a la pantalla anterior (durante un reto pregunta antes de parar). En iPhone, Apple no deja que una app web se cierre sola, así que el botón explica cómo salir.
 
 ## Juegos
@@ -100,7 +101,7 @@ van en la copia de seguridad. Un encargo nuevo es una línea en `js/encargos-dat
 ### Fiestas
 
 El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),
-elegir una fiesta en cualquier época o ninguna. De momento están la Navidad y la Noche de Reyes. En Navidad, desde el 8 de
+elegir una fiesta en cualquier época o ninguna. De momento están la Navidad, la Noche de Reyes y la Semana Santa. En Navidad, desde el 8 de
 diciembre, hay arcos de luces en las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con
 vecinos, un coro, un puesto de castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay
 plaza, el belén se pone en un sitio libre junto a una calle. No se guarda nada en el pueblo ni cuesta monedas: solo la elección
@@ -112,6 +113,14 @@ las carrozas de Melchor, Gaspar y Baltasar, con pajes y niños que tiran caramel
 recorrido sale de las calles que haya: busca una vuelta a unas manzanas y, si no la hay, va de punta a punta de la calle más
 larga. Con menos de nueve casillas de calle no hay cabalgata. Al tocar la estrella, la cámara la acompaña hasta que se arrastra
 el mapa. Con «Reducir animaciones» está parada delante del belén.
+
+En Semana Santa sale cada día la hermandad que le toca en Guadalcanal, con sus colores y sus pasos: la Borriquita, el Costalero, los
+Verdes, los Morados, los Negros, los Blancos y el Resucitado. `js/semana-santa.js` calcula la Pascua de cualquier año y dice quién
+sale; el lunes y el martes, que no sale nadie, se ven montados los pasos del miércoles. Fuera de su fecha sale una distinta cada día de la
+semana, o la que se elija en los ajustes (`nuria.puebloHermandad`). La procesión (`js/pueblo-semana.js`) usa el mismo recorrido que la
+cabalgata (`js/pueblo-ruta.js`): cruz de guía, parejas de nazarenos, ciriales, los pasos, que andan y paran, y la banda. Los pasos y sus
+imágenes se hacen por programa en `js/pueblo-pasos.js`, con más o menos detalle según lo cerca que se miren. En los balcones, colgaduras y
+palmas (`js/pueblo-colgaduras.js`). Los tambores se calculan en `js/ambiente-banda.js`: no hay grabación ni descarga.
 
 ### Personajes
 
@@ -145,6 +154,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | --- | --- |
 | `index.html`, `css/`, `js/` | La aplicación |
 | `js/tema.js`, `css/temas.css` | Personalización: paletas, tipografías, azulejos y movimiento. `css/temas.css` se genera con `python3 tools/make_temas.py`, que comprueba el contraste de todos los colores |
+| `css/ancho.css` | Pantallas anchas (ordenador y tableta tumbada): tablero a todo el alto con lo demás al lado, pestañas a la izquierda y pantallas en columnas. Ningún móvil cumple su condición, ni tumbado. La misma condición está en `ancha()` (`js/ui.js`) |
 | `js/anim.js` | Animaciones de fichas, palabras y tableros |
 | `js/articulos.js`, `css/articulos.css` | El artículo del día: tarjeta del inicio, lectura, preguntas y artículos anteriores |
 | `js/favoritos.js` | Juegos favoritos: la estrella, la fila de Inicio, la primera pestaña de Juegos y la pantalla para elegirlos. Se guardan en los ajustes (`settings.fav`) |
@@ -156,18 +166,22 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/laminas.js`, `js/escenas/` | De dónde salen las imágenes de los juegos que se miran despacio, y las escenas dibujadas con los cambios que admite cada una. Si se cambia un dibujo hay que rehacer `js/escenas/indice.js` con `tools/indice_escenas.mjs` |
 | `js/zonas.js`, `js/zonas-taller.js` | Convierte una imagen en zonas numeradas para colorear, en segundo plano |
 | `js/sintes.js`, `js/sonido.js`, `js/melodias.js` | Síntesis de los instrumentos, motor de sonido y melodías de dominio público |
+| `js/musica-fondo.js`, `js/musica-lista.js`, `js/efectos.js`, `js/altavoz.js`, `js/ajustes-sonido.js` | La música de fondo (reproductor por trozos, qué pieza toca y cuándo se calla) y su índice, que se genera; los efectos de sonido, fabricados con los mismos instrumentos; la salida de sonido que comparten; y la pantalla «Sonido» de Ajustes |
+| `musica/` | Las nueve piezas de fondo, ya preparadas (19 MB en total; cada una se descarga solo cuando suena y ya no se vuelve a pedir). Se hacen con `tools/musica/`. Si se rehace una, hay que darle otro nombre de archivo |
+| `js/iconos.js` | El icono de cada juego, dibujado en SVG a varios colores. Los colores salen de `tools/make_temas.py` |
 | `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble |
-| `js/fiestas.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y cómo se abriga |
+| `js/fiestas.js`, `js/semana-santa.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/pueblo-colgaduras.js`, `js/pueblo-luces.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y qué ropa lleva |
+| `js/pueblo-reyes.js`, `js/pueblo-semana.js`, `js/pueblo-pasos.js`, `js/pueblo-ruta.js`, `js/ambiente-banda.js` | Lo que recorre las calles: la cabalgata, la procesión y sus pasos, el recorrido y los tambores |
 | `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
 | `js/pruebas.js` | Modo de pruebas, provisional: un pueblo aparte, sin monedas. En la cabecera del archivo dice cómo quitarlo |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
 | `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |
 | `js/ambiente*.js` | El sonido del pueblo: `ambiente.js` (reproduce y mezcla), `ambiente-mezcla.js` (qué se oye según lo que se ve, la hora y el mes), `ambiente-volumen.js` (el ajuste) y `ambiente-lista.js` (índice de los paquetes, que se genera) |
-| `ambiente/` | Los sonidos y las voces ya preparados (4 MB). Se hacen con `tools/ambiente/` |
+| `ambiente/` | Los sonidos y las voces ya preparados (5,5 MB). Se hacen con `tools/ambiente/` |
 | `js/calidad.js`, `js/graficos.js`, `js/acabado.js` | Con cuánto detalle se dibujan el pueblo, el paseo y la casa en cada aparato: siete niveles, por partes (edificios, campo, personajes, luz, nitidez e interiores), y la medida de la fluidez; la pantalla para elegirlos; y el tratamiento de la imagen ya dibujada (sombra de rincón y brillo) en los dos niveles más altos |
 | `js/lib/three.min.js` | [three.js](https://threejs.org) r187 (licencia MIT, ver `js/lib/three.LICENSE.txt`), reducido a lo que usan el pueblo y la casa |
 | `fonts/` | Tipografías [Fraunces](https://github.com/undercasetype/Fraunces), [Figtree](https://github.com/erikdkennedy/figtree), [Outfit](https://github.com/Outfitio/Outfit-Fonts), [Nunito](https://github.com/googlefonts/nunito), [Playfair Display](https://github.com/clauseggers/Playfair-Display), [Literata](https://github.com/googlefonts/literata) y [Lexend](https://github.com/googlefonts/lexend), con licencia SIL Open Font License 1.1 (ver `fonts/OFL-*.txt`) |
@@ -182,7 +196,7 @@ Para publicar una versión:
 
 1. Poner el número en `js/version.js`. Si necesita contenido nuevo para funcionar, poner su fecha en `NEED` (`js/content.js`).
 2. Añadir los archivos nuevos a la lista `FILES` de `sw.js` (los de `gente/`, a `PERSONAS`, y los de `ambiente/`, a `SONIDOS`: van en
-   cajas aparte y solo se vuelven a descargar cuando cambian).
+   cajas aparte y solo se vuelven a descargar cuando cambian). Los de `musica/` no van en ninguna lista: se guardan al sonar.
 3. Lo último, `python3 tools/sellar.py`: comprueba las listas y escribe en `sw.js` una marca hecha con todos los archivos. **Sin ese
    paso los móviles no se enteran de que hay una versión nueva.**
 
@@ -212,7 +226,10 @@ La lista, con la fuente y la licencia de cada una, está en `tools/data/grabacio
 Los fragmentos se cortan, se limpian y se igualan de volumen con `tools/make_audio.py`; en la app se leen en Ajustes → Créditos.
 
 Los sonidos del pueblo (`ambiente/`) son grabaciones de campo de dominio público o con licencias CC0, CC BY o CC BY-SA, y las voces de
-los vecinos son sintéticas. Autores y licencias, en `tools/ambiente/CREDITOS.md`; cómo se rehacen, en `tools/ambiente/LEEME.md`.
+los vecinos son sintéticas, con el acento de la zona. Autores y licencias, en `tools/ambiente/CREDITOS.md`; cómo se rehacen, en `tools/ambiente/LEEME.md`.
+
+La música de fondo (`musica/`) son grabaciones de dominio público o con licencias CC0, CC BY o CC BY-SA, casi todas de
+[Musopen](https://musopen.org). Autores y licencias, en `tools/musica/CREDITOS.md`; cómo se preparan, en `tools/musica/bajar.py` y `piezas.py`.
 
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
 y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Acerca de NurIA → Créditos.

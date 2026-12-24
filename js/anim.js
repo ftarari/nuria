@@ -4,6 +4,7 @@
 //   «poco»  no se mueve nada · «normal» las piezas se deslizan · «vivo» además rebotes, chispas y confeti
 // Se usan translate / rotate / scale por separado para no pisar el transform que tenga cada pieza.
 import { settings } from './store.js';
+import { efecto, suenaFicha, suenanMonedas } from './efectos.js';
 
 const root = document.documentElement;
 const mov = () => root.dataset.mov || 'normal';
@@ -117,7 +118,7 @@ export function deal(els, { step = 28, ms = 300, from = 'abajo', deck = null, ma
 
 // Pequeños gestos
 export const pop = (el, { from = null, to = 1.14, ms = 240, delay = 0 } = {}) => anim(el, from != null ? [{ scale: from, opacity: .2 }, { scale: 1, opacity: 1 }] : [{ scale: 1 }, { scale: lively() ? to + .08 : to, offset: .4 }, { scale: 1 }], { duration: ms, delay, easing: from != null ? ease() : 'ease-out' });
-export const wiggle = (el, amp = 6) => anim(el, [0, -1, 1, -.7, .5, 0].map((k) => ({ translate: px(k * amp) + ' 0px' })), { duration: 330, easing: 'ease-in-out' });
+export const wiggle = (el, amp = 6) => { if (el && amp > 3) efecto('fallo'); return anim(el, [0, -1, 1, -.7, .5, 0].map((k) => ({ translate: px(k * amp) + ' 0px' })), { duration: 330, easing: 'ease-in-out' }); }; // con poca fuerza (3) solo avisa de que ahí no se puede, sin sonido
 // Ola: un saltito por pieza, en orden
 export const wave = (els, { step = 55, up = 9, ms = 380, delay = 0 } = {}) => { const l = arr(els); const st = Math.min(step, 700 / Math.max(1, l.length)); return Promise.all(l.map((e, i) => anim(e, [{ translate: '0px 0px' }, { translate: '0px ' + px(-up * (lively() ? 1.5 : 1)), offset: .4 }, { translate: '0px 0px' }], { duration: ms, delay: delay + i * st, easing: 'ease-in-out' }))); };
 // Caída con un rebote corto al llegar (h: píxeles que cae)
@@ -183,6 +184,7 @@ function bit(x, y, w, h, color, round) {
 }
 // Chispas alrededor de una pieza (solo con «Mucho» movimiento)
 export function burst(el, { n = 12, spread = 46, delay = 0 } = {}) {
+  if (el) efecto(n >= 16 ? 'bien' : 'acierto', { retraso: delay }); // el sonido va aunque no haya chispas
   if (!el || still() || !lively()) return;
   const r = rectOf(el); if (!r.width) return;
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2, cols = palette(), d = Math.max(spread, r.width * .7);
@@ -194,6 +196,7 @@ export function burst(el, { n = 12, spread = 46, delay = 0 } = {}) {
 }
 // Confeti al terminar algo importante (solo con «Mucho» movimiento)
 export function confetti(n = 46) {
+  efecto('final');
   if (still() || !lively()) return;
   const W = innerWidth, H = innerHeight, cols = palette();
   for (let k = 0; k < n; k++) {
@@ -205,6 +208,7 @@ export function confetti(n = 46) {
 // Monedas ganadas: caen una a una junto al texto del premio
 export function coinRain(el, n) {
   const c = el && el.querySelector('svg');
+  if (c && n > 0) suenanMonedas(Math.min(n, 5), still());
   if (!c || still()) return;
   for (let k = 0; k < Math.min(n, 5); k++) {
     const g = k ? c.cloneNode(true) : c;
@@ -244,30 +248,13 @@ export function watchPhases(stage) {
   return () => mo.disconnect();
 }
 
-// ---- Vibración y golpecito de las fichas (los dos, apagados de fábrica) ----
+// ---- Vibración (apagada de fábrica) y golpecito de las fichas ----
 export const canBuzz = () => typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && matchMedia('(pointer: coarse)').matches;
 export function buzz(ms = 10) { try { navigator.vibrate(ms); } catch (e) {} }
-let AC = null, idle = 0;
-export function click() {
-  try {
-    const K = window.AudioContext || window.webkitAudioContext; if (!K) return;
-    if (!AC) AC = new K({ latencyHint: 'interactive' });
-    if (AC.state !== 'running') AC.resume();
-    const t = AC.currentTime + .004, f = 1 + (Math.random() - .5) * .1;
-    const out = AC.createGain(); out.gain.value = .22; out.connect(AC.destination);
-    for (const [hz, g, d] of [[1150, .5, .028], [2300, .28, .014], [430, .4, .045]]) {
-      const o = AC.createOscillator(), a = AC.createGain();
-      o.frequency.value = hz * f;
-      a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .0015); a.gain.exponentialRampToValueAtTime(.0001, t + d * 3);
-      o.connect(a); a.connect(out); o.start(t); o.stop(t + d * 3 + .01);
-    }
-    clearTimeout(idle); idle = setTimeout(() => { if (AC && AC.state === 'running') AC.suspend().catch(() => {}); }, 8000);
-  } catch (e) {}
-}
 // Al colocar una pieza: golpecito y vibración, si están activados
 export function touch() {
   const s = settings();
-  if (s.clicks && s.sound !== false) click();
+  suenaFicha();
   if (s.haptic) buzz(12);
 }
 

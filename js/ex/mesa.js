@@ -1,6 +1,6 @@
 // Tablero de palabras: palabras cruzadas en un tablero, en solitario y sin prisa.
 // Mecánica propia de juego de fichas con letras; el tema solo pone la palabra de salida.
-import { h, tap, rules, toast, fit } from '../ui.js';
+import { h, tap, rules, toast, fit, adapta } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { mtool, setLab, borrar, terminar } from '../botones.js';
 import { shuffle, clamp, listaY } from '../util.js';
@@ -218,7 +218,7 @@ const tablero = {
     const def = s.startDef ? s.startDef.replace(/\.$/, '') : '';
     const defTxt = def ? (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(def) ? def[0].toLowerCase() + def.slice(1) : def) : '';
     // Aquí cada línea se la quita al tablero: lo de la temática va en este mismo recuadro
-    const startTxt = s.theme ? `Empiezas con ${UP(s.start)}. Las palabras ${THEME_WORD[s.theme]} valen el doble.` : `Empiezas con ${UP(s.start)} en el centro${defTxt ? ': ' + defTxt : ''}.${isNew ? ' Toca una ficha de abajo y luego una casilla.' : ''}`;
+    const startTxt = s.theme ? `Empiezas con ${UP(s.start)}. Las palabras ${THEME_WORD[s.theme]} valen el doble.` : `Empiezas con ${UP(s.start)} en el centro${defTxt ? ': ' + defTxt : ''}.${isNew ? adapta(' Toca una ficha de abajo y luego una casilla.') : ''}`;
     const status = h('div', { class: 'mstatus' });
     const rackEl = h('div', { class: 'mrack' });
     const play = h('button', { class: 'btn', type: 'button', disabled: true }, 'Enviar');
@@ -290,7 +290,7 @@ const tablero = {
       if (!pend.size) {
         play.disabled = true; play.textContent = 'Enviar';
         if (last) status.append(h('span', {}, 'Última jugada: '), h('b', {}, last.words.map((x) => UP(x.w)).join(', ')), h('span', {}, ` · ${last.total} puntos${last.pleno ? ' (con premio por usar las siete fichas)' : ''}.`));
-        else status.textContent = sel >= 0 ? 'Ahora toca una casilla del tablero.' : turn === 0 ? startTxt : 'Toca una ficha de abajo y luego una casilla, o arrástrala.';
+        else status.textContent = sel >= 0 ? 'Ahora toca una casilla del tablero.' : turn === 0 ? startTxt : adapta('Toca una ficha de abajo y luego una casilla, o arrástrala.');
         return;
       }
       const ev = evalMove(G, board, pendLetters(), accepts, own);
@@ -387,7 +387,7 @@ const tablero = {
       if (pend.has(p)) { pend.delete(p); render(); return; }
       if (board[p]) return;
       if (sel >= 0) placeAt(p, sel);
-      else { const i = rack.findIndex((t) => !inPend(t.id)); if (i < 0) return; status.textContent = 'Primero toca una ficha de abajo y luego la casilla.'; status.className = 'mstatus warn'; }
+      else { const i = rack.findIndex((t) => !inPend(t.id)); if (i < 0) return; status.textContent = adapta('Primero toca una ficha de abajo y luego la casilla.'); status.className = 'mstatus warn'; }
     });
 
     tap(play, () => {

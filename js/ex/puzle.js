@@ -1,6 +1,6 @@
 // Puzle. Todas las piezas empiezan fuera, en la bandeja de abajo, y se llevan al recuadro. La que se suelta en su sitio
 // encaja y ya no se mueve; las demás se quedan sueltas donde se dejen, dentro o fuera del recuadro, como en una mesa.
-import { h, fit, rules } from '../ui.js';
+import { h, fit, rules, ancha, adapta } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar, setLab } from '../botones.js';
 import { candidatas, sePuedeSeguir, abre, primera, cubre, ficha } from '../laminas.js';
@@ -72,7 +72,9 @@ export default {
     el.append(sitio, cuenta, band, gbar(bBor, gbtn('Pista', () => pista(), 'ghost', 'pista'), bVer, terminar(() => acaba(true))), vuela);
 
     let D = null, it = null, P = [], q = 1, ox = 0, oy = 0, E = 1, sel = null, mano = null, solo = false, pistas = 0, fin = false, viendo = false, msg = 0;
-    const T = s.n > 30 ? 42 : 58, k = () => +zoom.dataset.k || 1; // lado de una pieza en la bandeja
+    const T = ancha() ? (s.n > 30 ? 52 : 68) : s.n > 30 ? 42 : 58, k = () => +zoom.dataset.k || 1; // lado de una pieza en la bandeja
+    // En pantalla ancha la bandeja está al lado de la mesa y se desliza hacia arriba y abajo; en el móvil, debajo y hacia los lados
+    const alLado = () => band.getBoundingClientRect().left > zoom.getBoundingClientRect().right;
     const puestas = () => P.reduce((a, p) => a + (p.sitio === 'fija'), 0);
 
     // La mesa ocupa todo el hueco libre y el recuadro va centrado: alrededor se pueden dejar piezas
@@ -108,7 +110,7 @@ export default {
       const rr = azar(s.sem + 7), orden = P.filter((p) => p.sitio !== 'fija').map((p) => [rr(), p]).sort((a, b) => a[0] - b[0]).map((a) => a[1]);
       const res = Math.min(300, Math.max(T * 2.6, q * 3, 90)); // píxeles por casilla de cada pieza
       for (const p of orden) { p.c = recorta(p, res); guardaEn(p); }
-      dice(sigue && puestas() ? 'Sigues donde lo dejaste' : q < 34 ? 'Con dos dedos se amplía' : '');
+      dice(sigue && puestas() ? 'Sigues donde lo dejaste' : q < 34 ? adapta('Con dos dedos se amplía') : '');
       if (!still()) [...band.children].slice(0, 16).forEach((b, i) => anim(b, [{ opacity: 0, translate: '0 26px' }, { opacity: 1, translate: '0 0' }], { duration: 300, delay: i * 22 }));
     }
 
@@ -144,7 +146,7 @@ export default {
     function guardaEn(p, delante = false) {
       p.sitio = 'bandeja'; if (!p.b) { p.b = h('button', { class: 'pzs', type: 'button', 'aria-label': p.borde ? 'Pieza del borde' : 'Pieza' }); p.b.pieza = p; }
       p.c.style.left = p.c.style.top = ''; mide1(p, T / Math.max(1, D.ch)); p.b.append(p.c); p.b.hidden = solo && !p.borde;
-      if (delante) band.insertBefore(p.b, [...band.children].find((b) => b.getBoundingClientRect().left >= band.getBoundingClientRect().left - 4) || null); else band.append(p.b);
+      if (delante) { const l = alLado() ? 'top' : 'left', z = band.getBoundingClientRect()[l] - 4; band.insertBefore(p.b, [...band.children].find((b) => b.getBoundingClientRect()[l] >= z) || null); } else band.append(p.b);
     }
     // Suelta en la mesa. u, v: su esquina, en casillas desde la del recuadro
     const posa = (p) => { mide1(p, q); p.c.style.left = ox + (p.u - M) * q + 'px'; p.c.style.top = oy + (p.v - M) * q + 'px'; };
@@ -210,7 +212,7 @@ export default {
       if (cancela) { vuelta(); return; }
       const { u, v } = aqui(o.cx, o.cy), a = u - .5, w = v - D.ch / 2;
       if (cerca(p, a, w)) { p.sitio = 'mesa'; p.u = a; p.v = w; encaja(p); return; }
-      if (o.cy > b.bottom + 6) { if (o.de === 'mesa') guardaEn(p, true); else guardaEnSitio(p); return; } // otra vez a la bandeja
+      if (o.cy > b.bottom + 6 || (alLado() && o.cx > b.right + 6)) { if (o.de === 'mesa') guardaEn(p, true); else guardaEnSitio(p); return; } // otra vez a la bandeja
       deja(p, a, w);
     }
     const guardaEnSitio = (p) => { p.sitio = 'bandeja'; mide1(p, T / Math.max(1, D.ch)); p.c.style.left = p.c.style.top = ''; p.b.append(p.c); };
@@ -224,7 +226,8 @@ export default {
     hoja.addEventListener('pointerdown', (e) => { if (e.zoomer) return; if (viendo) { ver(); return; } const p = toca(e.clientX, e.clientY); if (p) baja(e, p); else if (sel && !fin) d = { p: null, id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; });
     const mueve = (e) => {
       if (!d || e.pointerId !== d.id) return; d.x = e.clientX; d.y = e.clientY; if (d.on || !d.p) return;
-      const dx = Math.abs(d.x - d.x0), dy = Math.abs(d.y - d.y0);
+      // Con el dedo, a lo largo de la bandeja se desliza y a lo ancho se saca la pieza
+      let dx = Math.abs(d.x - d.x0), dy = Math.abs(d.y - d.y0); if (alLado()) [dx, dy] = [dy, dx];
       if (d.p.sitio === 'bandeja' && d.tactil ? dy > 7 && dy > dx * .8 : dx + dy > 7) coge(); else if (dx > 8) clearTimeout(espera);
     };
     const sube = (e) => {
@@ -244,7 +247,7 @@ export default {
     // ---- Botones ----
     function bordes(si) {
       if (!D || fin) return; if (si && !P.some((p) => p.borde && p.sitio === 'bandeja')) { dice('Ya no quedan bordes en la bandeja'); return; }
-      solo = si; setLab(bBor, solo ? 'Todas' : 'Bordes'); bBor.setAttribute('aria-pressed', String(solo)); for (const p of P) if (p.b) p.b.hidden = solo && !p.borde; band.scrollLeft = 0; if (sel && sel.b && sel.b.hidden) elige(null);
+      solo = si; setLab(bBor, solo ? 'Todas' : 'Bordes'); bBor.setAttribute('aria-pressed', String(solo)); for (const p of P) if (p.b) p.b.hidden = solo && !p.borde; band.scrollTo(0, 0); if (sel && sel.b && sel.b.hidden) elige(null);
     }
     function ver() { if (!D || fin) return; viendo = !viendo; setLab(bVer, viendo ? 'Volver' : 'Imagen'); if (viendo) { const o = h('canvas', { class: 'cver' }); o.width = foto.width; o.height = foto.height; o.getContext('2d').drawImage(foto, 0, 0); o.style.cssText += base.style.cssText; hoja.append(o); anim(o, [{ opacity: 0 }, { opacity: 1 }], { duration: 160 }); } else hoja.querySelectorAll('.cver').forEach((o) => o.remove()); }
     // Una pieza y su sitio. Si no hay ninguna elegida, una que toque con lo que ya está puesto
@@ -252,7 +255,7 @@ export default {
       if (!D || fin || d) return; if (viendo) ver();
       const libre = P.filter((p) => p.sitio !== 'fija' && !(p.b && p.b.hidden)), fija = (x, y) => x >= 0 && y >= 0 && x < D.c && y < D.r && P[y * D.c + x].sitio === 'fija';
       const p = sel || libre.map((o) => [(fija(o.x - 1, o.y) + fija(o.x + 1, o.y) + fija(o.x, o.y - 1) + fija(o.x, o.y + 1)) * 2 + o.borde, o]).sort((a, b) => b[0] - a[0])[0]?.[1]; if (!p) return;
-      pistas++; if (sel !== p) elige(p); if (p.b) band.scrollTo({ left: p.b.offsetLeft - band.clientWidth / 2 + p.b.offsetWidth / 2, behavior: still() ? 'auto' : 'smooth' });
+      pistas++; if (sel !== p) elige(p); if (p.b) band.scrollTo({ left: p.b.offsetLeft - band.clientWidth / 2 + p.b.offsetWidth / 2, top: p.b.offsetTop - band.clientHeight / 2 + p.b.offsetHeight / 2, behavior: still() ? 'auto' : 'smooth' });
       hoja.querySelectorAll('.pzh').forEach((o) => o.remove());
       const o = h('i', { class: 'pzh', style: { left: ox + p.x * q + 'px', top: oy + p.y * D.ch * q + 'px', width: q + 'px', height: D.ch * q + 'px' } }); hoja.append(o); setTimeout(() => o.remove(), 3600);
       zoom.reveal(o); dice('Va en el hueco marcado');

@@ -44,7 +44,7 @@ export const RASGOS = {
 const OVALOS = ['', 'cara_redonda', 'cara_ovalada', 'cara_cuadrada', 'cara_triangular', 'cara_larga'];
 
 // Posición de la jaula y de las articulaciones, en metros y con los pies en el suelo.
-// f: { hombre 0..1, edad: 0 niño · 1 joven · 2 mayor, peso, musculo, alto (-1..1), pecho (-1..1), ovalo, cara: {rasgo: -1..1} }
+// f: { torso: con el torso al aire, hombre 0..1, edad: 0 niño · 1 joven · 2 mayor, peso, musculo, alto (-1..1), pecho (-1..1), ovalo, cara: {rasgo: -1..1} }
 export function moldea(f) {
   const V = new Float32Array(K.n * 3), J = Float32Array.from(K.jun), e = K.je; for (let i = 0; i < V.length; i++) V[i] = K.jaula[i] * e;
   const suma = (g, n, w) => {
@@ -71,6 +71,7 @@ export function viste(f, lista, piel) {
   // normales de la jaula: sirven para el cuerpo y no dejan costuras
   const NJ = new Float32Array(K.n * 3); normales(V, K.tri, NJ, null);
   let nv = 0; for (const z in K.cuerpo) { P.push({ z: K.cuerpo[z], n: K.cuerpo[z].c.length, o: nv }); nv += K.cuerpo[z].c.length; }
+  if (f.torso) { const t = torso(); P.push({ z: t, n: t.c.length, o: nv }); nv += t.c.length; }
   for (const o of lista) { P.push({ q: o, n: o.p.t.length / 3, o: nv }); nv += o.p.t.length / 3; }
   const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), si = new Uint8Array(nv * 4), sw = new Uint8Array(nv * 4), capa = new Uint8Array(nv * 4), c1 = new Uint8Array(nv * 4), c2 = new Uint8Array(nv * 4), dib = new Uint16Array(nv * 2), par = new Int8Array(nv * 4);
   const L = [[], [], []], esc = 1 - Math.max(0, 1 - (f.edad == null ? 1 : f.edad)) * 0.28, pq = forma('ca', 'parpadeo'), cierra = new Float32Array(K.n * 3); for (let i = 0; i < pq.i.length; i++) for (let k = 0; k < 3; k++) cierra[pq.i[i] * 3 + k] = pq.v[i * 3 + k] * pq.e * 0.1;
@@ -78,7 +79,7 @@ export function viste(f, lista, piel) {
   for (const g of P) {
     const o = g.o, n = g.n;
     if (g.z) {
-      const c = g.z.c; for (let i = 0; i < n; i++) { const a = c[i] * 3, b = (o + i) * 3; for (let k = 0; k < 3; k++) { pos[b + k] = V[a + k]; N[b + k] = NJ[a + k]; par[(o + i) * 4 + k] = Math.max(-127, Math.min(127, Math.round(cierra[a + k] * 6000))); } }
+      const c = g.z.c; for (let i = 0; i < n; i++) { const a = c[i] * 3, b = (o + i) * 3; for (let k = 0; k < 3; k++) { pos[b + k] = V[a + k] - NJ[a + k] * (g.z.mete || 0); N[b + k] = NJ[a + k]; par[(o + i) * 4 + k] = Math.max(-127, Math.min(127, Math.round(cierra[a + k] * 6000))); } }
       uv.set(g.z.uv, o * 2); si.set(g.z.si, o * 4); sw.set(g.z.sw, o * 4); quad(capa, o, n, [piel.capa, 0, piel.barba, piel.labios]); quad(c1, o, n, piel.tono); quad(c2, o, n, piel.pelo);
       g.z.lod.forEach((t, k) => { const R = L[k]; const O = k ? bajo : oculto; for (let i = 0; i < t.length; i += 3) if (!(O[c[t[i]]] && O[c[t[i + 1]]] && O[c[t[i + 2]]])) R.push(o + t[i], o + t[i + 1], o + t[i + 2]); });
     } else {
@@ -101,6 +102,15 @@ export function viste(f, lista, piel) {
   let y0 = 1e9, y1 = -1e9; for (let i = 0; i < L[0].length; i++) { const y = pos[L[0][i] * 3 + 1]; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   for (let i = 1; i < pos.length; i += 3) pos[i] -= y0; for (let i = 1; i < J.length; i += 3) J[i] -= y0;
   const T = nv > 65535 ? Uint32Array : Uint16Array; return { nv, pos, nor, uv, si, sw, capa, c1, c2, dib, par, lod: L.map((x) => new T(x)), J, alto: y1 - y0 };
+}
+// El torso, que en los vecinos va siempre vestido y no se guarda. Para las imágenes de los pasos sale de la jaula, un pelo por dentro
+// de la piel que sí está, y se mueve como las prendas que lo cubren
+function torso() {
+  if (K.torso) return K.torso; const e = K.je * 0.1, A = K.jaula, X = [], W = []; let base = 1e9; for (let i = 1; i < A.length; i += 3) base = Math.min(base, A[i] * e); for (const n of ['camiseta_m', 'corto_m']) { const p = pieza(n); for (let i = 0; i < p.t.length / 3; i++) { const [a, b, c] = [0, 1, 2].map((k) => p.t[i * 3 + k] * 3), v = p.bc[i * 2] / 255, w = p.bc[i * 2 + 1] / 255; X.push([0, 1, 2].map((k) => (A[a + k] * (1 - v - w) + A[b + k] * v + A[c + k] * w) * e)); W.push([p.si, p.sw, i * 4]); } }
+  const brazo = new Set(K.huesos.map((h, i) => (/arm|hand|dedos|pulgar/.test(h) ? i : -1))), num = new Int32Array(K.n).fill(-1), c = [], si = [], sw = [], tr = K.cuerpo.tronco, brazos = new Set(K.cuerpo.manos.c); for (let i = 0; i < tr.c.length; i++) if (brazo.has(tr.si[i * 4]) && tr.sw[i * 4] > 150) brazos.add(tr.c[i]); const punto = (y0, x0, z0) => { let m = 0, mv = 1e9; for (let i = 0; i < tr.c.length; i++) { const j = tr.c[i] * 3, d = Math.hypot(Math.abs(A[j] * e) - x0, A[j + 1] * e - base - y0, A[j + 2] * e - z0); if (d < mv) { mv = d; m = i; } } return m; }, pecho = punto(1.27, 0, 0.1), muslo = punto(0.58, 0.1, 0.08); // de dónde se toma el color de la piel
+  for (let i = 0; i < K.n; i++) { const x = A[i * 3] * e, y = A[i * 3 + 1] * e, z = A[i * 3 + 2] * e, h = y - base; if (h < 0.52 || h > 1.47 || brazos.has(i)) continue; let m = 0, mv = 1e9; for (let k = 0; k < X.length; k++) { const q = X[k], d = (q[0] - x) ** 2 + (q[1] - y) ** 2 + (q[2] - z) ** 2; if (d < mv) { mv = d; m = k; } } const [a, b, o] = W[m]; if (mv > 0.003 || (h < 1.2 && Math.abs(x) > 0.19) || (brazo.has(a[o]) && b[o] > 140)) continue; num[i] = c.length; c.push(i); for (let k = 0; k < 4; k++) { si.push(a[o + k]); sw.push(b[o + k]); } }
+  const T = []; for (let i = 0; i < K.tri.length; i += 3) { const t = [num[K.tri[i]], num[K.tri[i + 1]], num[K.tri[i + 2]]]; if (t[0] >= 0 && t[1] >= 0 && t[2] >= 0) T.push(...t); }
+  const uv = new Uint16Array(c.length * 2); for (let i = 0; i < c.length; i++) { const p = A[c[i] * 3 + 1] * e - base < 0.86 ? muslo : pecho; uv[i * 2] = tr.uv[p * 2]; uv[i * 2 + 1] = tr.uv[p * 2 + 1]; } return (K.torso = { c: Uint16Array.from(c), uv, si: Uint8Array.from(si), sw: Uint8Array.from(sw), lod: [T, T, T], mete: 0.0025 });
 }
 // Lo cubierto y, a medias, su orilla: 1, 0,8 y 0,4 en los dos anillos siguientes
 function ensancha(M) {

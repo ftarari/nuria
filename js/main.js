@@ -16,7 +16,9 @@ import { baremoScreen, plusTag } from './baremo.js';
 import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen } from './articulos.js';
 import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
 import { end as audioEnd, stopAll as audioStop } from './sonido.js';
-import { anim, deal, pop, burst, confetti, countUp, coinRain, clearFx, enter, watchPhases, buzz, canBuzz, click } from './anim.js';
+import { anim, deal, pop, burst, confetti, countUp, coinRain, clearFx, enter, watchPhases, buzz, canBuzz } from './anim.js';
+import { empieza as empiezaMusica } from './musica-fondo.js';
+import { enBreve as sonidoEnBreve, pantallaSonido } from './ajustes-sonido.js';
 import { stopwatch, fmtClock, canClock, CLOCK } from './reloj.js';
 import { progressScreens } from './progreso.js';
 import { offerInstall, installButton } from './instalar.js';
@@ -28,6 +30,7 @@ import { cuantas } from './mio-entrada.js';
 import { GRABACIONES, FUENTES } from './grabaciones.js';
 import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOVIMIENTOS } from './tema.js';
 import { VERSION } from './version.js';
+import { GAME_ICONS } from './iconos.js';
 import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
@@ -697,59 +700,7 @@ function play(mode, gameId) {
 }
 
 // ---------------- Juegos ----------------
-const GAME_ICONS = {
-  escondida: '<rect x="2" y="9" width="4" height="6" rx="1"/><rect x="7" y="9" width="4" height="6" rx="1" class="f"/><rect x="12" y="9" width="4" height="6" rx="1"/><rect x="17" y="9" width="4" height="6" rx="1" class="g"/>',
-  atril: '<rect x="2" y="13" width="20" height="4" rx="1"/><rect x="4" y="6" width="5" height="6" rx="1"/><rect x="10" y="6" width="5" height="6" rx="1" class="f"/><rect x="16" y="6" width="5" height="6" rx="1"/>',
-  vecinas: '<circle cx="6" cy="6" r="2"/><circle cx="12" cy="6" r="2" class="f"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="12" r="2"/><circle cx="12" cy="12" r="2" class="f"/><circle cx="18" cy="12" r="2" class="f"/><circle cx="6" cy="18" r="2"/><circle cx="12" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M12 6v6h6"/>',
-  crucigrama: '<rect x="9" y="3" width="5" height="5"/><rect x="9" y="8" width="5" height="5" class="f"/><rect x="9" y="13" width="5" height="5"/><rect x="4" y="8" width="5" height="5"/><rect x="14" y="8" width="5" height="5"/><rect x="19" y="8" width="3" height="5"/>',
-  grupos: '<rect x="3" y="4" width="18" height="3.5" rx="1.5" class="f"/><rect x="3" y="9" width="18" height="3.5" rx="1.5"/><rect x="3" y="14" width="18" height="3.5" rx="1.5"/><rect x="3" y="19" width="10" height="2" rx="1"/>',
-  sopa: '<rect x="3" y="3" width="14" height="14" rx="2"/><path d="M6 7h8M6 10h8M6 13h5"/><circle cx="16" cy="16" r="4" class="f"/><path d="M19 19l3 3"/>',
-  gemelas: '<rect x="3" y="8" width="8" height="11" rx="1.5"/><rect x="8" y="5" width="8" height="11" rx="1.5" class="f"/><rect x="13" y="8" width="8" height="11" rx="1.5"/>',
-  hilera: '<path d="M6 8l3 4-3 4-3-4z" class="f"/><path d="M12 8l3 4-3 4-3-4z" class="f"/><path d="M18 8l3 4-3 4-3-4z" class="f"/>',
-  solitario: '<rect x="4" y="5" width="9" height="13" rx="1.5" transform="rotate(-10 8 12)"/><rect x="10" y="5" width="9.5" height="13.500" rx="1.5" class="f" transform="rotate(8 15 12)"/>',
-  combinar: '<rect x="3" y="7" width="7" height="7" rx="1.5"/><rect x="14" y="7" width="7" height="7" rx="1.5" class="f"/><path d="M10.5 10.5h3"/><path d="M6.5 12.5v-3M17.5 9v3"/>',
-  sudoku: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18M15 3v18M3 9h18M3 15h18"/><rect x="9" y="3" width="6" height="6" class="f"/><rect x="3" y="9" width="6" height="6" class="g"/><rect x="15" y="15" width="6" height="6" class="f"/>',
-  nonograma: '<rect x="7" y="7" width="14" height="14" rx="1"/><rect x="7" y="7" width="4.6" height="4.6" class="f"/><rect x="11.6" y="11.6" width="4.6" height="4.6" class="f"/><rect x="16.2" y="7" width="4.6" height="4.6" class="f"/><path d="M3 9h2M3 14h2M9 3v2M14 3v2"/>',
-  caminos: '<circle cx="5" cy="5" r="2.2" class="f"/><circle cx="19" cy="19" r="2.2" class="f"/><path d="M5 5v8h8v6h6"/><circle cx="19" cy="5" r="2.2" class="g"/><circle cx="5" cy="19" r="2.2" class="g"/>',
-  bloques: '<rect x="3" y="3" width="6" height="6"/><rect x="9" y="3" width="6" height="6"/><rect x="9" y="9" width="6" height="6"/><rect x="15" y="9" width="6" height="6" class="f"/><rect x="15" y="15" width="6" height="6" class="f"/>',
-  diferencias: '<rect x="2" y="5" width="9" height="14" rx="1.5"/><rect x="13" y="5" width="9" height="14" rx="1.5"/><circle cx="17.5" cy="10" r="2.5" class="f"/>',
-  colorear: '<path d="M12 3a9 9 0 1 0 0 18c1.5 0 2-1 2-2s-1-1.5-1-2.5 1-1.5 2-1.5h2a4 4 0 0 0 4-4c0-4.4-4-8-9-8z"/><circle cx="8" cy="10" r="1.6" class="f"/><circle cx="12" cy="7" r="1.6" class="g"/><circle cx="16" cy="10" r="1.6" class="f"/>',
-  deslizante: '<rect x="3" y="3" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="3" width="5.5" height="5.5" rx="1" class="f"/><rect x="15.5" y="3" width="5.5" height="5.5" rx="1"/><rect x="3" y="9.25" width="5.5" height="5.5" rx="1"/><rect x="9.25" y="9.25" width="5.5" height="5.5" rx="1"/><rect x="3" y="15.5" width="5.5" height="5.5" rx="1" class="f"/><rect x="9.25" y="15.5" width="5.5" height="5.5" rx="1"/><rect x="15.5" y="15.5" width="5.5" height="5.5" rx="1"/>',
-  puzle: '<path d="M4 8h4a2 2 0 1 1 4 0h4v4a2 2 0 1 1 0 4v4H4z"/><path d="M12 12h4" class="g"/>',
-  tablero: '<rect x="2.5" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="9.2" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="15.9" y="4" width="5.6" height="5.6" rx="1" class="f"/><rect x="15.9" y="10.7" width="5.6" height="5.6" rx="1"/><rect x="15.9" y="17.4" width="5.6" height="5.6" rx="1" class="g"/><path d="M3 14.5h9M3 18.5h6"/>',
-  parejas: '<rect x="3" y="5" width="8" height="12" rx="1.5" class="f"/><rect x="13" y="5" width="8" height="12" rx="1.5"/><circle cx="17" cy="11" r="2"/>',
-  eco: '<path d="M12 3.5c-3.5 0-5.8 2.8-5.8 6.5V14c0 2-1.1 3.2-2.4 4h16.4c-1.3-.8-2.4-2-2.4-4v-4c0-3.7-2.3-6.5-5.8-6.5z" class="f"/><circle cx="12" cy="20.4" r="1.5"/><path d="M19.6 5.2A7 7 0 0 1 21.4 9M4.4 5.2A7 7 0 0 0 2.6 9" class="gs"/>',
-  escalera: '<path d="M3 20.5h18M4 20.5v-3.5h4v-4h4v-4h4v-4h4"/><circle cx="6" cy="14.6" r="1.3" class="f"/><circle cx="10" cy="10.6" r="1.3" class="f"/><circle cx="14" cy="6.6" r="1.3" class="f"/><circle cx="18" cy="2.8" r="1.3" class="gs f2"/>',
-  parejas_son: '<rect x="3" y="5" width="8" height="12" rx="1.5" class="f"/><rect x="13" y="5" width="8" height="12" rx="1.5"/><path d="M17.6 14V8.6l2.2-.7"/><circle cx="16.5" cy="14.1" r="1.3" class="f"/>',
-  melodia: '<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M7.25 19v-5.5M12 19v-5.5M16.75 19v-5.5"/><rect x="5.9" y="5" width="2.7" height="8.5" rx=".6" class="f"/><rect x="10.65" y="5" width="2.7" height="8.5" rx=".6" class="f"/><rect x="15.4" y="5" width="2.7" height="8.5" rx=".6" class="f"/>',
-  palmas: '<rect x="5" y="2.5" width="14" height="19" rx="2.2"/><circle cx="12" cy="8.6" r="2.6" class="f"/><path d="M8.4 15.2h7.2M8.4 18.2h7.2" class="gs"/>',
-  distinto: '<path d="M2.5 12h2l1.4-4 2 8 1.4-4h1.2"/><path d="M12.5 12h1.4l1.6-6.5 2.2 13 1.6-6.5h2.2" class="gs"/>',
-  intrusa: '<rect x="3" y="4.5" width="8" height="6" rx="1.6"/><rect x="13" y="4.5" width="8" height="6" rx="1.6"/><rect x="3" y="13.5" width="8" height="6" rx="1.6"/><circle cx="17" cy="16.5" r="3.4" class="f"/>',
-  sinonimos: '<path d="M4 8.5h14.5M14.8 4.8l3.7 3.7-3.7 3.7"/><path d="M20 15.5H5.5M9.2 11.8l-3.7 3.7 3.7 3.7" class="gs"/>',
-  titulos: '<path d="M3 6h18M3 12.2h3.5M17.5 12.2H21M3 18.4h11"/><rect x="8.8" y="9.5" width="6.6" height="5.4" rx="1.3" class="f"/>',
-  ordenar: '<rect x="2.5" y="4" width="6.5" height="6" rx="1.4" class="f"/><rect x="11.5" y="4" width="10" height="6" rx="1.4"/><path d="M4 17h15.5M16 13.5l3.5 3.5-3.5 3.5"/>',
-  anagrama: '<rect x="3" y="5" width="7" height="7" rx="1.4" transform="rotate(-14 6.5 8.5)"/><rect x="13" y="3.5" width="7" height="7" rx="1.4" class="f" transform="rotate(12 16.5 7)"/><rect x="8.5" y="13" width="7" height="7" rx="1.4" transform="rotate(6 12 16.5)"/>',
-  analogias: '<circle cx="5.5" cy="7" r="2.5" class="f"/><path d="M9.5 7h5"/><circle cx="18.5" cy="7" r="2.5"/><rect x="3" y="14.5" width="5" height="5" rx="1" class="f"/><path d="M9.5 17h5"/><rect x="16" y="14.5" width="5" height="5" rx="1" class="gs"/>',
-  fluidez: '<path d="M3 6.2l1.8 1.8L8 4.5M3 17.7l1.8 1.8L8 16"/><path d="M11.5 6.5H21M11.5 12.2H21M11.5 18H21"/><circle cx="5.5" cy="12.2" r=".8" class="f"/>',
-  lectura: '<path d="M12 6.5C10 5 7 4.5 3 4.8v13.4c4-.3 7 .3 9 1.8 2-1.5 5-2.1 9-1.8V4.8c-4-.3-7 .2-9 1.7zM12 6.5V20"/><path d="M15 9.5l3-.4M15 13l3-.4" class="gs"/>',
-  series: '<rect x="3" y="15" width="3.6" height="5" rx=".8" class="f"/><rect x="8" y="11.5" width="3.6" height="8.5" rx=".8" class="f"/><rect x="13" y="8" width="3.6" height="12" rx=".8" class="f"/><path d="M18.3 6.2a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.8.7-.8 1.4M20.2 12v.1" class="gs"/>',
-  logica: '<path d="M9 17.5h6M10 20.5h4"/><path d="M12 3a6.2 6.2 0 0 0-3.7 11.2c.5.4.7.9.7 1.5v1.8h6v-1.8c0-.6.2-1.1.7-1.5A6.2 6.2 0 0 0 12 3z"/><circle cx="12" cy="9.3" r="1.9" class="f"/>',
-  comparar: '<path d="M12 4v15.5M8 19.5h8M5 7l14-1.5"/><path d="M2.5 13.5L5 7l2.5 6.5a2.6 2.6 0 0 1-5 0z" class="f"/><path d="M16.5 12L19 5.5l2.5 6.5a2.6 2.6 0 0 1-5 0z"/>',
-  clasificar: '<path d="M3 13.5V19a1 1 0 0 0 1 1h5.5a1 1 0 0 0 1-1v-5.5M13.5 13.5V19a1 1 0 0 0 1 1H20a1 1 0 0 0 1-1v-5.5"/><circle cx="6.8" cy="15.8" r="1.9" class="f"/><rect x="15.5" y="14" width="3.6" height="3.6" rx=".6" class="gs"/><path d="M10 8.5L7.5 11M14 8.5l2.5 2.5"/><circle cx="12" cy="5.5" r="1.9" class="f"/>',
-  cronologia: '<path d="M3 15.5h18"/><circle cx="6" cy="15.5" r="2" class="f"/><circle cx="12" cy="15.5" r="2" class="f"/><circle cx="18" cy="15.5" r="2" class="f"/><path d="M6 11V8.5M12 11V6M18 11V3.5"/>',
-  diferente: '<circle cx="5.5" cy="5.5" r="2.3"/><circle cx="12" cy="5.5" r="2.3"/><circle cx="18.5" cy="5.5" r="2.3"/><circle cx="5.5" cy="12" r="2.3"/><rect x="9.7" y="9.7" width="4.6" height="4.6" rx=".6" class="f"/><circle cx="18.5" cy="12" r="2.3"/><circle cx="5.5" cy="18.5" r="2.3"/><circle cx="12" cy="18.5" r="2.3"/><circle cx="18.5" cy="18.5" r="2.3"/>',
-  stroop: '<path d="M4 19L9.5 5 15 19M6 14h7"/><circle cx="18.5" cy="7" r="2.7" class="f"/><circle cx="18.5" cy="16" r="2.7" class="g"/>',
-  tocar: '<path d="M7 16l4.5-7 6 5.5"/><circle cx="6" cy="17.5" r="3" class="f"/><circle cx="11.8" cy="7" r="3"/><circle cx="18.5" cy="15.5" r="3"/>',
-  simon: '<path d="M11 3.2A8.8 8.8 0 0 0 3.2 11H7a5 5 0 0 1 4-4z"/><path d="M13 3.2A8.8 8.8 0 0 1 20.8 11H17a5 5 0 0 0-4-4z" class="f"/><path d="M3.2 13A8.8 8.8 0 0 0 11 20.8V17a5 5 0 0 1-4-4z"/><path d="M20.8 13A8.8 8.8 0 0 1 13 20.8V17a5 5 0 0 0 4-4z"/>',
-  recordar: '<rect x="2.5" y="4" width="15" height="12" rx="1.8"/><path d="M2.5 13l4-4 3.5 3.5 2.5-2.5 5 5"/><circle cx="18" cy="17.5" r="4" class="f"/><path d="M16.2 17.6l1.3 1.3 2.3-2.5" style="stroke:var(--paper)"/>',
-  emparejar: '<rect x="2.5" y="4" width="8" height="7" rx="1.4" class="f"/><rect x="2.5" y="13.5" width="8" height="7" rx="1.4"/><path d="M15.5 6h6M15.5 9h4M15.5 15.5h6M15.5 18.5h4"/><path d="M11.5 7.5h2M11.5 17h2" class="gs"/>',
-  detalle: '<rect x="2.5" y="4" width="13" height="11" rx="1.6"/><path d="M2.5 12l3.5-3.5 3 3"/><circle cx="15.5" cy="14.5" r="4.2" class="f"/><path d="M18.6 17.6L22 21"/>',
-  donde: '<path d="M12 21c-3.5-3.8-6-6.7-6-10a6 6 0 0 1 12 0c0 3.3-2.5 6.2-6 10z"/><rect x="9.7" y="8.5" width="4.6" height="4.6" rx=".8" class="f"/><path d="M3 21h4M17 21h4" class="gs"/>',
-  reconocer: '<rect x="2.5" y="4.5" width="19" height="15" rx="2"/><circle cx="8" cy="10" r="2.4" class="f"/><path d="M4.8 16.5c.5-2 1.8-3 3.2-3s2.7 1 3.2 3M14 9h5M14 12.5h5M14 16h3"/>',
-  patron: '<rect x="3" y="3" width="5.2" height="5.2" rx="1" class="f"/><rect x="9.4" y="3" width="5.2" height="5.2" rx="1"/><rect x="15.8" y="3" width="5.2" height="5.2" rx="1"/><rect x="3" y="9.4" width="5.2" height="5.2" rx="1"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1" class="f"/><rect x="15.8" y="9.4" width="5.2" height="5.2" rx="1" class="f"/><rect x="3" y="15.8" width="5.2" height="5.2" rx="1"/><rect x="9.4" y="15.8" width="5.2" height="5.2" rx="1" class="f"/><rect x="15.8" y="15.8" width="5.2" height="5.2" rx="1"/>',
-  secuencia_img: '<rect x="2.5" y="8" width="9.5" height="8" rx="1.4" class="f"/><path d="M14.5 8.5v7M17.5 9.5v5"/><path d="M4 20h15M16.5 17.7L19 20l-2.5 2.3" class="gs"/><path d="M5 4.5h4"/>',
-};
-// [título, juegos]. Aquí están todos los ejercicios de la app: uno nuevo necesita su línea, su icono y sus textos en ayuda.js
+// [título, juegos]. Aquí están todos los ejercicios de la app: uno nuevo necesita su línea, su icono (iconos.js) y sus textos en ayuda.js
 const GAME_SECTIONS = [
   ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['atril', 'Forma palabras con unas fichas'], ['vecinas', 'Une letras que se tocan'], ['crucigrama', 'Pequeño y con definiciones sencillas'], ['grupos', 'Dieciséis palabras con trampa'], ['sopa', 'Busca las palabras escondidas'],
     ['intrusa', 'Una no es como las demás'], ['sinonimos', 'Lo mismo o lo contrario'], ['titulos', 'Falta una palabra'], ['ordenar', 'Pon cada palabra en su sitio'], ['anagrama', 'Con las letras sale una palabra'], ['analogias', 'Busca la misma relación'], ['fluidez', 'Marca todas las que valgan'], ['lectura', 'Un texto y unas preguntas']]],
@@ -778,7 +729,7 @@ function games() {
   const off = settings().off, fav = favs(), plus = allPlus();
   const gcard = (id, desc, badge, label, open) => {
     const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
-      h('span', { class: 'gtop' }, h('span', { class: 'gic', html: `<svg viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>` }), badge),
+      h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), badge),
       h('b', {}, exercise(id).name), h('small', {}, desc), plusTag(plus(id)));
     tap(b, open); return b;
   };
@@ -792,10 +743,10 @@ function games() {
     const lv = gameNow(id), duo = hasDuel(id) ? h('span', { class: 'gduo', html: DUEL_ICON }) : null;
     return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También para dos' : ''}`, () => { set('nivelVisto', 1); go('juego/' + id); });
   };
-  // Los favoritos, los primeros; cada tarjeta conserva el color de su grupo. Sin favoritos no hay pestaña
+  // Los favoritos, los primeros. Sin favoritos no hay pestaña
   const favPage = (page) => {
     const grid = h('div', { class: 'games favg' + (fav.length > MANY ? ' many' : fav.length <= 4 ? ' few' : '') });
-    for (const { id, desc, si } of fav) { const c = levelCard(id, desc); c.classList.add('s' + si); grid.append(c); }
+    for (const { id, desc } of fav) { grid.append(levelCard(id, desc)); }
     page.append(grid);
   };
   pager(w, (fav.length ? [['Favoritos', favPage]] : []).concat(GAME_SECTIONS.map(([title, list], si) => [SECTION_TAB[title], (page) => {
@@ -832,7 +783,7 @@ function games() {
 // «Las monedas»: el baremo completo y lo que da ahora cada juego
 function monedasScreen() {
   baremoScreen({ layout, appbar, pager, lrow }, { back: () => go(monDe), tab: monDe, secs: gameSections().map(([t, l]) => [SECTION_TAB[t], l.map(([id]) => id)]).filter(([, l]) => l.length), name: (id) => exercise(id).name, levelOf: gameNow,
-    icon: (id) => `<svg class="gsvg" viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>`, open: (id) => { origin = 'monedas'; go('juego/' + id); } });
+    icon: (id) => GAME_ICONS[id] || '', open: (id) => { origin = 'monedas'; go('juego/' + id); } });
 }
 const kpi = (v, l) => h('div', { class: 'kpi' }, h('b', {}, String(v)), h('span', {}, l));
 
@@ -913,7 +864,7 @@ function settingsScreen() {
   w.append(
     ...group('Juego',
       lrow({ icon: 'aspecto', title: 'Personalizar', sub: 'Colores, letra y más', value: (PALETAS.find(([k]) => k === s.palette) || PALETAS[0])[1], onTap: () => go('ajustes/aspecto') }),
-      lrow({ icon: 'sonido', tone: 'plum', title: 'Sonido', sub: s.sound !== false ? 'Con juegos de música' : 'Sin juegos de música', toggle: { on: s.sound !== false, change: (v) => { upd((x) => (x.sound = v)); const sb = app.querySelector('.lrow[role=switch] small'); if (sb) sb.textContent = v ? 'Con juegos de música' : 'Sin juegos de música'; } } }),
+      lrow({ icon: 'sonido', tone: 'plum', title: 'Sonido', sub: sonidoEnBreve(s), onTap: () => go('ajustes/sonido') }),
       lrow({ icon: 'opciones', tone: 'night', title: 'Cómo se juega', sub: 'Misión, memorizar, tiempo…', onTap: () => go('ajustes/opciones') }),
       townRow(), graficosRow()),
     ...group('Qué sale',
@@ -967,13 +918,14 @@ const SUBSETTINGS = {
     w.append(list);
   },
   aspecto: lookScreen,
+  sonido() { const w = subLayout('Sonido'); pantallaSonido(w.appendChild(h('div', { class: 'son' })), { lrow, group, seg, choiceSheet, upd }); },
   graficos() { const w = subLayout('Gráficos', 'Cómo se ven el pueblo y la casa aquí'); w.append(panelGraficos()); },
   // Qué juegos se quieren ver, con las mismas pestañas que la pantalla «Juegos»
   juegos() {
     const w = layout({ bar: appbar({ title: 'Juegos', sub: 'Elige los que quieres ver', back: () => go('ajustes') }), tab: 'ajustes', cls: 'fill settings' });
     const off = settings().off;
     pager(w, GAME_SECTIONS.map(([title, list]) => [SECTION_TAB[title], (page) => page.append(
-      h('div', { class: 'list' }, ...list.filter(([id]) => exercise(id)).map(([id]) => lrow({ svg: `<svg class="gsvg" viewBox="0 0 24 24">${GAME_ICONS[id] || ''}</svg>`, title: exercise(id).name, toggle: { on: !off[id], change: (v) => upd((x) => { if (v) delete x.off[id]; else x.off[id] = 1; }) } }))),
+      h('div', { class: 'list' }, ...list.filter(([id]) => exercise(id)).map(([id]) => lrow({ svg: GAME_ICONS[id] || '', title: exercise(id).name, toggle: { on: !off[id], change: (v) => upd((x) => { if (v) delete x.off[id]; else x.off[id] = 1; }) } }))),
       h('p', { class: 'note lnote' }, 'Los que quites no salen en «Juegos», ni al azar ni en la misión. Si los vuelves a poner, siguen en el nivel que tenían.'))]), 'quitar');
   },
   temas() {
@@ -1084,9 +1036,8 @@ function lookScreen() {
     }],
     ['Detalles', (p) => {
       const pat = radios('lk-pat', DIBUJOS, s.pattern, ([k, name]) => [h('i', { 'data-dibujo': k }), h('b', {}, name)], (v) => change((x) => (x.pattern = v)));
-      p.append(head('Dibujo del azulejo'), pat, ...group('Al jugar',
-        lrow({ title: 'Sonido de fichas', sub: 'Un golpecito al colocar cada pieza', toggle: { on: s.clicks, change: (v) => { upd((x) => (x.clicks = v)); if (v) click(); } } }),
-        canBuzz() ? lrow({ title: 'Vibración', sub: 'Muy corta, al colocar cada pieza', toggle: { on: s.haptic, change: (v) => { upd((x) => (x.haptic = v)); if (v) buzz(18); } } }) : null));
+      p.append(head('Dibujo de fondo'), pat, ...(canBuzz() ? group('Al jugar',
+        lrow({ title: 'Vibración', sub: 'Muy corta, al colocar cada pieza', toggle: { on: s.haptic, change: (v) => { upd((x) => (x.haptic = v)); if (v) buzz(18); } } })) : []));
     }],
   ], 'aspecto');
 }
@@ -1205,7 +1156,11 @@ async function credits() {
   w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Sonidos del pueblo'),
     h('p', { class: 'note' }, 'Son grabaciones de campos, pueblos y animales, casi todas hechas en España, tomadas de ', enlace('https://aporee.org/maps/', 'radio aporee'), ' y ', enlace('https://freesound.org', 'Freesound'), '. Están recortadas, limpias de ruido e igualadas de volumen. Cada una conserva la licencia de su original.'),
     ...AUTORES.map(([quien, lic, l]) => h('details', {}, h('summary', {}, `${quien} (${l.length})`), h('p', { class: 'note' }, 'Licencia: ', cc(lic), '.'), h('p', { class: 'note' }, ...l.flatMap(([n, u], i) => [i ? ', ' : '', enlace(u, n)]), '.'))),
-    h('p', { class: 'note' }, 'Las voces de los vecinos son sintéticas. Se han hecho con ', enlace('https://github.com/rhasspy/piper', 'Piper'), ' (voces davefx, ', cc('CC0'), ', y sharvard, creada con el ', enlace('https://datashare.ed.ac.uk/handle/10283/574', 'Sharvard Corpus'), ' de Vincent Aubanel, María Luisa García Lecumberri y Martin Cooke, ', cc('CC BY 4.0'), ') y con ', enlace('https://huggingface.co/hexgrad/Kokoro-82M', 'Kokoro'), ', de hexgrad (Apache 2.0).')));
+    h('p', { class: 'note' }, 'Las voces de los vecinos son sintéticas. Se han hecho con ', enlace('https://huggingface.co/hexgrad/Kokoro-82M', 'Kokoro'), ', de hexgrad (Apache 2.0). Para el acento se han tomado como referencia las entrevistas de Berlanga y Alanís del ', enlace('https://corpusrural.es', 'Corpus Oral y Sonoro del Español Rural'), ', dirigido por Inés Fernández-Ordóñez; en la app no hay nada de ellas.')));
+  const { PIEZAS } = await import('./musica-lista.js');
+  w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Música de fondo'),
+    h('p', { class: 'note' }, 'Las obras son de dominio público, y las grabaciones, de dominio público o con licencias libres. Están recortadas e igualadas de volumen, y cada una conserva la licencia de su original.'),
+    ...PIEZAS.map(([, t, a, , quien, lic, url]) => h('details', {}, h('summary', {}, `${t}, de ${a}`), h('p', { class: 'note' }, `${quien}. Licencia: `, cc(lic), '. ', enlace(url, 'Página original'), '.')))));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Personajes'),
     h('p', { class: 'note' }, 'Los cuerpos, las caras, el pelo y parte de la ropa parten de los modelos de ', enlace('https://github.com/makehumancommunity/makehuman', 'MakeHuman'), ' (', cc('CC0'), '). Los trajes de flamenca y de nazareno, la mantilla y otras prendas son propias de NurIA.'),
     h('p', { class: 'note' }, 'Las formas de andar vienen de ', enlace('https://doi.org/10.5281/zenodo.8127870', '100STYLE'), ', movimientos de una persona real grabados por Ian Mason, Sebastian Starke y Taku Komura (', cc('CC BY 4.0'), '); están resumidos y adaptados a cada cuerpo.'),
@@ -1258,9 +1213,10 @@ async function boot() {
   await Promise.race([mio.carga(), new Promise((ok) => setTimeout(ok, 1500))]);
   // Como en una app: sin menú de «guardar imagen» al dejar el dedo pulsado
   document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea,a[href],.art-body')) e.preventDefault(); });
-  initFavoritos({ layout, appbar, pager, sections: () => gameSections().map(([t, l]) => [t, l.filter(([id]) => exercise(id)), GAME_SECTIONS.findIndex(([x]) => x === t)]), tab: (t) => SECTION_TAB[t], name: (id) => exercise(id).name, icon: (id) => GAME_ICONS[id] || '',
+  initFavoritos({ layout, appbar, pager, sections: () => gameSections().map(([t, l]) => [t, l.filter(([id]) => exercise(id))]), tab: (t) => SECTION_TAB[t], name: (id) => exercise(id).name, icon: (id) => GAME_ICONS[id] || '',
     open: (r) => { origin = curRoute() === 'inicio' ? 'inicio' : 'juegos'; go(r); } });
   initArticulos({ go, layout, appbar, onBack: (f) => { screenBack = f; } });
+  empiezaMusica(toast);
   startNav(); cintaPruebas(go); // PRUEBAS
   window.addEventListener('popstate', onPop);
   route();

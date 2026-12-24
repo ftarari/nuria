@@ -1,36 +1,25 @@
 #!/usr/bin/env python3
-"""Convierte en audio lo que dicen los vecinos (voces.json).
+"""Convierte en audio lo que dicen los vecinos (voces.json), con el acento de la zona (habla.py).
 
 Uso: voces.py MODELOS SALIDA [voz o clip…]   (por ejemplo, h1 m2 o 's_*_dias')
-Voces sintéticas de uso libre, con sherpa-onnx y sin conexión:
-  davefx y sharvard (Piper, es_ES) y kokoro (kokoro-multi-lang-v1_0).
-Cada personaje sale de una de ellas; «tono» cambia a la vez la altura y el tamaño de la voz
-(como una persona mayor o menor) y «lento» estira la frase.
-Si está el reconocedor de voz, comprueba que cada frase se entiende y se queda con la mejor toma.
+Las voces son sintéticas y de uso libre: mezclas de las de Kokoro, sin conexión. Cada personaje es una mezcla; «tono»
+cambia a la vez la altura y el tamaño de la voz (como una persona mayor o menor), «lento» estira la frase y «seseo» dice si
+pronuncia la z como s. Los abuelos llevan el acento más marcado.
+Si está el reconocedor de voz (sherpa-onnx), comprueba que cada frase se entiende y se queda con la mejor toma.
 """
 import glob, json, os, re, sys, unicodedata
 from fnmatch import fnmatch
-import numpy as np, sherpa_onnx as so
-from scipy.signal import resample_poly
+import numpy as np
 AQUI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, AQUI)
 from cortes import mp3, orla, paso, sonoridad, tope
 SR, KBPS = 24000, 32
-
-
-def motor(modelos, m):
-    if m == 'kokoro':
-        d = glob.glob(f'{modelos}/*kokoro*/*/')[0]
-        c = so.OfflineTtsModelConfig(kokoro=so.OfflineTtsKokoroModelConfig(model=d + 'model.onnx', voices=d + 'voices.bin', tokens=d + 'tokens.txt',
-            data_dir=d + 'espeak-ng-data', lang='es'), num_threads=1)
-    else:
-        d = glob.glob(f'{modelos}/*es_ES-{m}*/*/')[0]; o = glob.glob(d + '*.onnx')[0]
-        c = so.OfflineTtsModelConfig(vits=so.OfflineTtsVitsModelConfig(model=o, tokens=d + 'tokens.txt', data_dir=d + 'espeak-ng-data', noise_scale=.6, noise_scale_w=.7), num_threads=1)
-    return so.OfflineTts(so.OfflineTtsConfig(model=c, max_num_sentences=1))
+TOMAS = ((1, 0), (.97, 0), (.94, 20), (.92, 40), (1.05, 0), (1.1, 20))  # cuánto se estira cada intento y cuánto se alargan los silencios
 
 
 def reconocedor(modelos):
     d = glob.glob(f'{modelos}/*parakeet*/*/')
     if not d: return None
+    import sherpa_onnx as so
     d = d[0]; r = so.OfflineRecognizer.from_transducer(encoder=d + 'encoder.int8.onnx', decoder=d + 'decoder.int8.onnx', joiner=d + 'joiner.int8.onnx', tokens=d + 'tokens.txt', model_type='nemo_transducer', num_threads=1)
     def oye(x, sr):
         s = r.create_stream(); s.accept_waveform(sr, np.pad(x, int(.3 * sr)).astype(np.float32)); r.decode_stream(s); return s.result.text
@@ -63,15 +52,15 @@ def frases(V):
     for v in V['voces_propios']:
         q = V['voces'][v]['quien']; g = 'nino' if q in ('nino', 'nina') else 'mayor' if q in ('abuelo', 'abuela') else 'joven'
         R += [(f'p_{v}_{i}', v, t) for i, t in enumerate(V['propios'][g])]
-    for c in V['charlas']: R += [(f"c_{c['id']}_{i}", v, t) for i, (v, t) in enumerate(c['d'])]
+    for c in V['charlas']: R += [(f"c_{c['id']}_{k}_{i}", p[i % 2], t) for k, p in enumerate(c['voces']) for i, t in enumerate(c['dice'])]
     return R
 
 
-def di(tts, d, texto, toma=0):
-    r = d['tono']; g = tts.generate(texto, sid=d.get('s', 0), speed=1 / (d.get('lento', 1) * r) * (1 + .03 * toma))
-    x = np.array(g.samples, np.float64); sr = g.sample_rate
+def di(k, d, texto, toma=0):
+    from habla import acento, fonemas
+    r = d['tono']; x = k.di(acento(fonemas(texto), d.get('seseo', False), d['quien'].startswith('abuel')), d['mezcla'], d.get('lento', 1) * r * TOMAS[toma][0], TOMAS[toma][1])
     # Más agudo y más pequeño a la vez: leerlo más deprisa (la frase ya salió más lenta para compensar)
-    x = np.interp(np.arange(0, len(x) - 1, r * sr / SR), np.arange(len(x)), x) if abs(r * sr / SR - 1) > 1e-6 else x
+    x = np.interp(np.arange(0, len(x) - 1, r), np.arange(len(x)), x) if r != 1 else x
     x = recorta(paso(x, SR, 90), SR); x = orla(x, SR, .01, .05)
     return tope(x * 10 ** ((-19 - sonoridad(x, SR)) / 20), SR, .85)
 
@@ -79,11 +68,15 @@ def di(tts, d, texto, toma=0):
 if __name__ == '__main__':
     modelos, dst = sys.argv[1:3]; solo = sys.argv[3:]; os.makedirs(dst, exist_ok=True)
     V = json.load(open(os.path.join(AQUI, 'voces.json'), encoding='utf-8')); F = [f for f in frases(V) if not solo or any(f[1] == s or fnmatch(f[0], s) for s in solo)]
-    motores = {}; oye = reconocedor(modelos); R = {}
+    from habla import Kokoro, fonemas
+    k = Kokoro(modelos); oye = reconocedor(modelos); R = {}
+    # Dos o tres palabras no le bastan al reconocedor para saber en qué idioma está: se le añade una frase detrás
+    tras = '¿Cómo estás, vecina?'; cola = np.r_[np.zeros(int(.15 * SR)), k.di(fonemas(tras), {28: 1})]
     for clip, v, t in F:
-        d = V['voces'][v]; m = d['m']; motores[m] = motores.get(m) or motor(modelos, m); mejor = None
-        for toma in range(4):
-            x = di(motores[m], d, t, toma); o = oye(x, SR) if oye else t; e = error(t, o)
+        d = V['voces'][v]; mejor = None
+        for toma in range(len(TOMAS)):
+            x = di(k, d, t, toma); corta = len(t.split()) < 4; o = oye(np.r_[np.zeros(4000), x, cola] if corta else x, SR) if oye else t
+            e = error(t + tras if corta else t, o) * (3 if corta else 1)
             if mejor is None or e < mejor[0] - .02: mejor = (e, x, o)
             if mejor[0] < .06: break
         e, x, o = mejor; f = os.path.join(dst, clip + '.mp3'); mp3(x, SR, KBPS, f)

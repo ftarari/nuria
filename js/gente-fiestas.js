@@ -45,6 +45,28 @@ export const SEQUITO = [
 // Los que salen a la calle a verla: niños y mayores, abrigados
 const MIRONES = []; export const publico = (i) => { if (!MIRONES.length) { const a = busca(1000, 6, true), b = busca(1100, 9, false); for (let k = 0; k < 15; k++) MIRONES.push(k % 5 === 1 || k % 5 === 3 ? a.shift() : b.shift()); } const n = MIRONES[i % 15]; return { n, v: { ...abriga(vecino(n), n), quieta: i % 2 ? 'neutra' : vecino(n).quieta } }; };
 
+// ---------------- La Semana Santa ----------------
+// Hacia dónde llevan los brazos (js/gente-andares.js): el cirio, al cuadril; las varas largas, con las dos manos; el tambor y la corneta
+const brazos = (a, b, c = [0.1, 0.25, 1]) => [-1, 1].flatMap((s) => { const l = s > 0 ? '_l' : '_r', k = (v) => [v[0] * s, v[1], v[2]]; return [['upperarm' + l, ...k(a)], ['lowerarm' + l, ...k(b), s * 0.6], ['hand' + l, ...k(c), s]]; });
+export const LLEVA = { cirio: [['upperarm_r', -0.3, -0.9, -0.1], ['lowerarm_r', 0, 0.08, 1, -0.6], ['hand_r', 0.1, 0.25, 1, -1]], zurdo: [['upperarm_l', 0.3, -0.9, -0.1], ['lowerarm_l', 0, 0.08, 1, 0.6], ['hand_l', -0.1, 0.25, 1, 1]], vara: brazos([0.22, -0.88, 0.36], [-0.5, 0.2, 0.84]), corneta: brazos([0.45, -0.68, 0.55], [-0.62, 0.7, 0.34], [-0.5, 0.6, 0.6]), tambor: brazos([0.3, -0.92, 0.12], [-0.3, -0.22, 0.92], [-0.3, -0.5, 0.8]) };
+const OSCURO = [0x1D1F27, 0x23252E, 0x2A2A30, 0x1B1D28], NEGRA = 0x17161A;
+const hace = (n, nombre, f, quieta = 'neutra') => ({ n, v: { nombre, anda: 'normal', quieta, f: { ojos: 0, pelo: ['corto', 'negro'], ...f } } }), suerte = (n, k) => { const x = Math.sin(n * 71.3 + k * 37.9) * 43758.5453; return x - Math.floor(x); };
+const cuerpo = (n, nino) => { const h = suerte(n, 1) < 0.55 ? H : F; return { hombre: h, edad: nino ? 0.2 + suerte(n, 2) * 0.2 : 1 + suerte(n, 2) * 0.7, peso: suerte(n, 3) * 0.6 - 0.3, alto: suerte(n, 4) * 1.2 - 0.6, tono: ['clara', 'trigo', 'morena'][Math.floor(suerte(n, 5) * 3)] }; };
+const traje = (c, corbata = 0x7A2430) => [['traje_chaq', c, corbata], ['traje_pant', c], ['mocasin', 0x17151A, 0, 0, 0.4]];
+// T: el tramo de la hermandad (js/semana-santa.js) · n: número de vecino, para que salga siempre igual
+export function nazareno(T, n, nino) {
+  const f = cuerpo(n, nino); if (T.traje) { const v = vecino(n), h = v.f.hombre > 0.5; return { n, v: { ...v, quieta: 'neutra', f: { ...v.f, edad: Math.max(1, v.f.edad), ropa: h ? traje(OSCURO[n % 4]) : [['blusa_f', NEGRA], ['falda_midi', NEGRA], ['rebeca', OSCURO[n % 4]], ['mocasin', NEGRA]] } } }; }
+  return hace(n, 'Nazareno', { ...f, ropa: [['habito', T.tunica, T.cinto], ['capirote', T.capirote], ...(T.capa == null ? [] : [['capa', T.capa]]), ['zapato', 0x1C1816]] });
+}
+export const acolito = (n, c) => hace(n, 'Acólito', { ...cuerpo(n), edad: 0.75 + suerte(n, 2) * 0.35, hombre: H, ropa: [['habito', 0xF4F1E8, c], ['zapato', 0x1C1816]] });
+export const capataz = (n) => hace(n, 'Capataz', { hombre: H, edad: 1.5, peso: 0.4, tono: 'trigo', pelo: ['corto', 'gris'], cejas: 1, barba: 0.2, ropa: traje(NEGRA, NEGRA) }, 'atras');
+export const musico = (n) => hace(n, 'Músico', { ...cuerpo(n), pelo: ['corto', 'negro'], ropa: [['traje_chaq', 0x25315A, 0xC9A24A], ['traje_pant', 0x25315A], ['mocasin', 0x17151A, 0, 0, 0.4], ['gorra', 0x25315A, 0xC9A24A]] });
+// Los que la ven pasar. luto: el jueves y el viernes, hay mujeres con mantilla y hombres de oscuro
+export function devoto(i, luto) {
+  const n = busca(1400, 30, i % 5 === 2)[i], v = vecino(n), h = v.f.hombre > 0.5; if (!luto || v.f.edad < 0.5 || i % 3 === 0) return { n, v: { ...v, quieta: i % 2 ? 'neutra' : v.quieta } };
+  return { n, v: { ...v, quieta: i % 2 ? 'neutra' : v.quieta, f: { ...v.f, pelo: h ? v.f.pelo : ['mono', v.f.pelo[1]], ropa: h ? traje(OSCURO[i % 4], NEGRA) : [['blusa_f', NEGRA], [i % 2 ? 'falda_midi' : 'falda_tubo', NEGRA], ['mantilla', 0x141216], ['mocasin', NEGRA, 0, 0, 0.4]] } } };
+}
+
 // ---------------- Ropa de abrigo ----------------
 const LANAS = [[0xA3202B, 0xF1EEE6], [0x2F5E46, 0xE7DCC4], [0x7A2430, 0xC9A05A], [0x33506E, 0xE7DCC4], [0xE7DCC4, 0x7A2430], [0x4A4A52, 0xC9CCCE], [0xB98F47, 0x5A3A22]], ABRIGOS = [0x55604E, 0x3A4A5E, 0x6B4A38, 0x7A2430, 0x2B3448, 0x4A4438, 0x5A2F3A, 0x3E4148];
 const FUERA = /chaq|rebeca|manton|capa/, GORRO = /gorra|boina|fedora|panuelo/;

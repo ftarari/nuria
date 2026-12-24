@@ -375,7 +375,7 @@ const parejasSon = {
   mount(el, s, done) {
     rules(el, 'Encuentra las parejas de sonidos', 'Toca dos cartas para escucharlas. Si suena la misma música, son pareja.');
     const n = s.cards.length, c = n <= 6 ? 3 : 4;
-    const g = h('div', { class: 'cards mu-cards n' + n, style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))` } });
+    const g = h('div', { class: 'cards mu-cards n' + n, style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))`, '--ca': Math.ceil(n / (n <= 6 ? 1 : 2)), '--ra': n <= 6 ? 1 : 2 } });
     const status = h('p', { class: 'mu-status mu-st2', 'aria-live': 'polite' });
     const say = (t) => { status.innerHTML = t; };
     let open = [], found = 0, tries = 0, turno = 0, over = false;

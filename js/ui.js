@@ -2,6 +2,7 @@
 import { settings } from './store.js';
 import { esc } from './util.js';
 import { touch, pop, wiggle, burst, anim } from './anim.js';
+import { efecto } from './efectos.js';
 
 export function h(tag, attrs = {}, ...kids) {
   const el = document.createElement(tag);
@@ -72,13 +73,31 @@ export function bgImage(el, item) {
   }
 }
 
+// ¿Pantalla ancha? La misma condición que css/ancho.css: ordenador o tableta tumbada; un móvil, ni tumbado
+export const ancha = () => matchMedia('(min-width:760px) and (min-height:521px) and (min-aspect-ratio:1/1)').matches;
+// Los textos de los juegos están escritos para el móvil: los mandos, debajo del tablero, y ampliar con dos dedos. En pantalla
+// ancha van al lado y, con ratón, se amplía con la rueda: aquí(texto) lo dice como es. Un texto que se queda vacío no se enseña
+const AL_LADO = [['oca una ficha de abajo', 'oca una de tus fichas'], ['a la definición de abajo', 'a la definición'], ['Elige abajo la marca', 'Elige la marca'], ['Elige un color abajo', 'Elige un color'],
+  ['vale abajo y también', 'vale antes de colocarla y también'], ['fuera, abajo. Arrástralas hacia arriba hasta su sitio', 'fuera, al lado. Arrástralas hasta su sitio'], ['Hacia los lados, la bandeja se desliza', 'La bandeja se desliza hacia abajo'],
+  ['devolverla abajo', 'devolverla a la bandeja'], ['piezas desde abajo', 'piezas'], ['El recuadro de arriba', 'El recuadro grande'], ['Arriba está el encargo', 'Al lado está el encargo'], ['Arriba ves', 'Al lado ves'],
+  ['Arriba puedes cambiar', 'También puedes cambiar'], ['el máximo: arriba pone', 'el máximo: también se dice']];
+const CON_RATON = [['on dos dedos', 'on la rueda del ratón'], [', y con uno moverlo', ', y moverlo arrastrando'], ['Pasa el dedo de', 'Arrastra el ratón de'], ['pasa el dedo de', 'arrastra el ratón de'], ['pasa el dedo por', 'arrastra el ratón por'],
+  ['desliza el dedo', 'arrastra el ratón'], ['Desliza el dedo hacia un lado', 'Arrastra el ratón hacia un lado, o usa las flechas'], ['arrastra el dedo', 'arrastra el ratón'], ['Mientras la arrastras, también gira si tocas la pantalla con otro dedo.', '']];
+export const adapta = (t) => !ancha() ? t : [...AL_LADO, ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? CON_RATON : [])].reduce((x, [a, b]) => x.replace(a, b), t);
+
 // Caja que ocupa el alto libre de la pantalla del reto: el tablero de dentro crece o se encoge
 // para caber sin que haya que desplazar la pantalla. ar = ancho / alto del tablero.
 // max (opcional): ancho máximo del tablero en píxeles, para que no crezca de más en pantallas grandes.
 export function fit(board, ar = 1, min = 180, max = 0) {
   const st = { '--ar': String(ar), '--fmin': min + 'px' };
   if (max) st['--fmax'] = max + 'px';
-  return h('div', { class: 'fit', style: st }, board);
+  const caja = h('div', { class: 'fit', style: st }, board);
+  // En pantalla ancha (css/ancho.css) el tablero va a la izquierda y lo demás, a su lado. Para centrar el conjunto, la pantalla
+  // del reto tiene que saber qué forma tiene su tablero, que en algunos juegos cambia al cargar la imagen
+  const avisa = () => { let p = caja.parentElement; if (p && p.matches('.du-w-hold')) p = p.parentElement; if (p) p.style.setProperty('--forma', caja.style.getPropertyValue('--ar')); };
+  queueMicrotask(avisa);
+  if (typeof MutationObserver === 'function') new MutationObserver(avisa).observe(caja, { attributes: true, attributeFilter: ['style'] });
+  return caja;
 }
 
 // Pregunta o tarea del reto, siempre a la vista
@@ -178,6 +197,7 @@ export function hideSheet() {
 // Hoja inferior de resultado
 // otro: { texto, fn }, un segundo botón más discreto
 export function feedback({ good, title, text, item, button = 'Continuar', otro = null }, onNext) {
+  efecto(good ? 'bien' : 'regular');
   const fig = item && item.img ? h('div', { class: 'exfig' }, img(item), h('div', {}, h('b', {}, item.label), item.caption ? h('div', { class: 'muted' }, item.caption) : null)) : null;
   const btn = h('button', { class: 'btn', type: 'button', 'data-back': true }, button);
   const b2 = otro ? h('button', { class: 'btn sec', type: 'button' }, otro.texto) : null; if (b2) tap(b2, () => { hideSheet(); otro.fn(); });

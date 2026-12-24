@@ -20,6 +20,9 @@ export const FIJOS = [
   v('José', H, 1.85, { peso: -0.2, tono: 'tostada', ojos: 0, pelo: ['corto', 'blanco'], barba: 0.3, cejas: 1, cara: { sonrisa: 0.3 }, ropa: [['camisa_m', 0x7A8C6A, 0xE8E2D0, 'lana'], ['jersey_m', 0x6B4A38], ['traje_pant', 0x3E3A36], ['zapato', 0x2E2018], ['boina', 0x24242A]] }, 'atras', 'atras'),
 ];
 
+// Con qué voz habla cada uno de los fijos, en su orden (js/ambiente.js). ma, hb, h2, m2 y n2 sesean; las demás distinguen s y z
+export const VOZ = ['ma', 'hb', 'm1', 'h2', 'mb', 'n2', 'ha', 'm3', 'h1', 'm2', 'n1', 'm3', 'h3', 'mb', 'ha'];
+
 const NOMBRES = [['Rosario', 'Isabel', 'Concha', 'Dolores', 'Ana', 'Manuela', 'Pilar', 'Reyes', 'Macarena', 'Inés', 'Teresa', 'Esperanza', 'Elena', 'Remedios'], ['Manolo', 'Juan', 'Joaquín', 'Andrés', 'Miguel', 'Luis', 'Fernando', 'Diego', 'Sebastián', 'Ángel', 'Pedro', 'Emilio', 'Vicente', 'Ramón']], NINOS = [['Alba', 'Triana', 'Marta', 'Sara', 'Paula'], ['Pablo', 'Hugo', 'Álvaro', 'Mario', 'Javi']];
 const SUAVES = [0xB8433A, 0x2F5E46, 0x3A4A6B, 0xC9A05A, 0x6B3A63, 0x5E7A99, 0xE7E1D4, 0xD98C6A, 0x4F6B5C, 0x8A3B3B, 0xEDE6D6, 0x7C93AE], OSCUROS = [0x33384A, 0x3E3A36, 0x4A4438, 0x2B3448, 0x5A5348, 0x4A4A52], VAQUERO = [0x3E5C86, 0x2F4466, 0x26282E, 0x5B7492], PIEL = ['clara', 'clara', 'trigo', 'trigo', 'trigo', 'morena', 'palida', 'tostada', 'oscura'], CUERO = [0x2A2220, 0x4A3426, 0x6B4326, 0x1E1A18];
 const azar = (n) => { let s = (n * 48271 + 12345) % 2147483647 || 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; r(); r(); r(); return r; };

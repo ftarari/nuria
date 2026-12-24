@@ -103,6 +103,7 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .pv-pay svg{width:16px;height:16px;flex:none}
 .pv-pay b{display:inline;font-size:inherit}
 .pv-lights{display:flex;flex-wrap:wrap;gap:7px;padding-bottom:4px}
+.pv-lights+.pv-lights:not(:empty){margin-top:8px;padding-top:11px;border-top:1px solid var(--line)}
 .pv-help{overscroll-behavior:contain}
 
 /* plano, si el móvil no puede con el 3D */
@@ -220,8 +221,8 @@ button.pv-coins{font:inherit;cursor:pointer}
 .pv-money p+ul{margin-top:4px}
 .gplus{display:inline-block;font-size:.74rem;line-height:1;font-weight:800;color:var(--gold-ink);background:var(--gold-soft);border-radius:999px;padding:4px 7px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .gcard{position:relative}
-.gcard .gplus{position:absolute;right:8px;bottom:-7px;padding:3px 7px;box-shadow:0 0 0 1.5px var(--paper)}
-.games.many .gplus{bottom:-5px;font-size:min(.68rem,3vw,12px);padding:2px 6px}
+.gcard .gplus{position:absolute;z-index:1;right:8px;bottom:-9px;padding:3px 7px;box-shadow:0 0 0 1.5px var(--paper)}
+.games.many .gplus{bottom:-9px;font-size:min(.68rem,3vw,12px);padding:1.5px 6px;box-shadow:0 0 0 1px var(--paper)}
 .lrow small>span:has(.gplus){display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}
 .lrow .gplus{padding:3px 7px}
 .monlink{display:inline-flex;align-items:center;gap:4px;margin:-7px -8px -9px;padding:7px 8px 9px;border:0;background:none;color:var(--green);font:700 inherit;font-size:1em;cursor:pointer}

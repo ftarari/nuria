@@ -50,13 +50,16 @@ const DEFAULTS = {
   pattern: 'laceria', // dibujo del azulejo
   motion: null,      // 'vivo' | 'normal' | 'poco'; sin elegir, normal (o ninguno si el móvil pide reducirlo)
   haptic: false,     // vibración corta al colocar piezas
-  clicks: false,     // sonido corto al colocar piezas
   off: {},           // juegos que no se quieren ver: { id: 1 }
   clock: {},         // juegos que se juegan con reloj: { id: 1 }. Sin nada elegido, ninguno
   fav: [],           // juegos favoritos, en el orden en que se han marcado
   noHelp: {},        // juegos cuyas instrucciones ya no salen al empezar («Ocultar en adelante»): { id: 1 }
   missionLen: 10,
-  sound: true,       // con «Sin sonido» los juegos de música no salen en la misión ni en los juegos al azar
+  musica: true,      // música tranquila de fondo (musica-fondo.js)
+  musicaVol: 1,      // 0 baja | 1 normal | 2 alta
+  efectos: true,     // al acertar, al ganar monedas y al terminar (efectos.js)
+  fichas: true,      // golpecito al colocar piezas
+  sound: true,       // todo el sonido. Sin él, los juegos de música no salen en la misión ni en los juegos al azar
 };
 export function settings() {
   const s = get('settings', {});

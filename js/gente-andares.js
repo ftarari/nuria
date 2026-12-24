@@ -47,7 +47,7 @@ export function crearEsqueleto(J) {
   const H = M.H, pad = H.padre; if (!IND.pelvis && IND.pelvis !== 0) H.huesos.forEach((h, i) => { IND[h] = i; });
   const d = (a, b) => Math.hypot(J[a * 3] - J[b * 3], J[a * 3 + 1] - J[b * 3 + 1], J[a * 3 + 2] - J[b * 3 + 2]), I = IND, pierna = d(I.thigh_l, I.calf_l) + d(I.calf_l, I.foot_l), apoyos = [];
   for (const l of ['l', 'r']) { const f = I['foot_' + l] * 3, b = I['ball_' + l] * 3, ux = J[b] - J[f], uz = J[b + 2] - J[f + 2]; apoyos.push([f / 3, J[f] - ux * 0.35, 0, J[f + 2] - uz * 0.35], [f / 3, J[b], 0, J[b + 2]], [b / 3, J[b] + ux * 0.55, 0, J[b + 2] + uz * 0.55]); } // talón, planta y punta
-  return { J, pad, L: new Float32Array(NB * 4), W: new Float32Array(NB * 4), P: new Float32Array(NB * 3), m: new Float32Array(NB * 16), pierna, apoyos, r: new Float32Array(3) };
+  return { J, pad, nombres: I, L: new Float32Array(NB * 4), W: new Float32Array(NB * 4), P: new Float32Array(NB * 3), m: new Float32Array(NB * 16), pierna, apoyos, r: new Float32Array(3) };
 }
 // Deja en e.L la postura de un ciclo (fase 0..1); w < 1 la mezcla con la que hubiera
 function pon(e, T, f, w) {
@@ -81,18 +81,26 @@ export function posa(e, s) {
   if (s.chepa) { gira(e, I.spine_02, 1, 0, 0, s.chepa * 0.5); gira(e, I.spine_03, 1, 0, 0, s.chepa * 0.5); gira(e, I.neck_01, 1, 0, 0, s.chepa * 0.2); gira(e, I.head, 1, 0, 0, -s.chepa * 0.9); }
   if (s.mira) { antes(e, I.spine_03, 0, 1, 0, s.mira[0] * 0.18); antes(e, I.neck_01, 0, 1, 0, s.mira[0] * 0.34); antes(e, I.head, 0, 1, 0, s.mira[0] * 0.48); gira(e, I.neck_01, 1, 0, 0, -s.mira[1] * 0.4); gira(e, I.head, 1, 0, 0, -s.mira[1] * 0.6); }
   for (const l of ['l', 'r']) { const E = M.H.ejes[l], c = s.manos ? s.manos[l === 'l' ? 0 : 1] : 0; gira(e, I['dedos1_' + l], E.dedos[0], E.dedos[1], E.dedos[2], c * 0.95); gira(e, I['dedos2_' + l], E.dedos[0], E.dedos[1], E.dedos[2], c * 1.1); gira(e, I['pulgar_' + l], E.pulgar[0], E.pulgar[1], E.pulgar[2], c * 0.45); }
-  matrices(e);
+  matrices(e, s.fuerza);
 }
 // A qué altura le queda la cadera, después de posa()
 export const altoCadera = (e) => e.P[IND.pelvis * 3 + 1];
-function matrices(e) {
-  const { J, pad, L, W, P, m, r } = e;
+// Gira v (de a hacia b, unitarios) y deja el cuaternión en o; g: cuánto se tuerce además sobre b
+function arco(o, i, ax, ay, az, bx, by, bz, g) {
+  let x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, w = 1 + ax * bx + ay * by + az * bz; if (w < 1e-4) { x = 0; y = az; z = -ay; w = 0; if (Math.hypot(y, z) < 0.01) { y = 1; z = 0; } } const l = 1 / Math.hypot(x, y, z, w);
+  if (!g) { o[i] = x * l; o[i + 1] = y * l; o[i + 2] = z * l; o[i + 3] = w * l; return; } eje(_q, bx, by, bz, g); mul(o, i, _q[0], _q[1], _q[2], _q[3], x * l, y * l, z * l, w * l);
+}
+const FZ = new Array(NB); // la dirección que se le manda a cada hueso
+// F: [[hueso, x, y, z, torsión]…]: hacia dónde apunta un hueso, diga lo que diga la postura (llevar un cirio, una cruz a cuestas). Los que cuelgan de él lo siguen
+function matrices(e, F) {
+  const { J, pad, L, W, P, m, r } = e; if (F) { FZ.fill(null); for (const q of F) FZ[IND[q[0]]] = q; }
   for (let i = 0; i < NB; i++) {
     const o = i * 4, p = pad[i];
     if (p < 0) { for (let k = 0; k < 4; k++) W[k] = L[k]; P[0] = J[0] + r[0]; P[1] = J[1]; P[2] = J[2] + r[2]; } else {
       const a = p * 4; mul(W, o, W[a], W[a + 1], W[a + 2], W[a + 3], L[o], L[o + 1], L[o + 2], L[o + 3]);
       const x = J[i * 3] - J[p * 3], y = J[i * 3 + 1] - J[p * 3 + 1], z = J[i * 3 + 2] - J[p * 3 + 2], q0 = W[a], q1 = W[a + 1], q2 = W[a + 2], q3 = W[a + 3], tx = 2 * (q1 * z - q2 * y), ty = 2 * (q2 * x - q0 * z), tz = 2 * (q0 * y - q1 * x);
       P[i * 3] = P[p * 3] + x + q3 * tx + (q1 * tz - q2 * ty); P[i * 3 + 1] = P[p * 3 + 1] + y + q3 * ty + (q2 * tx - q0 * tz); P[i * 3 + 2] = P[p * 3 + 2] + z + q3 * tz + (q0 * ty - q1 * tx);
+      const f = F && FZ[i]; if (f) { let h = pad.indexOf(i), x = 0, y = 1, z = 0; if (h > 0) { x = J[h * 3] - J[i * 3]; y = J[h * 3 + 1] - J[i * 3 + 1]; z = J[h * 3 + 2] - J[i * 3 + 2]; } const l = Math.hypot(x, y, z), k = Math.hypot(f[1], f[2], f[3]); arco(W, o, x / l, y / l, z / l, f[1] / k, f[2] / k, f[3] / k, f[4]); }
     }
     const x = W[o], y = W[o + 1], z = W[o + 2], w = W[o + 3], M_ = i * 16, xx = 2 * x * x, yy = 2 * y * y, zz = 2 * z * z, xy = 2 * x * y, xz = 2 * x * z, yz = 2 * y * z, wx = 2 * w * x, wy = 2 * w * y, wz = 2 * w * z, jx = J[i * 3], jy = J[i * 3 + 1], jz = J[i * 3 + 2];
     m[M_] = 1 - yy - zz; m[M_ + 1] = xy + wz; m[M_ + 2] = xz - wy; m[M_ + 4] = xy - wz; m[M_ + 5] = 1 - xx - zz; m[M_ + 6] = yz + wx; m[M_ + 8] = xz + wy; m[M_ + 9] = yz - wx; m[M_ + 10] = 1 - xx - yy; m[M_ + 15] = 1;

@@ -103,7 +103,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
   const sec = (t) => h('h3', { class: 'section' }, t);
   const periodText = () => (period === 'todo' ? 'todavía' : `en los últimos ${period} días`);
   const periodSeg = (onChange) => { const s = seg(PERIODS, period, (v) => { period = v; onChange(); }); s.classList.add('pg-period'); return s; };
-  const gsvg = (id) => (icon(id) ? `<svg class="gsvg" viewBox="0 0 24 24">${icon(id)}</svg>` : FAM_IC[(exercise(id) || {}).fam] || THEME_IC.sin);
+  const gsvg = (id) => icon(id) || FAM_IC[(exercise(id) || {}).fam] || THEME_IC.sin;
 
   // Fila con icono, nombre, acierto (barra y cifra) y, debajo, uso, nivel y tiempo
   function row({ svg, tone = '', name, x, sub, to }) {

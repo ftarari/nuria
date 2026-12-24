@@ -1,4 +1,5 @@
-// Las fiestas en el pueblo: enciende las luces de las casas y de las calles, monta el belén y el coro y dice quién va a cada sitio.
+// Las fiestas en el pueblo: enciende las luces de las casas y de las calles, monta el belén y el coro, saca la cabalgata o la
+// procesión a la calle y dice quién va a cada sitio.
 // Lo usa js/pueblo3d.js, que lo llama al rehacer el pueblo. Nada de esto se guarda: sale del pueblo que haya en cada momento.
 import * as THREE from './lib/three.min.js';
 import { N, CELL, byId, dims, STREETS, terrain } from './pueblo-datos.js';
@@ -7,10 +8,12 @@ import { Builder, PAL } from './pueblo-modelos.js';
 import { NAVIDAD, belen, bestias, castanas, arbol } from './pueblo-navidad.js';
 import { crearLuces, crearCharco, estrella } from './pueblo-luces.js';
 import { crearCabalgata } from './pueblo-reyes.js';
+import { crearProcesion } from './pueblo-semana.js';
+import { SEMANA } from './pueblo-colgaduras.js';
 import { haNacido } from './fiestas.js';
 import { ELENCO } from './gente-fiestas.js';
 
-export const decorado = (id) => (id ? NAVIDAD : null); // lo que se añade a los edificios (js/pueblo-modelos.js)
+export const decorado = (id) => (!id ? null : id.startsWith('semana') ? SEMANA : NAVIDAD); // lo que se añade a los edificios (js/pueblo-modelos.js)
 const PI = Math.PI, NO = { noao: true };
 const ARCOS = [10, 16, 26, 36, 44, 44, 44], TRAMOS = [260, 420, 900, 1800, 3000, 3000, 3000]; // por nivel de calidad
 
@@ -30,7 +33,7 @@ const MOTIVOS = [
 // ---------------- Montaje ----------------
 // id: la fiesta · fx: dónde se cuelga · mat: material de los edificios · quieto: «Reducir animaciones»
 export function crearFiestas({ id, fx, mat, quieto = false }) {
-  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz); const reyes = id === 'reyes' ? crearCabalgata({ raiz, mat, quieto }) : null;
+  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz); const [cual, hermandad, montada] = id.split(':'), santa = cual === 'semana', desfile = cual === 'reyes' ? crearCabalgata({ raiz, mat, quieto }) : santa ? crearProcesion({ raiz, mat, quieto, cual: hermandad, montada: !!montada }) : null; // desfile: la cabalgata o la procesión
   const poste = (() => { const b = new Builder(80, 0); b.liso = true; b.box(0.03, 0.03, 0.03, 0, 0, 0, 0x3B3D40, NO); b.cyl(0.006, 0.009, 0.5, 6, 0, 0, 0, 0x3B3D40, NO); b.ico(0.011, 0, 0.505, 0, 0xB99A4A, NO); return b.build().geo; })();
   const { g: charcoG, m: charcoM } = crearCharco();
   let postes = null, charcos = null, cruces = [], figuras = [], ocupa = new Set(), bultos = [], sitio = null, lamparas = [], humo = [], nivel = 3, clave = '';
@@ -84,15 +87,18 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
   const estorba = (O, x, z, a, b) => { const [X, , Z] = alli(O, x, 0, z); bultos.push({ x: X, z: Z, c: Math.cos(O.a), n: Math.sin(O.a), a, b }); };
 
   return {
-    id, reyes, get sitio() { return sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i), choca: (x, z, r) => (reyes && reyes.choca(x, z, r)) || bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
+    id, desfile, get sitio() { return sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i), choca: (x, z, r) => (desfile && desfile.choca(x, z, r)) || bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
     // W: { t: el pueblo, recs, map, suelo(x, z) }. Devuelve { lamps, smoke, gente } para añadir a los del pueblo
     monta(W) {
       const R = W.recs.filter((r) => byId[r.o.b].cat !== 'jardin' && byId[r.o.b].cat !== 'campo'); luces.empieza(); for (const m of figuras) raiz.remove(m); figuras = []; ocupa = new Set(); bultos = []; lamparas = []; humo = []; sitio = null; const gente = [];
       if (!R.length) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente }; }
       let cx = 0, cz = 0; for (const r of R) { cx += r.x / R.length; cz += r.z / R.length; } const pl = R.find((r) => r.o.b === 'plaza'); if (pl) { cx = pl.x; cz = pl.z; }
+      if (santa) { // ni luces ni belén: la procesión, por delante de la iglesia si la hay
+        arcos(W, []); luces.acaba(); const ig = R.filter((r) => r.o.b === 'iglesia' || r.o.b === 'ermita').sort((a, b) => (a.o.b === 'ermita') - (b.o.b === 'ermita') || Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))[0], f = ig && ig.o.b === 'iglesia' ? ig.d / 2 + 0.25 : 0; return { lamps: [], smoke: [], gente: desfile.monta(W, ig && f ? ig.x + Math.sin(ig.a) * f : cx, ig && f ? ig.z + Math.cos(ig.a) * f : cz, [], nivel) };
+      }
       const S = (sitio = busca(W, cx, cz));
       if (S) {
-        const B = S.plaza ? [-0.31, 0.44] : [-0.13, 0.02], nino = id === 'reyes' || haNacido(), O = cuelga(S, da('belen' + nino, () => belen(nino)), ...B); cuelga(S, da('bestias', bestias), ...B); Object.assign(S, { bx: O.x, bz: O.z, mira: [[-0.3, 0.02, 0.3], [0.33, 0.02, 0.33], [0, 0.02, 0.1], [0, 0.3, 0]].map((p) => alli(O, ...p)) });
+        const B = S.plaza ? [-0.31, 0.44] : [-0.13, 0.02], nino = cual === 'reyes' || haNacido(), O = cuelga(S, da('belen' + nino, () => belen(nino)), ...B); cuelga(S, da('bestias', bestias), ...B); Object.assign(S, { bx: O.x, bz: O.z, mira: [[-0.3, 0.02, 0.3], [0.33, 0.02, 0.33], [0, 0.02, 0.1], [0, 0.3, 0]].map((p) => alli(O, ...p)) });
         const e = 0.43, f = (x, y) => alli(O, x, y, 0.13); for (const [x1, y1, x2, y2, co, k] of [...estrella(0.02, e, 0.05, 4), [-0.03, e, -0.21, e + 0.045, 0.012, 0], [-0.03, e + 0.018, -0.2, e + 0.085, 0.012, 4], [-0.03, e - 0.018, -0.18, e + 0.005, 0.012, 0]]) luces.pon(f(x1, y1), f(x2, y2), co, k, 0.6, 1); lamparas.push({ p: new THREE.Vector3(...alli(O, 0.02, e, 0.12)), s: 0.3, ph: 0 });
         const va = (g, D) => { for (const m of g) { const [x, y, z] = alli(D, m.x, 0, m.z); gente.push({ k: 'f' + m.k, x, y, z, a: D.a + m.a, v: m.v, sienta: m.sienta, postura: m.postura, sube: m.sube, mira: m.mira && alli(D, ...m.mira), n: m.n, lleva: m.lleva }); } }; { const c = new THREE.Mesh(charcoG, charcoM); c.position.set(...alli(O, 0.3, 0.02, 0.3)); c.scale.setScalar(0.62); c.renderOrder = 1; raiz.add(c); figuras.push(c); } va(ELENCO.belen, O); // la lumbre alumbra el suelo
         estorba(O, 0, 0, 0.27, 0.15); estorba(O, 0.3, 0.3, 0.05, 0.05); estorba(O, -0.27, 0.27, 0.11, 0.11);
@@ -101,7 +107,7 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
         for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const x = -0.95 + i * 0.2375, z = -0.95 + j * 0.2375; if (S.plaza ? z > 0.3 || (x > 0.55 && z < 0 && z > -0.5) : Math.abs(x) < 0.5 && Math.abs(z) < 0.5) { const [a, , c] = alli(S, x, 0, z); ocupa.add(toCell(c) * N + toCell(a)); } }
       }
       arcos(W, calles(W, cx, cz));
-      if (reyes) gente.push(...reyes.monta(W, S ? S.x + Math.sin(S.a) * 0.8 : cx, S ? S.z + Math.cos(S.a) * 0.8 : cz, cruces.flatMap((c) => [-1, 1].map((k) => [c.X + (k * c.dx * c.w) / 2, c.Z + (k * c.dy * c.w) / 2])), nivel));
+      if (desfile) gente.push(...desfile.monta(W, S ? S.x + Math.sin(S.a) * 0.8 : cx, S ? S.z + Math.cos(S.a) * 0.8 : cz, cruces.flatMap((c) => [-1, 1].map((k) => [c.X + (k * c.dx * c.w) / 2, c.Z + (k * c.dy * c.w) / 2])), nivel));
       // Los aleros: las casas, a suertes; los edificios grandes, siempre
       const tope = TRAMOS[nivel]; for (const r of R.map((r) => [Math.hypot(r.x - cx, r.z - cz), r]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) {
         const L = r.lo.props.filter((k) => k.t === 'luces'); if (!L.length || luces.n >= tope) continue; const casa = r.o.b.startsWith('cas') || r.o.b === 'hilera'; if (casa && R.length > 8 && hash2(r.o.x, r.o.y, 31) > 0.72) continue; const co = pinta(r.o.x, r.o.y), fase = hash2(r.o.x, r.o.y, 5);
@@ -109,10 +115,10 @@ export function crearFiestas({ id, fx, mat, quieto = false }) {
       }
       luces.acaba(); return { lamps: lamparas, smoke: humo, gente };
     },
-    calidad(n) { const c = `${ARCOS[n]}${reyes ? n > 2 : ''}`; nivel = n; const era = clave; clave = c; return !!era && era !== c; }, // si hay que volver a montar
-    luz(V, niebla) { luces.u.uE.value = Math.max(0, Math.min(1, V.lamp)); luces.u.uLejos.value.set(niebla.near * 1.1, niebla.far); charcoM.uniforms.uF.value = V.lamp * 0.3; charcoM.visible = V.lamp > 0.03; if (reyes) reyes.luz(luces.u, V); },
+    calidad(n) { const c = `${ARCOS[n]}${desfile ? n > 2 : ''}${santa ? n : ''}`; nivel = n; const era = clave; clave = c; return !!era && era !== c; }, // si hay que volver a montar
+    luz(V, niebla) { luces.u.uE.value = Math.max(0, Math.min(1, V.lamp)); luces.u.uLejos.value.set(niebla.near * 1.1, niebla.far); charcoM.uniforms.uF.value = V.lamp * 0.3; charcoM.visible = V.lamp > 0.03; if (desfile) desfile.luz(luces.u, V); },
     // dt: segundos desde la imagen anterior · vecinos: js/gente.js · yo: quien pasea, o null
-    paso(t, cam, alto, dt, vecinos, yo) { if (!quieto) luces.u.uT.value = t % 628.3; luces.u.uPx.value = (2 * Math.tan((cam.fov * PI) / 360)) / Math.max(1, alto); if (reyes) { reyes.brilla(luces.u); reyes.paso(dt, vecinos, cam, yo); } },
-    suelta() { if (reyes) reyes.suelta(); fx.remove(raiz); luces.suelta(); poste.dispose(); charcoG.dispose(); charcoM.dispose(); if (postes) { postes.dispose(); charcos.dispose(); } for (const k in geo) geo[k].geo.dispose(); },
+    paso(t, cam, alto, dt, vecinos, yo) { if (!quieto) luces.u.uT.value = t % 628.3; luces.u.uPx.value = (2 * Math.tan((cam.fov * PI) / 360)) / Math.max(1, alto); if (desfile) { desfile.brilla(luces.u); desfile.paso(dt, vecinos, cam, yo); } },
+    suelta() { if (desfile) desfile.suelta(); fx.remove(raiz); luces.suelta(); poste.dispose(); charcoG.dispose(); charcoM.dispose(); if (postes) { postes.dispose(); charcos.dispose(); } for (const k in geo) geo[k].geo.dispose(); },
   };
 }

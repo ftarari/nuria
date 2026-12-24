@@ -13,7 +13,7 @@ export function crearPersona(ficha, { anda = 'normal', quieta = 'neutra', ritmo 
   const ed = ficha.edad == null ? 1 : ficha.edad, nino = Math.max(0, 1 - ed);
   const p = {
     ficha, fig: null, esq: null, alto: (ficha.hombre > 0.5 ? 1.75 : 1.62) - nino * 0.45, x: 0, y: 0, z: 0, rumbo: 0, anda, quieta, propia: quieta, ritmo,
-    vel: 0, pide: 0, quiere: null, giro: 0, k: 0, fase: azar(), t: azar() * 60, mira: [0, 0], ve: null, gesto: null, ojos: 0, manos: null, sep: Math.max(0, ficha.peso || 0) * 0.13, chepa: 0, viene: null, _par: 1 + azar() * 3, _va: 0, _vb: 0, _vt: 0,
+    vel: 0, pide: 0, quiere: null, giro: 0, k: 0, fase: azar(), t: azar() * 60, mira: [0, 0], ve: null, gesto: null, ojos: 0, manos: null, fuerza: null, sep: Math.max(0, ficha.peso || 0) * 0.13, chepa: 0, viene: null, _par: 1 + azar() * 3, _va: 0, _vb: 0, _vt: 0,
     // Velocidad natural de su forma de andar, en m/s
     paso: () => (zancada(p.anda, pierna()) / duracion(p.anda)) * p.ritmo,
     postura(n, ya) { if (n === p.quieta) return; p.viene = ya ? null : { quieta: p.quieta, w: 1 }; p.quieta = n; },
@@ -34,9 +34,9 @@ export function crearPersona(ficha, { anda = 'normal', quieta = 'neutra', ritmo 
       if (p.gesto) { const q = p.gesto; q.t += dt; q.w = suave(lim(Math.min(q.t / 0.45, (GESTO - q.t) / 0.5), 0, 1)); if (q.t > GESTO) p.gesto = null; }
     },
     // Le da cuerpo: la figura (gente-dibujo.js) y las medidas con las que se hizo
-    encarna(fig, g) { p.fig = fig; p.alto = g.alto; p.esq = crearEsqueleto(g.J); if (!existe('anda', p.anda)) p.anda = 'normal'; if (!existe('quieta', p.quieta)) p.quieta = 'neutra'; },
+    encarna(fig, g) { p.fig = fig; p.alto = g.alto / (ficha.ropa.some((r) => r[0] === 'capirote') ? 1.345 : 1); /* sin contar el capirote */ p.esq = crearEsqueleto(g.J); if (!existe('anda', p.anda)) p.anda = 'normal'; if (!existe('quieta', p.quieta)) p.quieta = 'neutra'; },
     dibuja() {
-      if (!p.fig) return; const v = p.viene; posa(p.esq, { anda: p.anda, fase: p.fase, quieta: p.quieta, t: p.t, k: suave(p.k), viene: v && { quieta: v.quieta, w: suave(v.w) }, gesto: p.gesto, mira: p.mira, aire: p.t, sep: p.sep, chepa: p.chepa, manos: p.manos });
+      if (!p.fig) return; const v = p.viene; posa(p.esq, { anda: p.anda, fase: p.fase, quieta: p.quieta, t: p.t, k: suave(p.k), viene: v && { quieta: v.quieta, w: suave(v.w) }, gesto: p.gesto, mira: p.mira, aire: p.t, sep: p.sep, chepa: p.chepa, manos: p.manos, fuerza: p.fuerza });
       p.fig.mueve(p.esq.m, p.ojos); p.fig.malla.position.set(p.x, p.y, p.z); p.fig.malla.rotation.y = p.rumbo;
     },
   };

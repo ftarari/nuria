@@ -49,7 +49,7 @@ if __name__ == '__main__':
     for k in P: P[k] += [round(C[k]['dur'], 3)] + ([1] if C[k]['tipo'] == 'fondo' else [])
     L = frases(V); D = junta([(k, f'{voc}/{k}.mp3') for k, _, _ in L], f'{RAIZ}/ambiente/voces.bin')
     for k in D: D[k] += [round(dura(f'{voc}/{k}.mp3'), 2)]
-    ch = [{**{k: c[k] for k in ('id', 'si', 'hora', 'mes', 'desde', 'hasta') if k in c}, 'd': [v for v, _ in c['d']]} for c in V['charlas']]
+    ch = [{**{k: c[k] for k in ('id', 'si', 'hora', 'mes', 'desde', 'hasta') if k in c}, 'n': len(c['dice']), 'd': c['voces']} for c in V['charlas']]
     fila = lambda d: '{\n' + ''.join(f"  {k}: {json.dumps(v, separators=(', ', ': '))},\n" for k, v in d.items()) + '}'
     js = lambda o: json.dumps(o, ensure_ascii=False).replace('"', "'")
     with open(f'{RAIZ}/js/ambiente-lista.js', 'w', encoding='utf-8', newline='\n') as s:
@@ -57,9 +57,9 @@ if __name__ == '__main__':
                 '// nombre: [dónde empieza en el paquete, cuántos bytes ocupa, segundos, 1 si se repite sin fin]\n'
                 f'export const MARGEN = {MARGEN}; // segundos de sobra a cada lado de los que se repiten\n'
                 f'export const PUEBLO = {fila(P)};\n'
-                '// s_: saludos (voz y clave) · p_: lo que dicen los personajes creados en la app · c_: charlas entre vecinos, una frase cada una\n'
+                '// s_: saludos (voz y clave) · p_: lo que dicen los personajes creados en la app · c_: charlas entre vecinos (cuál, qué pareja y qué frase)\n'
                 f'export const VOCES = {fila(D)};\n'
-                '// si: edificios (basta uno) · hora: m mañana, t tarde, n noche · mes, desde, hasta: cuándo · d: qué voz dice cada frase\n'
+                '// si: edificios (basta uno) · hora: m mañana, t tarde, n noche · mes, desde, hasta: cuándo · n: cuántas frases, por turnos · d: qué parejas de voces la tienen grabada\n'
                 'export const CHARLAS = [\n' + ''.join(f'  {js(c)},\n' for c in ch) + '];\n'
                 '// De quién son: autor, licencia y [sonido, página original]. La lista completa, en tools/ambiente/CREDITOS.md\n'
                 'export const AUTORES = [\n' + ''.join(f'  {js(a)},\n' for a in autores(F)) + '];\n')
@@ -70,7 +70,6 @@ if __name__ == '__main__':
                 'Todos están recortados, filtrados y nivelados a partir del original (`cortes.py`). Los que son CC BY-SA se vuelven a publicar con esa misma licencia.\n\n'
                 '| Sonido en la app | Grabación | Autor | Licencia |\n|---|---|---|---|\n')
         for (a, t, l, u, via), ks in A.items(): s.write(f"| {', '.join(ks)} | [{t.strip().replace('|', '/')}]({u}) ({via}) | {a} | {l} |\n")
-        s.write('\n## Voces de los vecinos\n\nSon sintéticas: no hay grabada ninguna persona. Se hacen con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0) y estos modelos:\n\n'
-                '- `davefx` (Piper, es_ES): CC0.\n- `sharvard` (Piper, es_ES): hecho con el [Sharvard Corpus](https://datashare.ed.ac.uk/handle/10283/574) de Vincent Aubanel, María Luisa García Lecumberri y Martin Cooke, CC BY.\n'
-                '- [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), de hexgrad: Apache 2.0.\n\nLo que dicen está escrito para la app (`voces.json`).\n')
+        s.write('\n## Voces de los vecinos\n\nSon sintéticas: no hay grabada ninguna persona. Se hacen con [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), de hexgrad (Apache 2.0), mezclando varias de sus voces.\n\n'
+                'El acento sigue los rasgos que se oyen en las entrevistas de Berlanga y Alanís del [COSER](https://corpusrural.es), Corpus Oral y Sonoro del Español Rural, dirigido por Inés Fernández-Ordóñez. Solo han servido de referencia: no hay nada de ellas en la app.\n\nLo que dicen está escrito para la app (`voces.json`).\n')
     for b in ('pueblo', 'voces'): print(b, round(os.path.getsize(f'{RAIZ}/ambiente/{b}.bin') / 1024), 'KB')

@@ -45,10 +45,8 @@ Todos están recortados, filtrados y nivelados a partir del original (`cortes.py
 
 ## Voces de los vecinos
 
-Son sintéticas: no hay grabada ninguna persona. Se hacen con [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) (Apache 2.0) y estos modelos:
+Son sintéticas: no hay grabada ninguna persona. Se hacen con [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), de hexgrad (Apache 2.0), mezclando varias de sus voces.
 
-- `davefx` (Piper, es_ES): CC0.
-- `sharvard` (Piper, es_ES): hecho con el [Sharvard Corpus](https://datashare.ed.ac.uk/handle/10283/574) de Vincent Aubanel, María Luisa García Lecumberri y Martin Cooke, CC BY.
-- [Kokoro 82M](https://huggingface.co/hexgrad/Kokoro-82M), de hexgrad: Apache 2.0.
+El acento sigue los rasgos que se oyen en las entrevistas de Berlanga y Alanís del [COSER](https://corpusrural.es), Corpus Oral y Sonoro del Español Rural, dirigido por Inés Fernández-Ordóñez. Solo han servido de referencia: no hay nada de ellas en la app.
 
 Lo que dicen está escrito para la app (`voces.json`).

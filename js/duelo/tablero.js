@@ -1,5 +1,5 @@
 // Tablero de palabras a dos: cada uno con su atril, por turnos, sobre el mismo tablero.
-import { h, tap, fit, openSheet, hideSheet } from '../ui.js';
+import { h, tap, fit, openSheet, hideSheet, adapta } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { mtool, setLab, borrar } from '../botones.js';
 import { shuffle, listaY } from '../util.js';
@@ -209,7 +209,7 @@ export const tablero = {
       const p = +c.dataset.p;
       if (pend.has(p)) { pend.delete(p); render(); return; }
       if (st.board[p]) return;
-      if (sel >= 0) placeAt(p, sel); else g.say('Primero toca una ficha de abajo y luego la casilla.', 'warn');
+      if (sel >= 0) placeAt(p, sel); else g.say(adapta('Primero toca una ficha de abajo y luego la casilla.'), 'warn');
     });
     tap(play, () => {
       if (ended) return;

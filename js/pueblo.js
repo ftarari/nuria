@@ -10,12 +10,14 @@ import { hogar, edificio, plano, siSeMueve } from './casa-datos.js';
 import { panelGraficos, enBreve } from './graficos.js';
 import { pasear, saludo } from './paseo.js';
 import { VOLUMENES, volumen, ponVolumen, fuerza } from './ambiente-volumen.js';
+import { calla as callaMusica } from './musica-fondo.js';
+import { efecto } from './efectos.js';
 import { enLaCalle, invita, invitado } from './personajes-datos.js';
 import { crearTarjeta, LAPIZ } from './gente-tarjeta.js';
 import { crearDespacho, resumen } from './encargos-pantalla.js';
 import { avisos } from './encargos.js';
 import { VECINOS } from './encargos-datos.js';
-import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad } from './fiestas.js';
+import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad, saleSiempre, eligeHermandad, LAS_HERMANDADES } from './fiestas.js';
 import { COIN, num, coinsTxt } from './monedas.js';
 import { baremo } from './baremo.js';
 
@@ -351,7 +353,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     }
     const st = statusOf(b, t); if (!st.ok) { toast(st.long); return; }
     const pop0 = population(t), open0 = new Set(t.open);
-    addObj(t, b, place.x, place.y, place.r, place.v);
+    addObj(t, b, place.x, place.y, place.r, place.v); efecto('obra');
     if (view) { view.preview(null); view.setTown(t, { anim: true }); }
     const para = desp.mira(), last = place; let again = !para && (b.cat === 'casas' || b.cat === 'jardin') && b.w <= 2 && statusOf(b, t).ok;
     if (again) { // para poner varias seguidas: se propone el hueco de al lado
@@ -547,16 +549,17 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     const f = deHoy(); if (!tresD || !view || !view.andar || f === opts.fiesta) return; opts.fiesta = f; opts.light = lightMode;
     const c = view.camara(); tarjeta.cierra(); view.destroy(); view = tresD.createView(stage, opts); window.__pv = view; view.setTown(town()); view.camara(c); view.setInset(insetNow()); hayFiesta(); snapSoon();
   }
-  const hayFiesta = () => { bFiesta.hidden = !(view && view.fiestas && (view.fiestas.sitio || (view.fiestas.reyes && view.fiestas.reyes.hay))); if (!bFiesta.hidden) { bFiesta.title = verDe(view.fiestas.reyes && !view.fiestas.reyes.hay ? 'navidad' : opts.fiesta); /* sin calles no hay cabalgata, pero sí belén */ bFiesta.setAttribute('aria-label', bFiesta.title); } };
+  const hayFiesta = () => { bFiesta.hidden = !(view && view.fiestas && (view.fiestas.sitio || (view.fiestas.desfile && view.fiestas.desfile.hay))); if (!bFiesta.hidden) { bFiesta.title = verDe(view.fiestas.desfile && !view.fiestas.desfile.hay ? 'navidad' : opts.fiesta); /* sin calles no hay cabalgata, pero sí belén */ bFiesta.setAttribute('aria-label', bFiesta.title); } };
 
   // ---------- dificultad, luz y ayuda ----------
   const levelBtn = (L, on) => h('button', { class: 'pv-level' + (on ? ' on' : ''), type: 'button', role: 'radio', 'aria-checked': on ? 'true' : 'false' }, h('i', { html: on ? ICON.check : '' }), h('span', {}, h('b', {}, L.name), h('small', {}, L.desc)));
   function openOptions() {
     clearMarks();
-    const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' }), fields = h('div', { class: 'pv-lights' }), sonidos = h('div', { class: 'pv-lights' }), fies = h('div', { class: 'pv-lights' }), fiesTxt = h('p', { class: 'pv-small pv-intro' });
+    const t = town(), list = h('div', { class: 'pv-levels', role: 'radiogroup', 'aria-label': 'Dificultad del pueblo' }), lights = h('div', { class: 'pv-lights' }), fields = h('div', { class: 'pv-lights' }), sonidos = h('div', { class: 'pv-lights' }), fies = h('div', { class: 'pv-lights' }), sale = h('div', { class: 'pv-lights' }), fiesTxt = h('p', { class: 'pv-small pv-intro' });
     const draw = () => {
-      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = ''; sonidos.innerHTML = ''; fies.innerHTML = ''; fiesTxt.textContent = explica();
+      const cur = level(town()).id; list.innerHTML = ''; lights.innerHTML = ''; fields.innerHTML = ''; sonidos.innerHTML = ''; fies.innerHTML = ''; sale.innerHTML = ''; fiesTxt.textContent = explica();
       for (const [id, name] of [['auto', 'Según el calendario'], ...FIESTAS.map((f) => [f.id, f.nombre]), ['no', 'Ninguna']]) { const b = h('button', { class: 'pv-tab' + (id === elegida() ? ' on' : ''), type: 'button' }, name); tap(b, () => { elige(id); draw(); celebra(); }, 300); fies.append(b); }
+      if (elegida() === 'semana') for (const [id, name] of [['auto', 'Cada día una'], ...LAS_HERMANDADES]) { const b = h('button', { class: 'pv-tab' + (id === saleSiempre() ? ' on' : ''), type: 'button' }, name); tap(b, () => { eligeHermandad(id); draw(); celebra(); }, 300); sale.append(b); } // qué hermandad sale
       for (const [id, name] of VOLUMENES) { const b = h('button', { class: 'pv-tab' + (id === volumen() ? ' on' : ''), type: 'button' }, name); tap(b, () => { ponVolumen(id); if (suena) suena.cambia(); draw(); }, 120); sonidos.append(b); }
       for (const f of FIELDS) { const b = h('button', { class: 'pv-tab' + (f.id === fieldOf(town()).id ? ' on' : ''), type: 'button' }, f.name); tap(b, () => { const x = town(); setField(x, f.id); if (view) view.setTown(x); draw(); snapSoon(); }, 300); fields.append(b); }
       for (const L of LEVELS) {
@@ -568,7 +571,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     draw();
     const oye = settings().sound !== false, sonTxt = h('p', { class: 'pv-small pv-intro' }, oye ? 'El río, los pájaros y la vida del pueblo, según lo que se ve. Al pasear, también se oye hablar a los vecinos.' : 'Ahora no suena nada, porque has quitado «Sonido» en los ajustes de la app.');
     const help = h('button', { class: 'btn sec small', type: 'button' }, 'Cómo funciona'), money = h('button', { class: 'btn sec small', type: 'button' }, 'Las monedas'); tap(help, openHelp); tap(money, openCoins);
-    openTray('opts', [head('Ajustes del pueblo'), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Fiestas'), fiesTxt, fies, h('h4', {}, 'Dificultad'), h('p', { class: 'pv-small pv-intro' }, `Solo cambia ${towns().length > 1 ? `«${t.name}»` : 'este pueblo'}: los precios, lo que pide para crecer y las monedas que da cada resultado.`), list, h('h4', {}, 'Luz'), lights, ...(view && view.oye ? [h('h4', {}, 'Sonido'), sonTxt, oye ? sonidos : null] : []), ...grafBloque(), h('h4', {}, 'Campo de alrededor'), h('p', { class: 'pv-small pv-intro' }, 'Solo cambia lo que todavía no es del pueblo. Toca otra vez el mismo para ver otro distinto.'), fields), h('div', { class: 'pv-place' }, help, money)]);
+    openTray('opts', [head('Ajustes del pueblo'), h('div', { class: 'pv-scroll' }, h('h4', {}, 'Fiestas'), fiesTxt, fies, sale, h('h4', {}, 'Dificultad'), h('p', { class: 'pv-small pv-intro' }, `Solo cambia ${towns().length > 1 ? `«${t.name}»` : 'este pueblo'}: los precios, lo que pide para crecer y las monedas que da cada resultado.`), list, h('h4', {}, 'Luz'), lights, ...(view && view.oye ? [h('h4', {}, 'Sonido'), sonTxt, oye ? sonidos : null] : []), ...grafBloque(), h('h4', {}, 'Campo de alrededor'), h('p', { class: 'pv-small pv-intro' }, 'Solo cambia lo que todavía no es del pueblo. Toca otra vez el mismo para ver otro distinto.'), fields), h('div', { class: 'pv-place' }, help, money)]);
   }
   // Gráficos: aquí, a qué nivel van; al tocar, el nivel de cada parte. Sin 3D no hay nada que elegir
   function grafBloque() {
@@ -713,8 +716,9 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     if (!get('puebloFoto', null) || get('puebloFotoV', 0) !== 4) { set('puebloFotoV', 4); snapSoon(); }
   });
 
+  callaMusica('pueblo', true); // aquí suenan el río, los pájaros y los vecinos
   return () => {
-    closed = true; desp.suelta();
+    closed = true; desp.suelta(); callaMusica('pueblo', false);
     document.removeEventListener('visibilitychange', onHide);
     if (walk) { walk.cierra(); walk = null; } else if (snapT) snapNow();
     trayRO.disconnect();

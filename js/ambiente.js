@@ -4,8 +4,10 @@
 import { get } from './store.js';
 import { PUEBLO, VOCES, CHARLAS, MARGEN } from './ambiente-lista.js';
 import { mapa, mezcla, donde } from './ambiente-mezcla.js';
+import { VOZ } from './gente-vecinos.js';
 import { fuerza } from './ambiente-volumen.js';
 import { SALUDO } from './gente-tarjeta.js';
+import { crearBanda } from './ambiente-banda.js';
 
 const U = 10, PASO = 250, al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)], lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -29,15 +31,18 @@ const SUELTOS = { // archivos, volumen y, si salen de un sitio, de cuál
 
 // ---------------- Voces ----------------
 const FICHA = (p) => (p.mio && p.mio.f) || p.ficha || {}, EDAD = (p) => { const e = FICHA(p).edad; return e == null ? 1 : e; }, HOMBRE = (p) => FICHA(p).hombre > 0.5;
-const cabe = (v, p) => { const e = EDAD(p), s = v[0] === 'n' ? null : v[0] === 'h'; if (s == null) return e < 0.5; return s === HOMBRE(p) && (v[1] === 'a' ? e >= 1.5 : e >= 0.5 && e <= 1.85); };
-// La voz de cada uno, siempre la misma. Los personajes creados en la app solo usan las que tienen grabadas sus frases
+// La voz de cada uno, siempre la misma, y con ella su acento: h2, hb, m2, ma y n2 sesean y las demás no (tools/ambiente/voces.json).
+// Los vecinos fijos la tienen escrita junto a su ficha. Los personajes creados en la app solo usan las que tienen grabadas sus frases
+const LAS = { h: ['h1', 'h2', 'h3'], m: ['m1', 'm2', 'm3'], hm: ['ha', 'hb'], mm: ['ma', 'mb'] }, LAS_MIAS = { h: ['h1', 'h2'], m: ['m2', 'm3'], hm: ['ha'], mm: ['ma'] };
 export function voz(p) {
-  if (p.voz) return p.voz; const e = EDAD(p), h = HOMBRE(p), k = Math.abs(p.n || 0); return (p.voz = e < (p.mio ? 0.35 : 0.5) ? (h ? 'n1' : 'n2') : e > (p.mio ? 1.6 : 1.7) ? (h ? 'ha' : 'ma') : (h ? 'h' : 'm') + (p.mio ? (h ? [1, 2] : [2, 3])[k % 2] : 1 + (k % 3)));
+  if (p.voz) return p.voz; if (!p.mio && VOZ[p.n]) return (p.voz = VOZ[p.n]);
+  const e = EDAD(p), s = HOMBRE(p) ? 'h' : 'm', k = Math.abs(p.n || 0); if (e < (p.mio ? 0.35 : 0.5)) return (p.voz = s === 'h' ? 'n1' : 'n2');
+  const l = (p.mio ? LAS_MIAS : LAS)[e > 1.6 ? s + 'm' : s]; return (p.voz = l[k % l.length]);
 }
 
 // vista(): lo que se ve (oye(), en js/pueblo3d.js) · saludo(): «Buenos días», «Buenas tardes»…
 export function crearAmbiente({ vista, saludo }) {
-  let ac = null, sale = null, eco = null, reloj = 0, vivo = true, andaba = false, oido = null, plano = null, planoDe = null, mudo = false;
+  let ac = null, sale = null, eco = null, reloj = 0, vivo = true, andaba = false, oido = null, plano = null, planoDe = null, mudo = false, banda = null;
   const fondos = new Map(), clips = new Map(), sonando = new Set(), listo = {}, charlas = new Map(), dichas = [];
 
   // ---------- salida ----------
@@ -103,22 +108,22 @@ export function crearAmbiente({ vista, saludo }) {
   // Una charla: cada frase sale de quien la dice, que es quien mueve las manos (guion, en js/gente.js)
   const vale = (c) => { const m = oido.mes, h = { dias: 'm', tardes: 't', noches: 'n' }[trozo()], d = new Date().getDate(); return (!c.mes || c.mes.includes(m)) && (!c.hora || c.hora.includes(h)) && (!c.desde || d >= c.desde) && (!c.hasta || d <= c.hasta) && (!c.si || c.si.some((b) => plano.hay.has(b))); };
   function elige(M) {
-    const R = []; for (const c of CHARLAS) { if (!vale(c)) continue; const [a, b] = [c.d[0], c.d[1]]; for (const p of M) for (const q of M) if (p !== q && cabe(a, p) && cabe(b, q)) { const k = dichas.lastIndexOf(c.id); R.push([(k < 0 ? -1000 : k) + (p.voz && p.voz !== a ? 3 : 0) + (q.voz && q.voz !== b ? 3 : 0) + Math.random() * 8, c, p, q]); } }
+    const R = []; for (const c of CHARLAS) { if (!vale(c)) continue; c.d.forEach(([a, b], g) => { for (const p of M) if (voz(p) === a) for (const q of M) if (q !== p && voz(q) === b) { const k = dichas.lastIndexOf(c.id); R.push([(k < 0 ? -1000 : k) + Math.random() * 8, c, p, q, g]); } }); }
     if (!R.length) return null; R.sort((x, y) => x[0] - y[0]); return R[0];
   }
   async function charla(c, M) {
-    const e = elige(M); if (!e) return void charlas.set(c, { sig: performance.now() + 20000 }); const [, t, a, b] = e, S = { t, corta: false, s: null, sig: Infinity }; charlas.set(c, S); dichas.push(t.id); if (dichas.length > 60) dichas.shift();
-    if (!a.mio) a.voz = t.d[0]; if (!b.mio) b.voz = t.d[1]; const total = t.d.reduce((s, v, i) => s + VOCES[`c_${t.id}_${i}`][2] + 0.6, 0); if (c.dur != null) c.dur = Math.max(c.dur, c.en + total + 1.5);
-    try { await Promise.all(t.d.map((v, i) => trae('voces', `c_${t.id}_${i}`))); } catch (x) { S.sig = performance.now() + 30000; return; }
-    for (let i = 0; i < t.d.length && !S.corta && vivo; i++) {
-      const p = t.d[i] === t.d[0] ? a : b; S.s = await toca('voces', `c_${t.id}_${i}`, () => cerca(p), { hueco: 0.16 }); if (!S.s) break; if (c.M) c.guion = [c.M.indexOf(p), S.s.dur + al(0.25, 0.6)]; await espera(S.s.dur * 1000 + al(220, 520));
+    const e = elige(M); if (!e) return void charlas.set(c, { sig: performance.now() + 20000 }); const [, t, a, b, g] = e, frase = (i) => `c_${t.id}_${g}_${i}`, van = [...Array(t.n).keys()], S = { t, corta: false, s: null, sig: Infinity }; charlas.set(c, S); dichas.push(t.id); if (dichas.length > 60) dichas.shift();
+    const total = van.reduce((s, i) => s + VOCES[frase(i)][2] + 0.6, 0); if (c.dur != null) c.dur = Math.max(c.dur, c.en + total + 1.5);
+    try { await Promise.all(van.map((i) => trae('voces', frase(i)))); } catch (x) { S.sig = performance.now() + 30000; return; }
+    for (let i = 0; i < t.n && !S.corta && vivo; i++) {
+      const p = i % 2 ? b : a; S.s = await toca('voces', frase(i), () => cerca(p), { hueco: 0.16 }); if (!S.s) break; if (c.M) c.guion = [c.M.indexOf(p), S.s.dur + al(0.25, 0.6)]; await espera(S.s.dur * 1000 + al(220, 520));
     }
     S.s = null; S.sig = performance.now() + al(4000, 10000); calma = performance.now() + al(1500, 5000);
   }
   function calla(c) { for (const [k, S] of charlas) if (!c || k === c) { S.corta = true; if (S.s) S.s.corta(); S.s = null; } if (!c) for (const s of sonando) if (s.p === 'voces') s.corta(); }
   // Quién puede estar hablando: los corrillos y, en los bancos, quienes están sentados juntos. Con «Reducir animaciones» no hay corrillos: dos que estén cerca
   function grupos(v) {
-    const G = v.corros.filter((c) => c.M.length > 1 && c.M.every((p) => p.llego)).map((c) => [c, c.M, c.x, c.z]), S = v.gente.filter((p) => !p.corro && !(p.mio && p.mio.yo) && (v.quieto || (p.puesto && p.puesto.sienta)) && Math.hypot(p.x - oido.o.x, p.z - oido.o.z) < 18);
+    const G = v.corros.filter((c) => c.M.length > 1 && c.M.every((p) => p.llego)).map((c) => [c, c.M, c.x, c.z]), S = v.gente.filter((p) => !p.corro && !(p.mio && p.mio.yo) && !(p.puesto && p.puesto.callado) && (v.quieto || (p.puesto && p.puesto.sienta)) && Math.hypot(p.x - oido.o.x, p.z - oido.o.z) < 18);
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length; j++) if (Math.hypot(S[i].x - S[j].x, S[i].z - S[j].z) < (v.quieto ? 9 : 2.4)) G.push([S[i], [S[i], S[j]], S[i].x, S[i].z]); return G;
   }
   function conversa(v) {
@@ -148,6 +153,12 @@ export function crearAmbiente({ vista, saludo }) {
     for (let i = 0; i < n && vivo; i++) { if (!(await toca('pueblo', 'campana', de, { hueco: 0.35 }))) return; await espera(2300); }
   }
 
+  // ---------- los tambores de la procesión y de la cabalgata (dónde van: banda(), en js/pueblo-semana.js y js/pueblo-reyes.js) ----------
+  function tambores(v, habla) {
+    const D = v.banda; if (!D) { if (banda) banda.paso(null, 0, 0, 8000); return; } if (!banda) banda = crearBanda(ac, sale, eco);
+    const w = donde(oido.o, D.x * U, D.z * U), g = oido.o.pie ? 1.2 / (1 + (w.d / 14) ** 1.6) : (1.1 * lim(1.35 - oido.o.alto, 0.3, 1)) / (1 + (w.d / (oido.o.r * 1.5)) ** 2); banda.paso(D.toque, g * habla, w.pan * 0.7, oido.o.pie ? lim(12000 * Math.exp(-w.d / 45), 700, 12000) : lim(9000 - oido.o.alto * 5000, 2500, 9000));
+  }
+
   // ---------- cada cuarto de segundo ----------
   function paso() {
     if (!vivo) return; if (!fuerza()) { if (ac && !mudo) { mudo = true; calla(); sube(0.3); setTimeout(() => { if (mudo && ac) { for (const f of [...fondos.values()]) acaba(f); ac.suspend().catch(() => {}); } }, 700); } return; }
@@ -163,7 +174,7 @@ export function crearAmbiente({ vista, saludo }) {
     }
     for (const s of sonando) { const q = s.sitio(), c = ac.currentTime; s.g.gain.setTargetAtTime(q[0], c, 0.12); s.f.frequency.setTargetAtTime(q[2], c, 0.15); if (s.l.pan) s.l.pan.setTargetAtTime(lim(q[1], -1, 1), c, 0.12); }
     if (r.o.pie) conversa(v); else if (charlas.size) { calla(); charlas.clear(); }
-    azar(r); campanas(); if (Math.random() < 0.05) limpia();
+    tambores(v, habla); azar(r); campanas(); if (Math.random() < 0.05) limpia();
   }
   document.addEventListener('visibilitychange', alVer); for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(e, despierta, true);
   if (fuerza()) enciende(); reloj = setInterval(paso, PASO); paso();
@@ -171,10 +182,10 @@ export function crearAmbiente({ vista, saludo }) {
   return {
     habla, cambia() { sube(0.3); paso(); },
     // para pruebas automáticas
-    get dbg() { return { dichas, ac, sale, fondos, sonando, charlas, clips, oido, plano, dan, toca, paso }; },
+    get dbg() { return { banda, dichas, ac, sale, fondos, sonando, charlas, clips, oido, plano, dan, toca, paso }; },
     suelta() {
       if (!vivo) return; vivo = false; clearInterval(reloj); document.removeEventListener('visibilitychange', alVer); for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.removeEventListener(e, despierta, true);
-      if (ac) { const c = ac, t = c.currentTime; sale.gain.cancelScheduledValues(t); sale.gain.setTargetAtTime(0, t, 0.07); setTimeout(() => { c.close().catch(() => {}); }, 420); ac = null; } fondos.clear(); clips.clear(); sonando.clear(); charlas.clear();
+      if (ac) { const c = ac, t = c.currentTime; sale.gain.cancelScheduledValues(t); sale.gain.setTargetAtTime(0, t, 0.07); setTimeout(() => { c.close().catch(() => {}); }, 420); ac = null; banda = null; } fondos.clear(); clips.clear(); sonando.clear(); charlas.clear();
       try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) { /* no lo tiene */ }
     },
   };

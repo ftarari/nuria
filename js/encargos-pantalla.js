@@ -8,6 +8,7 @@ import { COIN, num, coinsTxt } from './monedas.js';
 import { mueble } from './casa-datos.js';
 import { SENAL } from './gente-tarjeta.js';
 import { coinRain, pop } from './anim.js';
+import { efecto } from './efectos.js';
 import { exercise } from './engine.js';
 import { VECINOS } from './encargos-datos.js';
 import * as E from './encargos.js';
@@ -91,10 +92,10 @@ export function crearDespacho(pv) {
     pv.cabecera(true); refresca(); ve((w) => w.retiene && w.retiene(x.q, 600)); const p = premio(e, '+');
     const sigue = () => { suelta(x.q); siguiente(450); };
     muestra({ nombre: `Gracias de ${v.n}`, texto: txt, foto: foto(x.q, 'g'), cls: 'gracias', mas: h('div', {}, p, e.r ? h('small', {}, 'Lo tienes en el trastero de tu casa.') : null), fin: sigue, acciones: [[SENAL.gracias, '¡De nada!', sigue, 1]] });
-    coinRain(p, 3);
+    coinRain(p, 3); efecto('bien');
   }
   function asciende(r) {
-    sube = null; const d = r.don && mueble[r.don];
+    sube = null; const d = r.don && mueble[r.don]; efecto('final');
     muestra({ nombre: r.name, texto: `Con ${r.desde} encargos atendidos, así te llaman ya en el pueblo.`, foto: h('span', { class: 'en-foto g en-med', html: I.medalla }), cls: 'gracias', mas: d ? h('div', {}, h('p', { class: 'en-premio' }, h('span', { html: `${I.casa}<b>${esc(d.n)}</b>` })), h('small', {}, 'Un regalo de todos. Lo tienes en el trastero de tu casa, para colgarlo donde quieras.')) : null, fin: () => siguiente(450), acciones: [[I.medalla, '¡Qué honor!', () => siguiente(450), 1]] });
   }
   // Lo que esté pendiente: un nombramiento, u otro vecino que quiera dar las gracias. Espera a que no haya nada abierto

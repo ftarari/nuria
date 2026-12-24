@@ -1,0 +1,302 @@
+/* Pantallas anchas: ordenador, tableta tumbada. Todo va dentro de una media query que ningún móvil cumple, ni tumbado (son más
+   bajos): aquí no se puede estropear el móvil. Es la última hoja, así que manda sobre las demás.
+   - Juegos con tablero (.fit): el tablero, a la izquierda y a todo el alto; marcador, fichas y botones, en una columna a su lado.
+   - Juegos de preguntas: una columna centrada, con letra algo mayor.
+   - Pantallas principales: pestañas a la izquierda, en vertical, y el contenido repartido a lo ancho. */
+@media (min-width:760px) and (min-height:521px) and (min-aspect-ratio:1/1){
+
+/* --dh: alto de la pantalla, sin la franja del modo de pruebas (js/pruebas.js) */
+:root{--dh:100dvh}html.en-pruebas{--dh:calc(100dvh - 26px)}
+
+/* ---------- La pantalla de un reto ---------- */
+.view.play{--alto:calc(var(--dh) - 96px);--total:min(100vw - 48px,1440px)}
+.view.play .wrap{max-width:1500px;padding:10px 24px 20px}
+.appbar.play{padding-inline:20px}
+.appbar.play h1{font-size:1.2rem;-webkit-line-clamp:1}
+.stage>.grow,.phase>.grow,.mu-game>.grow{flex:0 0 auto;height:0}
+.stage{--pt:clamp(0px,calc((var(--dh) - 640px)*.36),130px);align-self:center;width:min(100%,780px);padding-top:var(--pt)}
+.stage:has([style*="--ca:"],.simon,.zoomer,.phase>.grid,.mu-game){--pt:clamp(0px,calc((var(--dh) - 680px)*.4),28px)}
+
+/* Tablero a la izquierda y lo demás a su lado. --forma (ancho / alto del tablero) la pone fit() en js/ui.js */
+.view.play :is(.stage:not(.ex-diferencias),.phase):has(>:is(.fit,.kmat,.du-w-hold)){--lado:clamp(280px,29vw,420px);--sep:clamp(20px,3vw,44px);--tope:900px;
+  --an:min(var(--total),calc(min(var(--alto),var(--tope))*var(--forma,1.3) + var(--lado) + var(--sep)));
+  position:relative;width:var(--an);max-width:none;min-height:min(100%,var(--alto));padding:0 0 0 calc(var(--an) - var(--lado));justify-content:center}
+.view.play :is(.stage:not(.ex-diferencias),.phase)>:is(.fit,.kmat,.du-w-hold){position:absolute;left:0;top:0;bottom:0;width:calc(var(--an) - var(--lado) - var(--sep));min-height:0;margin:0;--fmax:100cqw!important}
+.du-w-hold>.fit{min-height:0;margin:0;--fmax:100cqw!important}
+/* Con pocas cosas al lado, la columna es estrecha y los botones van uno debajo de otro */
+.view.play :is(.ex-gemelas,.ex-hilera,.ex-solitario,.ex-caminos,.ex-bloques,.ex-deslizante,.ex-nonograma,.ex-sopa,.ex-combinar,.ex-puzle,.ex-colorear):has(>:is(.fit,.kmat)){--lado:clamp(200px,20vw,250px)}
+.view.play .stage:is(.ex-puzle,.ex-colorear){--forma:1.45!important}
+.view.play .stage.ex-puzle:has(>.fit){--lado:clamp(230px,21vw,300px)}
+:is(.ex-gemelas,.ex-hilera,.ex-solitario,.ex-caminos,.ex-bloques,.ex-deslizante,.ex-nonograma,.ex-sopa,.ex-combinar,.ex-puzle,.ex-colorear)>.gbar{flex-direction:column}
+:is(.ex-gemelas,.ex-hilera,.ex-solitario,.ex-caminos,.ex-bloques,.ex-deslizante,.ex-nonograma,.ex-sopa,.ex-combinar,.ex-puzle,.ex-colorear)>.gbar>.btn{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:6px 18px;font-size:1rem}
+.gbar>.btn{min-height:54px}
+.stage>.count{font-size:1.05rem;margin:4px 0 8px}
+
+/* Las diferencias: las dos láminas, una junto a otra, ocupan todo el ancho; los botones, debajo */
+.stage.ex-diferencias{width:var(--total);--pt:0px}.ex-diferencias>.fit{--fmax:100cqw!important}
+
+/* Letras y números de los tableros, en proporción a la casilla */
+.fit{--tb:min(100cqw,calc(100cqh*var(--ar,1)))}
+.mesa{--u:100cqmin}
+.wcell{font-size:calc(var(--tb)/var(--n)*.5)}
+.cwc{font-size:calc(var(--tb)/var(--w)*.55)}
+.cwc i{font-size:max(.55rem,calc(var(--tb)/var(--w)*.2))}
+.scell{font-size:4.6cqmin}
+.vcell{font-size:9.5cqmin}
+.c48c{font-size:10cqmin}
+.nclue{font-size:clamp(.9rem,2.5cqmin,1.35rem)}.nono.chico .nclue{font-size:clamp(.78rem,2cqmin,1.1rem)}
+
+/* Tablero de palabras */
+.mstats{margin-bottom:14px}.mstats>div{padding:7px 10px}.mstats span{font-size:.86rem}.mstats b{font-size:1.15rem}
+.mlegend{display:flex;order:9;margin:16px 0 0;font-size:.84rem;gap:6px 14px}
+.mstatus{min-height:64px;margin-bottom:14px;padding:10px 16px;font-size:1rem;border-radius:16px}
+.mmsg{font-size:.95rem}
+.mrack{gap:clamp(4px,.5vw,7px);margin-bottom:14px}
+.mtools{margin-top:12px}.ts3 .mtools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.mtool{min-height:60px;font-size:.82rem}
+/* Teclado de los juegos de palabras */
+.stage>.kbd{width:100%;margin:14px 0 4px;gap:7px}.key{min-height:50px}
+/* Sudoku: los números, como en un teclado numérico */
+.stage>.sdtop{margin-bottom:14px}.sdtop b{font-size:1.1rem}
+.stage>.sdpal:not(.n6){grid-template-columns:repeat(3,1fr)!important;gap:8px;max-width:300px}
+.sdp{height:60px}.sdp b{font-size:1.7rem}.sdp svg{width:36px}
+/* Sopa de letras: la lista de palabras, en columna */
+.swords{flex-direction:column;align-items:flex-start;gap:9px;padding:0 6px 10px;font-size:1.1rem}
+/* Mosaico: las cuatro marcas, de dos en dos */
+.nmarks{grid-template-columns:repeat(2,1fr);gap:8px}.nmark{min-height:64px}
+/* Escalera de letras: las flechas, en cruz como en el teclado */
+.arrows{grid-template-columns:repeat(3,64px);grid-template-rows:58px 58px;margin:14px 0 6px}
+.arrow:nth-child(1){grid-area:2/1}.arrow:nth-child(2){grid-area:1/2}.arrow:nth-child(3){grid-area:2/2}.arrow:nth-child(4){grid-area:2/3}
+/* Letras vecinas y Atril */
+.vec-cur{min-height:64px}.stage>.found.two{max-height:180px}
+/* Bloques y puzle: las piezas, al lado; en el puzle, en varias columnas que se deslizan hacia abajo */
+.tray{--u:clamp(20px,min(2vw,3.6dvh),32px)!important;min-height:150px;padding:10px;gap:6px 12px}
+.pzt,.pzt.dos{grid-auto-flow:row;grid-auto-columns:auto;grid-template:none;grid-template-columns:repeat(auto-fill,minmax(82px,1fr));justify-items:center;width:100%;height:calc(var(--dh) - 400px);min-height:180px;margin:0;padding:6px 0;overflow:hidden auto;touch-action:pan-y;align-content:start;scrollbar-width:thin;border-radius:var(--r);border:1px dashed var(--line2)}
+.pzt.dos{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.pzs{touch-action:pan-y}
+/* Colorear: todos los colores a la vista */
+.cpal{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,48px);grid-auto-rows:48px;grid-auto-columns:auto;justify-content:center;overflow:visible;padding:6px 0}
+.cp i{width:42px;height:42px}
+
+/* ---------- Juegos de preguntas, sin tablero ---------- */
+.stage:not(:has(>.fit)){--hr:calc(var(--dh) - 13.3rem - var(--pt))}
+.view.play .instr{text-align:center;font-size:1.5rem;margin-bottom:18px}.view.play .instr small{font-size:1.05rem}
+.view.play :has(>.fit)>.instr{font-size:1.3rem}
+.prompt{font-size:1.4rem;padding:26px 24px;margin-bottom:20px}.prompt .big{font-size:2.5rem}
+.opts{gap:12px}.opts:has(>:nth-child(9)){grid-template-columns:repeat(3,minmax(0,1fr))!important}.opt{min-height:66px;font-size:1.22rem}
+.memo-actions,.stage>.btn,.phase>.btn{max-width:380px;margin-inline:auto}
+.memo-actions{width:100%}
+.stage:not(:has(>.fit,>.kmat))>.gbar,.phase>.gbar,.mu-game>.gbar{width:100%;max-width:560px;margin:18px auto 0}
+.answer{min-height:84px;padding:14px;justify-content:center}.chipbtn{min-height:58px;font-size:1.25rem}.letters .chipbtn{min-width:60px;padding-inline:8px;font-size:1.6rem}.pool{gap:10px}
+.stroop{font-size:4.2rem;padding:36px 10px}
+/* Leer y responder: el texto a un lado y las preguntas al otro */
+.stage.ex-lectura{width:min(100%,1120px)}
+.phase:has(>.reading):has(>.opts){display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:auto auto;column-gap:40px;align-content:start}
+.phase:has(>.opts)>.reading{grid-row:1/3}.phase:has(>.reading):has(>.opts)>.opts{align-self:start}
+.phase:has(>.reading):has(>.opts)>.instr{text-align:left;font-size:1.3rem;margin:4px 0 14px}
+.reading{padding:24px 28px;margin:0}.reading h3{font-size:1.4rem;margin-bottom:10px}.reading p{font-size:1.2rem;line-height:1.65}
+.phase:not(:has(>.opts))>.reading{max-width:760px;margin:0 auto 8px}
+/* Imágenes para recordar: en una o dos filas, tan grandes como quepan sin desplazar la pantalla. --ca y --ra, en js/ex/mem.js */
+.stage:has([style*="--ca:"]){width:var(--total)}
+.view.play [style*="--ca:"]{--g:12px;--pr:.75;gap:var(--g);grid-template-columns:repeat(var(--ca),minmax(0,1fr))!important;margin-inline:auto;
+  width:min(100%,calc((var(--hr) - (var(--ra) - 1)*var(--g))/var(--ra)*var(--pr)*var(--ca) + (var(--ca) - 1)*var(--g)))}
+.stage>.zoomer>[style*="--ca:"],.mu-game>[style*="--ca:"]{--hr:calc(var(--dh) - 172px)}
+.stage.ex-parejas_son{--pt:0px}.view.play .mu-game>.cards{--hr:calc(var(--dh) - 12.6rem)}
+.view.play .memgrid.named{width:min(100%,calc(((var(--hr) - (var(--ra) - 1)*var(--g))/var(--ra) - 56px)*1.3333*var(--ca) + (var(--ca) - 1)*var(--g)))}
+.memgrid.named figcaption{font-size:1.02rem}
+/* Unir imagen y nombre: las imágenes en una fila y los nombres debajo */
+.phase>.zoomer.alto{max-height:none;flex:none;min-height:0}
+.alto>.match{grid-template-columns:1fr;gap:18px;max-width:1240px;margin-inline:auto!important}
+.alto>.match .col{flex-direction:row;gap:12px}
+.alto>.match .mitem{min-height:74px;font-size:1.08rem;padding:8px 12px}
+.alto>.match .mitem.img{padding:0;height:min(300px,calc(var(--dh) - 330px))}
+/* ¿Dónde estaba?: la imagen y la cuadrícula, una al lado de la otra */
+.phase:has(>.figure):has(>.grid){display:grid;grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:clamp(28px,4vw,64px)}
+.phase:has(>.figure):has(>.grid)>.instr{grid-column:1/3}
+.phase:has(>.grid)>.figure{max-width:none!important;margin:0!important;width:min(34vw,calc(var(--hr)*.8))}.phase:has(>.grid)>.figure :is(img,.ph){max-height:var(--hr);min-height:240px}
+.view.play .phase>.grid[style*="--ca:"]{--pr:1;max-width:46vw!important}
+.view.play .phase:has(>.figure)>.grid[style*="--ca:"]{width:calc(var(--hr)/var(--ra)*var(--ca))}
+/* Orden de aparición, orden cronológico, fichas */
+.phase>.figure{max-width:560px!important}.figure :is(img,.ph){max-height:calc(var(--dh) - 300px)}
+.phase>.figure:has(~.prompt){max-width:380px!important}.phase>.figure:has(~.prompt) :is(img,.ph){max-height:36dvh}
+.stage:has(.olist>:nth-child(5),.fichas.multi){width:min(100%,1120px)}
+.olist:has(>:nth-child(5)):not(.fotos){grid-template-columns:1fr 1fr}
+.olist{gap:12px}.oitem{min-height:76px;font-size:1.12rem;padding:9px 16px}.oitem :is(img,.ph){width:60px;height:60px}
+.olist.fotos,.olist.fotos.tres{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));max-width:min(100%,130dvh)}
+.fichas.multi{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:16px}
+.fichas.multi .ficha{flex-direction:column;padding:16px}.fichas.multi .ficha :is(img,.ph){width:100%;max-width:none;aspect-ratio:auto;height:min(260px,34dvh)}
+.fichas.multi .fbody>b{font-size:1.25rem;margin-bottom:8px}.fichas.multi .ficha dl{font-size:1.05rem;line-height:1.45}.fichas.multi .ficha dt{font-size:.95rem}
+.cue{justify-content:center;font-size:1.25rem;margin-bottom:14px}.cue :is(img,.ph){width:110px;height:110px}
+/* Casillas y secuencias */
+.view.play .phase>:is(.grid:not([style*="--ca:"]),.zoomer:has(>.grid:not([style*="--ca:"]))){max-width:calc(var(--dh) - 15.7rem - var(--pt))!important}
+.simon{max-width:calc(var(--dh) - 12.6rem - var(--pt))}.simon.s3{max-width:min(100%,calc((var(--dh) - 12.6rem - var(--pt))*1.5))}
+.stage.ex-tocar{width:min(100%,1040px)}
+/* Cuatro grupos y Atril de letras */
+.stage.ex-grupos{width:min(100%,960px)}.ggrid{gap:10px;margin-bottom:10px}.stage>.ggrid{flex:none;grid-auto-rows:clamp(64px,12dvh,92px);max-height:none}
+.gtile{font-size:1.2rem}.gtile.long{font-size:1.05rem}.gtile.xlong{font-size:.95rem}.gband b{font-size:1.15rem}.gband span{font-size:1.02rem}
+.atril-cur{min-height:84px;font-size:2rem}.rack{padding:18px;gap:10px}.ltile{width:64px;height:70px;font-size:1.9rem}
+.stage>.foundhead+.found.fill{flex:none;contain:none;min-height:110px;max-height:22dvh}
+/* Música */
+.stage:has(>.mu-game){width:min(100%,960px)}.stage.ex-parejas_son{width:var(--total)}
+.mu-tower{max-width:640px;padding:36px 24px 30px;gap:26px 18px}.mu-tower.n4{max-width:460px}.mu-bell svg{max-width:calc(150px*var(--z,1))}
+.mu-kb{height:clamp(240px,46dvh,420px);margin-inline:0}.mu-w{font-size:1rem}
+.mu-vers{gap:18px;width:100%;max-width:820px;margin-inline:auto}.mu-ver{aspect-ratio:1/1.1}.mu-status{font-size:1.1rem}
+.mu-ladder{height:min(260px,34dvh);gap:12px}.mu-tray{padding:16px}
+.mu-pad{height:min(260px,34dvh)}
+.mu-startwrap{max-width:480px;margin-inline:auto}
+.mu-prog{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mu-prog>:is(.mu-rhead,.mu-cred,.grow,.gbar,.btn){grid-column:1/3}
+
+/* ---------- Hojas ---------- */
+/* Las que preguntan o explican, en el centro como una ventana. La del resultado de un juego con tablero, a la derecha: así no lo tapa */
+.sheet.modal{justify-content:center;padding:24px}.sheet.modal .in{max-width:680px;max-height:100%;padding:26px 28px 24px}.sheet.modal .in::before{display:none}
+.sheet:not(.modal) .in{max-width:720px;padding:24px 26px 22px}
+body:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .sheet:not(.modal){padding:0 24px 24px}
+body:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .sheet:not(.modal) .in{max-width:clamp(300px,30vw,440px);margin:0 0 0 auto}
+/* Los avisos cortos, tampoco encima del tablero */
+body:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .toast{top:68px;bottom:auto;left:auto;right:24px;transform:none;max-width:clamp(280px,29vw,420px)}
+.view.has-sheet:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .wrap{padding-bottom:20px}
+
+/* ---------- Pantallas principales ---------- */
+/* --pw: ancho del contenido, que comparten la cabecera y lo de debajo */
+#app{--pw:1180px}
+#app:has(>.view:is(.settings:not(.raiz,.fill),.summary-view,.freestart)){--pw:760px}
+#app:has(>.view:is(.look,.progress,.gamestart)){--pw:1000px}
+.view:not(.play) .wrap{max-width:calc(var(--pw) + 56px);padding-inline:28px}
+.appbar:not(.play){padding-inline:max(28px,calc((100% - var(--pw))/2))}
+.appbar:not(.play) h1{font-size:1.8rem}
+/* Las pestañas, en vertical y a la izquierda */
+#app:has(>.tabbar){display:grid;grid-template-columns:112px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+#app:has(>.tabbar)>.appbar{grid-area:1/2}
+#app:has(>.tabbar)>.view{grid-area:2/2}
+#app:has(>.tabbar)>.nueva{grid-area:3/2;width:min(560px,100% - 40px);margin:0 auto 16px}
+#app>.tabbar{grid-area:1/1/4/2;flex-direction:column;justify-content:flex-start;gap:10px;padding:22px 10px;border-top:0;border-right:1px solid rgb(var(--hair) / .65)}
+.tab{flex:none;max-width:none;width:100%;gap:4px;padding:6px 0;font-size:.88rem;border-radius:18px}
+.tab .tic{width:68px;height:40px;border-radius:20px}.tab .tic svg{width:27px;height:27px}
+
+/* Inicio: el artículo a la izquierda; la misión, los favoritos y los accesos a la derecha */
+.view.home .wrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-rows:auto minmax(auto,1.2fr) auto minmax(auto,1fr);gap:0 22px;padding:6px 28px 26px;height:100%;min-height:0;max-height:900px}
+.view.home .wrap>.prep{grid-column:1/3;margin-bottom:16px}
+.view.home .wrap>.art-card{grid-area:2/1/5/2;max-height:none}
+.view.home .wrap>.hero{grid-area:2/2;max-height:none}
+.view.home .wrap>.favs{grid-area:3/2;margin-top:18px}
+.view.home .wrap>.tiles{grid-area:4/2;margin-top:18px}
+.view.home .wrap:not(:has(>.art-card))>.hero{grid-area:2/1/5/2}
+.view.home .wrap:not(:has(>.art-card))>.favs{grid-area:2/2;margin-top:0}
+.art-txt{padding:20px 24px 22px}.art-txt>small{font-size:.86rem}.art-txt>b{font-size:2rem;margin:4px 0 12px}.art-meta .chip,.art-st{font-size:.98rem}
+.hero.mini{display:flex;border-radius:28px}
+.hero.mini .hero-body{display:block;padding:24px 26px 26px}
+.hero.mini h2{font-size:2rem}.hero.mini .sub{margin:4px 0 16px;font-size:1.12rem}
+.hero.mini .dots{margin:0 0 18px}.hero.mini .btn{width:auto;min-width:180px;font-size:1.15rem}
+.favs{gap:12px}.fav{min-height:104px;padding:12px 6px 10px;gap:6px}.fav .gic{width:48px;height:48px}.fav b{font-size:.9rem}
+.tiles{gap:16px}.tile{padding:20px}.tile b{font-size:1.2rem;margin-top:14px}.tile small{font-size:.98rem}.tile:not(.tt)>b{margin-top:auto;padding-top:14px}
+.tile .aic{width:56px;height:56px;border-radius:17px}.tile .aic svg{width:32px;height:32px}
+.tt-art,.tt-photo{flex:1 1 auto;height:auto;min-height:62px}.tt-photo{height:0}.tt-txt{padding:12px 20px 18px;width:100%}.tt-txt b{margin:0}.tt-txt .coins{font-size:1rem}
+
+/* Juegos: más tarjetas por fila, con su dibujo grande y una línea que dice de qué va */
+.segtabs{gap:10px}.segtab{flex:0 1 170px;font-size:1.02rem;min-height:46px}
+.games,.games.many{grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:14px;grid-auto-rows:1fr}
+.gcard,.games.many .gcard{padding:16px 16px 17px;border-radius:22px;justify-content:flex-start;gap:3px}
+.gic,.games.many .gic{width:64px;height:64px}
+.games .gtop,.games.many .gtop{align-items:flex-start;margin-bottom:10px}
+.gcard b,.games.many .gcard b{font-size:1.1rem;min-height:0;display:block;hyphens:manual}
+.gcard small,.games.many small{display:block;font-size:.9rem}.games.many .gduo{display:inline-flex}
+.games.many .glv,.gcard .glv{font-size:.84rem;padding:4px 10px 5px;border-radius:12px}
+.games.sduo{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.games.sduo .gcard{column-gap:16px;padding:16px}
+.gcard .gplus,.games.many .gplus{font-size:.8rem;padding:3px 9px}
+.gnote{font-size:1.02rem;margin-bottom:14px}
+.lvtip{left:auto;right:28px;bottom:24px;width:460px}
+
+/* Listas largas, en dos columnas */
+.page>.list:has(>:nth-child(6)),.page .list:has(>.pg-row:nth-child(4)),.archive .list:has(>:nth-child(2)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.page>.list:has(>:nth-child(6))>:nth-child(2),.page .list:has(>.pg-row:nth-child(4))>:nth-child(2),.archive .list:has(>:nth-child(2))>:nth-child(2){border-top:0}
+.page>.list:has(>:nth-child(6))>:nth-child(odd),.page .list:has(>.pg-row:nth-child(4))>:nth-child(odd),.archive .list:has(>:nth-child(2))>:nth-child(odd){border-right:1px solid var(--line)}
+.lrow{min-height:60px;padding:9px 18px}
+
+/* Ajustes: los grupos, repartidos en dos columnas */
+.view.settings.raiz .wrap{display:block;columns:2;column-gap:28px;min-height:0}
+.view.settings.raiz .lrow{min-height:64px;padding-block:9px}
+.lhead{break-after:avoid}.view.settings.raiz .list{break-inside:avoid;margin-bottom:22px}
+.view.settings.raiz .lhead{margin:0 8px 8px}
+
+/* Progreso */
+.kpi{padding:20px 10px 18px}.kpi b{font-size:2.5rem}.kpi span{font-size:1rem}
+.kpis.small .kpi{padding:16px 8px 14px}.kpis.small .kpi b{font-size:1.75rem}.kpis.small .kpi span{font-size:.94rem}
+.kpis{gap:16px}.kpis.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.week{height:clamp(150px,30dvh,300px);gap:18px}.week .col i{max-width:64px}.week .col span,.week .col b{font-size:.95rem}
+.cal{max-width:640px;margin-inline:auto}.callegend{max-width:640px;margin-inline:auto}
+.pg-wk{font-size:.95rem}.pg-wk .hd,.pg-wk .dt,.pg-wk .cl b{font-size:.88rem}.pg-wk .cl{height:clamp(110px,22dvh,200px)}.pg-wk .cl i{max-width:44px}
+.bars{gap:12px}.bar{font-size:1.02rem}.bars .bar,.bars.wide .bar{grid-template-columns:11em minmax(0,1fr) 3.6em}
+.pg-tools{grid-template-columns:repeat(2,minmax(0,240px))}.pg-period{max-width:520px}
+
+/* Personalizar */
+.lk-demo{padding:24px 28px}.lk-txt b{font-size:1.7rem}.lk-txt span{font-size:1.05rem}
+.lk-tiles{gap:8px}.lk-tile{width:52px;height:58px;border-radius:13px;font-size:1.9rem}
+.lk-pal{gap:14px}.lk-pal i{width:62px;height:62px}.lk-pal button,.lk-pat button{padding:16px 6px 14px;gap:10px}.lk-pal b,.lk-pat b{font-size:.98rem}
+.lk-font{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.lk-font button{padding:16px 18px}.lk-font b{font-size:1.4rem}.lk-font small{font-size:.95rem}
+.lk-pat{gap:14px}.lk-pat i{width:72px;height:72px;border-radius:18px;background-size:40px 40px}
+.look .page>.seg{max-width:560px}
+
+/* Antes de empezar un juego: temática y nivel, uno al lado del otro */
+.view:is(.gamestart,.freestart,.summary-view){display:flex}
+.view:is(.gamestart,.freestart,.summary-view) .wrap{flex:1 1 auto;min-width:0;min-height:min(100%,740px);margin:auto}
+.gs-how{max-width:560px;width:100%;margin:0 auto 14px}.gs-how .seg button{font-size:1.02rem}
+.gs-body{display:block;columns:2;column-gap:44px}
+.gs-body>*{break-inside:avoid}.gs-body>.section{break-after:avoid}.gs-body>.lvends{break-before:avoid}
+.gamestart .gs-body>.section:first-child{margin-top:0}.gamestart .section{font-size:1.3rem;margin:0 0 12px}
+.gamestart .gs-body>*+.section{margin-top:22px}.gs-body>.lvinfo{break-before:avoid}
+.gs-th{gap:10px}.gs-th button{min-height:60px;font-size:1.05rem}
+.gamestart .lvpick{gap:10px}.gamestart .lvb{min-height:60px;font-size:1.25rem}
+:is(.gamestart,.freestart,.summary-view) .wrap>.btn,.sumbtns{width:100%;max-width:460px;margin-inline:auto}
+.freestart .lvb{min-height:72px}
+
+/* Artículos: la imagen se queda a la vista mientras se lee el texto a su lado */
+.view.article .wrap{padding-top:22px}
+.art{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:52px;align-items:start}
+.art>*{grid-column:2}.art>figure{grid-area:1/1/30/2;position:sticky;top:22px;margin:0}
+.art-fig img,.art-fig .ph{height:min(62dvh,620px);max-height:none}
+.art figcaption{font-size:.98rem}.art-title{font-size:2.6rem}.art-lead{font-size:1.32rem}
+.art-body p{font-size:1.22rem;line-height:1.7}.art-body h3{font-size:1.6rem}.art-body blockquote{font-size:1.36rem}
+.art-ask .btn{max-width:380px}
+.art-quiz{width:100%;max-width:760px;margin-inline:auto}.art-quiz>h2{font-size:1.75rem}.art-quiz .opt{font-size:1.18rem;padding:15px 20px}.art-btns{margin-top:0;padding-top:22px}
+.art-row{padding:12px 18px 12px 12px}.art-row>img,.art-row>.ph{width:104px;height:104px}.art-row b{font-size:1.22rem}
+
+/* Lo mío */
+.mio-rej{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.mio-vacio{padding:44px 20px 40px}.mio-vacio .btn{max-width:340px}
+
+/* Monitores grandes: la letra crece un poco, salvo en el pueblo (.pv), que tiene sus medidas */
+@media (min-width:1700px) and (min-height:860px){
+html:not(:has(.pv)){font-size:112.5%}html.ts2:not(:has(.pv)){font-size:125%}html.ts3:not(:has(.pv)){font-size:137.5%}
+#app{--pw:1320px}
+}
+/* Partidas a dos sin tablero: el marcador va encima y quita sitio */
+.duel:not(:has(>:is(.fit,.du-w-hold))){--pt:0px}
+.duel>.ggrid{grid-auto-rows:clamp(48px,9.6dvh,84px)}
+.duel .mu-tower{padding:22px 24px 18px;gap:16px 18px}.duel .mu-bell svg{max-width:calc(min(150px,16dvh)*var(--z,1))}
+.du-n{font-size:.95rem}.du-p>b{font-size:1.7rem}.du-mid span{font-size:.84rem}
+
+/* Ventanas bajas: todo un poco más junto */
+@media (max-height:680px){
+.stage:not(:has(>.fit,>.kmat)){--pt:0px;--hr:calc(var(--dh) - 210px)}
+.view.play .instr{margin-bottom:10px;font-size:1.3rem}
+.opts{gap:8px}.opt{min-height:54px;font-size:1.12rem}.prompt{padding:14px 20px;margin-bottom:12px;font-size:1.25rem}.prompt .big{font-size:2.1rem}
+.stroop{padding:22px 10px}.oitem{min-height:62px}.oitem :is(img,.ph){width:48px;height:48px}
+.atril-cur{min-height:64px}.rack{padding:12px}.stage>.foundhead+.found.fill{min-height:70px}.stage>.ggrid{grid-auto-rows:62px}.duel>.ggrid{grid-auto-rows:52px}
+.stage:not(:has(>.fit,>.kmat))>.gbar,.phase>.gbar,.mu-game>.gbar{margin-top:10px}
+.fichas.multi .ficha{padding:12px}.fichas.multi .ficha :is(img,.ph){height:28dvh}
+.cp i{width:36px;height:36px}.cpal{grid-template-columns:repeat(auto-fill,41px);grid-auto-rows:41px}
+}
+
+/* Con ratón, lo que se puede pulsar responde al pasar por encima */
+@media (hover:hover) and (pointer:fine){
+:is(.gcard,.tile,.fav,.art-open,.lvb,.opt,.segtab,.gs-th button,.mio-foto):not(:disabled):hover{border-color:var(--green)}
+:is(.lrow.nav,.pg-row,.art-row):hover{background:rgb(var(--ink-rgb) / .035)}
+.tab:not(.on):hover .tic{background:rgb(var(--ink-rgb) / .06)}
+}
+}
+
+/* Ventanas medianas del ordenador y tabletas de pie, donde sigue habiendo una sola columna: que las fichas y los botones no crezcan
+   más que el tablero si la ventana es baja. Tampoco aquí entra ningún móvil */
+@media (min-width:600px) and (min-height:521px) and (max-aspect-ratio:1/1),(min-width:600px) and (max-width:759px) and (min-height:521px){
+.view.play .stage:has(>:is(.fit,.kmat,.du-w-hold)){width:min(100%,max(430px,62dvh));align-self:center}
+.view.play .stage:has([style*="--ca:"]){width:min(100%,max(360px,52dvh));align-self:center}
+}

@@ -15,12 +15,12 @@ import { huesoDe } from './gente-andares.js';
 const U = 10, PI2 = Math.PI * 2, OJOS = 0.93; // metros por unidad · altura de los ojos, sobre la estatura
 // Por nivel de calidad: cuántos vecinos de cuerpo entero, hasta qué distancia (m) con el modelo fino y con el medio, y si llevan luz fina
 const TOPE = [4, 6, 9, 14, 18, 22, 30], CERCA = [0, 0, 1.6, 2.4, 4, 6, 9], MEDIO = [5, 7, 9, 12, 17, 22, 32], FINA = [0, 0, 0, 1, 1, 1, 1];
-const LEJANOS = 150, FIJOS_MAX = 60, MIRA = 5, SALUDA = 3.2, AMBIENTE = 9; // AMBIENTE: cuántos se procura que haya cerca de quien pasea
+const LEJANOS = 150, FIJOS_MAX = 60, DESFILE_MAX = 112, MIRA = 5, SALUDA = 3.2, AMBIENTE = 9; // AMBIENTE: cuántos se procura que haya cerca de quien pasea
 const ORILLA = 2.2; // por la carretera van por el borde, a esta distancia del centro (m)
 const lim = (x, a, b) => (x < a ? a : x > b ? b : x), al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)];
 
 // grupo: dónde se cuelgan · quieto: «Reducir animaciones» · avisa(): hay que volver a dibujar
-// abrigo: si van con ropa de invierno, como en Navidad
+// abrigo: si van con ropa de invierno, como en Navidad · en un puesto, fuerza: a dónde apuntan sus brazos (js/gente-andares.js), y brazo: cuánto los alza el muñeco de lejos
 export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = false }) {
   const raiz = new THREE.Group(); raiz.scale.setScalar(1 / U); grupo.add(raiz);
   const lejos = crearLejanos(LEJANOS); raiz.add(lejos.malla, lejos.sombra);
@@ -76,11 +76,11 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
     const ax = dx - dz * ap, az = dz + dx * ap; p.quiere = Math.atan2(ax, az); const g = Math.abs(corto(p.quiere - p.rumbo)); p.pide = v * (g > 1.3 ? 0.12 : g > 0.65 ? 0.55 : 1) * (p.i === u && d < 0.9 ? 0.55 : 1);
     if (p.vel < 0.12) { p.atasco += dt; if (p.atasco > 5) { p.pts = null; p.fin = null; p.para = 0.5; } } else p.atasco = Math.max(0, p.atasco - dt);
   }
-  // Lo que ve: a quien pasea, si está cerca, y a los demás al cruzarse. dice: 1 si saluda a quien pasea, 2 si a otro vecino (lo recoge js/ambiente.js)
+  // Lo que ve: a quien pasea, si está cerca, y a los demás al cruzarse. Los de la procesión (puesto.callado) no saludan. dice: 1 si saluda a quien pasea, 2 si a otro vecino (lo recoge js/ambiente.js)
   function atiende(p, dt) {
     p.visto -= dt; p.dicho -= dt; p.hola -= dt; if (p.atento > 0) p.atento -= dt; else p.ve = null;
-    if (yo && yo.pie && p.dist < MIRA) { const a = Math.abs(corto(Math.atan2(yo.x - p.x, yo.z - p.z) - p.rumbo)); if (a < 1.5 || p.para > 0 && a < 2.2) { if (p.visto < 0) { p.atento = al(1.6, 3.2); p.visto = al(5, 9); } if (p.atento > 0) p.ve = [yo.x, yo.y, yo.z]; if (p.dist < SALUDA && p.dicho < 0 && a < 1.1) { p.dicho = al(35, 70); if (Math.random() < 0.55 && p.k < 2) { p.saluda(); p.dice = 1; } } return; } }
-    if (p.hola < 0 && p.vel > 0.3) for (const o of W.cerca(p)) if (o !== p && !o.corro) { const ex = o.x - p.x, ez = o.z - p.z, d = Math.hypot(ex, ez); if (d < 3.2 && d > 0.8 && Math.abs(corto(Math.atan2(ex, ez) - p.rumbo)) < 0.9 && Math.abs(corto(o.rumbo + Math.PI - p.rumbo)) < 1.3) { p.hola = al(9, 20); p.atento = 1.7; p.ve = [o.x, o.y + o.alto * OJOS, o.z]; if (Math.random() < 0.3) { p.saluda(); p.dice = 2; } if (o.hola < 0) { o.hola = al(9, 20); o.atento = 1.7; o.ve = [p.x, p.y + p.alto * OJOS, p.z]; } break; } }
+    if (yo && yo.pie && p.dist < MIRA) { const a = Math.abs(corto(Math.atan2(yo.x - p.x, yo.z - p.z) - p.rumbo)); if (a < 1.5 || p.para > 0 && a < 2.2) { if (p.visto < 0) { p.atento = al(1.6, 3.2); p.visto = al(5, 9); } if (p.atento > 0) p.ve = [yo.x, yo.y, yo.z]; if (p.dist < SALUDA && p.dicho < 0 && a < 1.1) { p.dicho = al(35, 70); if (Math.random() < 0.55 && p.k < 2 && !(p.puesto && p.puesto.callado)) { p.saluda(); p.dice = 1; } } return; } }
+    if (p.hola < 0 && p.vel > 0.3 && !(p.puesto && p.puesto.callado)) for (const o of W.cerca(p)) if (o !== p && !o.corro) { const ex = o.x - p.x, ez = o.z - p.z, d = Math.hypot(ex, ez); if (d < 3.2 && d > 0.8 && Math.abs(corto(Math.atan2(ex, ez) - p.rumbo)) < 0.9 && Math.abs(corto(o.rumbo + Math.PI - p.rumbo)) < 1.3) { p.hola = al(9, 20); p.atento = 1.7; p.ve = [o.x, o.y + o.alto * OJOS, o.z]; if (Math.random() < 0.3) { p.saluda(); p.dice = 2; } if (o.hola < 0) { o.hola = al(9, 20); o.atento = 1.7; o.ve = [p.x, p.y + p.alto * OJOS, p.z]; } break; } }
   }
 
   // ---------------- Corrillos ----------------
@@ -119,12 +119,12 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
     while (vivos.length > cuantos - faltan.length) muere(vivos.pop()); const antes = vivos.length + (L.some((p) => p.mio) ? 1 : 0); for (const n of faltan) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } const usados = new Set([...vivos.map((p) => p.n), ...fuera]); for (let n = 0; vivos.length < cuantos; n++) if (!usados.has(n)) { const p = nace(n); coloca(p, una(P.calles)); vivos.push(p); } vivos = [...M.filter((p) => p !== ausente), ...vivos];
     if (!antes) for (let i = 0; i + 1 < vivos.length && corros.length < Math.ceil(W.corros * 0.7); i += 2) yaCharlan(vivos.slice(i, i + (i % 3 === 2 && vivos[i + 2] ? 3 : 2)));
     // Los que tienen sitio fijo: en su puerta, en un banco, en el mercado…
-    const F = [], pon = (k, q) => { if (F.length < FIJOS_MAX) F.push([k, q]); };
+    const F = [], tope = Math.min(DESFILE_MAX, FIJOS_MAX + Math.max(0, (P.fiesta || []).length - 30)), pon = (k, q) => { if (F.length < tope) F.push([k, q]); }; // si hay procesión, caben más
     for (const q of P.fiesta || []) pon(q.k, { ...q, x: q.x * U, z: q.z * U, giro: q.a, mira: q.mira && q.mira.map((v) => v * U) });
     for (const b of P.bancos) for (const s of [-1, 1]) if (hash2(Math.round(b.x * 50), Math.round(b.z * 50), 5 + s) < 0.34) { const e = b.e || 1, u = s * 0.04 * e, v = 0.012 * e, c = Math.cos(b.a), n = Math.sin(b.a); pon(`b${b.k}${s}`, { x: (b.x + u * c + v * n) * U, z: (b.z - u * n + v * c) * U, y: b.y, giro: b.a, sienta: 1, alto: b.alto }); }
     for (const q of P.puestos) pon(`p${q.k}`, { x: q.x * U, z: q.z * U, y: q.y, giro: q.a, camisa: q.c }); const casas = P.recs.filter((r) => r.o.b.startsWith('cas') && r.o.b !== 'caseta');
-    for (const r of casas) if (F.length < FIJOS_MAX && (hash2(r.o.x, r.o.y, 77) < 0.22 || casas.length < 4)) { const [w, d] = dims(byId[r.o.b], 0, !!r.o.m), u = (hash2(r.o.x, r.o.y, 78) - 0.5) * w * CELL * 0.5, v = (d * CELL) / 2 + 0.03, c = Math.cos(r.a), s = Math.sin(r.a); pon(`c${r.o.x},${r.o.y}`, { x: (r.x + u * c + v * s) * U, z: (r.z - u * s + v * c) * U, y: null, giro: r.a }); }
-    const hay = new Map(); let n = 1000; for (const [k, q] of F) { let p = fijos.get(k); if (!p) { const c = Math.floor(hash2(k.length * 7 + n, Math.round(q.x), Math.round(q.z)) * 4000), s = 15 + c, b = vecino(s); p = q.v ? nace(q.n, { ...q.v, fijo: 1 }) : nace(s, q.camisa == null ? b : { ...b, f: { ...b.f, ropa: b.f.ropa.map((r, i) => (i ? r : [r[0], q.camisa])) } }); } n++; if (q.y == null) q.y = P.suelo(q.x / U, q.z / U); p.puesto = q; p.x = q.x; p.z = q.z; if (!hay.has(k)) p.rumbo = p.quiere = q.giro; if (q.sienta) p.postura(q.postura || una(['sentada_a', 'sentada_b', 'sentada_c', 'sentada_d']), true); suelo(p); hay.set(k, p); }
+    for (const r of casas) if (F.length < tope && (hash2(r.o.x, r.o.y, 77) < 0.22 || casas.length < 4)) { const [w, d] = dims(byId[r.o.b], 0, !!r.o.m), u = (hash2(r.o.x, r.o.y, 78) - 0.5) * w * CELL * 0.5, v = (d * CELL) / 2 + 0.03, c = Math.cos(r.a), s = Math.sin(r.a); pon(`c${r.o.x},${r.o.y}`, { x: (r.x + u * c + v * s) * U, z: (r.z - u * s + v * c) * U, y: null, giro: r.a }); }
+    const hay = new Map(); let n = 1000; for (const [k, q] of F) { let p = fijos.get(k); if (!p) { const c = Math.floor(hash2(k.length * 7 + n, Math.round(q.x), Math.round(q.z)) * 4000), s = 15 + c, b = vecino(s); p = q.v ? nace(q.n, { ...q.v, fijo: 1 }) : nace(s, q.camisa == null ? b : { ...b, f: { ...b.f, ropa: b.f.ropa.map((r, i) => (i ? r : [r[0], q.camisa])) } }); } n++; if (q.y == null) q.y = P.suelo(q.x / U, q.z / U); p.puesto = q; p.fuerza = q.fuerza || null; p.x = q.x; p.z = q.z; if (!hay.has(k)) p.rumbo = p.quiere = q.giro; if (q.sienta) p.postura(q.postura || una(['sentada_a', 'sentada_b', 'sentada_c', 'sentada_d']), true); suelo(p); hay.set(k, p); }
     for (const [k, p] of fijos) if (!hay.has(k)) muere(p); fijos = hay; L = [...vivos, ...hay.values()]; reparto = 0;
   }
   function coloca(p, c) { p.x = cx(c) + al(-1.8, 1.8); p.z = cz(c) + al(-1.8, 1.8); if (W.coches(c)) { const v = W.va(c + 1) || W.va(c - 1), s = Math.random() < 0.5 ? ORILLA : -ORILLA; if (v) p.z = cz(c) + s; else p.x = cx(c) + s; } p.rumbo = p.quiere = al(0, PI2); p.vel = 0; p.pts = null; p.fin = null; p.para = al(0, 3); p.pisa = false; p.entra = false; suelo(p); }
@@ -138,8 +138,9 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
     cerca.forEach(([v, p], i) => { const toca = i < n && v > minimo; p.quiso = toca; if (toca && !p.fig && !p.encargo && encargos < 2) encarga(p); });
     if (cuerpos > n * 1.6 + 4) { const c = cerca.filter(([, p]) => p.fig && !p.quiso); for (let i = c.length - 1; i >= 0 && cuerpos > n * 1.6 + 4; i--) { const p = c[i][1]; raiz.remove(p.fig.malla); p.fig.dispose(); p.fig = null; cuerpos--; } }
   }
+  const sastre = () => { if (!taller) { taller = crearTaller({ nivel, donde: 'pueblo' }); taller.alCambiar(avisa); mat = taller.material(!!FINA[nivel]); } return { taller, mat }; };
   async function encarga(p) {
-    if (!taller) { taller = crearTaller({ nivel, donde: 'pueblo' }); taller.alCambiar(avisa); mat = taller.material(!!FINA[nivel]); } p.encargo = true; encargos++; const suyo = taller;
+    sastre(); p.encargo = true; encargos++; const suyo = taller;
     try { const { fig, g } = await taller.figura(p.ficha, mat); if (!vivo || p.muerto || suyo !== taller) fig.dispose(); else { fig.malla.material = mat; fig.malla.receiveShadow = nivel > 1; fig.malla.castShadow = !!sombras; fig.malla.visible = false; p.encarna(fig, g); raiz.add(fig.malla); cuerpos++; avisa(); } } catch (e) { p.falla = (p.falla || 0) + 1; await new Promise((r) => setTimeout(r, 4000 * p.falla)); }
     p.encargo = false; encargos--;
   }
@@ -177,6 +178,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
       } return R;
     },
     fijo: (k) => fijos.get(k), // quien tiene un puesto, por su clave
+    sastre, // { taller, mat }: para vestir con lo mismo a las imágenes de los pasos. Cambian si cambia la calidad
     // Por su id: los personajes propios y, con '#' y su número, los vecinos
     mio: (id) => { const p = String(id)[0] === '#' ? L.find((q) => !q.mio && '#' + q.n === id) : L.find((q) => q.mio && q.mio.id === id); return p && { p, x: p.x / U, z: p.z / U }; },
     // cam: la cámara, con sus matrices al día · pie: si se pasea · alto: alto de la imagen en puntos
@@ -195,7 +197,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, abrigo = fa
       lejos.empieza(); const viva = sombras && pie;
       for (const p of L) {
         const m = p.fig && p.fig.malla, si = m && p.quiso && (p.viendo || (viva && p.dist < 25)); if (m) m.visible = !!si; if (p.puesto && p.puesto.corona) p.puesto.corona.visible = si || p.viendo; if (!si && !p.viendo) continue;
-        if (si) { p.fig.nivel(p.dist < CERCA[nivel] ? 0 : p.dist < MEDIO[nivel] ? 1 : 2); p.dibuja(); if (p.puesto && p.puesto.sienta) m.position.y += p.puesto.sube || 0; if (p.puesto && p.puesto.corona) corona(p, m); if (!viva) lejos.mancha(p.x, p.y, p.z, 0.34 * p.gordo); } else { if (p.puesto && p.puesto.corona) corona(p, null); lejos.pon(p.x, p.y, p.z, p.rumbo, p.alto, p.color, p.fase, p.k, p.gordo, p.puesto && p.puesto.sienta ? 1 : 0, p.gesto ? p.gesto.w * 2.3 : 0); if (p.px > 6) lejos.mancha(p.x, p.y, p.z, 0.32 * p.gordo); }
+        if (si) { p.fig.nivel(p.dist < CERCA[nivel] ? 0 : p.dist < MEDIO[nivel] ? 1 : 2); p.dibuja(); if (p.puesto && p.puesto.sienta) m.position.y += p.puesto.sube || 0; if (p.puesto && p.puesto.corona) corona(p, m); if (!viva) lejos.mancha(p.x, p.y, p.z, 0.34 * p.gordo); } else { if (p.puesto && p.puesto.corona) corona(p, null); lejos.pon(p.x, p.y, p.z, p.rumbo, p.alto, p.color, p.fase, p.k, p.gordo, p.puesto && p.puesto.sienta ? 1 : 0, p.gesto ? p.gesto.w * 2.3 : (p.puesto && p.puesto.brazo) || 0); if (p.px > 6) lejos.mancha(p.x, p.y, p.z, 0.32 * p.gordo); }
       }
       lejos.acaba();
     },

@@ -18,9 +18,9 @@ function mark(id, on) {
   if (on) s.fav.push(id);
   saveSettings(s);
 }
-// Los que se pueden enseñar ahora, con el número de su grupo (para el color): sin los juegos quitados ni los de música si no hay sonido
+// Los que se pueden enseñar ahora: sin los juegos quitados ni los de música si no hay sonido
 export function favs() {
-  const all = new Map(app.sections().flatMap(([, list, si]) => list.map(([id, desc]) => [id, { id, desc, si }])));
+  const all = new Map(app.sections().flatMap(([, list]) => list.map(([id, desc]) => [id, { id, desc }])));
   return settings().fav.filter((id) => all.has(id)).map((id) => all.get(id));
 }
 
@@ -36,13 +36,13 @@ export function starBtn(id) {
   return b;
 }
 
-const gic = (id) => h('span', { class: 'gic', html: `<svg viewBox="0 0 24 24">${app.icon(id)}</svg>` });
+const gic = (id) => h('span', { class: 'gic', html: app.icon(id) });
 // Fila de Inicio: hasta tres llenan el ancho; con más, se desliza y asoma el siguiente. Sin favoritos no hay fila
 export function favRow() {
   const list = favs(); if (!list.length) return null;
   const row = h('div', { class: 'favs' + (list.length > 3 ? ' many' : ''), role: 'group', 'aria-label': 'Tus juegos favoritos' });
-  for (const { id, si } of list) {
-    const b = h('button', { class: `fav s${si}`, type: 'button', lang: 'es' }, gic(id), h('b', {}, app.name(id)));
+  for (const { id } of list) {
+    const b = h('button', { class: 'fav', type: 'button', lang: 'es' }, gic(id), h('b', {}, app.name(id)));
     tap(b, () => app.open('juego/' + id));
     row.append(b);
   }
@@ -64,10 +64,10 @@ export function favScreen(back) {
   const sub = () => { const n = favs().length; return n ? `${n} ${n === 1 ? 'elegido' : 'elegidos'}. Salen en Inicio` : 'Toca los que más te gusten'; };
   const w = app.layout({ bar: app.appbar({ title: 'Favoritos', sub: sub(), back }), tab: 'juegos', cls: 'fill settings' });
   const say = w.closest('#app').querySelector('.appbar .bs');
-  app.pager(w, app.sections().map(([title, list, si]) => [app.tab(title), (page) => {
+  app.pager(w, app.sections().map(([title, list]) => [app.tab(title), (page) => {
     if (!list.length) { page.append(h('p', { class: 'note lnote' }, 'Has quitado todos los juegos de este grupo en Ajustes.')); return; }
     page.append(h('div', { class: 'list' }, ...list.map(([id]) => {
-      const r = h('button', { class: `lrow favrow s${si}`, type: 'button', 'aria-pressed': String(isFav(id)) }, gic(id), h('span', { class: 'lt' }, h('b', {}, app.name(id))), h('span', { class: 'favst', html: STAR }));
+      const r = h('button', { class: 'lrow favrow', type: 'button', 'aria-pressed': String(isFav(id)) }, gic(id), h('span', { class: 'lt' }, h('b', {}, app.name(id))), h('span', { class: 'favst', html: STAR }));
       tap(r, () => {
         const on = !isFav(id); mark(id, on); r.setAttribute('aria-pressed', String(on)); say.textContent = sub();
         const st = r.querySelector('.favst'); pop(st, { to: 1.3, ms: 260 }); if (on) burst(st, { n: 8, spread: 28 });

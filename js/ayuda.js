@@ -14,7 +14,7 @@ import { nivelSol } from './ex/solitario.js';
 import { nivelSdk } from './ex/sudoku.js';
 import { ladoMos } from './ex/nonograma.js';
 import { nivelBlq } from './ex/bloques.js';
-import { h } from './ui.js';
+import { h, adapta } from './ui.js';
 
 // Qué cambia en cada juego de palabras si se elige una temática (d: «del cine», «de la música»…)
 const CON_TEMA = {
@@ -183,7 +183,7 @@ export function buttonsHelp(id, duo = false) {
   return l ? h('div', { class: 'howbtn' }, ...[...l].map((k) => h('div', {}, h('i', { html: QUE[k][0] }), h('span', {}, h('b', {}, QUE[k][1]), ' ' + QUE[k][2])))) : null;
 }
 
-export const howTo = (id) => COMO[id] || null;
+export const howTo = (id) => (COMO[id] ? COMO[id].map(adapta).filter(Boolean) : null);
 // theme: temática elegida al entrar. En los de palabras y en algunos de fichas cambia algo, y se dice lo primero
 export function levelInfo(id, lv, theme = null) {
   if (!NIVEL[id]) return null;

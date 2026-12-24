@@ -1,4 +1,4 @@
-// Las luces de las fiestas: guirnaldas de bombillas, dibujos hechos con ellas y la mancha de luz que dejan en el suelo.
+// Las luces de las fiestas: guirnaldas de bombillas, dibujos hechos con ellas, las llamas de las velas y la mancha de luz que dejan en el suelo.
 import * as THREE from './lib/three.min.js';
 
 // Todas las guirnaldas van en una sola orden de dibujo: cada tramo es una cinta que mira a la cámara, y las bombillas las pinta
@@ -62,6 +62,32 @@ export function crearLuces(cupo) {
     acaba() { g.instanceCount = n; malla.visible = n > 0; for (const k of ['iA', 'iB', 'iC']) g.attributes[k].needsUpdate = true; },
     suelta() { g.dispose(); mat.dispose(); },
   };
+}
+
+// ---------------- Las llamas ----------------
+// Las de los cirios y las de las velas de los pasos. Cada una es un cuadrado que mira a la cámara; la llama y su resplandor los
+// pinta el programa de la gráfica. Las menores de 1 son las de una candelería, muy juntas: resplandecen menos cada una
+const LLAMA = [/* glsl */`
+attribute vec4 iP; uniform float uPx, uE; varying vec2 v; varying vec4 vK; varying float vF;
+void main() {
+	vec4 p = modelViewMatrix * vec4( iP.xyz, 1.0 ); float d = max( 0.001, - p.z ), px = uPx * d, k = iP.w, R = max( 0.011 + 0.03 * uE * sqrt( k ), px * 3.0 );
+	p.xyz *= 1.0 - min( 0.03, 0.005 / d ); v = position.xy * R; p.xy += v; vK = vec4( R, px, k, d ); gl_Position = projectionMatrix * p; vF = fract( sin( float( gl_InstanceID ) * 12.9898 ) * 4375.8 ) * 6.283;
+}`, /* glsl */`
+uniform float uE, uT; uniform vec2 uLejos; varying vec2 v; varying vec4 vK; varying float vF;
+void main() {
+	float R = vK.x, px = vK.y, k = vK.z, fase = vF, tiembla = 1.0 + 0.1 * sin( uT * 9.0 + fase ) + 0.06 * sin( uT * 15.7 + fase * 3.0 );
+	float alto = 0.0062 * k * tiembla, ancho = 0.0019 * k, y = v.y + 0.0012, t = clamp( y / alto, 0.0, 1.0 ), w = ancho * sqrt( max( 0.0, t * 1.6 + 0.12 ) ) * ( 1.0 - t * t ), x = v.x - sin( uT * 3.1 + fase ) * 0.0007 * t * k;
+	float punto = min( 1.0, ancho * 1.3 / px ), llama = y < - px || y > alto + px ? 0.0 : 1.0 - smoothstep( w - px * 0.6, w + px * 0.6, abs( x ) ); llama = mix( ( 1.0 - smoothstep( px * 0.7, px * 1.5, length( v ) ) ) * max( 0.35, punto ), llama, smoothstep( 0.35, 0.8, punto ) );
+	float d = length( v - vec2( 0.0, alto * 0.4 ) ), borde = max( 0.0, 1.0 - d / ( R * 0.98 ) ), halo = borde * borde * ( exp( - d * d / ( 0.00006 * k ) ) * 0.55 + 0.1 ) * ( 0.05 + uE * 0.95 ) * tiembla * mix( 0.16, 1.0, smoothstep( 0.8, 1.0, k ) ), niebla = 1.0 - smoothstep( uLejos.x, uLejos.y, vK.w );
+	vec3 c = mix( vec3( 1.0, 0.52, 0.12 ), vec3( 1.0, 0.9, 0.62 ), smoothstep( 0.1, 0.55, 1.0 - t ) ); gl_FragColor = vec4( ( c * llama * ( 0.95 + uE * 0.7 ) + vec3( 1.0, 0.6, 0.24 ) * halo ) * niebla, llama * niebla * 0.9 );
+	#include <tonemapping_fragment>
+	#include <colorspace_fragment>
+}`];
+export function crearLlamas(cupo) {
+  const g = new THREE.InstancedBufferGeometry(), A = new Float32Array(cupo * 4), a = new THREE.InstancedBufferAttribute(A, 4); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', a);
+  const mat = new THREE.ShaderMaterial({ vertexShader: LLAMA[0], fragmentShader: LLAMA[1], uniforms: { uPx: { value: 0.001 }, uE: { value: 0 }, uT: { value: 0 }, uLejos: { value: new THREE.Vector2(100, 300) } }, transparent: true, depthWrite: false }); mat.premultipliedAlpha = true;
+  const malla = new THREE.Mesh(g, mat); malla.frustumCulled = false; malla.renderOrder = 4; let n = 0;
+  return { malla, u: mat.uniforms, empieza() { n = 0; }, pon(x, y, z, k = 1) { if (n < cupo) A.set([x, y, z, k], n++ * 4); }, acaba() { g.instanceCount = n; malla.visible = n > 0; a.needsUpdate = true; }, suelta() { g.dispose(); mat.dispose(); } };
 }
 
 // Una estrella de cinco puntas hecha con tramos: [x1, y1, x2, y2, comba, colores]

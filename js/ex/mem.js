@@ -29,6 +29,8 @@ function pickImages(C, theme, n, lv, recent, similar = false) {
 // Cuántas imágenes distintas hay para repartir
 const hay = (C, t) => (t === 'mio' ? nDistintas() : C.img(t).length);
 const cols = (n) => (n <= 4 ? 2 : n <= 9 ? 3 : 4);
+// Cuadrícula de n imágenes en c columnas. --ca y --ra: columnas y filas en pantalla ancha (css/ancho.css)
+const cuadricula = (n, c, f = n <= 6 ? 1 : n <= 16 ? 2 : 3) => ({ gridTemplateColumns: `repeat(${c},minmax(0,1fr))`, '--ca': Math.ceil(n / f), '--ra': f });
 
 // ---------- Recordar imágenes ----------
 const recordar = {
@@ -49,7 +51,7 @@ const recordar = {
     const st = h('div', { class: 'phase' }); el.append(st);
     const phase1 = () => {
       rules(st, `Fíjate en estas ${s.shown.length} imágenes`, 'Después tendrás que reconocerlas entre otras.', { keep: true });
-      const g = h('div', { class: 'memgrid', style: { gridTemplateColumns: `repeat(${cols(s.shown.length)},minmax(0,1fr))` } });
+      const g = h('div', { class: 'memgrid', style: cuadricula(s.shown.length, cols(s.shown.length)) });
       s.shown.forEach((id) => g.append(h('div', { class: 'cell' }, img(C.byId(id)))));
       st.append(zoomable(g));
       memorize(st, s.ms, phase2);
@@ -58,7 +60,7 @@ const recordar = {
       st.innerHTML = '';
       instr(st, `Toca las ${s.shown.length} imágenes que has visto`);
       const sel = new Set();
-      const g = h('div', { class: 'opts', style: { gridTemplateColumns: `repeat(${cols(s.test.length)},minmax(0,1fr))` } });
+      const g = h('div', { class: 'opts', style: cuadricula(s.test.length, cols(s.test.length)) });
       const btns = s.test.map((id) => {
         const b = h('button', { class: 'opt img', type: 'button' }, img(C.byId(id)));
         tap(b, () => {
@@ -103,7 +105,7 @@ const parejas = {
   mount(el, s, done, { C }) {
     rules(el, 'Encuentra las parejas', 'Toca dos cartas para darles la vuelta.');
     const c = s.cards.length <= 6 ? 3 : 4;
-    const g = h('div', { class: 'cards', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))` } });
+    const g = h('div', { class: 'cards', style: cuadricula(s.cards.length, c) });
     let open = [], found = 0, tries = 0, busy = false;
     const els = s.cards.map((id, i) => {
       const card = h('button', { class: 'mcard', type: 'button', 'aria-label': 'Carta' },
@@ -154,7 +156,7 @@ const emparejar = {
   mount(el, s, done, { C }) {
     const st = h('div', { class: 'phase' }); el.append(st);
     rules(st, 'Fíjate en el nombre de cada imagen', 'Luego tendrás que unir cada imagen con su nombre.', { keep: true });
-    const g = h('div', { class: 'memgrid named', style: { gridTemplateColumns: `repeat(${s.ids.length <= 4 ? 2 : 3},minmax(0,1fr))` } });
+    const g = h('div', { class: 'memgrid named', style: cuadricula(s.ids.length, s.ids.length <= 4 ? 2 : 3, s.ids.length <= 4 ? 1 : 2) });
     s.ids.forEach((id) => { const it = C.byId(id); g.append(h('figure', { class: 'cell' }, img(it), h('figcaption', {}, it.label))); });
     st.append(zoomable(g));
     memorize(st, s.ms, () => {
@@ -243,7 +245,7 @@ const donde = {
     const st = h('div', { class: 'phase' }); el.append(st);
     const c = cols(s.cells.length);
     instr(st, 'Fíjate en dónde está cada imagen');
-    const g = h('div', { class: 'memgrid', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))` } });
+    const g = h('div', { class: 'memgrid', style: cuadricula(s.cells.length, c, Math.ceil(s.cells.length / c)) });
     s.cells.forEach((id) => g.append(h('div', { class: 'cell' }, img(C.byId(id)))));
     st.append(zoomable(g));
     memorize(st, s.ms, () => {
@@ -253,7 +255,7 @@ const donde = {
         const target = C.byId(s.cells[s.asks[r]]);
         instr(st, '¿Dónde estaba esta imagen?', `Pregunta ${r + 1} de ${s.asks.length}`);
         st.append(h('div', { class: 'figure', style: { maxWidth: 'min(200px, 24dvh)', margin: '0 auto 14px' } }, img(target)));
-        const grid = h('div', { class: 'grid', style: { gridTemplateColumns: `repeat(${c},minmax(0,1fr))`, maxWidth: `min(${c * 96}px, 42dvh)` } });
+        const grid = h('div', { class: 'grid', style: { ...cuadricula(s.cells.length, c, Math.ceil(s.cells.length / c)), maxWidth: `min(${c * 96}px, 42dvh)` } });
         let locked = false;
         s.cells.forEach((id, i) => {
           const b = h('button', { class: 'gcell', type: 'button', 'aria-label': 'Casilla ' + (i + 1) });

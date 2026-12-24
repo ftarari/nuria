@@ -1,0 +1,12 @@
+{
+ "_": "La música de fondo. Lo leen bajar.py y piezas.py. de: segundos que se usan del original (sin él, entero) · limpia: decibelios que baja el ruido de la grabación",
+ "nocturno": {"titulo": "Nocturno op. 9 n.º 2", "autor": "Chopin", "toca": "Aya Higuchi", "por": "Musopen", "lic": "CC0", "item": "musopen-chopin", "f": ["Nocturne Op. 9 no. 2 in E flat major.m4a"]},
+ "adios": {"titulo": "Vals del adiós", "autor": "Chopin", "por": "Musopen", "lic": "CC0", "item": "musopen-chopin", "f": ["Waltz Op. 69 no. 1 in A flat major.m4a"]},
+ "vals70": {"titulo": "Vals op. 70 n.º 2", "autor": "Chopin", "por": "Musopen", "lic": "CC0", "item": "musopen-chopin", "f": ["Waltz Op. 70 no. 2 in F minor.m4a"]},
+ "vals19": {"titulo": "Vals en la menor", "autor": "Chopin", "toca": "Aya Higuchi", "por": "Musopen", "lic": "CC0", "item": "musopen-chopin", "f": ["Waltz no. 19 - op. posth: A minor.mp3"]},
+ "gimnopedia": {"titulo": "Gimnopedia n.º 1", "autor": "Satie", "toca": "Gregor Horvath", "lic": "CC BY-SA 4.0", "item": "satie_gymnopedieI_20251213", "f": ["satie_gymnopedieI_20251213.mp3"]},
+ "aria": {"titulo": "Aria de las Variaciones Goldberg", "autor": "Bach", "toca": "Kimiko Ishizaka", "lic": "CC0", "item": "OpenGoldbergVariations", "f": ["KimikoIshizaka-J.s.Bach--open-GoldbergVariationsBwv988piano-31AriaDaCapoEFine.flac"]},
+ "andante": {"titulo": "Andante de la Sonata D. 664", "autor": "Schubert", "toca": "Paul Pitman", "por": "Musopen", "lic": "dominio público", "item": "MusopenCollectionAsFlac", "f": ["Schubert_SonataInAMajorD.664/FranzSchubert-SonataInAMajorD.664-02-Andante.flac"]},
+ "alondra": {"titulo": "Adagio del Cuarteto «La alondra»", "autor": "Haydn", "toca": "Musopen String Quartet", "por": "Musopen", "lic": "dominio público", "item": "MusopenCollectionAsFlac", "f": ["Haydn_StringQuartetInDMajorOp.64/JosephHaydn-StringQuartetInDOp.645H363Lark-02-AdagioCantabile.flac"]},
+ "tema": {"titulo": "Variaciones sobre un tema de Mozart", "autor": "Sor", "toca": "Johannes Henkel", "lic": "CC BY-SA 3.0", "item": "FernandoSorVariationsOnAThemeByMozartOp.9", "f": ["02_theme.wav", "03_variation_ii.wav", "04_variation_iii.wav"], "limpia": -12}
+}

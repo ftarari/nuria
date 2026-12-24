@@ -3,7 +3,7 @@
 #      python3 tools/sellar.py --comprobar  (no escribe nada: falla si la marca no corresponde a los archivos)
 #
 # La marca es el número de js/version.js y un resumen de todos los archivos de la app, así que cambia siempre que cambia
-# alguno. El contenido (content/) y los sonidos (audio/) van aparte y no cuentan. Los personajes (gente/) y los sonidos del pueblo
+# alguno. El contenido (content/), los sonidos (audio/) y la música (musica/) van aparte y no cuentan. Los personajes (gente/) y los sonidos del pueblo
 # (ambiente/) llevan cada uno su propia marca.
 import glob, hashlib, os, re, sys
 

@@ -97,6 +97,22 @@ def oscuro(P, S, A, h, k):
              rack1=n(.36, .022), rack2=n(.31, .02), dl='#3B4C63', dl_ink='#C5D5EA', tl='#5877A3', dp='#5E4A28', dp_ink='#F0D49C', tp='#99722B')
     return v
 
+# ---------- Iconos de los juegos (js/iconos.js) ----------
+# Azulejos: luminosidad, color y matiz. Son los mismos en todas las paletas; en la de cine, más apagados
+ICONOS = {'azul': (.50, .135, 258), 'turquesa': (.56, .095, 205), 'verde': (.50, .105, 158), 'ambar': (.63, .13, 68), 'teja': (.59, .145, 42),
+          'rojo': (.53, .165, 22), 'rosa': (.56, .17, 352), 'morado': (.48, .145, 305), 'noche': (.36, .075, 268)}
+TINTAS = dict(w='#FFFDF7', y='#FFCF56', c='#FF8A6C', m='#86E0AE', s='#93CDFF', p='#FFB0CC', r='#DC4437', b='#2B6CD4', v='#1E9A62', o='#EFA91F')
+def iconos(sel, oscuro=False, kC=1, tintas=True):
+    out, malos, t = '', 0, {k: shade(x, -.03 if oscuro else 0) for k, x in TINTAS.items()}
+    if tintas: out += bloque(sel.strip() or ':root', {'gi_' + k: x for k, x in t.items()})
+    for n, (L, C, H) in ICONOS.items():
+        if oscuro: L = max(.42, L - .02)
+        a, b, k = from_lch(L + .045, C * kC, H), from_lch(L - .035, C * kC, H), from_lch(min(L, .50) - .17, C * kC * .75, H)
+        out += f'{sel}.gi-{n}{{--gi1:{a};--gi2:{b};--gik:{k}}}\n'
+        for x, y, m in [(t['w'], a, 2.9), (k, t['w'], 7), (k, t['c'], 4), (k, t['s'], 4.5)]:
+            if contrast(x, y) < m: malos += 1; print(f'icono {sel}{n}: {x} sobre {y} = {contrast(x, y):.2f} (mínimo {m})')
+    return out, malos
+
 # ---------- Dibujos del azulejo (líneas marfil; se ponen tenues sobre el color de la paleta) ----------
 def svg(w, h, body, extra=''):
     return "url(\"data:image/svg+xml," + quote(f"<svg xmlns='http://www.w3.org/2000/svg' width='{w}' height='{h}' viewBox='0 0 {w} {h}' fill='none' stroke='#FBF6EA' {extra}>{body}</svg>", safe="' =:/,()-.") + "\")"
@@ -116,7 +132,7 @@ DIB = {'laceria': (LAC, 1.1), 'lunares': (LUN, 1), 'azahar': (AZA, 1.1), 'abanic
 def bloque(sel, v): return sel + '{' + ';'.join('--%s:%s' % (k.replace('_', '-'), x) for k, x in v.items()) + '}\n'
 
 def main():
-    out = ['/* Generado por tools/make_temas.py: no editar a mano. Paletas (claro y oscuro) y dibujos del azulejo. */\n']
+    out = ['/* Generado por tools/make_temas.py: no editar a mano. Paletas (claro y oscuro), colores de los iconos y dibujos del azulejo. */\n']
     malos = 0
     for modo, f in (('claro', claro), ('oscuro', oscuro)):
         for name, (P, S, A, h, k) in PAL.items():
@@ -132,6 +148,8 @@ def main():
                 c = contrast('#FFFFFF', v[b])
                 if c < m: malos += 1; print(f'{modo}/{name}: blanco sobre {b} = {c:.2f} (mínimo {m})')
     out.append('html[data-oscuro]{color-scheme:dark}\n')
+    for txt, n in (iconos(''), iconos('html[data-oscuro] ', True), iconos('html[data-paleta=celuloide] ', kC=.7, tintas=False), iconos('html[data-oscuro][data-paleta=celuloide] ', True, .7, False)):
+        out.append(txt); malos += n
     for name, (body, sw) in DIB.items():
         sel = ':root,[data-dibujo=laceria]' if name == 'laceria' else f'[data-dibujo={name}]'  # también en las muestras de Ajustes
         a = svg(58, 58, body, f"stroke-width='{sw}'") if body else 'none'

@@ -2,7 +2,7 @@
 // y la mancha de sombra que los asienta en el suelo. Medidas en metros.
 import * as THREE from './lib/three.min.js';
 
-// Partes: 0 tronco y cabeza · 1, 2 piernas · 3, 4 brazos · 5 falda · 6 melena · 7 gorra. Colores: 0 piel · 1 pelo · 2 arriba · 3 abajo · 4 calzado · 5 gorra
+// Partes: 0 tronco y cabeza · 1, 2 piernas · 3, 4 brazos · 5 falda · 6 melena · 7 gorra · 8 capirote. Colores: 0 piel · 1 pelo · 2 arriba · 3 abajo · 4 calzado · 5 gorra o capirote
 const ALTO = 1.65, CADERA = 0.86, HOMBRO = 1.34;
 function muneco() {
   const P = [], Q = [], Z = [], I = []; let n = 0; const m = new THREE.Matrix4(), v = new THREE.Vector3();
@@ -18,6 +18,7 @@ function muneco() {
     pon(tubo(0.05, 0.036, 0.52, 6), 3 + k, 2, s * 0.205, 1.09, 0, 1, 1, 1, s * 0.09); pon(bola(0.043, 6, 4), 3 + k, 0, s * 0.235, 0.79, 0.01, 0.8, 1.4, 1);
   }
   pon(tubo(0.165, 0.27, 0.62, 10), 5, 3, 0, 0.71, 0, 1, 1, 0.8); pon(bola(0.115, 8, 5), 6, 1, 0, 1.46, -0.05, 0.95, 1.5, 0.6); pon(new THREE.CylinderGeometry(0.1, 0.125, 0.06, 9, 1), 7, 5, 0, 1.655, 0.012, 1, 1, 1.15);
+  pon(tubo(0.012, 0.128, 0.65, 8), 8, 5, 0, 1.895, -0.01); pon(tubo(0.128, 0.215, 0.44, 8), 8, 5, 0, 1.35, 0.01, 1, 1, 0.8); // el cono y lo que tapa la cara y cae por los hombros
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Q, 3)); g.setAttribute('pz', new THREE.Float32BufferAttribute(Z, 2)); g.setIndex(I); return g;
 }
 const VERT = /* glsl */`
@@ -31,12 +32,14 @@ const GIRA = /* glsl */`
 const MUEVE = /* glsl */`
 	transformed.y -= eje; transformed.yz = vec2( transformed.y * cs - transformed.z * sn, transformed.y * sn + transformed.z * cs ); transformed.y += eje;
 	if ( sienta ) { if ( parte > 0.5 && parte < 2.5 || parte > 4.5 && parte < 5.5 ) { float h = position.y; if ( h > 0.46 ) transformed = vec3( position.x, 0.5 + position.z * 0.8, ( 0.86 - h ) * 1.05 ); else transformed = vec3( position.x * ( parte > 4.5 ? 0.7 : 1.0 ), h, 0.42 + position.z ); } else transformed.y -= 0.36; }
-	if ( parte > 4.5 && ! lleva( iMas.z, parte < 5.5 ? 1.0 : parte < 6.5 ? 2.0 : 8.0 ) ) transformed = vec3( 0.0, 1.0, 0.0 );
-	float cu = pz.y; vCol = deUno( cu < 0.5 ? iCol.x : cu < 1.5 ? iCol.y : cu < 2.5 ? iCol.z : cu < 3.5 ? ( lleva( iMas.z, 1.0 ) && ! lleva( iMas.z, 16.0 ) && parte > 0.5 && parte < 2.5 ? iCol.x : iCol.w ) : cu < 4.5 ? iMas.x : iMas.y );`;
+	if ( parte > 4.5 && ! lleva( iMas.z, parte < 5.5 ? 1.0 : parte < 6.5 ? 2.0 : parte < 7.5 ? 8.0 : 32.0 ) ) transformed = vec3( 0.0, 1.0, 0.0 );
+	bool suelo = parte > 4.5 && parte < 5.5 && lleva( iMas.z, 16.0 ) && ! sienta; if ( suelo && position.y < 0.5 ) transformed.y = 0.05; // la túnica y la falda larga llegan al suelo
+	float cu = pz.y; if ( lleva( iMas.z, 64.0 ) && parte > 4.5 && parte < 5.5 && position.z < 0.04 ) cu = 2.0; // la capa, por detrás
+	vCol = deUno( cu < 0.5 ? iCol.x : cu < 1.5 ? iCol.y : cu < 2.5 ? iCol.z : cu < 3.5 ? ( lleva( iMas.z, 1.0 ) && ! lleva( iMas.z, 16.0 ) && parte > 0.5 && parte < 2.5 ? iCol.x : iCol.w ) : cu < 4.5 ? iMas.x : iMas.y );`;
 
 const uno = (c) => (c[0] << 16) | (c[1] << 8) | c[2], pinta = (h) => (Array.isArray(h) ? uno(h) : h);
 // Lo que no cambia de un personaje, ya empaquetado
-export const libra = (c) => ({ col: [pinta(c.piel), pinta(c.pelo), pinta(c.arriba), pinta(c.abajo)], pies: pinta(c.pies), gorro: c.gorro ? pinta(c.gorro) : 0, señas: c.falda + c.melena * 2 + (c.gorro ? 8 : 0) + (c.larga ? 16 : 0) });
+export const libra = (c) => ({ col: [pinta(c.piel), pinta(c.pelo), pinta(c.arriba), pinta(c.abajo)], pies: pinta(c.pies), gorro: c.gorro ? pinta(c.gorro) : 0, señas: c.falda + c.melena * 2 + (c.gorro ? (c.capirote ? 32 : 8) : 0) + (c.larga ? 16 : 0) + (c.capa ? 64 : 0) });
 
 // La mancha de sombra: oscura en el centro y nada en el borde. También la usan los animales y los coches
 export function crearManchas(tope) {

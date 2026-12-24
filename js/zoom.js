@@ -1,7 +1,7 @@
 // Ampliar con dos dedos los tableros de casillas pequeñas.
 // Se usa al montar el juego: fit(zoomable(tablero, opciones), …). El juego no se entera: sigue recibiendo sus toques, y las
 // posiciones que salen de getBoundingClientRect o elementFromPoint son las buenas con el tablero ampliado.
-import { h, tap } from './ui.js';
+import { h, tap, ancha } from './ui.js';
 
 const MAX = 3.2;   // ampliación máxima, si el juego no pide otra
 const SLOP = 9;    // píxeles a partir de los que un dedo «arrastra»
@@ -82,9 +82,11 @@ export function zoomable(board, { panes = null, pan = () => true, onZoom = null,
   box.addEventListener('pointerup', up, true);
   box.addEventListener('pointercancel', up, true);
   box.addEventListener('click', (e) => { if (Date.now() - eat < 350 && !e.target.closest('.zoomout')) stop(e); }, true);
-  // Ratón o panel táctil del ordenador: Ctrl + rueda (es lo que envía el gesto de pellizcar)
+  // Ratón o panel táctil del ordenador: Ctrl + rueda (es lo que envía el gesto de pellizcar). En pantalla ancha basta la rueda
+  // sola, salvo que la pantalla del reto sea más larga de lo que cabe y la rueda haga falta para desplazarla
+  const cabe = () => { const v = box.closest('.view'); return ancha() && v && v.scrollHeight <= v.clientHeight + 1; };
   box.addEventListener('wheel', (e) => {
-    if (!e.ctrlKey) return;
+    if (!e.ctrlKey && !cabe()) return;
     e.preventDefault();
     const r = originOf(e), k0 = k; k = Math.min(max, Math.max(1, k * Math.exp(-e.deltaY / 180)));
     x = e.clientX - r.left - (e.clientX - r.left - x) * k / k0; y = e.clientY - r.top - (e.clientY - r.top - y) * k / k0;

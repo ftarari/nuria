@@ -19,7 +19,7 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .pv-tools{gap:7px}
 
 /* lo que el pueblo necesita para crecer */
-.pv-goal{position:absolute;left:12px;top:calc(76px + var(--safe-t));max-width:min(calc(100% - 88px),420px);display:flex;align-items:center;gap:9px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--muted);padding:8px 12px;font-size:.88rem;line-height:1.3;font-weight:500;box-shadow:var(--shadow)}
+.pv-goal{position:absolute;left:12px;top:calc(130px + var(--safe-t));max-width:min(calc(100% - 88px),420px);display:flex;align-items:center;gap:9px;text-align:left;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--muted);padding:8px 12px;font-size:.88rem;line-height:1.3;font-weight:500;box-shadow:var(--shadow)}
 .pv-goal svg{flex:none;color:var(--muted)}
 .pv-goal b{color:var(--ink)}
 .pv-goal.full{border-color:var(--gold)}
@@ -147,9 +147,15 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .pv-help{overscroll-behavior:contain}
 
 /* plano, si el móvil no puede con el 3D */
-.pv-flatmode .pv-goal{top:calc(138px + var(--safe-t))}
 .pv-flat{display:block;max-width:none;left:0;right:0;top:calc(130px + var(--safe-t));bottom:0;overflow:auto}
 .pv-plan{display:block}
+.pv-flatmode .pv-flat-note{top:calc(76px + var(--safe-t));right:16px}
+.pv-flatmode .pv-modos{top:calc(122px + var(--safe-t))}
+.pv-flatmode .pv-flat,.pv-flatmode .en-chip,.pv-flatmode .pv-goal{top:calc(176px + var(--safe-t))}
+.pv-flatmode.con-en .pv-goal{top:calc(230px + var(--safe-t))}
+.pv-flatmode .pa-sitio img,.pv-flatmode .pa-ir img{display:none}
+.pv-flatmode .pa-ir{padding-left:14px}
+.pv-flatmode .pv-bottom{z-index:2}
 .pv-night .pv-loading{color:#fff}
 
 @media (max-height:700px){
@@ -161,6 +167,7 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 @media (max-height:640px){
   .pv-dos{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);direction:rtl}
   .pv-dos .pv-sep{display:none}
+  .pv-goal{max-width:min(calc(100% - 128px),420px)}
 }
 
 /* de dónde salen las monedas */
@@ -273,3 +280,80 @@ button.pv-coins{font:inherit;cursor:pointer}
 .monlink>svg:last-child{width:13px;height:13px;margin-left:-2px}
 @media (max-width:345px){.monlink>svg{display:none}}
 @media (max-height:680px){.ts3 .fs-que span{display:none}}
+
+/* los dos modos, arriba y siempre a la vista: qué hace tocar el pueblo */
+.pv-modos{position:absolute;left:12px;top:calc(76px + var(--safe-t));z-index:1;display:flex;gap:3px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:var(--shadow)}
+.pv-modos button{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 15px 0 11px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:700 .95rem/1 var(--sans);white-space:nowrap;transition:background .2s,color .2s}
+.pv-modos svg{width:20px;height:20px;flex:none}
+.pv-modos button.on{background:var(--fill,var(--green));color:#fff}
+.pv-modos button:active{transform:scale(.97)}
+
+/* accesos directos (js/pueblo-accesos.js) */
+.pa{width:100%;max-width:680px;padding:9px 0 10px;border:1px solid var(--line);border-radius:22px;background:var(--panel);box-shadow:var(--shadow);animation:up .3s ease-out}
+.pa[hidden]{display:none}
+.pa-cab{display:flex;align-items:center;min-height:34px;justify-content:space-between;gap:10px;padding:0 8px 0 14px}
+.pa-cab h3{font:700 .95rem/1.2 var(--sans);color:var(--ink)}
+.pa-todos{display:flex;align-items:center;gap:3px;min-height:34px;padding:0 6px 0 10px;border:0;border-radius:999px;background:transparent;color:var(--green);font:700 .92rem/1 var(--sans)}
+.pa-todos[hidden]{display:none}
+.pa-fila{display:flex;gap:7px;padding:3px 12px 0;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.pa-fila::-webkit-scrollbar{display:none}
+.pa-sitio{position:relative;flex:none;min-width:80px;max-width:108px;min-height:84px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 7px 5px;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink);font:650 .8rem/1.12 var(--sans);text-align:center}
+.pa-sitio:active,.pa-ir:active{transform:scale(.97)}
+.pa-sitio img{width:46px;height:46px;flex:none;border-radius:10px}
+.pa-sitio span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:auto 0}
+.pa-sitio>i{position:absolute;right:4px;top:4px;display:grid}
+.pa-sitio>i svg{width:17px;height:17px;fill:var(--gold);stroke:var(--gold)}
+.pa-sitio.pa-casa{min-width:96px;border-color:transparent;background:var(--fill,var(--green));color:#fff;font-size:.95rem;font-weight:750}
+.pa-casa img{background:rgb(255 252 245 / .92)}
+.pa-cosecha svg{width:26px;height:26px;margin-top:3px;color:var(--gold)}
+.pa-cosecha b{font-size:1rem;line-height:1.1}
+.pa-cosecha.wait{color:var(--muted)}
+.pa-cosecha.wait svg{opacity:.55}
+.pa-nada{margin:0;align-self:center;padding:0 6px;color:var(--muted);font-size:.9rem;line-height:1.35}
+@media (max-height:700px){.pa{padding:6px 0 8px}.pa-sitio{min-height:70px;padding:5px 7px 4px}.pa-sitio img{width:40px;height:40px}.pa-sitio span{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis}.pa-cosecha svg{width:22px;height:22px;margin-top:1px}}
+
+/* la lista de todos los sitios */
+.pv-tray.m-sitios{max-height:min(74dvh,640px)}
+.pa-lista{padding-bottom:4px}
+.pa-lista h4{margin:14px 2px 7px}
+.pa-grupo{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:7px}
+.pa-renglon{display:flex;align-items:center;gap:7px;min-width:0}
+.pa-ir{flex:1;min-width:0;display:flex;align-items:center;gap:11px;min-height:60px;padding:4px 12px 4px 5px;border:1px solid var(--line);border-radius:15px;background:var(--paper);color:var(--ink);text-align:left}
+.pa-ir img{width:50px;height:50px;flex:none;border-radius:11px;background:var(--bg)}
+.pa-ir span{min-width:0}
+.pa-ir b{display:block;font-size:1rem;line-height:1.2;overflow-wrap:anywhere}
+.pa-ir small{display:block;margin-top:2px;color:var(--muted);font-size:.88rem;line-height:1.25}
+.pa-mia{margin-top:10px;gap:8px;padding:6px;border-radius:18px;background:var(--fill,var(--green))}
+.pa-mia .pa-ir{border:0;background:transparent;color:#fff}
+.pa-mia .pa-ir img{width:58px;height:58px;background:rgb(255 252 245 / .92)}
+.pa-mia .pa-ir b{font-size:1.1rem}
+.pa-mia .pa-ir small{color:rgb(255 255 255 / .85)}
+.pa-hasta{flex:none;min-height:46px;margin-right:4px;padding:0 14px;border:0;border-radius:999px;background:rgb(255 255 255 / .18);color:#fff;font:700 .93rem/1 var(--sans)}
+.pa-estrella svg{width:23px;height:23px;color:var(--muted)}
+.pa-estrella.on{border-color:var(--gold);background:var(--gold-soft)}
+.pa-estrella.on svg{fill:var(--gold);color:var(--gold)}
+.pa-pista{display:flex;align-items:center;gap:9px;margin:11px 4px 2px;color:var(--muted);font-size:.92rem;line-height:1.35}
+.pa-pista i{flex:none;display:grid}
+.pa-pista svg{width:22px;height:22px;color:var(--gold)}
+
+/* adónde va y cómo verlo */
+.pa-vistas{display:flex;gap:4px;margin-top:10px;padding:4px;border-radius:17px;background:var(--track)}
+.pa-vistas button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:4px 8px;border:0;border-radius:13px;background:transparent;color:var(--ink);font:700 .95rem/1.15 var(--sans);text-align:left}
+.pa-vistas svg{width:23px;height:23px;flex:none;color:var(--green)}
+.pa-vistas button:last-child{flex-grow:1.35}
+@media (max-width:420px){.pa-vistas button{gap:6px;padding:4px 6px;font-size:.88rem}.pa-vistas svg{width:21px;height:21px}}
+.pa-vistas .on{background:var(--paper);box-shadow:0 1px 4px rgb(20 20 20/.14)}
+.pa-vistas button:active{transform:scale(.98)}
+.pa-manos{grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.pa-manos .btn.pv-act{min-height:58px;font-size:.9rem;line-height:1.1;padding:5px 3px}
+.pv-ir button{line-height:1.1}
+/* con la letra grande, en un móvil estrecho estos botones no crecen más de lo que cabe */
+@media (max-width:420px){
+  .pv-bottom .pv-ir{max-width:100%}
+  .pv-bottom .pv-ir button{white-space:normal;text-align:left;font-size:min(.92rem,4.1vw)}
+  .ts2 .pv-bottom .pv-ir button,.ts3 .pv-bottom .pv-ir button{padding:0 9px 0 7px}
+  .pv-modos button{font-size:min(.95rem,4.25vw)}
+  .ts3 .pv-modos button{padding:0 11px 0 8px;gap:5px}
+  .pv-bar:not(.cs-bar)>button{font-size:min(1.05rem,4.7vw)}
+  .pv-bar:not(.cs-bar) .pv-harvest b{font-size:1.08em}
+}

@@ -2,8 +2,8 @@
 import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning } from './ui.js';
 import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
 import { loadContent, C, missingImages, precacheImages, fetchContent, contentWaiting, lazyPack } from './content.js';
-import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress } from './store.js';
-import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, gameChallenge, gameThemes } from './engine.js';
+import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress, juegoDe, nivelJuego } from './store.js';
+import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, opcionesDe, gameChallenge, gameThemes } from './engine.js';
 import { townTile, townScreen, population } from './pueblo.js';
 import { bandaJuego, resultadoJuego, olvidaVuelta } from './encargos-pantalla.js';
 import { houseScreen } from './casa.js';
@@ -14,7 +14,7 @@ import { baremoScreen, plusTag } from './baremo.js';
 import { retales, RETAL } from './retales.js';
 import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen } from './articulos.js';
 import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
-import { end as audioEnd, stopAll as audioStop } from './sonido.js';
+import { begin as audioBegin, screen as audioScreen, end as audioEnd, stopAll as audioStop } from './sonido.js';
 import { anim, deal, pop, burst, confetti, countUp, coinRain, clearFx, enter, watchPhases, buzz, canBuzz } from './anim.js';
 import { empieza as empiezaMusica, calla as callaMusica } from './musica-fondo.js';
 import { enBreve as sonidoEnBreve, pantallaSonido } from './ajustes-sonido.js';
@@ -34,9 +34,11 @@ import { GRABACIONES, FUENTES } from './grabaciones.js';
 import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOVIMIENTOS } from './tema.js';
 import { VERSION } from './version.js';
 import { GAME_ICONS } from './iconos.js';
+import { IC as MU } from './ex/musica.js';
 import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
 import { solfeoTile, solfeoScreen, preparaSolfeo, solfeoCreditos } from './solfeo/entrada.js';
+import { karaokeScreen, karaokeCreditos } from './karaoke/entrada.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 import { hayNovedades, ofreceNovedades, verNovedades } from './novedades.js';
 
@@ -60,13 +62,16 @@ let monDe = 'juegos';
 // Desde dónde se ha entrado en «Juegos al azar»: su sitio es Juegos, pero también se llega al acabar la misión, desde Inicio
 let azarDe = 'juegos';
 const alAzar = (de) => { azarDe = de; go('libre'); };
+// Al karaoke se entra desde la Sala de música y desde el piano bar del pueblo: se vuelve a donde se estaba
+let karDe = 'solfeo';
+const alKaraoke = (de) => { karDe = de; go('karaoke'); };
 const verMonedas = (de) => { monDe = de; go('monedas'); };
 const fromFav = (r) => r.startsWith('juego/') || r === 'favoritos';
 let quien = null, alguien = null; // el personaje que se abre en el editor, y al que se acompaña por el pueblo
 let entraAndando = false, saleAndando = false; // se entra en casa por la puerta, o se sale por ella al pueblo
 // Botón de volver del pueblo y de la casa: paseando, primero deja el paseo (la pantalla pone en antes() qué hacer; true si ya está hecho)
 const volverDe = (txt, a) => { const b = iconBtn(ICON.back, txt, () => { if (!(b.antes && b.antes())) go(a); }); return b; };
-const parentOf = (r) => r === 'inicio' ? null : r.startsWith('solfeo/') ? 'solfeo' : r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'libre' ? azarDe : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
+const parentOf = (r) => r === 'inicio' ? null : r.startsWith('solfeo/') ? 'solfeo' : r === 'karaoke' ? karDe : r.startsWith('karaoke/') ? 'karaoke' : r === 'lomio' ? 'juegos' : r === 'monedas' ? monDe : r === 'libre' ? azarDe : r === 'casa' || r === 'paseo' || r === 'personajes' ? 'pueblo' : fromFav(r) ? origin : r.startsWith('progreso/') ? 'estadisticas' : r === 'creditos' ? 'ajustes/acerca' : r.startsWith('ajustes/') ? 'ajustes' : r.startsWith('articulos/') ? 'articulos' : 'inicio';
 const chainOf = (r) => { const c = []; for (let p = r; p; p = parentOf(p)) c.unshift(p); return c; };
 const pushChain = (r) => chainOf(r).slice(1).forEach((x) => history.pushState({ nur: 1 }, '', '#' + x));
 // Sentido de la animación al cambiar de pantalla: entrar (de derecha a izquierda), volver, o pestaña
@@ -122,6 +127,33 @@ function onBackGesture() {
 // Las visitas guiadas (visita.js): la de la app y la del pueblo
 const visitas = creaVisitas({ go, ruta: curRoute, cambio: armBack });
 const ofreceVisita = () => { if (curRoute() === 'inicio' && $('#sheet').hidden) visitas.ofrece('general'); };
+// Aparatos unidos (js/union/): lo que se hace en uno sale en los demás. Solo se carga si se ha unido alguno
+let union = null, sinUnion = false, enEspera = false, dobles = [];
+const TRANQUILAS = /^(inicio|juegos|solfeo|estadisticas|ajustes|ajustes\/aparatos)$/, CON_PUEBLO = /^(pueblo|casa|paseo|personajes)$/;
+// Han llegado cosas de otro aparato: se vuelve a pintar la pantalla, sin moverla de donde estaba
+function alLlegar(claves) {
+  applyTheme(settings()); if (enEspera || !calm() || curRoute() === 'ajustes/aparatos' || (curRoute() === 'solfeo' && claves && !claves.includes('solfeo'))) return;
+  const l = () => [...app.querySelectorAll('.view,.page')], y = l().map((x) => x.scrollTop); route('quieto'); l().forEach((x, i) => { x.scrollTop = y[i] || 0; });
+}
+async function avisaDobles(seguir) { const l = dobles; dobles = []; const { hojaDobles } = await import('./union/pantalla.js'); hojaDobles(l, seguir); }
+async function empiezaUnion() {
+  if (union) return;
+  const u = await import('./union/union.js'); if (union) return; union = u;
+  u.inicia({
+    calma: () => enEspera || (TRANQUILAS.test(curRoute()) && calm() && !visitas.activa()), refresca: alLlegar,
+    dobles: (l) => { dobles.push(...l); if (!enEspera) avisaDobles(); },
+    vuelve: () => { if (/^(pueblo|casa|paseo)$/.test(curRoute())) route(); },
+    otra: () => { if (CON_PUEBLO.test(curRoute())) { history.replaceState(null, '', '#inicio'); location.reload(); } else if (TRANQUILAS.test(curRoute())) alLlegar(); },
+  });
+}
+// Antes de abrir el pueblo se espera un momento, si hace falta, a tener lo último: construir sobre lo de ayer dejaría dos pueblos
+async function esperaUnion(r) {
+  enEspera = true; app.append(h('div', { class: 'boot un-boot' }, h('div', { class: 'center' }, h('p', {}, 'Trayendo lo último de tus aparatos…'))));
+  try { await empiezaUnion(); await union.espera(4000); } catch (e) { sinUnion = true; console.warn('unión', e); } // si no se puede cargar, se entra sin ella
+  enEspera = false;
+  const sigue = () => { if (curRoute() === r) route(); };
+  if (dobles.length && curRoute() === r) avisaDobles(sigue); else sigue();
+}
 // Las novedades (novedades.js), la primera vez que se entra tras actualizar. Van después de la hoja de instalar y antes de la visita,
 // nunca encima. Solo en las pantallas con pestañas: si se abre la app en un juego o en el pueblo, esperan a que se salga
 let abierta = false; // ya ha pasado la hoja de instalar, si tocaba
@@ -138,28 +170,31 @@ function route(dir = 'fade') {
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     audioEnd();
     const r = curRoute();
-    callaMusica('coro', r.startsWith('solfeo')); // en «Sala de música» no hay música de fondo, suene algo o no
-    if (!fromFav(r)) origin = 'juegos'; if (r !== 'pueblo' && !r.startsWith('juego/')) olvidaVuelta(); // al volver de un encargo, al mismo sitio
+    if (!fromFav(r)) origin = 'juegos'; if (r !== 'pueblo' && !/^(juego|karaoke)/.test(r)) olvidaVuelta(); // al volver de un encargo o del karaoke, al mismo sitio
+    callaMusica('coro', /^(solfeo|karaoke)/.test(r) || (r.startsWith('juego/') && origin === 'solfeo')); // en «Sala de música» y en el karaoke no hay música de fondo, suene algo o no, ni al abrir uno de sus juegos
     app.innerHTML = '';
     if (r.startsWith('partida/')) { history.replaceState(history.state, '', '#juegos'); verDeMesa(); games(); if (hayNube()) conCodigo(r.slice(8)); }
     else if (r.startsWith('juego/') && (CLASICO[r.slice(6)] || (remota && DUELO[r.slice(6)]))) mesaClasica(r.slice(6));
     else if (r.startsWith('juego/') && exercise(r.slice(6))) play('game', r.slice(6));
-    else if (r.startsWith('solfeo')) leaveCurrent = solfeoScreen(r.slice(7), { layout, appbar, pager, go });
+    else if (r.startsWith('solfeo')) leaveCurrent = solfeoScreen(r.slice(7), { layout, appbar, pager, go, jugar: juegosDeMusica, karaoke: () => alKaraoke('solfeo') });
+    else if (r === 'karaoke' || r.startsWith('karaoke/')) leaveCurrent = karaokeScreen(r.slice(8), { layout, appbar, pager, go, vuelta: karDe });
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
-    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
+    else if (CON_PUEBLO.test(r) && unido() && hayNube() && !sinUnion && (!union || union.falta())) esperaUnion(r);
+    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, karaoke: () => alKaraoke('pueblo'), visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
     app.dataset.ruta = curRoute();
     armBack(); visitas.llega(curRoute());
     if (contentWaiting()) setTimeout(putContent, 600);
     if (abierta && hayNovedades()) setTimeout(novedades, 600);
+    if (union && dir !== 'quieto') setTimeout(union.llega, 400);
   };
-  if (!document.startViewTransition || reduced() || visitas.activa() || document.visibilityState === 'hidden') { render(); return; }
+  if (dir === 'quieto' || !document.startViewTransition || reduced() || visitas.activa() || document.visibilityState === 'hidden') { render(); return; }
   try { if (vt) vt.skipTransition(); } catch (e) {}
   document.documentElement.dataset.nav = dir;
   try {
     const t = document.startViewTransition(render);
-    vt = t;
+    vt = t; t.ready.catch(() => {}); // si otra pantalla llega antes de que acabe, no es un fallo
     t.finished.finally(() => { if (vt === t) { vt = null; delete document.documentElement.dataset.nav; } });
   } catch (e) { render(); }
 }
@@ -374,10 +409,13 @@ window.addEventListener('online', () => { if (C.db) lookForNews(); });
 
 // ---------------- Juego ----------------
 let entreVarios = false; // la próxima pantalla previa de un juego se abre para jugar entre varios
-// Nivel propio de cada juego elegido desde «Juegos» (se adapta igual que el del día)
-function gameLevel(id) { const m = get('gameLv', {}); return m[id] || { level: 3, lowRun: 0 }; }
-// El nivel, entero, con el que se empezaría ahora
-const gameNow = (id) => clamp(Math.round(gameLevel(id).level), 1, 10);
+// El nivel, entero, con el que se empezaría ahora: cada juego elegido desde «Juegos» tiene el suyo, que se adapta igual que el del día
+const gameNow = (id) => clamp(Math.round(nivelJuego(ultima(id)).level), 1, 10);
+// «Parejas» tiene dos opciones, con imágenes o con sonidos, y cada una su clave (js/engine.js). Desde las listas se abre por la última
+// que se ha jugado; sin sonido, por la que no suena
+function ultima(id) { const s = settings(), l = opcionesDe(id).filter((e) => s.sound !== false || !e.sound); return (l.find((e) => e.clave === s.modo[id]) || l[0] || { clave: id }).clave; }
+// Entre varios, cada opción es un juego (js/duelo/juegos.js)
+const DUELO_DE = { 'parejas:sonidos': 'parejas_son' }, dueloDe = (clave) => DUELO_DE[clave] || clave;
 // Nivel de los juegos al azar: lo elige Nuria al entrar y luego se adapta solo
 const freeLevel = (d) => (d.fl ? d.fl.level : d.level);
 
@@ -424,16 +462,17 @@ function howCard(id, onHide) {
 }
 // Botón «?»: cómo se juega y, en los juegos, qué tiene el nivel en el que se está. other: si devuelve true, ya ha enseñado otra cosa
 function helpBtn(ex, lv = null, theme = null, other = null) {
-  if (!howTo(ex.id)) return null;
+  const id = ex.clave || ex.id;
+  if (!howTo(id)) return null;
   const b = h('button', { class: 'iconbtn helpbtn', type: 'button', 'aria-label': 'Cómo se juega' }, '?');
   tap(b, () => {
     if (other && other()) return;
-    const info = lv ? levelInfo(ex.id, lv, theme) : null;
+    const info = lv ? levelInfo(id, lv, theme) : null;
     const ok = h('button', { class: 'btn mt', type: 'button', 'data-back': true }, 'Entendido');
     tap(ok, hideSheet);
-    openSheet(h('div', { class: 'in', role: 'dialog', 'aria-label': 'Cómo se juega' }, h('h3', {}, ex.name), howList(ex.id), buttonsHelp(ex.id),
+    openSheet(h('div', { class: 'in', role: 'dialog', 'aria-label': 'Cómo se juega' }, h('h3', {}, ex.name), howList(id), buttonsHelp(ex.id),
       ...(info ? [h('p', { class: 'howlv' }, `En el nivel ${lv}`), h('div', { class: 'lvinfo' }, ...info.map((t) => h('span', {}, t)))] : []),
-      h('div', { class: 'list mt' }, lrow({ title: 'Mostrar al empezar', toggle: { on: !helpHidden(ex.id), change: (v) => hideHelp(ex.id, !v) } })), ok));
+      h('div', { class: 'list mt' }, lrow({ title: 'Mostrar al empezar', toggle: { on: !helpHidden(id), change: (v) => hideHelp(id, !v) } })), ok));
   });
   return b;
 }
@@ -448,7 +487,10 @@ function timeLine(ms, lv, { prev, saved, best }) {
   return `<div class="timeline${best && prev != null ? ' best' : ''}">${CLOCK}<b>${fmtClock(ms)}</b><span>${txt}</span></div>`;
 }
 
+// gameId: el juego o, si tiene opciones, la clave de una. Desde una lista se abre por la última; desde un encargo o la Sala de música, por la que piden
 function play(mode, gameId) {
+  if (gameId) { gameId = exercise(gameId).clave; if (gameId === juegoDe(gameId) && ['juegos', 'inicio', 'monedas'].includes(origin) && !mio.elegida()) gameId = ultima(gameId); }
+  const juego = gameId && juegoDe(gameId);
   const s = settings();
   const d = day();
   if (mode === 'mission') {
@@ -464,7 +506,10 @@ function play(mode, gameId) {
   // Deja el reto en curso sin terminar. Si se ha jugado un rato, cuenta como uso del juego (no para el acierto)
   const drop = () => { if (!running) return; const { id, watch } = running; running = null; const ms = watch.stop(); if (ms > 15000) recordLeft(id, ms); };
   if (mio.elegida()) pinned = 'mio'; // ha entrado desde una de sus fotos
-  leaveCurrent = () => { mio.elige(null); drop(); unwatch(); clearFx(); addDuration(sessionWatch.stop(), mode); };
+  // Lo que un juego deja en marcha (la melodía que suena, lo que mira si cambia de tamaño) se para al quitarlo de la pantalla
+  let puesto = null;
+  const quita = () => { if (puesto && puesto.fin) { try { puesto.fin(); } catch (e) { console.warn(e); } delete puesto.fin; } puesto = null; };
+  leaveCurrent = () => { mio.elige(null); quita(); drop(); unwatch(); clearFx(); addDuration(sessionWatch.stop(), mode); };
 
   // La ✕ (y el gesto «Atrás») siempre es salir. Acabar la partida y ver el resultado es «Terminar», dentro de cada juego
   const exit = () => {
@@ -512,8 +557,9 @@ function play(mode, gameId) {
     coinRain(app.querySelector('.reward'), rain(won));
   }
 
+  let repite = null; // en los juegos al azar, el juego de leer música al que se le ha cambiado el nivel
   function next() {
-    audioStop();
+    audioStop(); quita();
     drop();
     const dd = day();
     screenBack = exit; // «Atrás» durante el juego pregunta antes de salir
@@ -523,7 +569,7 @@ function play(mode, gameId) {
     }
     let ch;
     if (mode === 'game') {
-      const gl = gameLevel(gameId);
+      const gl = nivelJuego(gameId);
       ch = gameChallenge(gameId, gl.level, dd, pinned);
       if (!ch) {
         screenBack = null; app.innerHTML = '';
@@ -534,7 +580,8 @@ function play(mode, gameId) {
       if (ch.theme) { dd.lastTheme.push(ch.theme); dd.lastTheme = dd.lastTheme.slice(-8); saveDay(dd); }
     } else {
       const famWanted = mode === 'mission' ? dd.mission.plan[dd.mission.idx] : null;
-      ch = nextChallenge(dd, famWanted, mode, mode === 'free' ? freeLevel(dd) : dd.level, session.noSound);
+      ch = (repite && gameChallenge(repite, nivelJuego(repite).level, dd)) || nextChallenge(dd, famWanted, mode, mode === 'free' ? freeLevel(dd) : dd.level, session.noSound);
+      repite = null;
       noteChoice(dd, ch); saveDay(dd);
     }
     if (!ch.ex.sound) audioEnd();
@@ -543,7 +590,8 @@ function play(mode, gameId) {
     const total = mode === 'mission' ? dd.mission.plan.length : 0;
     // Siempre con el nombre que tiene en «Juegos», para poder volver a él; en la misión va debajo del número de reto
     const title = mode === 'mission' ? `Reto ${dd.mission.idx + 1} de ${total}` : ch.ex.name;
-    const sub = [mode === 'mission' ? ch.ex.name : mode === 'free' ? `Juego ${session.n + 1}` : '', ch.theme ? THEMES[ch.theme].short : ''].filter(Boolean).join(' · ');
+    const clave = ch.ex.clave, propio = mode === 'game' || ch.ex.lee; // propio: cuenta para el nivel de ese juego, y no para el del día
+    const sub = [mode === 'mission' ? ch.ex.name : mode === 'free' ? `Juego ${session.n + 1}` : '', clave !== ch.ex.id ? ch.ex.rotulo : '', ch.theme ? THEMES[ch.theme].short : ''].filter(Boolean).join(' · ');
     // Reloj: en un juego suelto, solo si se ha activado para ese juego; en la misión y en los juegos al azar, con «Tiempo jugado» en Ajustes
     const clocked = mode === 'game' && canClock(gameId) && !!settings().clock[gameId];
     const timerEl = h('span', {}, '0:00');
@@ -553,18 +601,18 @@ function play(mode, gameId) {
     if (mode === 'mission') lvEl = h('span', { class: 'chip' }, `Nivel ${ch.lv}`);
     else {
       lvEl = h('button', { class: 'chip lvchip', type: 'button', 'aria-label': `Nivel ${ch.lv}. Toca para cambiarlo` }, `Nivel ${ch.lv}`, h('span', { class: 'car', html: CARET }));
-      tap(lvEl, () => levelSheet(ch.lv, mode === 'game' ? 'Nivel de este juego' : 'Cambiar de nivel', (i) => {
+      tap(lvEl, () => levelSheet(ch.lv, propio ? 'Nivel de este juego' : 'Cambiar de nivel', (i) => {
         if (finished) return;
         finished = true;
-        if (mode === 'game') saveGameLevel(gameId, { level: i, lowRun: 0 });
+        if (propio) { saveGameLevel(clave, { level: i, lowRun: 0 }); if (mode === 'free') repite = clave; }
         else { const d2 = day(); d2.fl = { level: i, lowRun: 0 }; saveDay(d2); }
         next();
-      }, mode === 'game' && (gameThemes(gameId).length || canClock(gameId)) ? [gameThemes(gameId).length ? (canClock(gameId) ? 'Cambiar temática o reloj' : 'Cambiar temática') : 'Poner o quitar el reloj', () => { if (!finished) { finished = true; gameStart(); } }] : null, mode === 'game' && levelInfo(gameId, 1) ? (i) => levelInfo(gameId, i, pinned) : null));
+      }, mode === 'game' && (gameThemes(gameId).length || canClock(gameId)) ? [opcionesDe(juego).length > 1 ? 'Cambiar otras opciones' : gameThemes(gameId).length ? (canClock(gameId) ? 'Cambiar temática o reloj' : 'Cambiar temática') : 'Poner o quitar el reloj', () => { if (!finished) { finished = true; gameStart(); } }] : null, propio && levelInfo(clave, 1) ? (i) => levelInfo(clave, i, pinned) : null));
     }
     const bar = h('header', { class: 'appbar play fam-' + ch.fam },
       closeBtn(mode === 'game' ? 'Salir del juego' : 'Salir', exit),
       h('div', { class: 'bt' }, h('h1', {}, title), sub || timerChip ? h('div', { class: 'bs' }, timerChip, timerChip && sub ? ' · ' : null, sub) : null),
-      helpBtn(ch.ex, mode === 'game' ? ch.lv : null, pinned), lvEl);
+      helpBtn(ch.ex, propio ? ch.lv : null, pinned), lvEl);
     if (mode === 'mission') {
       const seg = h('div', { class: 'pseg', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(dd.mission.idx) });
       for (let i = 0; i < total; i++) seg.append(h('i', { class: i < dd.mission.idx ? (dd.mission.results[i] >= 0.6 ? 'on' : 'half') : i === dd.mission.idx ? 'cur' : '' }));
@@ -588,13 +636,13 @@ function play(mode, gameId) {
       const score = clamp(res.score, 0, 1);
       const d2 = day();
       record({ ex: ch.ex.id, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, mode, items: ch.spec.items || [] });
-      const time = clocked && !ch.spec.sigue ? recordTime(ch.ex.id, ch.lv, ms, score) : null;
-      if (mode === 'game') { const gl = gameLevel(gameId); updateLevel(gl, score); saveGameLevel(gameId, gl); }
+      const time = clocked && !ch.spec.sigue ? recordTime(clave, ch.lv, ms, score) : null;
+      if (propio) { const gl = nivelJuego(clave); updateLevel(gl, score); saveGameLevel(clave, gl); }
       else if (mode === 'free') { if (!d2.fl) d2.fl = { level: d2.level, lowRun: 0 }; updateLevel(d2.fl, score); }
       else updateLevel(d2, score);
       // Lo más alto que ha salido bien hoy: mañana se calienta un par de niveles por debajo
-      if (mode !== 'game' && score >= 0.6) d2.top = Math.max(d2.top || 0, ch.lv);
-      const won = earn({ id: ch.ex.id, lv: ch.lv, score, mission: mode === 'mission', azar: mode !== 'game', time, more: res.more, hidden: res.hidden }), enc = resultadoJuego(ch.ex.id, won.base > 0), alPueblo = enc && mode === 'game' && (enc.hecho || origin === 'pueblo') ? () => go('pueblo') : null;
+      if (!propio && score >= 0.6) d2.top = Math.max(d2.top || 0, ch.lv);
+      const won = earn({ id: clave, lv: ch.lv, score, mission: mode === 'mission', azar: mode !== 'game', time, more: res.more, hidden: res.hidden }), enc = resultadoJuego(clave, won.base > 0), alPueblo = enc && mode === 'game' && (enc.hecho || origin === 'pueblo') ? () => go('pueblo') : null;
       if (mode === 'mission') { d2.mission.results.push(score); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; d2.mission.coins = (d2.mission.coins || 0) + won.n; }
       else if (mode === 'free') d2.free++;
       session.n++; session.s += score; mio.elige(null); // la siguiente, con otra foto
@@ -607,19 +655,21 @@ function play(mode, gameId) {
     };
     window.__ch = ch; // para las pruebas automáticas
     const begin = () => {
-      told.add(ch.ex.id);
+      told.add(clave);
       stage.innerHTML = '';
+      if (ch.ex.sound) { audioBegin(); audioScreen(true); session.oido = true; }
       watch = stopwatch(timerChip ? (ms) => { timerEl.textContent = fmtClock(ms); } : null);
       running = { id: ch.ex.id, watch, guarda: ch.ex.guarda };
-      setLearning(!helpHidden(ch.ex.id));
-      try { ch.ex.mount(stage, ch.spec, done, { C, lv: ch.lv, clocked }); enter(stage); unwatch = watchPhases(stage); }
-      catch (e) { console.error(e); stage.innerHTML = ''; finished = true; watch.stop(); running = null; setTimeout(next, 10); }
+      setLearning(!helpHidden(clave));
+      try { puesto = ch.ex; ch.ex.mount(stage, ch.spec, done, { C, lv: ch.lv, clocked }); enter(stage); unwatch = watchPhases(stage); }
+      catch (e) { console.error(e); quita(); stage.innerHTML = ''; finished = true; watch.stop(); running = null; setTimeout(next, 10); }
     };
-    if (helpHidden(ch.ex.id) || told.has(ch.ex.id)) { begin(); return; }
-    // Antes del reto, sus instrucciones. El tiempo no cuenta hasta que se pulsa «Empezar»
+    // Antes del reto, sus instrucciones y, si es el primero con sonido que sale solo, el aviso de que suena. El tiempo no cuenta hasta que se pulsa «Empezar»
+    const sabido = helpHidden(clave) || told.has(clave), avisa = ch.ex.sound && mode !== 'game' && !session.oido;
+    if (sabido && !avisa) { begin(); return; }
     const start = h('button', { class: 'btn', type: 'button' }, 'Empezar');
     tap(start, begin);
-    const intro = h('div', { class: 'phase intro' }, mode === 'game' ? null : h('h2', { class: 'pagetitle' }, ch.ex.name), howCard(ch.ex.id, begin), h('div', { class: 'grow' }), start);
+    const intro = h('div', { class: 'phase intro' }, mode === 'game' ? null : h('h2', { class: 'pagetitle' }, ch.ex.name), sabido ? null : howCard(clave, begin), avisa ? h('div', { class: 'mu-aviso' }, h('span', { class: 'mu-volic', html: MU.vol }), h('p', {}, 'Este juego tiene sonido. Sube el volumen o ponte los auriculares.')) : null, h('div', { class: 'grow' }), start);
     stage.append(intro); enter(intro);
   }
 
@@ -645,15 +695,15 @@ function play(mode, gameId) {
   // Juego suelto: antes de empezar se puede elegir temática, nivel y si se juega con reloj. Todo viene ya puesto
   // (temática automática, el nivel que lleva y sin reloj), así que basta con pulsar «Empezar».
   function gameStart() {
-    audioStop(); drop(); unwatch(); clearFx();
+    audioStop(); quita(); drop(); unwatch(); clearFx();
     screenBack = null;
     const ex = exercise(gameId), themes = gameThemes(gameId);
-    const desc = (GAME_SECTIONS.flatMap(([, l]) => l).find(([id]) => id === gameId) || [])[1];
-    let lv = gameNow(gameId);
+    const desc = (GAME_SECTIONS.flatMap(([, l]) => l).find(([id]) => id === juego) || [])[1], duelo = DUELO[dueloDe(gameId)] ? dueloDe(gameId) : null;
+    let lv = clamp(Math.round(nivelJuego(gameId).level), 1, 10);
     const lv0 = lv;
     if (!themes.includes(pinned)) pinned = null;
     app.innerHTML = '';
-    const w = layout({ bar: closeBar(ex.name, desc, origin === 'juegos' ? 'Volver a los juegos' : origin === 'lomio' ? 'Volver a «Lo mío»' : origin === 'pueblo' ? 'Volver al pueblo' : origin === 'monedas' ? 'Volver a «Las monedas»' : 'Volver al inicio', () => go(origin), [starBtn(gameId), helpBtn(ex, null, null, () => { if (elegido) reglasMesa({ lrow }, gameId, elegido()); return !!elegido; })]), cls: 'gamestart' });
+    const w = layout({ bar: closeBar(ex.name, desc, VOLVER[origin] || 'Volver al inicio', () => go(origin), [starBtn(juego), helpBtn(ex, null, null, () => { if (elegido) reglasMesa({ lrow }, duelo, elegido()); return !!elegido; })]), cls: 'gamestart' });
     // Grupo de botones de los que solo uno está elegido
     const choose = (cls, list, cur, onPick) => {
       const box = h('div', { class: cls, role: 'group' });
@@ -665,16 +715,19 @@ function play(mode, gameId) {
       return box;
     };
     // Entre varios: la preparación y la partida son las de los juegos de mesa (ver js/duelo/juegos.js)
-    const varios0 = !!DUELO[gameId] && entreVarios;
+    const varios0 = !!duelo && entreVarios;
     entreVarios = false;
     let elegido = null, abre = null;
     const solo = h('div', { class: 'gs-body' }), grupo = h('div', { class: 'gs-body de-mesa' });
     const setHow = (varios) => {
       solo.hidden = varios; grupo.hidden = !varios;
-      elegido = varios ? preparaMesa(grupo, gameId, { lrow, choiceSheet, worth: say }, abre) : null;
+      elegido = varios ? preparaMesa(grupo, duelo, { lrow, choiceSheet, worth: say }, abre) : null;
       if (!varios) vale();
     };
-    if (DUELO[gameId]) w.append(h('div', { class: 'gs-how' }, seg([[false, 'En solitario'], [true, 'Entre varios']], varios0, setHow)));
+    // Las dos opciones de «Parejas»: cada una con su nivel, y vale también entre varios. Sin sonido solo queda una
+    const opciones = opcionesDe(juego).filter((e) => s.sound !== false || !e.sound);
+    if (opciones.length > 1) w.append(h('div', { class: 'gs-how' }, seg(opciones.map((e) => [e.clave, e.rotulo]), gameId, (v) => { if (v === gameId) return; gameId = v; mio.elige(null); pinned = null; entreVarios = !!elegido; gameStart(); })));
+    if (duelo) w.append(h('div', { class: 'gs-how' }, seg([[false, 'En solitario'], [true, 'Entre varios']], varios0, setHow)));
     const pedido = bandaJuego(gameId); if (pedido) w.append(pedido);
     w.append(solo, grupo);
     // Con una foto elegida en «Lo mío» no hay temática que elegir, salvo que se quite
@@ -707,8 +760,8 @@ function play(mode, gameId) {
       for (const x of [t, t.replace(' por variar', ''), t.replace(/ \(\+.*\)$/, '')]) { el.textContent = x; if (el.offsetHeight <= una) break; }
     };
     const vale = () => say(`Hasta ${coinsTxt(upTo(gameId, lv))}${plusTxt(gameId)}`);
-    abre = abreEn(gameId, start, w, () => sessionWatch.stop()); // las partidas entre varios no cuentan en Progreso
-    tap(start, () => { if (elegido) { abre(elegido()); return; } if (lv !== lv0) saveGameLevel(gameId, { level: lv, lowRun: 0 }); next(); });
+    abre = abreEn(duelo || gameId, start, w, () => sessionWatch.stop()); // las partidas entre varios no cuentan en Progreso
+    tap(start, () => { if (opciones.length > 1) upd((x) => { x.modo[juego] = gameId; }); if (elegido) { abre(elegido()); return; } if (lv !== lv0) saveGameLevel(gameId, { level: lv, lowRun: 0 }); next(); });
     const gap = h('div', { class: 'grow' });
     w.append(gap, start);
     // Las instrucciones salen aquí si caben enteras; si no (los juegos con temática casi no dejan hueco), en una pantalla
@@ -726,7 +779,7 @@ function play(mode, gameId) {
 
 // ---------------- Juegos de mesa clásicos ----------------
 // Quién se sienta en cada sitio y, después, la partida. Todo lo demás está en js/clasicos/
-const VOLVER = { juegos: 'Volver a los juegos', lomio: 'Volver a «Lo mío»', pueblo: 'Volver al pueblo', monedas: 'Volver a «Las monedas»' };
+const VOLVER = { juegos: 'Volver a los juegos', lomio: 'Volver a «Lo mío»', pueblo: 'Volver al pueblo', monedas: 'Volver a «Las monedas»', solfeo: 'Volver a la Sala de música' };
 // A distancia: se abre la partida desde la lista, desde el aviso de Inicio o con un código, y se monta como las demás
 let remota = null;
 async function aDistancia(ficha, sala = null) {
@@ -745,7 +798,7 @@ const abreEn = (id, start, w, antes = null) => async (conf) => {
     if (!w.isConnected) return; // se ha salido mientras tanto: queda en la lista de partidas
   }
   if (antes) antes();
-  leaveCurrent = abreMesa({ app, layout, closeBtn, lrow, go, back: () => go(origin), pueblo: origin === 'pueblo', setBack: (f) => { screenBack = f; }, options: () => { entreVarios = true; go('juego/' + id); }, encargo: DUELO[id] ? resultadoJuego : null }, id, conf);
+  leaveCurrent = abreMesa({ app, layout, closeBtn, lrow, go, back: () => go(origin), pueblo: origin === 'pueblo', setBack: (f) => { screenBack = f; }, options: () => { entreVarios = true; go('juego/' + id); }, encargo: DUELO[id] ? (x, gana) => resultadoJuego(exercise(x).clave, gana) : null }, id, conf);
 };
 function mesaClasica(id) {
   const ex = CLASICO[id] || DUELO[id];
@@ -771,9 +824,9 @@ const GAME_SECTIONS = [
     ['logica', 'Averigua qué le toca a cada persona']]],
   ['Juegos de mesa', CLASICOS.filter((id) => !DE_CARTAS.includes(id)).map((id) => [id, CLASICO[id].desc])],
   ['Juegos de cartas', DE_CARTAS.map((id) => [id, CLASICO[id].desc])],
-  ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Encuentra las cartas iguales'],
+  ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Con imágenes o con sonidos'],
     ['memoria', 'Fíjate bien y responde']]],
-  ['Música', [['eco', 'Escucha las campanas y repite el toque'], ['melodia', 'Toca melodías conocidas en un teclado'], ['palmas', 'Repite el ritmo con palmas'], ['escalera', 'Ordena campanas de grave a aguda'], ['parejas_son', 'Parejas que se escuchan'], ['distinto', 'Encuentra la versión que cambia']]],
+  ['Música', [['tocar', 'Lee las notas en un teclado'], ['cambiada', 'Alguien canta lo que no está escrito'], ['revuelta', 'Pon los compases en su orden'], ['eco', 'Repite de memoria el toque'], ['escalera', 'Ordénalas de grave a aguda'], ['palmas', 'Repite el ritmo con palmas']]],
 ];
 // Con «Sin sonido» el grupo de música se oculta
 const gameSections = () => {
@@ -787,6 +840,41 @@ const verDeMesa = () => { try { sessionStorage.setItem('nuria.tab.' + (favs().le
 const SECTION_TAB = { 'Palabras': 'Palabras', 'Fichas y lógica': 'Fichas', 'Juegos de mesa': 'De mesa', 'Juegos de cartas': 'Cartas', 'Con cuadros e imágenes': 'Cuadros', 'Música': 'Música' };
 // Botón de la cabecera de Juegos
 const mioButton = () => { const b = h('button', { class: 'pillbtn favbtn', type: 'button', 'aria-label': 'Lo mío: tus fotos y canciones', html: MIO + '<span>Lo mío</span>' }); tap(b, () => go('lomio')); return b; };
+// Las tarjetas con las que se abre un juego, en Juegos y en la Sala de música. clave: si el juego se abre por una de sus opciones
+function tarjetas() {
+  const pl = allPlus(), plus = (id) => (CLASICO[id] ? 0 : pl(id));
+  const gcard = (id, desc, badge, label, open) => {
+    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
+      h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), badge),
+      h('b', {}, exercise(id).name), h('small', {}, desc), plusTag(plus(id)));
+    tap(b, open); return b;
+  };
+  const levelCard = (id, desc, clave = null) => {
+    if (CLASICO[id]) { const n = CLASICO[id].juego.sitios; return gcard(id, desc, h('span', { class: 'glv gjug' }, h('span', { class: 'gduo', html: VARIOS }), n.nombres.length > n.min ? `${n.min} a ${n.nombres.length}` : String(n.min)), 'Juego de mesa', () => go('juego/' + id)); }
+    const lv = clamp(Math.round(nivelJuego(clave || ultima(id)).level), 1, 10), duo = DUELO[id] ? h('span', { class: 'gduo', html: VARIOS }) : null;
+    return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También entre varios' : ''}`, () => { set('nivelVisto', 1); if (clave) origin = 'solfeo'; go('juego/' + (clave || id)); });
+  };
+  return { gcard, levelCard };
+}
+// Con «Sin sonido» no hay juegos de música: se dice, y se puede activar ahí mismo. ruta: la pantalla que se vuelve a abrir
+function sinSonido(ruta) {
+  const on = h('button', { class: 'btn sec small mt', type: 'button' }, 'Activar el sonido');
+  tap(on, () => { upd((x) => { x.sound = true; }); go(ruta); });
+  return h('div', { class: 'card' }, h('div', { class: 'mu-off' }, h('span', { class: 'mu-volic', html: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' }), h('p', { class: 'muted', style: { margin: 0 } }, 'Estos juegos suenan, pero ahora está elegido «Sin sonido» en Ajustes.')), on);
+}
+// La pestaña «Jugar» de la Sala de música: los juegos del grupo Música y las parejas de sonidos. Al salir de ellos se vuelve allí
+function juegosDeMusica(page) {
+  if (settings().sound === false) { page.append(sinSonido('solfeo')); return; }
+  const { levelCard } = tarjetas(), off = settings().off;
+  const l = [...GAME_SECTIONS.find(([t]) => t === 'Música')[1].map(([id, d]) => [id, d, id]), ['parejas', 'Cartas que suenan igual', 'parejas:sonidos']].filter(([id]) => !off[id]);
+  if (!l.length) { page.append(sinJuegos()); return; }
+  page.append(h('div', { class: 'games' + (l.length <= 4 ? ' few' : '') }, ...l.map((x) => levelCard(...x))));
+}
+// Cuando se han quitado todos los juegos de un grupo
+function sinJuegos() {
+  const el = h('button', { class: 'btn sec small mt', type: 'button' }, 'Elegir juegos'); tap(el, () => go('ajustes/juegos'));
+  return h('div', { class: 'card' }, h('p', { class: 'muted', style: { margin: 0 } }, 'Has quitado todos los juegos de este grupo. Puedes volver a ponerlos cuando quieras.'), el);
+}
 // Juegos: una pestaña por grupo, como en las apps. Con más de ocho juegos la cuadrícula va más junta, para que quepa en una pantalla
 const MANY = 8;
 function games() {
@@ -794,24 +882,13 @@ function games() {
   const mon = h('button', { class: 'monlink', type: 'button', 'aria-label': 'Las monedas: cuánto da cada juego', html: `${COIN}<span>Monedas</span>${ICON.chev}` });
   tap(mon, () => { set('plusVisto', 1); verMonedas('juegos'); });
   const w = layout({ bar: appbar({ title: 'Juegos', sub: mon, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
-  const off = settings().off, fav = favs(), pl = allPlus(), plus = (id) => (CLASICO[id] ? 0 : pl(id));
-  const gcard = (id, desc, badge, label, open) => {
-    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
-      h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), badge),
-      h('b', {}, exercise(id).name), h('small', {}, desc), plusTag(plus(id)));
-    tap(b, open); return b;
-  };
+  const off = settings().off, fav = favs(), { gcard, levelCard } = tarjetas();
   // Los de los otros grupos que también se juegan entre varios, juntos en su propia pestaña
-  const deVarios = DUELOS.filter((id) => !off[id] && !(settings().sound === false && exercise(id).sound));
+  const deVarios = DUELOS.filter((id) => exercise(id).clave !== 'parejas:sonidos' && !off[id] && !(settings().sound === false && exercise(id).sound));
   const variosPage = (page) => {
     if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
     page.append(h('p', { class: 'gnote' }, 'De dos a cuatro, con personas o con vecinos del pueblo. Dan monedas.'),
       h('div', { class: 'games sduo' }, ...deVarios.map((id) => gcard(id, DUELO[id].desc, null, 'Entre varios', () => { entreVarios = true; go('juego/' + id); }))));
-  };
-  const levelCard = (id, desc) => {
-    if (CLASICO[id]) { const n = CLASICO[id].juego.sitios; return gcard(id, desc, h('span', { class: 'glv gjug' }, h('span', { class: 'gduo', html: VARIOS }), n.nombres.length > n.min ? `${n.min} a ${n.nombres.length}` : String(n.min)), 'Juego de mesa', () => go('juego/' + id)); }
-    const lv = gameNow(id), duo = DUELO[id] ? h('span', { class: 'gduo', html: VARIOS }) : null;
-    return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También entre varios' : ''}`, () => { set('nivelVisto', 1); go('juego/' + id); });
   };
   // Un modo aparte, encima de las pestañas: no es de ningún grupo
   const azar = h('button', { class: 'gazar', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('span', { class: 'gazar-t' }, h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro, sin tener que elegir')), h('span', { class: 'chev', html: ICON.chev }));
@@ -823,23 +900,13 @@ function games() {
     page.append(grid);
   };
   pager(w, (fav.length ? [['Favoritos', favPage]] : []).concat(GAME_SECTIONS.map(([title, list], si) => [SECTION_TAB[title], (page) => {
-    if (title === 'Música' && settings().sound === false) {
-      const on = h('button', { class: 'btn sec small mt', type: 'button' }, 'Activar el sonido');
-      tap(on, () => { const x = settings(); x.sound = true; saveSettings(x); go('juegos'); });
-      page.append(h('div', { class: 'card' }, h('div', { class: 'mu-off' }, h('span', { class: 'mu-volic', html: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' }), h('p', { class: 'muted', style: { margin: 0 } }, 'Hay seis juegos con sonido, pero ahora está elegido «Sin sonido» en Ajustes.')), on));
-      return;
-    }
+    if (title === 'Música' && settings().sound === false) { page.append(sinSonido('juegos')); return; }
     if (title === 'Juegos de mesa' || title === 'Juegos de cartas') {
       if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
       page.append(h('p', { class: 'gnote re-nota', html: `${RETAL}<span>Dan retales, no monedas. Tienes <b>${num(retales())}</b>.</span>` }));
     }
     const shown = list.filter(([id]) => !off[id]);
-    if (!shown.length) {
-      const el = h('button', { class: 'btn sec small mt', type: 'button' }, 'Elegir juegos');
-      tap(el, () => go('ajustes/juegos'));
-      page.append(h('div', { class: 'card' }, h('p', { class: 'muted', style: { margin: 0 } }, 'Has quitado todos los juegos de este grupo. Puedes volver a ponerlos cuando quieras.'), el));
-      return;
-    }
+    if (!shown.length) { page.append(sinJuegos()); return; }
     const grid = h('div', { class: 'games s' + si + (shown.length > MANY ? ' many' : shown.length <= 4 ? ' few' : '') });
     for (const [id, desc] of shown) {
       if (exercise(id)) grid.append(levelCard(id, desc));
@@ -882,6 +949,7 @@ const SET_IC = {
   opciones: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>',
   temas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><path d="M3.5 15.5l4.5-4.5 4 4 2.5-2.5 6 6"/><circle cx="15.5" cy="9.5" r="1.5"/></svg>',
   ejercicios: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5h6v3a2 2 0 1 0 0 4v3h-3a2 2 0 1 1-4 0H4.5V9a2 2 0 1 0 0-4V3.5z" transform="translate(2 3)"/></svg>',
+  aparatos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.500" width="12" height="15" rx="2.200"/><path d="M8.500 16.800h2"/><path d="M18.500 9.500h.300a1.700 1.700 0 0 1 1.700 1.700v6.600a1.700 1.700 0 0 1-1.700 1.700h-.300"/></svg>',
   copia: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18.5h10.5a4 4 0 0 0 .6-8 6 6 0 0 0-11.6 1.3A3.4 3.4 0 0 0 7 18.5z"/><path d="M12 15.5v-5M9.8 12.6L12 10.4l2.2 2.2"/></svg>',
   aspecto: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-1.1-.9-1.5-.9-2.5 0-.9.8-1.5 1.9-1.5H17a3.5 3.5 0 0 0 3.5-3.5c0-4.2-3.9-7.6-8.5-7.6z"/><circle cx="8" cy="11" r=".9" fill="currentColor"/><circle cx="11" cy="7.5" r=".9" fill="currentColor"/><circle cx="15.5" cy="8.5" r=".9" fill="currentColor"/></svg>',
   juegos: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></svg>',
@@ -951,11 +1019,14 @@ function settingsScreen() {
       lrow({ icon: 'ejercicios', title: 'Tipos de ejercicio', value: `${nOn(s.fams)} de ${Object.keys(FAMS).length}`, onTap: () => go('ajustes/ejercicios') }),
       lrow({ icon: 'juegos', tone: 'plum', title: 'Juegos', value: `${[...ALL_GAMES, ...CLASICOS].filter((id) => !s.off[id]).length} de ${ALL_GAMES.length + CLASICOS.length}`, onTap: () => go('ajustes/juegos') })),
     ...group('Tus datos',
+      hayNube() ? lrow({ icon: 'aparatos', title: 'Tus aparatos', sub: 'Lo mismo en el móvil y en la tableta', value: aparatosUnidos(), onTap: () => go('ajustes/aparatos') }) : null,
       lrow({ icon: 'copia', tone: 'night', title: 'Copia de seguridad', value: last ? fechaCorta(new Date(last)) : 'Ninguna', onTap: () => go('ajustes/copia') }),
       lrow({ icon: 'cero', tone: 'plum', title: 'Poner el progreso a cero', onTap: resetSheet }),
       lrow({ icon: 'acerca', title: 'Acerca de NurIA', sub: 'Versión, actualizaciones y créditos', onTap: () => go('ajustes/acerca') })),
   );
 }
+const unido = () => !!get('union', null);
+const aparatosUnidos = () => { const u = get('union', null); return u ? String(Math.max(2, (u.q || []).length)) : null; };
 // Dificultad del pueblo que está abierto (cada uno lleva la suya)
 function townRow() {
   const r = lrow({ icon: 'pueblo', tone: 'gold', title: 'Dificultad del pueblo', value: townLevel(town()).name, onTap: () => {
@@ -1018,6 +1089,10 @@ const SUBSETTINGS = {
     const s = settings();
     const w = subLayout('Tipos de ejercicio', 'Cuánto sale cada uno');
     w.append(...group(null, ...Object.entries(FAMS).map(([k, t]) => amountRow(t.name, s.fams[k], (v) => upd((x) => { x.fams[k] = v; if (Object.values(x.fams).every((y) => y === 0)) x.fams.lang = 1; })))));
+  },
+  async aparatos() {
+    const w = subLayout('Tus aparatos'), { pantalla } = await import('./union/pantalla.js');
+    pantalla(w, { lrow, group, go, unida: (nuevo) => { empiezaUnion(); if (nuevo) { applyTheme(settings()); go('inicio'); } } });
   },
   copia() {
     const w = subLayout('Copia de seguridad');
@@ -1125,7 +1200,7 @@ function resetSheet() {
   tap(no, hideSheet);
   tap(ok, () => { resetAll(); toast('El progreso empieza de cero'); go('inicio'); });
   openSheet(h('div', { class: 'in reset' }, h('h3', {}, '¿Poner el progreso a cero?'),
-    h('div', { class: 'rs-col del' }, h('b', {}, 'Se borra'), h('ul', {}, li('Todo lo que enseña la pantalla «Progreso»: días jugados, racha, aciertos, tiempos y máximos'), li('La misión de hoy, que empieza otra vez'))),
+    h('div', { class: 'rs-col del' }, h('b', {}, 'Se borra'), h('ul', {}, li('Todo lo que enseña la pantalla «Progreso»: días jugados, racha, aciertos, tiempos y máximos'), li('La misión de hoy, que empieza otra vez'), unido() ? li('Lo mismo en los aparatos que tienes unidos') : null)),
     h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Tus personajes y los retales'), li('Los artículos que has leído'), li('El nivel de cada juego'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
     h('p', { class: 'note' }, 'No se puede deshacer, salvo que tengas guardada una copia de seguridad.'), ok, no));
 }
@@ -1205,7 +1280,7 @@ function backupCard() {
     });
     const tt = $('#toast'); if (tt) tt.hidden = true;
     openSheet(h('div', { class: 'in town-sheet' }, h('h3', {}, 'Recuperar la copia'),
-      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}`),
+      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}${unido() ? ' Además, este aparato dejará de estar unido a los otros, que no cambian. Después puedes volver a unirlo.' : ''}`),
       cosas.length ? h('p', { class: 'ex' }, `Trae ${cuantas(cf, cosas.length - cf)}, que se suman a las que ya tengas.`) : null, ok, no));
   });
   draw();
@@ -1229,7 +1304,7 @@ async function credits() {
         h('p', { class: 'note' }, suyas.map((g) => `${g.titulo ? g.titulo + ', de ' : ''}${g.obra} (${g.autor}): ${g.quien}, ${g.anyo}`).join('. ') + '.'));
     })));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Melodías de ópera'), h('p', { class: 'note' }, 'Son de dominio público. Las partituras vienen de Mutopia Project (Carmen, licencia CC BY-SA), de la colección PDMX (CC BY 4.0) y del corpus de music21.')));
-  w.append(solfeoCreditos());
+  w.append(solfeoCreditos(), karaokeCreditos());
   const [{ AUTORES }, { DE_QUIEN }] = await Promise.all([import('./ambiente-lista.js'), import('./ambiente-sitios-lista.js')]);
   const deQuien = (l) => l.map(([quien, lic, x]) => h('details', {}, h('summary', {}, `${quien} (${x.length})`), h('p', { class: 'note' }, 'Licencia: ', cc(lic), '.'), h('p', { class: 'note' }, ...x.flatMap(([n, u], i) => [i ? ', ' : '', enlace(u, n)]), '.')));
   w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Sonidos del pueblo'),
@@ -1242,6 +1317,10 @@ async function credits() {
   w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Música de fondo'),
     h('p', { class: 'note' }, 'Las obras son de dominio público, y las grabaciones, de dominio público o con licencias libres. Están recortadas e igualadas de volumen, y cada una conserva la licencia de su original.'),
     ...PIEZAS.map(([, t, a, , quien, lic, url]) => h('details', {}, h('summary', {}, `${t}, de ${a}`), h('p', { class: 'note' }, `${quien}. Licencia: `, cc(lic), '. ', enlace(url, 'Página original'), '.')))));
+  const { CASA } = await import('./piano/casa.js');
+  w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Música del piano bar'),
+    h('p', { class: 'note' }, 'La música de la casa. Las piezas van enteras, igualadas de volumen y pasadas a MP3, y cada una conserva la licencia de su original. Las canciones que añada Nuria no salen de su aparato.'),
+    ...CASA.map((p) => h('details', {}, h('summary', {}, `${p.titulo}, de ${p.autor}`), h('p', { class: 'note' }, p.toca ? `Grabación de ${p.toca}. ` : '', 'Licencia: ', cc(p.lic), '. ', enlace(p.web, 'Página original'), '.')))));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Personajes'),
     h('p', { class: 'note' }, 'Los cuerpos, las caras, el pelo y parte de la ropa parten de los modelos de ', enlace('https://github.com/makehumancommunity/makehuman', 'MakeHuman'), ' (', cc('CC0'), '). Los trajes de flamenca y de nazareno, la mantilla y otras prendas son propias de NurIA.'),
     h('p', { class: 'note' }, 'Las formas de andar vienen de ', enlace('https://doi.org/10.5281/zenodo.8127870', '100STYLE'), ', movimientos de una persona real grabados por Ian Mason, Sebastian Starke y Taku Komura (', cc('CC BY 4.0'), '); están resumidos y adaptados a cada cuerpo.'),
@@ -1301,6 +1380,7 @@ async function boot() {
   startNav();
   window.addEventListener('popstate', onPop);
   route();
+  if (unido() && hayNube()) empiezaUnion().catch((e) => { sinUnion = true; console.warn('unión', e); });
   offerInstall(curRoute, go, () => { abierta = true; if (!novedades(ofreceVisita)) ofreceVisita(); });
   await initVersiones();
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }

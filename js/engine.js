@@ -12,16 +12,25 @@ import CRUCI from './ex/crucigrama.js';
 import TABLERO from './ex/tablero.js';
 import IMAGEN from './ex/imagen.js';
 import MESA from './ex/mesa.js';
-import MUSICA from './ex/musica.js';
+import LECTURA from './ex/lectura.js';
+import CAMPANAS from './ex/campanas.js';
+import PAREJAS from './ex/parejas.js';
 import { C } from './content.js';
-import { settings, recentSet, THEMES } from './store.js';
+import { settings, recentSet, THEMES, nivelJuego } from './store.js';
 import { weighted, clamp, pick, shuffle } from './util.js';
 import * as mio from './mio.js';
 import { CLASICO } from './clasicos/fichas.js';
 
-export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...LETRAS, ...CRUCI, ...MESA, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...MUSICA];
-const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e]));
-// Los juegos de mesa clásicos no son retos: no están en EXERCISES, pero se abren y se llaman igual (con clasico: true)
+export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...LETRAS, ...CRUCI, ...MESA, ...PAREJAS, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...LECTURA, ...CAMPANAS];
+// Un juego con opciones (modos) es una ficha por cada una: se llaman igual y tienen el mismo id, que es con el que van los favoritos, las
+// estadísticas y las monedas por variar, pero cada una tiene su nivel, su reloj y sus instrucciones, que se guardan con su clave: la de la
+// primera es el id, y la de las demás, «id:opción»
+const opciones = (e) => (e.modos ? Object.entries(e.modos).map(([m, x], i) => Object.assign(i ? Object.create(e) : e, x, { modo: m, clave: i ? `${e.id}:${m}` : e.id })) : [Object.assign(e, { clave: e.id })]);
+const FICHAS = Object.fromEntries(EXERCISES.map((e) => [e.id, opciones(e)]));
+export const opcionesDe = (id) => FICHAS[id] || [];
+const byId = Object.fromEntries(Object.values(FICHAS).flat().map((e) => [e.clave, e]));
+byId.parejas_son = byId['parejas:sonidos']; // así se llama entre varios (js/duelo/juegos.js)
+// id: un juego o la clave de una de sus opciones. Los juegos de mesa clásicos no son retos: no están en EXERCISES, pero se abren y se llaman igual (con clasico: true)
 export const exercise = (id) => byId[id] || CLASICO[id];
 
 // Nivel entero para un reto: redondeo aleatorio del nivel continuo del día
@@ -89,19 +98,21 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
       const all = Object.keys(s.fams).filter(has), on = all.filter((f) => s.fams[f] > 0), fams = on.length ? on : all;
       fam = weighted(fams, (f) => (s.fams[f] || 1) * (day.lastFam[day.lastFam.length - 1] === f ? 0.2 : 1));
     }
-    const ex = weighted(from.filter((e) => e.fam === fam), (e) => {
+    let ex = weighted(from.filter((e) => e.fam === fam), (e) => {
       const idx = day.lastEx.lastIndexOf(e.id);
       const since = idx < 0 ? 99 : day.lastEx.length - idx;
       const base = since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;
       return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1) * (e.sound ? 0.75 : 1);
     });
+    if (ex.modos) ex = pick(FICHAS[ex.id].filter((e) => !(quiet && e.sound)));
     let theme = null;
     if (ex.themed !== 'elegida' && (ex.themed || ex.ambient)) {
       const cands = tw.filter(([t]) => !ex.needsImages || C.img(t).length >= 8).concat(mioPeso(ex, day));
       if (cands.length) theme = weighted(cands, ([, w]) => w)[0];
       else if (ex.themed === true) continue;
     }
-    const lv = levelFor(level);
+    // Los de leer música van siempre al paso de quien está aprendiendo, no al del día
+    const lv = ex.lee ? clamp(Math.round(nivelJuego(ex.clave).level), 1, 10) : levelFor(level);
     let spec = null;
     try { spec = ex.gen({ lv, theme, mix: tw, C, recent, s, mode }); } catch (e) { console.warn('gen', ex.id, e); }
     if (!spec) continue;

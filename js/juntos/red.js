@@ -35,9 +35,9 @@ async function descifra(clave, sitio, s) {
 
 // Fallos: 'red' (sin conexión o la nube no contesta; se puede repetir), 'no' (las normas no lo dejan: la casilla ya estaba)
 export class Fallo extends Error { constructor(que, d) { super(que + (d ? ': ' + d : '')); this.que = que; } }
-async function pide(ruta, cfg = {}, busca = '') {
+export async function pide(ruta, cfg = {}, busca = '', tope = 15000) {
   let r;
-  try { r = await fetch(`${base}/${ruta}.json${busca}`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000), ...cfg }); } catch (e) { throw new Fallo('red', e.message); }
+  try { r = await fetch(`${base}/${ruta}.json${busca}`, { cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(tope), ...cfg }); } catch (e) { throw new Fallo('red', e.message); }
   if (r.status === 401 || r.status === 403) throw new Fallo('no');
   if (!r.ok) throw new Fallo('red', String(r.status));
   return r.status === 204 ? null : r.json().catch(() => { throw new Fallo('red', 'respuesta cortada'); });

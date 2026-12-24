@@ -70,7 +70,7 @@ const REMATE = {
   cuartel: (k) => { almanaque(k, { sala: 'cuerpo' }); perchas(k, { n: 3 }, { sala: 'despacho' }); }, residencia: (k) => { cuadros(k, 2, { sala: 'salon' }); cuadros(k, 1, { sala: 'comedor', k: 2 }, 0.8, 0.6); almanaque(k, { sala: 'comedor' }); }, bomberos: (k) => almanaque(k), gasolinera: (k) => almanaque(k), restaurante: (k) => { cuadros(k, 2, {}, 0.8, 0.58); arrima(k, 'paraguero', 0.4, {}, { d: 0.18 }); perchas(k, { n: 3 }); }, hotel: (k) => { cuadros(k, 1, { sala: 'recepcion' }, 0.8, 0.6); cuadros(k, 2, { sala: 'salon', k: 1 }, 0.8, 0.6); cuadros(k, 1, { sala: 'cuarto', k: 3 }); arrima(k, 'paraguero', 0.4, {}, { d: 0.18, sala: 'recepcion' }); },
   hermandad: (k) => almanaque(k), almazara: (k) => almanaque(k), bodega: (k) => { cuadros(k, 1); almanaque(k); arrima(k, 'caja_botellas', 0.6, {}, { d: 0.22 }); }, super: (k) => arrima(k, 'cajas_vacias', 0.7, { n: 4 }, { d: 0.25 }), mercado: (k) => { almanaque(k); arrima(k, 'cajas_vacias', 0.7, { n: 3 }, { d: 0.25 }); },
 };
-const TELAS = { casino: { c: 0x6E1F28, cual: (h) => h.o[1] < 4 }, residencia: { c: 0xB98A4A }, hotel: { c: 0x7A2F3E }, restaurante: { c: 0x8A3A30 }, ayuntamiento: { c: 0x7B2430, cual: (h, s) => s.id !== 'zaguan' } };
+const TELAS = { pianobar: { c: 0x7A2330, cual: (h) => h.n[1] > 0.5 && h.o[1] < 2.6 }, casino: { c: 0x6E1F28, cual: (h) => h.o[1] < 4 }, residencia: { c: 0xB98A4A }, hotel: { c: 0x7A2F3E }, restaurante: { c: 0x8A3A30 }, ayuntamiento: { c: 0x7B2430, cual: (h, s) => s.id !== 'zaguan' } };
 
 export function detalla(k) { const id = k.o.b; interruptor(k); if (TELAS[id]) cortinas(k, TELAS[id]); if (SITIO[id]) SITIO[id](k); }
 export function remata(k) { const f = REMATE[k.o.b]; if (f) f(k); }

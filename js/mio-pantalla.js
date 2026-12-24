@@ -189,11 +189,11 @@ export function mioScreen({ layout, appbar, pager, go, back, icon }) {
     calla();
     const l = mio.lasCanciones().slice().reverse();
     if (!l.length) {
-      pc.replaceChildren(vacio(IC.archivos, 'Juega con tu música', 'De cada canción se guardan tres trozos cortos, que salen en Parejas de sonidos.', 'Tienen que ser archivos de audio, como los mp3. Las de Spotify o YouTube no se pueden añadir.'));
+      pc.replaceChildren(vacio(IC.archivos, 'Juega con tu música', 'De cada canción se guardan tres trozos cortos, que salen en «Parejas», con sonidos.', 'Tienen que ser archivos de audio, como los mp3. Las de Spotify o YouTube no se pueden añadir.'));
       return;
     }
     const n = mio.nTrozos();
-    pc.replaceChildren(h('p', { class: 'mio-nota' }, n < 3 ? 'Salen en Parejas de sonidos, mezcladas con la ópera y la zarzuela. Con tres canciones podrás jugar solo con las tuyas.' : 'Salen en Parejas de sonidos, mezcladas con la ópera y la zarzuela. Para jugar solo con las tuyas, elige allí «Lo mío».'),
+    pc.replaceChildren(h('p', { class: 'mio-nota' }, n < 3 ? 'Salen en «Parejas», con sonidos, mezcladas con la ópera y la zarzuela. Con tres canciones podrás jugar solo con las tuyas.' : 'Salen en «Parejas», con sonidos, mezcladas con la ópera y la zarzuela. Para jugar solo con las tuyas, elige allí «Lo mío».'),
       h('div', { class: 'list mio-lista' }, ...l.map((f) => {
         const r = h('div', { class: 'lrow' }, oir(f.id + '-0', `Escuchar ${f.nombre}`), h('button', { class: 'mio-can', type: 'button' }, h('span', { class: 'lt' }, h('b', {}, f.nombre), h('small', {}, [f.autor, trozos(f)].filter(Boolean).join(' · '))), h('span', { class: 'chev', html: ICON.chev })));
         tap(r.lastChild, () => verCancion(f)); return r;

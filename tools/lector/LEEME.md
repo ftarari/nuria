@@ -16,4 +16,4 @@ rm -rf target Cargo.lock ../copyist
 
 El archivo nuevo tiene que llevar otro número (y ese número, en `js/solfeo/obrero.js`): los móviles guardan los de `/musica/` y no vuelven a pedirlos.
 
-`sonidos.py` hace `coro-N.bin` y `piano-N.bin` a partir de los MP3 sueltos de FluidR3 GM. Licencias: `musica/solfeo/LICENCIAS.txt`.
+Los instrumentos de `musica/solfeo` se hacen en `tools/instrumentos`. Licencias: `musica/solfeo/LICENCIAS.txt`.

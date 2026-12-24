@@ -93,7 +93,7 @@ export function* monta({ o, def, matCiudad, tex, env, fino, q, lampara }) {
   const cel = (x, z) => { const i = Math.floor((x - gx) / Q), j = Math.floor((z - gz) / Q); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
   let manto = null; // el sol en el suelo
   return {
-    grupo: G, ciudad, H, hojas, salas, caja, luz, lam, L, gente, asientos, miras, puertas: porta, foco: def.foco || null, llega: def.llega || 2.4, titulo: def.titulo || null, base, salaEn, bultos: cosas, mallas, vive,
+    grupo: G, ciudad, H, hojas, salas, caja, luz, lam, L, gente, asientos, miras, puertas: porta, foco: def.foco || null, llega: def.llega || 2.4, titulo: def.titulo || null, mando: def.mando || null, base, salaEn, bultos: cosas, mallas, vive,
     libre: (x, z) => { const c = cel(x, z); return c >= 0 && R[c] === 1; }, casi: (x, z) => { const c = cel(x, z); return c >= 0 && R[c] > 0; }, dentro: (x, z) => { const c = cel(x, z); return c >= 0 && en[c] === 1; }, alto: (x, z) => { const c = cel(x, z); return c >= 0 ? alto[c] : base; }, umbral: (x, z, m = 0) => zonas.some((h) => { const dx = x - h.x, dz = z - h.z; return Math.abs(dx * h.d[0] + dz * h.d[1]) < h.w + m && dx * h.n[0] + dz * h.n[1] > -h.a && dx * h.n[0] + dz * h.n[1] < 1.6; }),
     get tris() { return mallas.reduce((s, m) => s + m.geometry.attributes.position.count / 3, 0); }, pinta() { ponLuz(luz, { x: G.position.x, z: G.position.z, a: G.rotation.y, caja, alto: G.position.y + base * 0.1 }); },
     // dir: hacia dónde está el sol, en las coordenadas del edificio

@@ -1,27 +1,28 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v8.1-c3910421bd';
+const VERSION = 'v9.0-3c8e59a54b';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
 // descargar si cambia esta marca, también escrita por tools/sellar.py
-const GENTE = 'nuria-gente-5d8a6ef11c';
+const GENTE = 'nuria-gente-9650f7791b';
 // Los sonidos del pueblo y las voces de los vecinos, 4 MB, igual: en su caja y con su marca
 const AMBIENTE = 'nuria-ambiente-74d9ab8a5e';
 const AUDIO = 'nuria-audio'; // no cambia con la versión. Si se rehace un fragmento, hay que darle otro nombre de archivo
 const MUSICA = 'nuria-musica'; // la música de fondo (musica/), igual: cada pieza se guarda la primera vez que suena
-const TEMAS = 'nuria-temas'; // las películas (pelis/) y las óperas y zarzuelas (funciones/), igual: cada una se guarda la primera vez que se ve
+const TEMAS = 'nuria-temas'; // las películas (pelis/), las óperas y zarzuelas (funciones/) y la música del piano bar (pianobar/), igual: cada una se guarda la primera vez que se ve
 const SITIOS = 'nuria-sitios'; // a qué suena cada edificio por dentro (sonidos/), igual: cada sonido se guarda la primera vez que se entra donde suena
 const FILES = [
   './', 'index.html', 'manifest.webmanifest', 'manifest-tableta.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css', 'css/juegos.css', 'css/mio.css', 'css/ancho.css',
   'js/main.js', 'js/iconos.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/tema.js', 'js/anim.js', 'js/progreso.js', 'js/reloj.js', 'js/content.js', 'js/engine.js', 'js/ayuda.js', 'js/zoom.js', 'js/botones.js', 'js/pueblo.js', 'js/monedas.js', 'js/retales.js', 'js/baremo.js', 'js/favoritos.js', 'js/instalar.js', 'css/visita.css', 'js/visita.js', 'js/visita-datos.js', 'js/actualizar.js', 'js/version.js', 'css/novedades.css', 'js/novedades.js', 'js/novedades-datos.js', 'js/pueblo-datos.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/pueblo-modelos2.js', 'js/pueblo-modelos3.js', 'js/pueblo-modelos4.js', 'js/lib/three.min.js', 'js/articulos.js',
   'js/ex/common.js', 'js/ex/intrusa.js', 'js/ex/intrusa-banco.js', 'js/ex/sinonimos.js', 'js/ex/sinonimos-banco.js', 'js/ex/anagrama.js', 'js/ex/letras-banco.js', 'js/ex/letras.js', 'js/ex/analogias.js', 'js/ex/analogias-banco.js', 'js/ex/mem.js', 'js/ex/logica.js', 'js/ex/logica-motor.js', 'js/ex/logica-datos.js',
-  'js/ex/palabras.js', 'js/ex/crucigrama.js', 'js/ex/crucigrama-motor.js', 'js/ex/crucigrama-rejillas.js', 'js/ex/crucigrama-temas.js', 'js/ex/crucigrama-banco.js', 'js/ex/vocab.js', 'js/ex/tablero.js', 'js/ex/caminos.js', 'js/ex/gemelas.js', 'js/ex/sudoku.js', 'js/ex/nonograma.js', 'js/ex/mosaico-banco.js', 'js/ex/bloques.js', 'js/ex/bloques-formas.js', 'js/ex/solitario.js', 'js/ex/hilera.js', 'js/ex/hilera-motor.js', 'js/motivos.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js',
+  'js/ex/palabras.js', 'js/ex/crucigrama.js', 'js/ex/crucigrama-motor.js', 'js/ex/crucigrama-rejillas.js', 'js/ex/crucigrama-temas.js', 'js/ex/crucigrama-banco.js', 'js/ex/vocab.js', 'js/ex/tablero.js', 'js/ex/caminos.js', 'js/ex/gemelas.js', 'js/ex/sudoku.js', 'js/ex/nonograma.js', 'js/ex/mosaico-banco.js', 'js/ex/bloques.js', 'js/ex/bloques-formas.js', 'js/ex/solitario.js', 'js/ex/hilera.js', 'js/ex/hilera-motor.js', 'js/motivos.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js', 'css/lectura.css', 'js/ex/lectura.js', 'js/ex/lectura-melodias.js', 'js/ex/lectura-escenas.js', 'js/ex/lectura-dibujos.js', 'js/ex/campanas.js', 'js/ex/parejas.js',
   'js/mio.js', 'js/mio-entrada.js', 'js/mio-sonido.js', 'js/mio-musica.js', 'js/mio-pantalla.js', 'js/zip.js', 'js/laminas.js', 'js/zonas.js', 'js/zonas-taller.js', 'js/ex/diferencias.js', 'js/ex/colorear.js', 'js/ex/puzle.js',
-  'js/pueblo-libre.js', 'js/pueblo-suelto.js', 'js/pueblo-obra.js', 'js/pueblo-plano.js', 'js/pueblo-plazas.js', 'js/pueblo-guia.js', 'js/pueblo-red.js', 'js/pueblo-luz.js', 'js/lib/earcut.js', 'js/libre/trazado.js', 'js/libre/casillas.js', 'js/libre/solares.js', 'js/libre/pueblo.js', 'js/libre/planos.js', 'js/libre/fachadas.js', 'js/libre/hogar.js', 'js/libre/casa-fuera.js', 'js/libre/lotes.js', 'js/libre/malla.js', 'js/libre/marcas.js', 'js/libre/plazas.js', 'js/libre/suelos.js', 'js/libre/interior.js', 'js/libre/casa-dentro.js', 'js/libre/muebla.js',
+  'js/pueblo-libre.js', 'js/pueblo-accesos.js', 'js/pueblo-favoritos.js', 'js/pueblo-suelto.js', 'js/pueblo-obra.js', 'js/pueblo-plano.js', 'js/pueblo-plazas.js', 'js/pueblo-guia.js', 'js/pueblo-red.js', 'js/pueblo-luz.js', 'js/lib/earcut.js', 'js/libre/trazado.js', 'js/libre/casillas.js', 'js/libre/solares.js', 'js/libre/pueblo.js', 'js/libre/planos.js', 'js/libre/fachadas.js', 'js/libre/hogar.js', 'js/libre/casa-fuera.js', 'js/libre/lotes.js', 'js/libre/malla.js', 'js/libre/marcas.js', 'js/libre/plazas.js', 'js/libre/suelos.js', 'js/libre/interior.js', 'js/libre/casa-dentro.js', 'js/libre/muebla.js',
   'js/pueblo-terreno.js', 'js/pueblo-paisaje.js', 'js/fiestas.js', 'js/pueblo-fiestas.js', 'js/pueblo-navidad.js', 'js/pueblo-luces.js', 'js/pueblo-reyes.js', 'js/pueblo-ruta.js', 'js/semana-santa.js', 'js/pueblo-semana.js', 'js/pueblo-pasos.js', 'js/pueblo-colgaduras.js', 'js/pueblo-caballos.js', 'js/pueblo-feria.js', 'js/pueblo-ferial.js', 'js/pueblo-ermita.js', 'js/pueblo-campo.js', 'js/pueblo-romeria.js', 'js/gente-fiestas.js',
   'css/casa.css', 'js/casa.js', 'js/casa-datos.js', 'js/casa-dibujos.js', 'js/casa-luz.js', 'js/casa-medidas.js', 'js/casa-muebles.js', 'js/casa-muebles2.js', 'js/casa-muebles3.js', 'js/casa-muebles4.js', 'js/casa-reformas.js', 'js/casa-solera.js', 'js/casa-taller.js', 'js/casa-texturas.js', 'js/casa3d.js', 'js/andar.js', 'js/pueblo-pie.js', 'js/pueblo-cerca.js', 'js/paseo.js',
+  'css/union.css', 'js/union/mezcla.js', 'js/union/caja.js', 'js/union/bd.js', 'js/union/union.js', 'js/union/pantalla.js',
   'js/calidad.js', 'js/graficos.js', 'js/acabado.js',
   'js/ambiente.js', 'js/ambiente-banda.js', 'js/ambiente-lista.js', 'js/ambiente-mezcla.js', 'js/ambiente-volumen.js',
   'js/ambiente-sitios.js', 'js/ambiente-sitios-lista.js',
@@ -40,13 +41,15 @@ const FILES = [
   'js/clasicos/baraja.js', 'js/clasicos/cartas.js', 'js/clasicos/cinquillo.js', 'js/clasicos/cinquillo-reglas.js', 'js/clasicos/escoba.js', 'js/clasicos/escoba-reglas.js', 'js/clasicos/brisca.js', 'js/clasicos/brisca-reglas.js',
   'css/vias.css', 'js/vias/vias.js', 'js/vias/reglas.js', 'js/vias/datos.js', 'js/vias/mapa.js', 'js/vias/plano.js', 'js/vias/dibujos.js', 'js/vias/rival.js', 'vias/relieve.webp',
   'css/cartelera.css', 'js/temas/campo.js', 'js/temas/cantantes.js', 'js/temas/cartelera.js', 'js/temas/carteles.js', 'js/temas/decorados.js', 'js/temas/equipos.js', 'js/temas/estadio.js', 'js/temas/fachadas.js', 'js/temas/ficha.js', 'js/temas/figuras.js', 'js/temas/funcion.js', 'js/temas/partido.js', 'js/temas/piezas.js', 'js/temas/programa.js', 'js/temas/rotulos.js', 'js/temas/proyector.js', 'js/temas/sala-cine.js', 'js/temas/sala-museo.js', 'js/temas/sala-teatro.js', 'js/temas/sonido-campo.js', 'js/temas/temas3d.js', 'js/temas/visor.js', 'js/temas/mia.js', 'js/temas/visor-mia.js',
-  'css/solfeo.css', 'js/solfeo/entrada.js', 'js/solfeo/pantalla.js', 'js/solfeo/avisos.js', 'js/solfeo/dudas.js', 'js/solfeo/lecciones.js', 'js/solfeo/clase.js', 'js/solfeo/pauta.js', 'js/solfeo/atril.js', 'js/solfeo/obra.js', 'js/solfeo/obras.js', 'js/solfeo/voces.js', 'js/solfeo/almacen.js', 'js/solfeo/taller.js', 'js/solfeo/obrero.js',
+  'css/karaoke.css', 'js/karaoke/entrada.js', 'js/karaoke/pantalla.js', 'js/karaoke/canta.js', 'js/karaoke/canciones.js', 'js/karaoke/arreglo.js', 'js/karaoke/banda.js', 'js/karaoke/micro.js', 'js/karaoke/dibujos.js', 'js/karaoke/mias.js', 'js/karaoke/propias.js', 'js/karaoke/letra.js', 'js/karaoke/filtro.js',
+  'css/solfeo.css', 'js/solfeo/entrada.js', 'js/solfeo/pantalla.js', 'js/solfeo/avisos.js', 'js/solfeo/dudas.js', 'js/solfeo/lecciones.js', 'js/solfeo/clase.js', 'js/solfeo/grabado.js', 'js/solfeo/tocador.js', 'js/solfeo/frases.js', 'js/solfeo/genera.js', 'js/solfeo/oido.js', 'js/solfeo/pasos.js', 'js/solfeo/practica.js', 'js/solfeo/curso.js', 'js/solfeo/comun.js', 'js/solfeo/teclado.js', 'js/solfeo/etapa2.js', 'js/solfeo/etapa3.js', 'js/solfeo/etapa4.js', 'js/solfeo/etapa5.js', 'js/solfeo/etapa6.js', 'js/solfeo/pauta.js', 'js/solfeo/atril.js', 'js/solfeo/obra.js', 'js/solfeo/obras.js', 'js/solfeo/voces.js', 'js/solfeo/instrumentos.js', 'js/solfeo/almacen.js', 'js/solfeo/taller.js', 'js/solfeo/obrero.js',
+  'css/piano.css', 'js/pueblo-modelos6.js', 'js/piano/almacen.js', 'js/piano/casa.js', 'js/piano/musica.js', 'js/piano/panel.js', 'js/piano/sala.js',
   'js/sonido.js', 'js/sintes.js', 'js/melodias.js', 'js/grabaciones.js',
   'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/fraunces-latin.woff2',
   'fonts/outfit-latin.woff2', 'fonts/nunito-latin.woff2', 'fonts/playfair-latin.woff2', 'fonts/literata-latin.woff2', 'fonts/lexend-latin.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.svg', 'icons/vecinos.webp',
   // Los edificios del pueblo por dentro
-  'js/visitas/cosas.js', 'js/visitas/cosas2.js', 'js/visitas/cosas3.js', 'js/visitas/cosas4.js', 'js/visitas/cosas5.js', 'js/visitas/cosas6.js', 'js/visitas/detalles.js', 'js/visitas/gente.js', 'js/visitas/huecos.js', 'js/visitas/laminas.js', 'js/visitas/laminas2.js', 'js/visitas/luz.js', 'js/visitas/montaje.js', 'js/visitas/obra.js', 'js/visitas/sitios.js', 'js/visitas/sitios2.js', 'js/visitas/sitios3.js', 'js/visitas/sitios4.js', 'js/visitas/sitios5.js', 'js/visitas/sitios6.js', 'js/visitas/sitios7.js', 'js/visitas/sol.js', 'js/visitas/visitas.js', 'js/visitas/voces.js',
+  'js/visitas/cosas.js', 'js/visitas/cosas2.js', 'js/visitas/cosas3.js', 'js/visitas/cosas4.js', 'js/visitas/cosas5.js', 'js/visitas/cosas6.js', 'js/visitas/cosas7.js', 'js/visitas/detalles.js', 'js/visitas/gente.js', 'js/visitas/huecos.js', 'js/visitas/laminas.js', 'js/visitas/laminas2.js', 'js/visitas/luz.js', 'js/visitas/montaje.js', 'js/visitas/obra.js', 'js/visitas/sitios.js', 'js/visitas/sitios2.js', 'js/visitas/sitios3.js', 'js/visitas/sitios4.js', 'js/visitas/sitios5.js', 'js/visitas/sitios6.js', 'js/visitas/sitios7.js', 'js/visitas/sitios8.js', 'js/visitas/sol.js', 'js/visitas/visitas.js', 'js/visitas/voces.js',
 ];
 const PERSONAS = [
   'gente/andares.bin', 'gente/blusa_f.webp', 'gente/calzado.webp', 'gente/camisa_m.webp', 'gente/camiseta_f.webp', 'gente/camiseta_m.webp', 'gente/chaqueta_m.webp', 'gente/cuerpos.bin', 'gente/encaje.webp',
@@ -99,8 +102,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (url.origin !== location.origin) return;
-  // Grabaciones de «Parejas de sonidos», música de fondo, películas, funciones y sonidos de los edificios: se guardan la primera vez que se piden
-  if (/\/(audio|musica|sonidos|pelis|funciones)\//.test(url.pathname)) {
+  // Grabaciones de «Parejas de sonidos», música de fondo, películas, funciones, piano bar y sonidos de los edificios: se guardan la primera vez que se piden
+  if (/\/(audio|musica|sonidos|pelis|funciones|pianobar)\//.test(url.pathname)) {
     e.respondWith(caches.open(url.pathname.includes('/audio/') ? AUDIO : url.pathname.includes('/musica/') ? MUSICA : url.pathname.includes('/sonidos/') ? SITIOS : TEMAS).then(async (c) => {
       const hit = await c.match(req.url);
       if (hit) return hit;

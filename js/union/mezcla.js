@@ -1,0 +1,242 @@
+// Junta el progreso de dos aparatos que han seguido cada uno por su lado, sin perder nada de ninguno. No toca nada de la app: recibe
+// datos y devuelve datos, así que se puede probar solo.
+//   mezcla(base, mio, suyo, { nombra, llega, ids })
+//     base   como estaba todo la última vez que los dos eran iguales; null si nunca lo han sido
+//     mio    lo de este aparato · suyo: lo de la nube · los tres, { clave: valor } con las claves de la copia de seguridad (store.js)
+//     nombra(t, l, mio)   cómo se llama el pueblo que se guarda aparte cuando se ha construido en los dos, o cuando cada uno tenía el
+//                 suyo y se llaman igual; l: los nombres que ya hay; mio: es el de este aparato
+//     casaNueva   la casa como viene al principio (casa-datos.js), para saber si se ha tocado
+//     unidos      han estado unidos, aunque se haya perdido la base: no se suma nunca, se queda la cuenta mayor
+//     llega       este aparato acaba de unirse: en lo que no se puede tener doble (pueblo abierto, ajustes) manda lo de la nube
+//   Devuelve { data, dobles: [{ id, de, nombre }] }: los pueblos que se han quedado por duplicado
+// La regla es la misma en todo: lo que solo ha cambiado uno, vale como lo tiene él (también si ha borrado algo). Solo cuando han
+// cambiado los dos hay que juntar: lo que se cuenta (monedas, retos, partidas), se suma; los récords, el mejor; las listas, todo lo de
+// las dos; y lo que no se puede partir (lo construido en un pueblo, un personaje), se guarda dos veces.
+const obj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
+// Igual por dentro, sin mirar el orden de las claves ni lo que no está puesto
+export function igual(a, b) {
+  if (a === b) return true;
+  if (a == null || b == null || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return a == null && b == null;
+  if (Array.isArray(a)) return a.length === b.length && a.every((x, i) => igual(x, b[i]));
+  for (const k in a) if (!igual(a[k], b[k])) return false;
+  for (const k in b) if (!(k in a) && b[k] !== undefined) return false;
+  return true;
+}
+const copia = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));
+const r3 = (x) => Math.round(x * 1000) / 1000;
+
+// Una pieza: si solo ha cambiado uno, lo suyo; si han cambiado los dos, lo que diga f(base, mio, suyo). Que los dos hayan llegado a lo
+// mismo no quiere decir que sea lo mismo (diez monedas ganadas en cada uno son veinte), salvo si vienen de la misma copia
+let mismaCopia = false;
+const tres = (b, m, s, f) => (igual(b, s) || (mismaCopia && igual(m, s)) ? m : igual(b, m) ? s : f(b, m, s));
+// Un objeto, clave a clave
+function claves(b, m, s, f) {
+  const B = obj(b) ? b : {}, M = obj(m) ? m : {}, S = obj(s) ? s : {}, out = {};
+  for (const k of new Set([...Object.keys(M), ...Object.keys(S)])) { const v = tres(B[k], M[k], S[k], (x, y, z) => f(x, y, z, k)); if (v !== undefined) out[k] = v; }
+  return out;
+}
+const mia = (b, m, s) => (m === undefined ? s : m); // los dos lo han cambiado y no se pueden tener los dos: el de aquí; borrarlo no cuenta
+const mayor = (b, m, s) => (m === undefined ? s : s === undefined ? m : m > s ? m : s);
+
+// ---------------- Lo que se cuenta ----------------
+// suma: sin base, las dos cuentas son de cosas distintas y se suman. Si no (los dos vienen de la misma copia), vale la mayor
+const cuenta = (suma) => {
+  const una = (b, m, s) => {
+    if (typeof m !== 'number' || typeof s !== 'number') return mia(b, m, s);
+    return typeof b === 'number' ? Math.max(0, r3(m + s - b)) : suma ? r3(m + s) : Math.max(m, s);
+  };
+  const todo = (tope) => (b, m, s, k) => {
+    if (tope.has(k)) return mayor(b, m, s);
+    if (Array.isArray(m) && Array.isArray(s)) return m.map((x, i) => una(Array.isArray(b) ? b[i] : undefined, x, s[i]));
+    if (obj(m) && obj(s)) return claves(b, m, s, todo(tope));
+    return una(b, m, s);
+  };
+  return { una, todo };
+};
+const TOPES = new Set(['maxL', 'mx', 'mis', 'v']); // de cada día: el nivel más alto, si se hizo la misión y el formato
+
+// El primer día en que no coinciden es aquel en que se separaron: tiene una parte común y no se puede sumar. Los demás, sí
+function dias(b, m, s, suma) {
+  const distintos = b ? [] : Object.keys(obj(m) ? m : {}).filter((k) => obj(s) && k in s && !igual(m[k], s[k])).sort();
+  return claves(b, m, s, (x, y, z, k) => (y === undefined ? z : z === undefined ? y : cuenta(x ? true : suma || k !== distintos[0]).todo(TOPES)(x, y, z)));
+}
+const tiempos = (b, m, s, suma) => claves(b, m, s, (x, y, z) => claves(x, y, z, (p, q, r) => {
+  if (!q || !r) return q || r;
+  const { una } = cuenta(suma), mejor = q.b <= r.b ? q : r;
+  return { ...mejor, n: una(p && p.n, q.n, r.n), s: una(p && p.s, q.s, r.s) };
+}));
+const recientes = (m, s) => { const v = new Map(); for (const [id, t] of [...(m || []), ...(s || [])]) v.set(id + '|' + t, [id, t]); return [...v.values()].sort((a, z) => a[1] - z[1]).slice(-600); };
+// Listas sin repetidos: lo de aquí, más lo que ha añadido el otro, menos lo que ha quitado
+const lista = (b, m, s) => { const B = b || [], S = s || []; return [...(m || []).filter((x) => S.includes(x) || !B.includes(x)), ...S.filter((x) => !B.includes(x) && !(m || []).includes(x))]; };
+
+// ---------------- El día de hoy ----------------
+function hoy(b, m, s) {
+  if (!m || !s) return m || s;
+  if (m.date !== s.date) return m.date > s.date ? m : s;
+  const va = (d) => (d.mission ? (d.mission.done ? 1000 : 0) + (d.mission.idx || 0) : 0), x = va(s) > va(m) ? s : m; // la misión que va más adelantada
+  const B = b && b.date === m.date ? b : null;
+  return { ...x, top: Math.max(m.top || 0, s.top || 0), free: cuenta(true).una(B ? B.free || 0 : undefined, m.free || 0, s.free || 0) };
+}
+
+// ---------------- Logros, retales, artículos, solfeo ----------------
+const logros = (b, m, s) => claves(b, m, s, (x, y, z, k) => {
+  if (k === 'nv' || k === 'rec') return claves(x, y, z, mayor);
+  // los días en que cada juego ha dado monedas: los de los dos, sin contar dos veces los que ya estaban
+  if (k === 'us') return claves(x, y, z, (p, q, r) => { const falta = (p || []).slice(), nuevos = (r || []).filter((d) => { const i = falta.indexOf(d); if (i < 0) return true; falta.splice(i, 1); return false; }); return [...(q || []), ...nuevos].sort().slice(-4); });
+  return mia(x, y, z);
+});
+const retales = (b, m, s, suma) => {
+  if (!m || !s) return m || s;
+  if (!b && !suma) return (m.total || 0) >= (s.total || 0) ? m : s;
+  const { una } = cuenta(true), B = b || {}; return { ...s, ...m, n: una(B.n || 0, m.n || 0, s.n || 0), total: una(B.total || 0, m.total || 0, s.total || 0) };
+};
+const articulos = (b, m, s) => claves(b, m, s, (x, y, z, k) => {
+  if (k === 'leidos') return claves(x, y, z, (p, q, r) => { if (!q || !r) return q || r; const a = (q.ok ?? -1) >= (r.ok ?? -1) ? q : r; return { ...(a === q ? r : q), ...a }; });
+  if (k === 'hoy') return y && z ? (y.d >= z.d ? y : z) : y || z;
+  return mia(x, y, z);
+});
+// lec: las lecciones hechas; prac: el nivel de cada práctica
+const solfeo = (b, m, s) => claves(b, m, s, (x, y, z, k) => (k === 'prac' ? claves(x, y, z, mayor) : k === 'lec' ? claves(x, y, z, (p, q, r) => (typeof q === 'number' && typeof r === 'number' ? Math.max(q, r) : obj(q) && obj(r) ? claves(p, q, r, mayor) : mia(p, q, r))) : mia(x, y, z)));
+
+// ---------------- Ajustes ----------------
+// De cada aparato: lo que depende de la pantalla, del altavoz o de lo que puede mover
+export const DE_CADA_ATRIL = ['talla', 'mic']; // en la Sala de música: el tamaño de la partitura, que depende de la pantalla, y si se usa el micrófono, que pide permiso en cada aparato
+export const DE_CADA_UNO = ['textSize', 'motion', 'reduceMotion', 'haptic', 'sound', 'musica', 'musicaVol', 'efectos', 'fichas'];
+function ajustes(b, m, s, llega) {
+  const out = claves(b, m, s, (x, y, z, k) => (k === 'fav' ? lista(x, y, z) : ['off', 'clock', 'noHelp', 'themes', 'fams', 'modo'].includes(k) ? claves(x, y, z, llega ? (p, q, r) => mia(p, r, q) : mia) : llega ? mia(x, z, y) : mia(x, y, z)));
+  for (const k of DE_CADA_UNO) { const v = (m || {})[k]; if (v === undefined) delete out[k]; else out[k] = v; }
+  return out;
+}
+
+// ---------------- Personajes ----------------
+const TOPE = 30; // los que caben (personajes-datos.js)
+function personajes(b, m, s) {
+  const de = (x) => new Map(((x && Array.isArray(x.lista) && x.lista) || []).filter((p) => p && p.id).map((p) => [p.id, p])), B = de(b), M = de(m), S = de(s), out = [], aparte = [];
+  for (const id of new Set([...M.keys(), ...S.keys()])) {
+    const x = B.get(id), y = M.get(id), z = S.get(id), v = tres(x, y, z, (p, q, r) => { if (q && r && !igual(q, r)) aparte.push(r); return q || r; });
+    if (v) out.push(v);
+  }
+  // Solo una es quien juega. Si cada aparato tenía la suya, la otra se queda guardada, sin salir a la calle
+  const yo = out.filter((p) => p.yo); if (yo.length > 1) { const q = yo.find((p) => M.has(p.id) && M.get(p.id).yo) || yo[0]; for (const p of yo) if (p !== q) { const i = out.indexOf(p); out[i] = { ...p, yo: 0, donde: 'no' }; } }
+  for (const p of aparte) if (out.length < TOPE) out.push({ ...p, id: (p.id + 'b').slice(-20), yo: 0, donde: 'no' });
+  return { v: 1, ...s, ...m, lista: out };
+}
+
+// ---------------- Juegos de mesa y entre varios ----------------
+const jugadas = (p) => (p && Array.isArray(p.jugadas) ? p.jugadas.length : 0);
+const clasicos = (b, m, s, suma) => claves(b, m, s, (x, y, z, k) => {
+  if (k === 'cuenta') return claves(x, y, z, (p, q, r) => claves(p, q, r, (f, g, h) => (!g || !h ? g || h : cuenta(suma).todo(new Set())(f, g, h))));
+  if (k === 'nombres') return lista(x, y, z);
+  if (k === 'save') return claves(x, y, z, (p, q, r) => (!q || !r ? q || r : jugadas(r) > jugadas(q) ? r : q)); // de cada juego solo cabe una a medias: la que va más adelantada
+  return obj(y) && obj(z) ? claves(x, y, z, mia) : mia(x, y, z);
+});
+// La lista de partidas a distancia. La cola de jugadas sin enviar es de cada aparato y no viaja (union.js)
+function juntos(b, m, s) {
+  const de = (x) => new Map(((x && Array.isArray(x.l) && x.l) || []).map((f) => [f.codigo, f])), B = de(b), M = de(m), S = de(s), l = [];
+  for (const c of new Set([...M.keys(), ...S.keys()])) {
+    const v = tres(B.get(c), M.get(c), S.get(c), (p, q, r) => { if (!q || !r) return q || r; const a = (q.hora || 0) >= (r.hora || 0) ? q : r; return { ...a, visto: Math.max(q.visto || 0, r.visto || 0), ...(q.cobrada || r.cobrada ? { cobrada: 1 } : {}), mios: q.mios }; });
+    if (v) l.push(v);
+  }
+  return { ...s, ...m, l };
+}
+
+// ---------------- Pueblos ----------------
+// Lo que no es de la obra. Todo lo demás, también lo que se añada más adelante, va junto: si ha cambiado en los dos, hay dos pueblos
+const SUELTO = ['id', 'name', 'n', 'dif', 'plata', 'total', 'peak', 'harvest', 'hoy', 'open', 'encargos', 'hogar', 'favs', 'v'];
+const obra = (t) => { const o = {}; for (const k in t) if (!SUELTO.includes(k)) o[k] = t[k]; return o; };
+const encargos = (b, m, s, suma) => {
+  if (!m || !s) return m || s;
+  const { una } = cuenta(suma), B = b || {};
+  return { ...m, hechos: una(b && (B.hechos || 0), m.hechos || 0, s.hechos || 0), por: claves(B.por, m.por, s.por, (x, y, z) => una(b && (x || 0), y || 0, z || 0)), reg: lista(B.reg, m.reg, s.reg), vistos: lista(B.vistos, m.vistos, s.vistos) };
+};
+const ganado = (b, m, s, suma) => (b ? cuenta(true).una(b.total || 0, m.total || 0, s.total || 0) : suma ? (m.total || 0) + (s.total || 0) : Math.max(m.total || 0, s.total || 0));
+// Solo con mirar la casa se apunta en qué edificio está (ed) y qué balcones tiene (bal): eso no es haberla cambiado. Y la casa como
+// viene al principio, sin haber tocado nada, es como si no estuviera
+let deSerie = null;
+const lisa = (h) => { const { ed, bal, u, ...x } = h || {}; return x; };
+const casa = (t) => (t.hogar && !igual(lisa(t.hogar), lisa(deSerie)) ? t.hogar : null);
+const mismaCasa = (x, y) => (!x || !y ? x === y : igual(lisa(x), lisa(y)) && (!x.ed || !y.ed || igual(x.ed, y.ed)));
+// ¿Está en la obra de a, tal cual, el edificio donde se vive en c? Si no, no se puede poner la casa de uno en el pueblo del otro
+const cabeCasa = (a, c) => { const { ed } = c.hogar || {}, en = (t) => (t.objs || []).find((o) => o.x === ed[0] && o.y === ed[1]); return !ed || (!!en(a) && igual(en(a), en(c))); };
+// ¿Está en a todo lo que hay en z? Entonces z es a de hace un tiempo
+const contiene = (a, z) => { const S = new Set((a.objs || []).map((o) => JSON.stringify(o))), C = new Set((a.calles || []).map((o) => JSON.stringify(o))); return (a.total || 0) >= (z.total || 0) && (z.objs || []).every((o) => S.has(JSON.stringify(o))) && (z.calles || []).every((o) => C.has(JSON.stringify(o))) && Object.keys(z.st || {}).every((k) => { const X = new Set((a.st || {})[k] || []); return (z.st[k] || []).every((i) => X.has(i)); }) && (!casa(z) || mismaCasa(a.hogar, z.hogar)); };
+// Un pueblo que está en los dos. Devuelve [el que sigue, el que se guarda aparte o null]
+function pueblo(b, m, s, suma) {
+  const resto = (t) => ({
+    ...t,
+    name: tres(b && b.name, m.name, s.name, mia), dif: tres(b && b.dif, m.dif, s.dif, mia),
+    peak: Math.max(m.peak || 0, s.peak || 0), open: [...new Set([...(m.open || []), ...(s.open || [])])],
+    harvest: mayor(null, m.harvest || '', s.harvest || ''), total: ganado(b, m, s, suma),
+    hoy: tres(b && b.hoy, m.hoy, s.hoy, (x, y, z) => (!y || !z ? y || z : y.d !== z.d ? (y.d > z.d ? y : z) : { d: y.d, n: cuenta(suma).una(x && x.d === y.d ? x.n : b ? 0 : undefined, y.n, z.n) })),
+    encargos: tres(b && b.encargos, m.encargos, s.encargos, (x, y, z) => encargos(x, y, z, suma)),
+    favs: tres(b && b.favs, m.favs, s.favs, (x, y, z) => { const l = lista(x, y, z); return l.length ? l : undefined; }), // los sitios de los accesos directos; sin ninguno, no está
+  });
+  const limpia = (t) => { for (const k in t) if (t[k] === undefined) delete t[k]; return t; };
+  const plata = () => (b ? Math.max(0, (m.plata || 0) + (s.plata || 0) - (b.plata || 0)) : suma ? (m.plata || 0) + (s.plata || 0) : (m.total || 0) >= (s.total || 0) ? m.plata : s.plata);
+  const oB = b && obra(b), oM = obra(m), oS = obra(s), hB = b && casa(b), hM = casa(m), hS = casa(s);
+  const obraM = !b || !igual(oB, oM), obraS = !b || !igual(oB, oS), casaM = !b || !mismaCasa(hB, hM), casaS = !b || !mismaCasa(hB, hS);
+  if (igual(oM, oS) && mismaCasa(hM, hS)) return [limpia(resto({ ...m, plata: plata() })), null];
+  if (!b && !suma) for (const [a, z] of [[m, s], [s, m]]) if (contiene(a, z)) return [limpia(resto({ ...a, plata: a.plata })), null];
+  if (b && !obraM && !casaM) return [limpia(resto({ ...s, plata: plata() })), null];
+  if (b && !obraS && !casaS) return [limpia(resto({ ...m, plata: plata() })), null];
+  // Uno ha arreglado la casa y el otro ha construido fuera
+  if (b && !(obraM && obraS) && !(casaM && casaS)) { const [f, c] = obraM ? [m, s] : [s, m]; if (cabeCasa(f, c)) return [limpia(resto({ ...f, hogar: c.hogar, plata: plata() })), null]; }
+  // Han construido los dos. El de aquí sigue, con lo que ha ganado el otro; el otro se guarda como estaba
+  const suyo = b ? Math.max(0, (s.total || 0) - (b.total || 0)) : 0;
+  return [limpia(resto({ ...m, plata: (m.plata || 0) + suyo })), copia(s)];
+}
+// Un pueblo recién hecho, en el que no se ha puesto nada todavía: la casa, la encina y el camino
+const sinEstrenar = (t) => !!t && Array.isArray(t.objs) && t.objs.length <= 2 && !t.calles && !t.ermita && Object.keys(t.land || {}).length <= 16 && Object.keys(t.st || {}).every((k) => k === 'camino' || !(t.st[k] || []).length) && !casa(t);
+
+function pueblos(b, m, s, { suma, llega, nombra, ids }) {
+  const usados = [];
+  const de = (x) => { const l = [...(x && x.pueblo ? [x.pueblo] : []), ...((x && Array.isArray(x.pueblos) && x.pueblos) || [])].filter((t) => t && t.objs), v = new Map(); for (const t of l) if (!v.has(t.id)) v.set(t.id, t); return v; };
+  const B = de(b), M = de(m), S = de(s), out = new Map(), dobles = [], abre = (x) => (x && x.pueblo ? x.pueblo.id : undefined);
+  let activo = llega ? tres(abre(b), abre(s), abre(m), (x, y, z) => y ?? z) : tres(abre(b), abre(m), abre(s), mia);
+  for (const id of new Set([...M.keys(), ...S.keys()])) {
+    const x = B.get(id), y = M.get(id), z = S.get(id);
+    if (!y || !z) { const t = y || z; if (x && igual(x, t)) continue; out.set(id, t); continue; } // borrado en uno y sin tocar en el otro: se borra
+    if ((!suma && igual(y, z)) || (x && igual(x, z))) { out.set(id, y); continue; }
+    if (x && igual(x, y)) { out.set(id, z); continue; }
+    const [t, otro] = pueblo(x, y, z, suma); out.set(id, t);
+    if (otro) { const nuevo = { ...otro, id: ids(), n: Math.max(0, ...[...M.values(), ...S.values()].map((q) => q.n || 0)) + 1 + dobles.length }; nuevo.name = nombra(otro, [...M.values(), ...S.values()].map((q) => q.name).concat(usados)); usados.push(nuevo.name); delete nuevo.encargos; out.set(nuevo.id, nuevo); dobles.push({ id: nuevo.id, de: id, nombre: nuevo.name }); }
+  }
+  // Al unirse, el pueblo que se hizo solo en el aparato nuevo sobra; lo que tuviera ganado pasa al otro
+  if (!b) for (const [de0, a] of [[M, S], [S, M]]) for (const [id, t] of de0) if (!a.has(id) && out.has(id) && out.size > 1 && sinEstrenar(t)) {
+    const q = out.get(abre(a === S ? s : m)) || [...out.values()].find((k) => k.id !== id); if (!q || q.id === id) continue;
+    out.delete(id); if (t.total > 0) out.set(q.id, { ...q, plata: (q.plata || 0) + t.total, total: (q.total || 0) + t.total });
+    if (activo === id) activo = q.id;
+  }
+  if (!b) for (const [id, t] of out) if (id !== activo && [...out].some(([k, q]) => k !== id && q.name === t.name)) out.set(id, { ...t, name: nombra(t, [...out.values()].map((q) => q.name), !S.has(id)) });
+  if (!out.has(activo)) activo = [abre(m), abre(s), ...out.keys()].find((id) => out.has(id));
+  const cab = out.get(activo); out.delete(activo);
+  return { pueblo: cab, pueblos: [...out.values()], dobles };
+}
+
+// ¿Vienen de la misma copia de seguridad, aunque nunca se hayan unido? Entonces no se puede sumar: habría cosas contadas dos veces
+export function parientes(m, s) {
+  const ids = (x) => new Set([...(x.pueblo ? [x.pueblo] : []), ...(x.pueblos || []), ...((x.personajes && x.personajes.lista) || [])].map((t) => t && t.id).filter(Boolean)), a = ids(m), z = ids(s);
+  if ([...a].some((id) => z.has(id))) return true;
+  return Object.keys(m.days || {}).some((k) => m.days[k].ms > 0 && s.days && s.days[k] && s.days[k].ms === m.days[k].ms && s.days[k].n === m.days[k].n);
+}
+
+const VACIAS = { pueblos: [] }; // sin la clave es lo mismo que con la lista vacía
+let serie = 0;
+export function mezcla(base, mio, suyo, { nombra = (t) => t.name + ' 2', llega = false, unidos = false, casaNueva = null, ids = () => Date.now().toString(36) + (serie++).toString(36) + Math.floor(Math.random() * 46656).toString(36) } = {}) {
+  deSerie = casaNueva;
+  const b = base || null, m = mio || {}, s = suyo || {}, suma = b ? true : !unidos && !parientes(m, s), data = {}; mismaCopia = !suma;
+  const P = { ...VACIAS, ...pueblos(b, m, s, { suma, llega, nombra, ids }) };
+  const F = {
+    settings: (x, y, z) => ajustes(x, y, z, llega), days: (x, y, z) => dias(x, y, z, suma), best: (x, y, z) => claves(x, y, z, (p, q, r) => (obj(q) && obj(r) ? claves(p, q, r, mayor) : mayor(p, q, r))),
+    recent: (x, y, z) => recientes(y, z), day: hoy, gameLv: (x, y, z) => claves(x, y, z, (p, q, r) => (!q || !r ? q || r : (q.level || 0) >= (r.level || 0) ? q : r)),
+    times: (x, y, z) => tiempos(x, y, z, suma), logros, articulos, clasicos: (x, y, z) => clasicos(x, y, z, suma), juntos, personajes, retales: (x, y, z) => retales(x, y, z, suma), armario: (x, y, z) => ({ ...z, ...y }), solfeo,
+  };
+  for (const k of new Set([...Object.keys(m), ...Object.keys(s)])) {
+    if (k === 'pueblo' || k === 'pueblos') continue;
+    // Lo de cada aparato no sale de él aunque solo haya cambiado el otro
+    const v = k === 'settings' && (s[k] || m[k]) ? ajustes(b && b[k], m[k], s[k], llega) : tres(b ? b[k] : undefined, m[k], s[k], F[k] || mia);
+    if (v !== undefined) data[k] = v;
+  }
+  if (P.pueblo) data.pueblo = P.pueblo; if (P.pueblos.length || m.pueblos || s.pueblos) data.pueblos = P.pueblos;
+  return { data: copia(data), dobles: P.dobles };
+}

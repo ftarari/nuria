@@ -4,8 +4,8 @@
 import { lasFotos, lasCanciones } from './mio.js';
 import { MIO } from './mio-pantalla.js';
 import { h, tap, ICON } from './ui.js';
-import { get, day, streak, settings, ahora, THEMES, FAMS } from './store.js';
-import { EXERCISES, exercise } from './engine.js';
+import { get, day, streak, settings, ahora, nivelJuego, THEMES, FAMS } from './store.js';
+import { EXERCISES, exercise, opcionesDe } from './engine.js';
 import { dayKey, addDays, parseDay, fmtPct, clamp, MESES } from './util.js';
 import { fmtClock } from './reloj.js';
 
@@ -234,7 +234,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
 
     const tabs = [['Resumen', live((p, A, ks) => {
       const x = pickX(A) || zero();
-      const cur = kind === 'juego' && games.includes(id) ? (get('gameLv', {})[id] || { level: 3 }).level : null;
+      const cur = kind === 'juego' && games.includes(id) ? nivelJuego(id).level : null;
       const last = ago((pickX(T) || zero()).last);
       p.append(h('div', { class: 'kpis small six' },
         kpi(x.n.toLocaleString('es-ES'), kind === 'juego' ? (x.n === 1 ? 'partida' : 'partidas') : (x.n === 1 ? 'reto' : 'retos')),
@@ -248,6 +248,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       const s0 = x.n ? since(days, ks) : '';
       if (cur != null && x.mx) extra.push(`Nivel más alto que te ha salido bien${s0 ? ` desde ${s0}` : ''}: ${x.mx}.`);
       else if (s0) extra.push(`El nivel más alto se cuenta desde ${s0}.`);
+      if (cur != null) for (const e of opcionesDe(id).slice(1)) if (get('gameLv', {})[e.clave]) extra.push(`${e.rotulo} vas por el nivel ${Math.floor(nivelJuego(e.clave).level)}.`);
       if (x.ab) extra.push(`${plural(x.ab, 'partida dejada', 'partidas dejadas')} a medias.`);
       if (id === 'tablero' && kind === 'juego' && get('best', {}).tablero) extra.push(`Récord de puntos: ${get('best', {}).tablero}.`);
       if (extra.length) p.append(h('p', { class: 'note pg-note' }, extra.join(' ')));
@@ -272,12 +273,12 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       if (kind === 'tema' && id !== 'sin') { const nt = sinceNote('Qué juegos se juegan con cada temática se cuenta', since(days, ks)); if (nt) p.append(nt); }
     })]);
 
-    const times = kind === 'juego' ? get('times', {})[id] : null;
-    if (times) tabs.push(['Reloj', (p) => {
-      const L = Object.entries(times).sort((a, b) => a[0] - b[0]);
-      p.append(sec('Tiempos con reloj'), h('div', { class: 'card' }, h('div', { class: 'pg-tab clock' }, ...['Nivel', 'Mejor', 'Medio', 'Veces'].map((t, i) => h('span', { class: 'hd' + (i ? ' r' : '') }, t)),
-        ...L.flatMap(([lv, x]) => [h('span', {}, `Nivel ${lv}`), h('b', { class: 'r' }, fmtClock(x.b)), h('span', { class: 'r' }, fmtClock(x.s / x.n)), h('span', { class: 'r' }, String(x.n))]))),
-      h('p', { class: 'note pg-note' }, 'Son los tiempos de siempre, no solo los de estos días. El tiempo no cambia el acierto ni el nivel.'));
+    // Los tiempos: si el juego tiene dos opciones, los de cada una
+    const times = kind === 'juego' ? (opcionesDe(id).length ? opcionesDe(id) : [{ clave: id }]).map((e) => [e.rotulo, get('times', {})[e.clave]]).filter(([, t]) => t) : [];
+    if (times.length) tabs.push(['Reloj', (p) => {
+      for (const [rotulo, t] of times) p.append(sec(rotulo ? `Tiempos con reloj, ${rotulo.toLowerCase()}` : 'Tiempos con reloj'), h('div', { class: 'card' }, h('div', { class: 'pg-tab clock' }, ...['Nivel', 'Mejor', 'Medio', 'Veces'].map((t, i) => h('span', { class: 'hd' + (i ? ' r' : '') }, t)),
+        ...Object.entries(t).sort((a, b) => a[0] - b[0]).flatMap(([lv, x]) => [h('span', {}, `Nivel ${lv}`), h('b', { class: 'r' }, fmtClock(x.b)), h('span', { class: 'r' }, fmtClock(x.s / x.n)), h('span', { class: 'r' }, String(x.n))]))));
+      p.append(h('p', { class: 'note pg-note' }, 'Son los tiempos de siempre, no solo los de estos días. El tiempo no cambia el acierto ni el nivel.'));
     }]);
     if (tabs.length === 1) { const p = h('section', { class: 'page solo' }); tabs[0][1](p); w.append(p); }
     else pager(w, tabs, 'detalle-' + kind);

@@ -40,7 +40,7 @@ export const LUGAR = {
   farmacia: 'la farmacia', salud: 'el centro de salud', biblioteca: 'la biblioteca', libreria: 'la librería', plaza: 'la plaza', ayuntamiento: 'el ayuntamiento', bar: 'el bar', restaurante: 'el restaurante', bus: 'la parada del autobús',
   estacion: 'la estación', infantil: 'los columpios', castillo: 'el castillo', residencia: 'la residencia', teatro: 'el teatro', kiosco: 'el templete', cineverano: 'el cine de verano', cine: 'el cine', huerto: 'el huerto', colmenas: 'las colmenas',
   ovejas: 'el corral de las ovejas', dehesa: 'la dehesa', museo: 'el museo', hotel: 'el hotel', mercado: 'el mercado', correos: 'la oficina de Correos', torre: 'la torre', piscina: 'la piscina', horno: 'el horno',
-  abastos: 'la plaza de abastos', churreria: 'la churrería', confiteria: 'la confitería', casino: 'el casino', musica: 'la casa de la música', pena: 'la peña bética', azulejos: 'el taller de azulejos',
+  abastos: 'la plaza de abastos', churreria: 'la churrería', confiteria: 'la confitería', casino: 'el casino', pianobar: 'el piano bar', musica: 'la casa de la música', pena: 'la peña bética', azulejos: 'el taller de azulejos',
 };
 const CASAS = ['casa', 'casita', 'casa2', 'casona', 'hilera', 'chalet', 'patio', 'pisos', 'cortijo'], LUZ = ['farolita', 'farola'], ASIENTO = ['banco', 'naranjo', 'farola'], TEMPLO = IGLESIAS;
 const POSTE = (x) => ({ pon: LUZ, junto: x }), FLOR = (x, n) => ({ pon: ['flores', 'macetas'], junto: x, n });
@@ -66,10 +66,10 @@ const C = [
   ['flores-escuela', 5, FLOR(['escuela', 'colegio']), 'Flores para la seño', 'Mi seño dice que donde hay flores se aprende mejor. ¿Plantas unas junto {aj}?', '¡Han venido mariposas! Hoy hemos dado la clase en la ventana.'],
   ['flores-iglesia', 13, FLOR([...TEMPLO, 'convento', 'ermita']), 'Flores junto {aj}', 'Las novias siempre se hacen la foto junto {aj}, y al fondo solo sale la pared. ¿Pones unas flores?', 'Así da gusto. Ya solo falta que se case alguien.'],
   ['flores-agua', 2, FLOR(['fuente', 'pozo']), 'Flores junto al agua', 'Con el agua tan cerca, sería un pecado no tener flores junto {aj}. ¿Las plantas?', 'He traído a la clase a verlas. Ya saben contar pétalos.'],
-  ['terraza', 8, { pon: 'macetas', junto: ['bar', 'restaurante', 'casino', 'confiteria'] }, 'Una terraza con flores', 'La gente se sienta donde hay flores, eso lo sabe cualquiera. ¿Unas macetas junto {aj}?', 'Llena está la terraza. A la próxima invito yo.'],
+  ['terraza', 8, { pon: 'macetas', junto: ['bar', 'restaurante', 'casino', 'confiteria', 'pianobar'] }, 'Una terraza con flores', 'La gente se sienta donde hay flores, eso lo sabe cualquiera. ¿Unas macetas junto {aj}?', 'Llena está la terraza. A la próxima invito yo.'],
   ['geranios-ayto', 4, { pon: 'macetas', junto: ['ayuntamiento'], n: 2 }, 'La casa de todos', 'El ayuntamiento es la casa de todos y tiene la entrada muy sosa. ¿Le pones dos macetas?', 'Ahora sí parece que ahí manda alguien con gusto.'],
   ['flores-abejas', 14, FLOR(['colmenas']), 'Flores para las abejas', 'Mis abejas se tienen que ir muy lejos a buscar flores. ¿Les plantas unas junto a las colmenas?', 'Van y vienen como locas. Este año la miel va a ser de premio.'],
-  ['flores-museo', 11, FLOR(['museo', 'teatro', 'cine', 'hotel', 'casino', 'musica', 'azulejos']), 'Una entrada con color', 'Quien llega {aj} merece que lo reciban con flores. ¿Pones unas a la entrada?', 'Más de uno se ha parado a mirarlas antes de entrar.'],
+  ['flores-museo', 11, FLOR(['museo', 'teatro', 'cine', 'hotel', 'casino', 'musica', 'azulejos', 'pianobar']), 'Una entrada con color', 'Quien llega {aj} merece que lo reciban con flores. ¿Pones unas a la entrada?', 'Más de uno se ha parado a mirarlas antes de entrar.'],
   // Luz
   ['dos-farolas', 10, { pon: LUZ, n: 2 }, 'Dos farolas', 'De noche mi calle está muy oscura. Yo no tengo miedo, ¿eh? Es por mi primo. ¿Pones dos farolas?', 'Mi primo ya no tiene miedo. Y yo ahora tampoco. O sea, igual que antes.'],
   ['luz-guardia', 6, POSTE(['farmacia', 'salud']), 'Luz junto {aj}', 'De noche, quien necesita {j} anda a tientas. ¿Pondrías una farola al lado?', 'Muy bien pensado. Anoche no se perdió nadie.'],
@@ -127,6 +127,7 @@ const C = [
   ['templete', 9, { pon: 'kiosco', sin: ['kiosco'] }, 'Un templete de música', 'El coro ensaya en un garaje y sonamos a garaje. ¿Y un templete para cantar al aire libre?', 'Qué bien suena. El domingo estrenamos, y tú en primera fila.'],
   ['musica', 9, { pon: 'musica', sin: ['musica'] }, 'Una casa para la música', 'El coro y la banda ensayamos el mismo día y a la misma hora, y así no hay quien se oiga. ¿Nos haces una casa de la música?', 'Ahora cada uno ensaya cuando le toca. Y si nos juntamos, es queriendo.'],
   ['casino', 6, { pon: 'casino', sin: ['casino'] }, 'Un casino de los de antes', 'La partida de dominó la echamos en mi cocina, y ya somos nueve. ¿Haríamos un casino, con sus sillones y su periódico?', 'He perdido tres partidas seguidas. Qué tarde más buena.'],
+  ['pianobar', 9, { pon: 'pianobar', sin: ['pianobar'] }, 'Un piano bar', 'Me acuesto tarde y no tengo dónde oír un piano como es debido, con la luz baja y sin prisa. ¿Y si abrimos un piano bar?', 'Anoche me quedé hasta que apagaron las velas. Y porque las apagaron.'],
   ['pena', 8, { pon: 'pena', sin: ['pena'] }, 'Una peña bética', 'Con cada gol se me vuelca un café, y con cada penalti, dos. ¿Y si los béticos tuviéramos nuestra peña?', 'Hemos perdido, pero la merienda ha sido de campeones.'],
   ['teatro', 9, { pon: 'teatro', sin: ['teatro'] }, 'Un teatro', 'Tenemos voces para una zarzuela entera y ningún telón que levantar. ¿Un teatro?', 'Se me ha puesto la piel de gallina al ver el telón.'],
   ['museo', 11, { pon: 'museo', sin: ['museo'] }, 'Un museo de pintura', 'Mis cuadros se miran unos a otros en el trastero. ¿Y si tuvieran un museo?', 'Ahora los miran a ellos. Les ha cambiado hasta la cara.'],
@@ -201,9 +202,10 @@ const J = [
   ['baraja', 8, 'solitario', 'Una baraja nueva', 'He estrenado baraja y no sé si trae todas las cartas. ¿Echas un solitario y me lo dices?', 'Completa, entonces. Pues ya no hay excusa para perder.'],
   ['mesa-cuatro', 8, 'sudoku', 'El sudoku de la mesa cuatro', 'Los de la mesa cuatro se han ido y han dejado el sudoku a medias. ¿Lo acabas tú?', 'Cuadra todo. Tómate algo, invita la casa.'],
   ['toque', 9, 'eco', 'El toque de campanas', 'El coro entra cuando suenan las campanas, y nadie se acuerda del toque. ¿Lo sacas de oído?', 'Ese es. Ya podemos entrar todos a la vez.'],
-  ['teclado', 9, 'melodia', 'Falta quien toque', 'Esta tarde ensayamos y no viene la pianista. ¿Tocas tú la melodía?', 'Has salvado el ensayo. Hay sitio en el coro, por si te animas.'],
-  ['uno-desafina', 9, 'distinto', 'Alguien canta otra cosa', 'Todos cantamos lo mismo menos uno, y no doy con quién es. ¿Me prestas el oído?', 'Lo sabía. No diré nombres, pero lo sabía.'],
-  ['discos', 9, 'parejas_son', 'Discos repetidos', 'Me han dado una caja de discos y están todos repetidos. ¿Me ayudas a juntarlos de dos en dos?', 'Me quedo con uno de cada. Los otros, para la verbena.'],
+  ['teclado', 9, 'tocar', 'Falta quien toque', 'Esta tarde ensayamos y no viene la pianista. ¿Tocas tú la melodía?', 'Has salvado el ensayo. Hay sitio en el coro, por si te animas.'],
+  ['uno-desafina', 9, 'cambiada', 'Alguien canta otra cosa', 'Todos cantamos lo mismo menos uno, y no doy con quién es. ¿Me prestas el oído?', 'Lo sabía. No diré nombres, pero lo sabía.'],
+  ['papeles', 9, 'revuelta', 'Se han volado las partituras', 'He abierto la ventana del ensayo y se han volado todas las hojas. ¿Me pones la melodía en su orden?', 'Ya suena como siempre. Voy a comprar pinzas.'],
+  ['discos', 9, 'parejas:sonidos', 'Discos repetidos', 'Me han dado una caja de discos y están todos repetidos. ¿Me ayudas a juntarlos de dos en dos?', 'Me quedo con uno de cada. Los otros, para la verbena.'],
   ['compas', 9, 'palmas', 'Llevar el compás', 'Las voces van bien, pero el compás se nos escapa. ¿Das tú las palmas?', 'Así, clavado. Que no se te olvide para el concierto.'],
   ['letra-bailada', 9, 'anagrama', 'La canción bailada', 'Al copiar una canción se me han bailado las letras. ¿Las pones en orden antes del ensayo?', 'Ahora sí rima. Bueno, casi.'],
   ['contar', 10, 'bloques', 'A que no puedes', '¿A que no encajas todas las piezas? Yo casi lo hago.', '¡Lo has hecho! Bueno, yo estaba a punto.'],
@@ -231,4 +233,4 @@ const J = [
 ];
 export const DE_CONSTRUIR = C.map(([i, q, x, t, p, g]) => ({ i, q, t, p, g, ...x, pon: x.pon && [].concat(x.pon), n: x.n || x.tierra || 1 }));
 export const DE_JUGAR = J.map(([i, q, juega, t, p, g]) => ({ i, q, juega, t, p, g }));
-export const CON_SONIDO = ['eco', 'melodia', 'palmas', 'escalera', 'parejas_son', 'distinto'];
+export const CON_SONIDO = ['tocar', 'cambiada', 'revuelta', 'eco', 'escalera', 'palmas', 'parejas:sonidos'];

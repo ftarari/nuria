@@ -22,6 +22,8 @@ export const BI = {
   ver: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
   borde: svg('<path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z" stroke-dasharray="2 2.4"/>'),
   fallos: svg('<path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7h7M13 16h7"/>'),
+  pausa: svg('<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>'),
+  seguir: svg('<path d="M8 5.5l10.5 6.5L8 18.5z" fill="currentColor"/>'),
   escuchar: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
 };
 

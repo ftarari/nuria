@@ -43,13 +43,13 @@ export function resumen(t) { const s = t.encargos, l = s && Array.isArray(s.l) ?
 
 // ---------------- En el pueblo ----------------
 // pv: lo que presta la pantalla del pueblo: { root, tarjeta, abre: openTray, cierra: closeTray, cabeza: head, boton: act, coloca(id, sitio), calles(tipo), terreno(), catalogo(cat), pasea(en), deja(): deja el paseo,
-//   cabecera(pulso), juega(id), vista(), modo(), aPie(): { x, z, giro } o null }
+//   cabecera(pulso), juega(id), vista(), modo(), fondo(): lo que tapan por abajo los botones del pueblo, aPie(): { x, z, giro } o null }
 export function crearDespacho(pv) {
   const { root, tarjeta } = pv, chip = h('button', { class: 'en-chip', type: 'button', hidden: true }); root.append(chip); tap(chip, () => abreDespacho(), 200);
   let cerrado = false, espera = 0, sube = null, dibujado = '';
   const ve = (fn) => { const v = pv.vista(); return v && fn(v); }, suelta = (q) => ve((v) => v.retiene && v.retiene(q, 0));
   // Una tarjeta abajo, con quien habla. Desde arriba, la vista sube para que no lo tape
-  const alto = (px) => { if (!pv.aPie() && !pv.modo()) ve((v) => v.setInset(px)); };
+  const alto = (px) => { if (!pv.aPie() && !pv.modo()) ve((v) => v.setInset(px || pv.fondo())); };
   function muestra({ fin = () => {}, acciones, ...o }) {
     tarjeta.abre({ ...o, seg: 0, cls: 'en-t' + (o.cls ? ' ' + o.cls : ''), fin: () => { alto(0); fin(); }, acciones: acciones.map(([a, b, f, c]) => [a, b, () => { alto(0); f(); }, c]) });
     const e = root.querySelector('.en-t'); if (e) alto(e.offsetHeight + 12);

@@ -22,7 +22,6 @@ import { brisca } from './brisca.js';
 import { trenes } from '../vias/vias.js';
 
 const L = [
-  ['vias', 'Ferrocarriles del Sur', 'Ferrocarriles del Sur', 'Tiende vías y une ciudades', trenes],
   ['parchis', 'Parchís', 'el parchís', 'El de siempre, de dos a cuatro', parchis],
   ['oca', 'La oca', 'la oca', 'De oca a oca, de dos a cuatro', ocaJuego],
   ['domino', 'Dominó', 'el dominó', 'Casa los números y cierra', domino],
@@ -37,6 +36,7 @@ const L = [
   ['damaschinas', 'Damas chinas', 'las damas chinas', 'Cruza la estrella a saltos', damaschinas],
   ['backgammon', 'Backgammon', 'el backgammon', 'Carrera de fichas con dos dados', backgammon],
   ['go', 'Go', 'el go', 'Rodea más terreno que el otro', go],
+  ['vias', 'Ferrocarriles del Sur', 'Ferrocarriles del Sur', 'Tiende vías y une ciudades', trenes],
   ['cinquillo', 'Cinquillo', 'el cinquillo', 'Del cinco hacia arriba y hacia abajo', cinquillo],
   ['escoba', 'Escoba', 'la escoba', 'Suma 15 y barre la mesa', escoba],
   ['brisca', 'Brisca', 'la brisca', 'Gana bazas con el triunfo', brisca],

@@ -1,4 +1,4 @@
-// Memoria con imágenes: Parejas y ¿Qué recuerdas?, que va por rondas y pregunta por cualquiera de las cosas que se han visto
+// Memoria con imágenes: ¿Qué recuerdas?, que va por rondas y pregunta por cualquiera de las cosas que se han visto
 import { h, tap, img, instr, markAnswer, memorize, rules } from '../ui.js';
 import { gbar, gbtn } from '../botones.js';
 import { sample, shuffle, tier, uniqBy, norm } from '../util.js';
@@ -16,7 +16,7 @@ function parecidas(pool, n) {
   return solo ? solo.slice(0, n) : l.sort((a, b) => b.length - a.length).flat().slice(0, n);
 }
 // Elige imágenes de un tema; en niveles altos, parecidas entre sí (mismo tipo o autor)
-function pickImages(C, theme, n, lv, recent, similar = false) {
+export function eligeImagenes(C, theme, n, lv, recent, similar = false) {
   let pool = C.img(theme);
   if (pool.length < n) return null;
   const fresh = pool.filter((x) => !recent.has(x.id));
@@ -28,60 +28,10 @@ function pickImages(C, theme, n, lv, recent, similar = false) {
   return similar && lv >= 4 ? parecidas(pool, n) : sample(pool, n);
 }
 // Cuántas imágenes distintas hay para repartir
-const hay = (C, t) => (t === 'mio' ? nDistintas() : C.img(t).length);
+export const cuantasHay = (C, t) => (t === 'mio' ? nDistintas() : C.img(t).length);
 const cols = (n) => (n <= 4 ? 2 : n <= 9 ? 3 : 4);
 // Cuadrícula de n imágenes en c columnas. --f: filas; --ca y --ra: columnas y filas en pantalla ancha (css/ancho.css)
 const cuadricula = (n, c, f = n <= 6 ? 1 : n <= 16 ? 2 : 3) => ({ gridTemplateColumns: `repeat(${c},minmax(0,1fr))`, '--ca': Math.ceil(n / f), '--ra': f, '--f': Math.ceil(n / c) });
-
-// ---------- Parejas ----------
-export const PAREJAS_IMG = [[6, 0], [8, 0], [9, 2], [10, 0], [11, 2], [11, 3], [12, 1], [14, 2], [13, 4], [16, 3]]; // parejas y cartas sueltas
-const parejas = {
-  id: 'parejas', fam: 'mem', name: 'Parejas', themed: true, needsImages: true, mio: 8,
-  gen({ lv, theme, C, recent, mode }) {
-    let [p, u] = tier(mode === 'mission' ? Math.min(lv, 4) : lv, PAREJAS_IMG); const av = hay(C, theme);
-    if (p + u > av) { const t = 2 * p + u; u = Math.max(0, Math.min(u, av - 6)); p = Math.min(Math.floor((t - u) / 2), av - u); }
-    const its = pickImages(C, theme, p + u, lv, recent, true);
-    if (!its) return null;
-    const dos = its.slice(0, p), cards = shuffle([...its, ...dos].map((x) => x.id));
-    return { cards, pairs: p, items: its.map((x) => x.id) };
-  },
-  mount(el, s, done, { C }) {
-    const sueltas = s.cards.length - 2 * s.pairs;
-    rules(el, 'Encuentra las parejas', 'Toca dos cartas para darles la vuelta.', { info: sueltas ? (sueltas === 1 ? 'Hay una carta sin pareja' : `Hay ${sueltas} cartas sin pareja`) : null });
-    const c = s.cards.length <= 24 ? 4 : 5;
-    const g = h('div', { class: 'cards' + (c > 4 ? ' cinco' : ''), style: cuadricula(s.cards.length, c) });
-    let open = [], found = 0, tries = 0, busy = false;
-    const els = s.cards.map((id, i) => {
-      const card = h('button', { class: 'mcard', type: 'button', 'aria-label': 'Carta' },
-        h('div', { class: 'in' }, h('div', { class: 'f' }), h('div', { class: 'b' }, img(C.byId(id)))));
-      tap(card, () => flip(i), 120);
-      g.append(card); return card;
-    });
-    function flip(i) {
-      if (busy || found === s.pairs || els[i].classList.contains('up')) return;
-      els[i].classList.add('up'); open.push(i);
-      if (open.length === 2) {
-        tries++;
-        const [a, b] = open;
-        if (s.cards[a] === s.cards[b]) {
-          open = []; found++;
-          for (const x of [a, b]) { pop(els[x], { to: 1.1, delay: 330, ms: 320 }); burst(els[x], { n: 9, delay: 380 }); }
-          if (found === s.pairs) {
-            wave(els, { step: 25, delay: 500 }); setTimeout(() => els.forEach((x) => x.classList.add('up')), 600);
-            // Con buena memoria hacen falta algunos intentos más que parejas hay: esos no cuentan
-            const extra = Math.max(0, tries - s.pairs * 1.2 - sueltas * 0.6);
-            const score = Math.max(0.3, Math.min(1, 1 - extra / (s.pairs * 2)));
-            setTimeout(() => done({ score, text: `Lo has conseguido en ${tries} intentos, con ${s.pairs} parejas.` }), 1100);
-          }
-        } else {
-          busy = true;
-          setTimeout(() => { els[a].classList.remove('up'); els[b].classList.remove('up'); open = []; busy = false; }, 1000);
-        }
-      }
-    }
-    el.append(zoomable(g));
-  },
-};
 
 // ---------- ¿Qué recuerdas? ----------
 // Salen unas imágenes de una en una, cada una con su nombre, y se quedan en su sitio de un tablero. Luego se pregunta, sin saber antes por
@@ -108,7 +58,7 @@ function reparto(R, q, tipos) {
 const memoria = {
   id: 'memoria', fam: 'mem', name: '¿Qué recuerdas?', themed: true, needsImages: true, mio: 8,
   gen({ lv, theme, C, recent, mode }) {
-    let [n, R, q] = tier(lv, MEMORIA); const [nuevas, sitios, orden, nombres, resp] = tier(lv, DE), todas = C.img(theme), av = hay(C, theme);
+    let [n, R, q] = tier(lv, MEMORIA); const [nuevas, sitios, orden, nombres, resp] = tier(lv, DE), todas = C.img(theme), av = cuantasHay(C, theme);
     if (av < 6) return null;
     if (mode === 'mission') R = Math.min(R, q > 1 ? 2 : 3);
     n = Math.min(n, Math.max(4, Math.floor(av * 0.62)));
@@ -259,4 +209,4 @@ const memoria = {
   },
 };
 
-export default [parejas, memoria];
+export default [memoria];

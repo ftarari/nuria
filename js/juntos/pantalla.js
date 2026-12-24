@@ -105,6 +105,7 @@ export function hojaEntrar(alEntrar, { codigo = '', sabe = () => true } = {}) {
       const sala = await entraSala(c);
       if (!box.isConnected) return;
       if (!sala) { mal.textContent = 'No hay ninguna partida con ese código. Míralo otra vez.'; return; }
+      if (sala.cab.modo === 'union') { mal.textContent = 'Ese código no es de una partida: es para unir dos aparatos. Se escribe en Ajustes, en «Tus aparatos».'; return; }
       const s = sabe(sala.cab.juego, sala.cab.sv, sala.cab.opts);
       if (s !== true) { mal.textContent = s; return; }
       if (suya) { hideSheet(); alEntrar(suya, sala); return; }

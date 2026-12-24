@@ -1,0 +1,41 @@
+Karaoke: de dónde sale cada canción y los instrumentos
+======================================================
+
+LAS CANCIONES (js/karaoke/canciones.js)
+  Son populares o de autores muertos hace más de ochenta años, publicadas antes de 1931: dominio público. Cada melodía se ha copiado
+  a mano de una partitura libre, y los acordes y los acompañamientos (js/karaoke/arreglo.js) se han hecho para NurIA.
+
+  Casi todas vienen de PDMX, A Large-Scale Public Domain MusicXML Dataset for Symbolic Music Processing (P. Long, Z. Novack,
+  T. Berg-Kirkpatrick y J. McAuley), https://zenodo.org/records/15571083, CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/); sus partituras están marcadas como dominio público o CC0. Cambios: solo la melodía
+  de la voz, con el tono, los compases y las repeticiones adaptados. Entre paréntesis, el principio de su nombre en PDMX.
+
+  Noche de paz                      F. X. Gruber (1787-1863); letra en español de Federico Fliedner (1845-1901)
+                                    (QmbKj63K8xTu, QmYvjy2voDWx)
+  Campana sobre campana             Popular andaluza (QmU5kYq8xZEq)
+  Los peces en el río               Popular española (Qmd3wY9WFjAc)
+  Hacia Belén va una burra          Popular española (QmXNw8tFZXW5)
+  A la nanita nana                  José Ramón Gomis (1856-1939); letra de Juan F. Muñoz y Pabón (1866-1920) (QmWbCM9fA9Cx)
+  Adeste fideles                    John Francis Wade (1711-1786) (QmdUTFh4YQNX)
+  ¿Dónde vas con mantón de Manila?  Tomás Bretón (1850-1923) y Ricardo de la Vega (1839-1910), «La verbena de la Paloma», 1894.
+                                    De una edición antigua para canto y piano: https://archive.org/details/DuoJulianYSusanaLaVerbenaDeLaPaloma
+  Habanera de «Carmen»              Georges Bizet (1838-1875), Henri Meilhac (1830-1897) y Ludovic Halévy (1834-1908) (QmR9aAkS2E1w)
+  La donna è mobile                 Giuseppe Verdi (1813-1901) y Francesco Maria Piave (1810-1876) (QmTa8epLaUjV)
+  Brindis de «La traviata»          Los mismos (Qma7QR7qQB4d, QmbxvLVr7Vcx)
+  Va, pensiero                      Giuseppe Verdi y Temistocle Solera (1815-1878) (QmNQ9kjkkzNj)
+  La paloma                         Sebastián Iradier (1809-1865) (QmTKDqnk2k82, QmVK7jVWyWV4)
+  De colores                        Popular (QmQrkxqbeui5)
+  Santa Lucía                       Popular napolitana; versión de Teodoro Cottrau (1827-1879) (QmSbQzTMfhEr, QmVSvmfwsDBz)
+  Danny Boy                         Popular irlandesa (Londonderry Air); letra de Frederic Weatherly (1848-1929), 1913 (QmZhkU7df4ek)
+  Amazing Grace                     Popular; letra de John Newton (1725-1807) (QmWCMYT4Knxf)
+  When the Saints Go Marching In    Espiritual tradicional (QmZf1jyQPt5T, QmRZfLDycQLh)
+  Swing Low, Sweet Chariot          Espiritual tradicional (QmTyamjDWbWC)
+
+LOS INSTRUMENTOS (banda-1.bin)
+  Notas grabadas de FluidR3 GM, de Frank Wen, en la conversión a MP3 de https://github.com/gleitz/midi-js-soundfonts.
+  Licencia CC BY 3.0, https://creativecommons.org/licenses/by/3.0/. Son unas pocas notas de guitarra, bajo, piano, cuerda, acordeón,
+  clarinete y flauta, sin cambios, unidas en un solo archivo con tools/karaoke/banda.py; al tocarlas se iguala su volumen y se llevan
+  a las notas de alrededor. Su autor no avala este uso. Las palmas y las panderetas están hechas para NurIA (js/sintes.js).
+
+LAS CANCIONES DE NURIA
+  Las que ella carga y sus letras se quedan en su aparato: no están aquí ni salen de él.

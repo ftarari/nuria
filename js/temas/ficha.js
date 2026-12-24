@@ -7,10 +7,12 @@ import { hayPartido, esDomingo, elige, partido, enJuego, historial, deNuevo, hoy
 import { abreVisor } from './visor.js';
 import { EQUIPOS } from './equipos.js';
 import { mia, ponMia, quitaMia, eligeMia, dura } from './mia.js';
+import * as MUSICA from '../piano/musica.js';
 
 const BALON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8.2l3.6 2.6-1.4 4.2H9.8l-1.4-4.2zM12 3v5.2M20.6 9.4l-5 1.4M17.3 19.3L14.200 15M6.700 19.300l3.100-4.300M3.400 9.400l5 1.400"/></svg>';
 const GRADA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 20V7l5 0v4.300h5v4.300h5V20zM3 20h18"/><path d="M3 3.500h9"/></svg>';
 const PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>';
+const NOTA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M9.500 17.500V6.500l9-2v11"/><circle cx="7" cy="17.500" r="2.500"/><circle cx="16" cy="15.500" r="2.500"/></svg>';
 const MARCO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="1"/><rect x="6.5" y="7.5" width="11" height="9"/><path d="M7 15l3.2-3.4 2.300 2.200 1.600-1.500L17 14.800"/></svg>';
 
 // raiz: la pantalla del pueblo · vista(): la vista 3D, o null · cierra(): cierra la ficha · abre(k): la vuelve a abrir
@@ -59,7 +61,13 @@ export function crearFichas({ raiz, vista, cierra, abre, pasea = null }) {
     return [caja(que === 'verano' ? 'Esta noche, al aire libre' : 'Hoy echan', `${x.titulo} (${x.anyo})`, `De ${x.de}. ${x.texto}`, no), h('div', { class: 'ct-filas' }, boton(PLAY, 'Ver la película', ve({ id: x.id })), otra('Otra película'), propia(que, k, 'Poner una mía'))];
   }
 
-  const DE = { futbol: campo, cine: sitio, cineverano: sitio, teatro: sitio, museo: sitio };
+  // ---------- el piano bar ----------
+  function pianobar(k) {
+    const { pieza, suena } = MUSICA.estado(), elige = async () => { const { abreMusica } = await import('../piano/panel.js'); abreMusica({ alCerrar: () => abre(k) }); };
+    return [caja(suena ? 'Está sonando' : 'Al piano', pieza ? pieza.titulo : 'La música que tú quieras', `${pieza && pieza.autor ? `${/^(de|del) /i.test(pieza.autor) ? '' : 'De '}${pieza.autor}. ` : ''}Elige una canción o una lista: las de la casa o las tuyas.`), h('div', { class: 'ct-filas' }, boton(NOTA, 'Elegir la música', elige))];
+  }
+
+  const DE = { pianobar, futbol: campo, cine: sitio, cineverano: sitio, teatro: sitio, museo: sitio };
   return {
     // o: el edificio · k: cuál es. Devuelve lo que se pone en su ficha, o nada
     de(o, k) { return DE[o.b] ? DE[o.b](k, o) : []; },

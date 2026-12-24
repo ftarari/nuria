@@ -2,7 +2,7 @@
 """El coro que ensaya en la casa de la música y el órgano de la iglesia: frases de corales de Bach (dominio público).
 
 Uso: coral.py CARPETA_DE_ORIGINALES   -> coral-*.wav, que luego corta sitios.py
-Las notas salen de las partituras de la app (musica/solfeo/obras). El coro, de sus notas grabadas (musica/solfeo/coro-1.bin,
+Las notas salen de las partituras de la app (musica/solfeo/obras). El coro, de las notas que tenía hasta la 8.1 (musica/solfeo/coro-1.bin,
 FluidR3, de Frank Wen, CC BY 3.0); el órgano se calcula: varios registros, cada uno una suma de armónicos con su soplo.
 """
 import gzip, os, struct, subprocess, sys

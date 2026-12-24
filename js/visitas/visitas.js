@@ -13,6 +13,7 @@ import './sitios4.js';
 import './sitios5.js';
 import './sitios6.js';
 import './sitios7.js';
+import './sitios8.js';
 import { crearConcurrencia } from './gente.js';
 import { LUZ, suelta as sueltaLuz } from './luz.js';
 import { fuerza as fuerzaSol } from './sol.js';
@@ -57,7 +58,7 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto }) {
   function calle(x, z) { const h = puerta(x, z), p = aW(h.o[0] + h.n[0] * 1.15, h.o[2] + h.n[1] * 1.15), d = h.g + 0.5; return { x: p[0], z: p[1], giro: Math.atan2(-h.n[0], -h.n[1]) + A.rec.a, antes: A.V.libre(h.o[0] - h.n[0] * d, h.o[2] - h.n[1] * d) ? aW(h.o[0] - h.n[0] * d, h.o[2] - h.n[1] * d) : null }; } // mirando hacia fuera. antes: el punto de dentro, enfrente de la puerta, por el que pasar para no rozar la jamba
   // Hacia dónde mirar al llegar a un punto de dentro: a lo que más merece la pena
   function mirando(x, z) { const f = A.V.foco; if (!f) return null; const [u, v] = de(x, z); return Math.atan2(u - f[0], v - f[1]) + A.rec.a; }
-  function estado(x, z) { if (!A) return null; const [u, v] = de(x, z), s = A.V.salaEn(u, v), o = A.rec.o; return { id: A.c.id, dentro: A.V.dentro(u, v), k: 0, tope: 0, azotea: false, sala: s ? s.id : null, titulo: o.n || (s && s.titulo) || A.V.titulo || EL[o.b] || byId[o.b].name }; }
+  function estado(x, z) { if (!A) return null; const [u, v] = de(x, z), s = A.V.salaEn(u, v), o = A.rec.o; return { id: A.c.id, dentro: A.V.dentro(u, v), k: 0, tope: 0, azotea: false, sala: s ? s.id : null, titulo: o.n || (s && s.titulo) || A.V.titulo || EL[o.b] || byId[o.b].name, mando: A.V.mando }; } // mando: lo que se puede hacer ahí, con su botón: { svg, texto, hace }
   // Lo que hay bajo el dedo: alguien, un asiento o algo del sitio. P, d: rayo, en unidades del pueblo. Devuelve { t, persona | asiento | hace } o null
   function toca(P, d) {
     if (!A) return null; const V = A.V, silla = (q) => { const p = aW(q.x, q.z); return { x: p[0], z: p[1], y: q.y + 0.72, giro: q.giro + A.rec.a }; }, [x, z] = de(P.x, P.z), o = { x, y: (P.y - A.rec.y) / E, z }, w = { x: d.x * A.c0 - d.z * A.s0, y: d.y, z: d.x * A.s0 + d.z * A.c0 }; let m = null; const g = A.gente.toca(o, w); if (g) m = { t: g.t, persona: g.p };

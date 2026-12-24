@@ -100,7 +100,6 @@
 .view.play [style*="--ca:"]{--g:12px;--pr:.75;gap:var(--g);grid-template-columns:repeat(var(--ca),minmax(0,1fr))!important;margin-inline:auto;
   width:min(100%,calc((var(--hr) - (var(--ra) - 1)*var(--g))/var(--ra)*var(--pr)*var(--ca) + (var(--ca) - 1)*var(--g)))}
 .stage>.zoomer>[style*="--ca:"],.mu-game>[style*="--ca:"]{--hr:calc(var(--dh) - 172px)}
-.stage.ex-parejas_son{--pt:0px}.view.play .mu-game>.cards{--hr:calc(var(--dh) - 12.6rem)}
 .view.play .memgrid.named{width:min(100%,calc(((var(--hr) - (var(--ra) - 1)*var(--g))/var(--ra) - 56px)*1.3333*var(--ca) + (var(--ca) - 1)*var(--g)))}
 .memgrid.named figcaption{font-size:1.02rem}
 /* Unir imagen y nombre: las imágenes en una fila y los nombres debajo */
@@ -128,13 +127,12 @@
 .atril-cur{min-height:84px;font-size:2rem}.rack{padding:18px;gap:10px}.ltile{width:64px;height:70px;font-size:1.9rem}
 .stage>.foundhead+.found.fill{flex:none;contain:none;min-height:110px;max-height:22dvh}
 /* Música */
-.stage:has(>.mu-game){width:min(100%,960px)}.stage.ex-parejas_son{width:var(--total)}
+.stage:has(>.mu-game){width:min(100%,960px)}
 .mu-tower{max-width:640px;padding:36px 24px 30px;gap:26px 18px}.mu-tower.n4{max-width:460px}.mu-bell svg{max-width:calc(150px*var(--z,1))}
 .mu-kb{height:clamp(240px,46dvh,420px);margin-inline:0}.mu-w{font-size:1rem}
-.mu-vers{gap:18px;width:100%;max-width:820px;margin-inline:auto}.mu-ver{aspect-ratio:1/1.1}.mu-status{font-size:1.1rem}
+.mu-status{font-size:1.1rem}
 .mu-ladder{height:min(260px,34dvh);gap:12px}.mu-tray{padding:16px}
 .mu-pad{height:min(260px,34dvh)}
-.mu-startwrap{max-width:480px;margin-inline:auto}
 .mu-prog{display:grid;grid-template-columns:1fr 1fr;gap:12px}.mu-prog>:is(.mu-rhead,.mu-cred,.grow,.gbar,.btn){grid-column:1/3}
 
 /* ---------- Hojas ---------- */

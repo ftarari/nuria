@@ -208,20 +208,24 @@ export function deNombre(nombre) {
 
 // ---------- Todo junto ----------
 const MAXMIN = 7; // hasta estos minutos se abre entera; las más largas, solo la parte de en medio (si es un MP3)
-const duracion = (f) => new Promise((ok) => { const a = new Audio(), u = URL.createObjectURL(f), fin = (x) => { clearTimeout(t); a.removeAttribute('src'); URL.revokeObjectURL(u); ok(x); }, t = setTimeout(() => fin(0), 6000); a.preload = 'metadata'; a.onloadedmetadata = () => fin(Number.isFinite(a.duration) ? a.duration : 0); a.onerror = () => fin(0); a.src = u; });
+export const duracion = (f) => new Promise((ok) => { const a = new Audio(), u = URL.createObjectURL(f), fin = (x) => { clearTimeout(t); a.removeAttribute('src'); URL.revokeObjectURL(u); ok(x); }, t = setTimeout(() => fin(0), 6000); a.preload = 'metadata'; a.onloadedmetadata = () => fin(Number.isFinite(a.duration) ? a.duration : 0); a.onerror = () => fin(0); a.src = u; });
 // Primer cuadro de un MP3 a partir de i
-function cuadro(b, i) {
+export function cuadro(b, i) {
   const BR = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320], BR2 = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160], HZ = [44100, 48000, 32000];
   const mide = (p) => { if (b[p] !== 0xFF || (b[p + 1] & 0xE0) !== 0xE0 || ((b[p + 1] >> 1) & 3) !== 1) return 0; const ver = (b[p + 1] >> 3) & 3, br = b[p + 2] >> 4, hz = (b[p + 2] >> 2) & 3; if (ver === 1 || !br || br === 15 || hz === 3) return 0; const uno = ver === 3; return Math.floor((uno ? 144 : 72) * (uno ? BR : BR2)[br] * 1000 / (HZ[hz] / (uno ? 1 : ver === 2 ? 2 : 4))) + ((b[p + 2] >> 1) & 1); };
   for (; i < b.length - 4000; i++) { const n = mide(i); if (n && mide(i + n) && mide(i + n + mide(i + n))) return i; }
   return -1;
 }
-// Prepara una canción: { titulo, autor, dur, ini, iguales, blobs }. Falla con un mensaje para enseñar
-export async function prepara(file) {
-  const seg = await duracion(file), cab = new Uint8Array(await file.slice(0, 400000).arrayBuffer());
+// De quién es y cómo se llama: { titulo, autor }
+export async function quien(file) {
+  const cab = new Uint8Array(await file.slice(0, 400000).arrayBuffer()), nom = deNombre(file.name || '');
   let et = etiquetas(cab);
   if (!et.titulo && cab[4] === 0x66 && cab[5] === 0x74) et = etiquetas(new Uint8Array(await new Blob([cab.slice(0, 32), file.slice(Math.max(0, file.size - 1500000))]).arrayBuffer())); // en los M4A pueden ir al final
-  const nom = deNombre(file.name || ''), largo = seg ? seg > MAXMIN * 60 : file.size > 16e6;
+  return { titulo: (et.titulo || nom.titulo || '').slice(0, 60), autor: (et.titulo ? et.autor || '' : et.autor || nom.autor || '').slice(0, 60) };
+}
+// Prepara una canción: { titulo, autor, dur, ini, iguales, blobs }. Falla con un mensaje para enseñar
+export async function prepara(file) {
+  const seg = await duracion(file), de = await quien(file), largo = seg ? seg > MAXMIN * 60 : file.size > 16e6;
   let buf = null;
   if (largo) {
     const parte = seg ? 360 / seg : 9e6 / file.size, a = Math.floor(file.size * (1 - parte) / 2), b = new Uint8Array(await file.slice(a, a + Math.ceil(file.size * parte)).arrayBuffer()), i = cuadro(b, 0);
@@ -239,5 +243,5 @@ export async function prepara(file) {
   if (!t) throw new Error('no se oye nada');
   const blobs = [];
   for (const i of t.ini) { blobs.push(await escribe(recorta(ch, i, t.dur))); await respira(); }
-  return { titulo: (et.titulo || nom.titulo || '').slice(0, 60), autor: (et.titulo ? et.autor || '' : et.autor || nom.autor || '').slice(0, 60), dur: Math.round(seg || ab.duration), ini: t.ini, iguales: t.iguales, blobs };
+  return { ...de, dur: Math.round(seg || ab.duration), ini: t.ini, iguales: t.iguales, blobs };
 }

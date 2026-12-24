@@ -8,6 +8,7 @@ import { TIPOS, largo, eje, esPlaza } from './libre/trazado.js';
 import { areaDe, dentroDe, convexo, solape } from './libre/solares.js';
 import { mide, cabeCentro } from './libre/plazas.js';
 import { ERMITA, K_ERMITA, EW, ED, recinto, enErmita, susParcelas, cabeErmita, sitioErmita } from './pueblo-campo.js';
+import { lee as leeFavs, escribe as escribeFavs } from './pueblo-favoritos.js';
 
 export { ERMITA, K_ERMITA, recinto, enErmita, sitioErmita };
 export { N, CELL, PS, NP, STEP, cellX, toCell, parcelOf, parcelXY, terrain, shape, frontier, linked, FIELDS, fieldOf };
@@ -93,6 +94,7 @@ export const BUILD = [
   { id: 'parque', cat: 'ocio', name: 'Parque', w: 4, d: 4, cost: 520, pop: 0, need: 54, free: true, desc: 'Paseos, un estanque con patos y buena sombra.' },
   { id: 'musica', cat: 'ocio', name: 'Casa de la música', w: 3, d: 3, cost: 680, pop: 0, need: 70, max: 1, desc: 'Donde ensayan el coro y la banda. El pentagrama de la fachada se puede cantar.' },
   { id: 'casino', cat: 'ocio', name: 'Casino', w: 3, d: 3, cost: 780, pop: 0, need: 84, max: 1, desc: 'El de toda la vida: salón, sillones de mimbre, cartas y dominó.' },
+  { id: 'pianobar', cat: 'ocio', name: 'Piano bar', w: 3, d: 3, cost: 740, pop: 0, need: 76, max: 1, desc: 'Luz baja, un piano de cola y la música que tú elijas: la de la casa o la tuya.' },
   { id: 'cineverano', cat: 'ocio', name: 'Cine de verano', w: 4, d: 4, cost: 800, pop: 0, need: 90, max: 1, desc: 'Pantalla grande y sillas al fresco.' },
   { id: 'noria', cat: 'ocio', name: 'Noria', w: 3, d: 3, cost: 900, pop: 0, need: 100, max: 1, free: true, desc: 'Da vueltas despacio y de noche se ilumina.' },
   { id: 'cine', cat: 'ocio', name: 'Cine', w: 3, d: 4, cost: 960, pop: 0, need: 110, max: 1, desc: 'De los de sesión continua, con su marquesina, su taquilla y sus carteles.' },
@@ -140,7 +142,7 @@ const NOM = {
   ermita: 'San Vicente', iglesia: 'Santa María', mudejar: 'Santa Ana', gotica: 'San Sebastián', barroca: 'La Concepción', convento: 'Espíritu Santo', [ERMITA]: 'San Benito', cementerio: 'San Francisco', hermandad: 'La Soledad', caseta: 'Los de siempre',
   plaza: 'Plaza de la Fuente', parque: 'Parque de los Patos', fuente: 'Fuente del Olmo', estatua: 'La cantaora', torre: 'Torre del Homenaje', castillo: 'Castillo de la Encina',
   abastos: 'La Esperanza', escuela: 'Escuela de la Encina', colegio: 'Colegio de la Sierra', biblioteca: 'Biblioteca de la Sierra', residencia: 'Los Azahares', salud: 'Santa Lucía',
-  farmacia: 'Farmacia de la Plaza', estacion: 'Estación de la Sierra', teatro: 'Teatro de la Zarzuela', cineverano: 'Cine Azahar', cine: 'Cine Ideal', pena: 'La Grada', musica: 'La Lira', casino: 'La Unión', museo: 'Museo de la Sierra', futbol: 'El Coso', hotel: 'Hotel de la Sierra',
+  farmacia: 'Farmacia de la Plaza', estacion: 'Estación de la Sierra', teatro: 'Teatro de la Zarzuela', cineverano: 'Cine Azahar', cine: 'Cine Ideal', pena: 'La Grada', musica: 'La Lira', casino: 'La Unión', pianobar: 'El Nocturno', museo: 'Museo de la Sierra', futbol: 'El Coso', hotel: 'Hotel de la Sierra',
   tienda: 'Casa Lola', bar: 'Bar Antonio', horno: 'Horno de Carmen', quiosco: 'La Fresa', churreria: 'La Rueda', ferreteria: 'El Tornillo', mercado: 'Mercado de la Plaza', peluqueria: 'Rizos',
   confiteria: 'La Yema', azulejos: 'El Alfar', estanco: 'El Sello', merceria: 'El Dedal',
   ropa: 'La Aguja', restaurante: 'La Cuchara', libreria: 'El Marcapáginas', super: 'La Cesta', caja: 'La Hucha', cortijo: 'Cortijo de la Encina', chalet: 'Villa Rosario', patio: 'Patio de las Macetas',
@@ -361,7 +363,7 @@ function clean(t) {
   if (t.hoy && !(typeof t.hoy.d === 'string' && num(t.hoy.n) > 0)) delete t.hoy;
   if (!Array.isArray(t.open)) t.open = [];
   if (t.ermita && !(num(t.ermita.x, -1) >= 0 && num(t.ermita.y, -1) >= 0 && t.ermita.x < N - EW && t.ermita.y < N - EW && [0, 1, 2, 3].includes(t.ermita.r))) delete t.ermita;
-  if (t.ermita) conNombre(t.ermita);
+  if (t.ermita) conNombre(t.ermita); leeFavs(t);
   for (const k of ['id', 'name']) if (typeof t[k] !== 'string') delete t[k];
   return t;
 }
@@ -389,7 +391,7 @@ export function town() {
 export function saveTown(t) {
   t.peak = Math.max(t.peak || 0, population(t));
   for (const b of BUILD) if (b.need && b.need <= t.peak && !t.open.includes(b.id)) t.open.push(b.id);
-  set('pueblo', t);
+  escribeFavs(t); set('pueblo', t);
 }
 
 // ---------------- Varios pueblos ----------------

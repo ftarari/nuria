@@ -59,43 +59,64 @@ export function settings() {
   const { missionLen, ...s } = get('settings', {});
   // Hasta la 6.6 la misión era de 8, 10 o 12 retos, más cortos que los de ahora: se cambia por la que dura lo mismo
   if (missionLen && !s.retos) s.retos = { 8: 5, 12: 8 }[missionLen] || 6;
-  return { ...DEFAULTS, ...s, themes: { ...DEFAULTS.themes, ...(s.themes || {}) }, fams: { ...DEFAULTS.fams, ...(s.fams || {}) }, off: { ...(s.off || {}) }, clock: { ...(s.clock || {}) }, noHelp: { ...(s.noHelp || {}) }, fav: Array.isArray(s.fav) ? [...s.fav] : [] };
+  return { ...DEFAULTS, ...s, themes: { ...DEFAULTS.themes, ...(s.themes || {}) }, fams: { ...DEFAULTS.fams, ...(s.fams || {}) }, off: { ...(s.off || {}) }, clock: { ...(s.clock || {}) }, noHelp: { ...(s.noHelp || {}) }, modo: { ...(s.modo || {}) }, fav: Array.isArray(s.fav) ? [...s.fav] : [] };
 }
 export function saveSettings(s) { set('settings', s); }
 
 // Desde la 7.1 algunos juegos son uno solo: aquí está en cuál han quedado los de antes. Lo que se había elegido en ellos (favorito,
 // quitado, reloj, nivel) pasa al nuevo una vez, al abrir la app o al recuperar una copia; el historial se queda como estaba y se suma
 // al leerlo (progreso.js)
-export const JUNTOS = { recordar: 'memoria', emparejar: 'memoria', donde: 'memoria', secuencia_img: 'memoria', atril: 'formar', vecinas: 'formar' };
+export const JUNTOS = { recordar: 'memoria', emparejar: 'memoria', donde: 'memoria', secuencia_img: 'memoria', atril: 'formar', vecinas: 'formar', parejas_son: 'parejas' };
+// Los de música que se quitaron en la 9.0 y el que ocupa el sitio de cada uno. Son otros juegos, así que solo pasa que fuera favorito:
+// ni el nivel ni las estadísticas dicen nada del nuevo
+const EN_SU_SITIO = { melodia: 'tocar', distinto: 'cambiada' };
 export const ahora = (id) => JUNTOS[id] || id;
-function junta() {
-  const s = get('settings', null), lv = get('gameLv', null), du = get('duelos', null), viejos = Object.keys(JUNTOS), nuevos = [...new Set(Object.values(JUNTOS))];
+// Un juego con dos opciones guarda lo de la segunda (nivel, reloj, instrucciones) con otra clave: «parejas:sonidos». De qué juego es una clave
+export const juegoDe = (clave) => ahora(String(clave).split(':')[0]);
+// Nivel propio de cada juego elegido desde «Juegos». Los de leer música empiezan por el principio
+const DESDE_CERO = ['tocar', 'cambiada', 'revuelta'];
+export const nivelJuego = (clave) => get('gameLv', {})[clave] || { level: DESDE_CERO.includes(clave) ? 1 : 3, lowRun: 0 };
+// de: de dónde se lee y dónde se guarda. Sin decir nada, en este aparato; alFormato() lo hace con lo que llega de otro (js/union/)
+const AQUI = { get, set, del };
+function junta({ get, set, del } = AQUI) {
+  const s = get('settings', null), lv = get('gameLv', null), du = get('duelos', null), viejos = [...Object.keys(JUNTOS), ...Object.keys(EN_SU_SITIO)];
+  const nuevos = ['memoria', 'formar']; // «Parejas» ya estaba: lo suyo se queda como esté
   const tiene = (o) => isObj(o) && viejos.some((id) => id in o), quita = (o) => viejos.forEach((id) => delete o[id]), de = (n) => viejos.filter((id) => JUNTOS[id] === n);
-  if (isObj(s) && ((Array.isArray(s.fav) && s.fav.some((id) => JUNTOS[id])) || tiene(s.off) || tiene(s.clock) || tiene(s.noHelp))) {
-    if (Array.isArray(s.fav)) s.fav = [...new Set(s.fav.map(ahora))];
+  if (isObj(s) && ((Array.isArray(s.fav) && s.fav.some((id) => viejos.includes(id))) || tiene(s.off) || tiene(s.clock) || tiene(s.noHelp))) {
+    if (Array.isArray(s.fav)) {
+      if (s.fav.includes('parejas_son') && !s.fav.includes('parejas')) s.modo = { parejas: 'parejas:sonidos', ...(s.modo || {}) }; // se abrirá por los sonidos
+      s.fav = [...new Set(s.fav.map((id) => EN_SU_SITIO[id] || ahora(id)))];
+    }
     // Solo se queda quitado si lo estaban todos; las instrucciones, que son otras, vuelven a salir
     if (isObj(s.off)) { nuevos.forEach((n) => { if (de(n).every((id) => s.off[id])) s.off[n] = 1; }); quita(s.off); }
-    if (isObj(s.clock)) { if (de('formar').some((id) => s.clock[id])) s.clock.formar = 1; quita(s.clock); }
+    if (isObj(s.clock)) { if (de('formar').some((id) => s.clock[id])) s.clock.formar = 1; if (s.clock.parejas_son) s.clock['parejas:sonidos'] = 1; quita(s.clock); }
     if (isObj(s.noHelp)) quita(s.noHelp);
     set('settings', s);
   }
   if (tiene(lv)) {
     // Se empieza en la media de los niveles que se llevaban. En el de memoria, uno menos: pregunta por más cosas a la vez
     nuevos.forEach((n) => { const l = de(n).map((id) => lv[id] && +lv[id].level).filter((x) => x > 0); if (l.length && !lv[n]) lv[n] = { level: Math.max(1, Math.round(l.reduce((a, x) => a + x, 0) / l.length) - (n === 'memoria' ? 1 : 0)), lowRun: 0 }; });
+    if (lv.parejas_son && !lv['parejas:sonidos']) lv['parejas:sonidos'] = lv.parejas_son;
     quita(lv); set('gameLv', lv);
   }
+  // Los mejores tiempos y el nivel más alto de «Parejas de sonidos»
+  const pasa = (o) => { if (!isObj(o) || !o.parejas_son) return false; o['parejas:sonidos'] ??= o.parejas_son; delete o.parejas_son; return true; };
+  const ti = get('times', null), lo = get('logros', null); if (pasa(ti)) set('times', ti); if (isObj(lo) && pasa(lo.nv)) set('logros', lo);
   // Partidas a dos: se suman las ganadas, empatadas y perdidas, y las que estaban a medias se pierden
-  const suma = (o) => { if (!tiene(o)) return; for (const id of viejos) for (const k in o[id] || {}) { const n = o[ahora(id)] ||= {}, v = o[id][k]; n[k] = Array.isArray(v) ? v.map((x, i) => x + ((n[k] || [])[i] || 0)) : v + (n[k] || 0); } quita(o); };
+  // («Parejas de sonidos» sigue siendo una partida aparte entre varios: se queda con lo suyo)
+  const deDos = Object.keys(JUNTOS).filter((id) => id !== 'parejas_son'), hayDos = (o) => isObj(o) && deDos.some((id) => id in o), quitaDos = (o) => deDos.forEach((id) => delete o[id]);
+  const suma = (o) => { if (!hayDos(o)) return; for (const id of deDos) for (const k in o[id] || {}) { const n = o[ahora(id)] ||= {}, v = o[id][k]; n[k] = Array.isArray(v) ? v.map((x, i) => x + ((n[k] || [])[i] || 0)) : v + (n[k] || 0); } quitaDos(o); };
   if (isObj(du)) {
     const antes = JSON.stringify(du); suma(du.bot); Object.values(du.dos || {}).forEach(suma);
-    if (tiene(du.lv)) { du.lv.formar ||= du.lv.atril || du.lv.vecinas; } ['lv', 'opts', 'save'].forEach((k) => { if (tiene(du[k])) quita(du[k]); });
+    if (hayDos(du.lv)) { du.lv.formar ||= du.lv.atril || du.lv.vecinas; } ['lv', 'opts', 'save'].forEach((k) => { if (hayDos(du[k])) quitaDos(du[k]); });
     if (JSON.stringify(du) !== antes) set('duelos', du);
   }
-  aVarios();
+  aVarios({ get, set, del });
 }
+export function alFormato(d) { junta({ get: (k, def) => (k in d ? d[k] : def), set: (k, v) => { d[k] = v; }, del: (k) => { delete d[k]; } }); return d; }
 // Hasta la 7.2, los juegos a dos guardaban lo suyo en «duelos». Ahora van con los de mesa, en «clasicos»: pasan los nombres, el nivel del
 // rival y las partidas ganadas; las que estaban a medias se pierden
-function aVarios() {
+function aVarios({ get, set, del }) {
   const du = get('duelos', null); if (!isObj(du)) return;
   const x = get('clasicos', null) || {}, llano = (n) => String(n).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const nombres = (Array.isArray(du.names) ? du.names : []).filter((n) => typeof n === 'string' && n.trim());
@@ -228,13 +249,16 @@ export function streak() {
 }
 export function resetAll() {
   for (const k of ['days', 'recent', 'best', 'day', 'times']) del(k);
+  if (!get('union', null)) del('unionAntes'); // separado de los demás, lo que se borra aquí no se borra en ellos si se vuelve a unir
 }
 
 // Copia de seguridad: todo el progreso en un archivo para pasarlo a otro móvil
 // Versión 2: el pueblo pasa a 10 × 10. Versión 3: retícula fina, con lista de edificios y calles.
 // Versión 4: terreno ampliable, con alturas y ríos. Las copias de versión 1 a 3 se siguen pudiendo recuperar: el pueblo se convierte al abrirlo.
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
-const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo'];
+// Al añadir una clave hay que decidir también cómo se junta lo de dos aparatos: js/union/mezcla.js, al final (si no se dice nada y ha
+// cambiado en los dos, se queda lo de este). Y si cambia la forma de algo ya guardado, el cambio va en junta(), que también se le hace a lo que llega
+export const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo'];
 // Lo que no traen las copias de versiones anteriores: al recuperar una de esas, se queda lo que haya
 const NUEVAS = new Set(['juntos', 'retales', 'armario', 'solfeo']);
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
@@ -261,6 +285,7 @@ export function checkBackup(obj) {
 export function importProgress(obj) {
   checkBackup(obj);
   for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else if (!NUEVAS.has(k)) del(k); }
+  del('union'); del('unionAntes'); // con lo de la copia, este aparato va otra vez por su cuenta: si no, lo viejo se llevaría por delante lo de los demás (js/union/)
   for (const k of ['puebloFoto', 'pueblosFotos']) del(k); // eran las de los pueblos que había antes; se hacen otras al entrar
   junta();
 }

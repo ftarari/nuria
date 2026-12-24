@@ -9,7 +9,7 @@ const tramo = (h, a, b, c, d) => lim(Math.min((h - a) / (b - a), (d - h) / (d - 
 // Edificios que suenan: qué fondo y con cuánta fuerza
 const SUENA = {
   mercado: ['mercado', 1], abastos: ['mercado', 1], churreria: ['gente', 0.7], escuela: ['ninos', 0.8], colegio: ['ninos', 1], infantil: ['ninos', 0.7], parque: ['ninos', 0.8], piscina: ['ninos', 1], futbol: ['ninos', 0.8],
-  bar: ['gente', 1], restaurante: ['gente', 0.9], kiosco: ['gente', 0.7], caseta: ['gente', 1], plaza: ['gente', 0.7], cineverano: ['gente', 0.6], cine: ['gente', 0.6], teatro: ['gente', 0.5], pena: ['gente', 1], casino: ['gente', 0.8], confiteria: ['gente', 0.5], musica: ['gente', 0.4],
+  bar: ['gente', 1], restaurante: ['gente', 0.9], kiosco: ['gente', 0.7], caseta: ['gente', 1], plaza: ['gente', 0.7], cineverano: ['gente', 0.6], cine: ['gente', 0.6], teatro: ['gente', 0.5], pena: ['gente', 1], casino: ['gente', 0.8], pianobar: ['gente', 0.6], confiteria: ['gente', 0.5], musica: ['gente', 0.4],
   gallinero: ['gallinas', 1], cortijo: ['gallinas', 0.6], ovejas: ['rebano', 1], dehesa: ['rebano', 0.5],
 };
 const CAMPANA = [...IGLESIAS, 'convento', 'ermita', 'torre']; // de más a menos: toca la primera que haya

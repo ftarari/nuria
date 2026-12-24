@@ -11,7 +11,7 @@
 .cs .pv-harvest svg:last-child,.cs .pv-harvest>svg{width:24px;height:24px;margin:0;color:var(--green)}
 .cs .pv-build svg{width:24px;height:24px}
 .cs-bar>button{white-space:nowrap}
-@media (max-width:440px){.cs-bar{gap:8px;width:100%}.cs-bar>button{flex:1 1 0;flex-direction:column;gap:2px;min-height:60px;padding:6px 4px 7px;border-radius:20px;font-size:.98rem;line-height:1.1}.cs-bar .pv-build svg,.cs-bar .pv-harvest>svg{width:25px;height:25px}}
+@media (max-width:440px){.cs-bar{gap:8px;width:100%}.cs-bar>button{flex:1 1 0;flex-direction:column;gap:2px;min-height:60px;padding:6px 4px 7px;border-radius:20px;font-size:min(.98rem,4.2vw);line-height:1.1}.cs-bar>button.cs-anda{flex-grow:1.85;padding:6px 2px 7px}.cs-bar .pv-build svg,.cs-bar .pv-harvest>svg{width:25px;height:25px}}
 .cs-mini{flex:none;border-radius:14px;background:var(--bg)}
 .pv-card .cs-mini{background:transparent}
 .pv-card.off .cs-mini{opacity:.6}
@@ -128,7 +128,7 @@
 .pv-ir button:active{transform:scale(.97)}
 .pv-ir button{white-space:nowrap}
 @media (max-width:420px){.pv-ir{gap:6px}.pv-ir button{padding:0 11px 0 8px;gap:4px;font-size:.92rem}.pv-ir svg{width:19px;height:19px}}
-.pv-pie .pv-tools,.pv-pie .pv-bottom,.pv-pie .pv-goal,.pv-pie .pv-more{display:none}
+.pv-pie .pv-tools,.pv-pie .pv-modos,.pv-pie .pv-bottom,.pv-pie .pv-goal,.pv-pie .pv-more{display:none}
 .pv-pie .pv-title{pointer-events:none}
 .cs-letrero{position:absolute;left:0;top:0;padding:6px 12px 7px;border-radius:12px;border:0;background:var(--deep,var(--night));color:#fff;font:700 .88rem/1.15 var(--sans);white-space:nowrap;box-shadow:var(--shadow);will-change:transform;text-align:center}
 .cs-letrero small{display:block;font-weight:600;font-size:.76rem;opacity:.85}

@@ -1,61 +1,42 @@
-// «Sala de música»: el curso y las partituras. Cada lección la hace andar clase.js y cada partitura, atril.js
+// «Sala de música»: el curso y las partituras. Las lecciones y la práctica, en curso.js; cada partitura, en atril.js
 import { h, tap, openSheet, hideSheet, toast, ICON } from '../ui.js';
-import { LECCIONES, BLOQUES, leccion } from './lecciones.js';
-import { clase, repaso } from './clase.js';
+import { karaokeBoton } from '../karaoke/entrada.js';
+import { aprender, practicar, deClase, suelta } from './curso.js';
 import { atril } from './atril.js';
 import { normaliza } from './obra.js';
 import { OBRAS } from './obras.js';
+import { INSTRUMENTOS } from './voces.js';
 import { lista, xmlDe, guarda, nombra, quita, lo, pon } from './almacen.js';
 import { pide, puede, descomprime } from './taller.js';
 import { repasa } from './dudas.js';
 import { falla, noVale, miraPdf, porQuePdf, queSirve, explica, enlace, pinta, pintaVarias } from './avisos.js';
-import { confetti } from '../anim.js';
 
 const dib = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const MAS = dib('<path d="M6 12h12M12 6v12"/>'), PAPEL = dib('<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M11 16.2V10l3.5-1v5.8"/><circle cx="9.7" cy="16.3" r="1.3"/><circle cx="13.2" cy="15" r="1.3"/>');
+const PAPEL = dib('<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M11 16.2V10l3.5-1v5.8"/><circle cx="9.7" cy="16.3" r="1.3"/><circle cx="13.2" cy="15" r="1.3"/>');
 const boton = (t, fn, cls = '') => tap(h('button', { class: 'btn ' + cls, type: 'button' }, t), fn, 300);
 const una = (fn) => { try { return fn(); } catch (e) { console.warn('solfeo', e); return null; } };
 
 export function pantalla(sub, ctx) {
   const [que, id] = sub.split('/');
-  if (que === 'leccion') {
-    const l = id === 'repaso' ? repaso(lo().lec) : leccion(id);
-    if (l) return deClase(l, ctx);
-  }
+  if (que === 'leccion' || que === 'practica') { const l = suelta(que, id); if (l) return deClase(l, ctx); }
   if (que === 'obra') return deObra(id, ctx);
   return portada(ctx);
 }
 
-// Con conexión, deja guardado lo que hace falta para usarlo luego sin ella (en el ensayo, por ejemplo): son 6 MB, una sola vez.
+// Con conexión, deja guardado lo que hace falta para usarlo luego sin ella (en el ensayo, por ejemplo): son 11 MB, una sola vez.
 // Con datos del móvil o con el ahorro de datos puesto, solo las obras, que no pesan; lo demás se guarda al usarlo
 async function guardaTodo() {
   if (!navigator.serviceWorker || !navigator.serviceWorker.controller || !navigator.onLine) return;
   const c = navigator.connection || {}, l = OBRAS.map((o) => `obras/${o.archivo}`);
-  if (!c.saveData && c.type !== 'cellular') l.push('verovio-1', 'coro-1', 'piano-1', 'lector-1');
+  if (!c.saveData && c.type !== 'cellular') l.push('verovio-1', ...Object.values(INSTRUMENTOS).map((i) => i.archivo), 'lector-1');
   for (const n of l) { const u = `musica/solfeo/${n}.bin`; try { if (!await caches.match(u)) await fetch(u); } catch (e) { return; } }
 }
-// ---------------- Portada: aprender y partituras ----------------
+// ---------------- Portada: aprender, practicar, jugar y partituras ----------------
 function portada(ctx) {
-  const { layout, appbar, pager, go } = ctx, st = lo();
-  const w = layout({ bar: appbar({ title: 'Sala de música' }), tab: 'solfeo', cls: 'fill solfeo' });
-  let vivo = true, misObras = null;
-  const hechas = st.lec, sig = LECCIONES.find((l) => !hechas[l.id]), n = LECCIONES.filter((l) => hechas[l.id]).length;
-  const p = pager(w, [['Aprender', aprender], ['Partituras', (x) => { misObras = x; partituras(x); }]], 'solfeo');
-
-  function aprender(pg) {
-    const rep = repaso(hechas);
-    const cab = h('section', { class: 'sol-hero' }, h('h2', {}, sig ? (n ? 'Siguiente lección' : 'Empezar desde cero') : 'Curso terminado'), h('p', {}, sig ? `${sig.n}: ${sig.d.charAt(0).toLowerCase()}${sig.d.slice(1)}.` : 'Ya puedes seguir tu línea en una partitura. Repasa cuando quieras.'),
-      h('div', { class: 'dots', 'aria-label': `${n} de ${LECCIONES.length} lecciones hechas` }, ...LECCIONES.map((l) => h('i', { class: hechas[l.id] ? 'on' : '' }))),
-      h('div', { class: 'row' }, boton(sig ? (n ? 'Seguir' : 'Empezar') : 'Ir a las partituras', () => (sig ? go('solfeo/leccion/' + sig.id) : p.show(1, true))), rep ? boton('Repasar notas', () => go('solfeo/leccion/repaso'), 'claro') : null));
-    pg.append(cab);
-    for (const [b, nom] of BLOQUES) {
-      const l = LECCIONES.filter((x) => x.b === b);
-      pg.append(h('h3', { class: 'lhead' }, nom), h('div', { class: 'list' }, ...l.map((x) => {
-        const i = LECCIONES.indexOf(x) + 1, ok = !!hechas[x.id];
-        return tap(h('button', { class: 'lrow nav sol-lec' + (ok ? ' ok' : x === sig ? ' sig' : ''), type: 'button' }, h('span', { class: 'sol-num', html: ok ? ICON.check : String(i) }), h('span', { class: 'lt' }, h('b', {}, x.n), h('small', {}, x.d)), ok ? h('span', { class: 'sr' }, 'Hecha') : null, h('span', { class: 'chev', html: ICON.chev })), () => go('solfeo/leccion/' + x.id));
-      })));
-    }
-  }
+  const { layout, appbar, pager, go, karaoke } = ctx;
+  const w = layout({ bar: appbar({ title: 'Sala de música', right: karaokeBoton(karaoke) }), tab: 'solfeo', cls: 'fill solfeo' });
+  let vivo = true;
+  const p = pager(w, [['Aprender', (x) => aprender(x, { go, partituras: () => p.show(3, true) })], ['Practicar', (x) => practicar(x, { go })], ['Jugar', ctx.jugar], ['Partituras', partituras]], 'solfeo');
 
   async function partituras(pg) {
     const entra = h('input', { type: 'file', multiple: true, hidden: true, 'aria-hidden': 'true', tabindex: '-1' });
@@ -165,18 +146,4 @@ function deObra(id, ctx) {
 function pregunta(ficha, volver) {
   const no = tap(h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Dejarla'), hideSheet);
   openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Borrar esta partitura?'), h('p', { class: 'ex' }, `«${ficha.titulo}» se borrará de este aparato. El archivo original no se toca.`), boton('Borrarla', async () => { hideSheet(); await quita(ficha.id).catch(() => {}); volver(); }), no));
-}
-
-// ---------------- Una lección ----------------
-function deClase(l, ctx) {
-  const { go } = ctx;
-  return clase(ctx, l, { salir: () => go('solfeo'), fin: (r, pinta, { boton: b, pie }) => {
-    const nueva = l.id !== 'repaso' && !lo().lec[l.id];
-    if (l.id !== 'repaso') pon({ lec: { ...lo().lec, [l.id]: Math.max(1, lo().lec[l.id] || 0, Math.round(100 * r.bien / Math.max(1, r.de))) } });
-    const i = LECCIONES.indexOf(l), sig = i >= 0 ? LECCIONES[i + 1] : null, n = LECCIONES.filter((x) => lo().lec[x.id]).length;
-    pinta(h('div', { class: 'sol-fin' }, h('span', { class: 'sol-sello', html: ICON.check }), h('h2', {}, l.id === 'repaso' ? 'Repaso hecho' : sig || n < LECCIONES.length ? 'Lección hecha' : 'Has terminado el curso'),
-      h('p', { class: 'sol-x' }, `${r.de ? `Has acertado ${r.bien} de ${r.de} a la primera. ` : ''}${sig ? `La siguiente es «${sig.n}».` : l.obra ? 'Ahora, esa misma obra entera, con las cuatro voces.' : ''}`)), h('div', { class: 'grow' }),
-      pie(l.obra ? b('Abrir la partitura', () => go('solfeo/obra/' + l.obra)) : sig ? b('Siguiente lección', () => go('solfeo/leccion/' + sig.id)) : null, b(l.id === 'repaso' ? 'Terminar' : 'Dejarlo por hoy', () => go('solfeo'), l.id === 'repaso' ? '' : 'ghost')));
-    if (nueva) confetti(30);
-  } });
 }

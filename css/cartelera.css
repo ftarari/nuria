@@ -20,7 +20,7 @@
 .ct-x{width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;flex:none}
 .ct-x svg{width:20px;height:20px}
 @media (max-width:400px){.ct-tira{font-size:.88rem;padding-left:12px}.ct-m{gap:6px}}
-.ct-viendo .pv-bar,.ct-viendo .pv-ir,.ct-viendo .pv-goal,.ct-viendo .en-chip{visibility:hidden}
+.ct-viendo .pv-bar,.ct-viendo .pv-ir,.ct-viendo .pa,.ct-viendo .pv-modos,.ct-viendo .pv-goal,.ct-viendo .en-chip{visibility:hidden}
 
 /* Ver de cerca la película, la función o los cuadros (js/temas/visor.js) */
 .ct-visor{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column;pointer-events:auto;color:#F4EDE0;background:#141014;animation:ct-entra .28s ease-out}

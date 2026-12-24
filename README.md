@@ -19,8 +19,9 @@ nunca hace falta saber nada de antemano.
 - Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
 - En Ajustes → Copia de seguridad se puede guardar todo el progreso en un archivo y recuperarlo en otro móvil.
-- En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas de sonidos. Se guardan solo en ese móvil y, si se quiere, en la copia de seguridad: no se suben a ningún sitio ni están en este repositorio.
+- En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas, que se juega con imágenes o con sonidos. Se guardan solo en ese móvil y, si se quiere, en la copia de seguridad: no se suben a ningún sitio ni están en este repositorio.
 - Música tranquila de fondo (piano, guitarra y cuarteto) y efectos al jugar. En Ajustes → Sonido hay un interruptor para cada cosa y otro que lo quita todo. La música se calla sola en el pueblo, que tiene sus propios sonidos, y en los juegos de música, y cada pieza se descarga cuando le toca (unos 2 MB).
+- Karaoke, en la pestaña Música y en el piano bar del pueblo: dieciocho canciones de dominio público con la letra a compás, en el tono y a la velocidad que se quiera, y las canciones propias, a las que se pega la letra y se marca una vez cuándo empieza cada verso. Con el micrófono encendido se ve si la voz va afinada; no se graba ni sale del aparato. De dónde sale cada canción: `musica/karaoke/LICENCIAS.txt`.
 - Juegos con sonido (grupo «Música»). Si en Ajustes → Sonido se quita el sonido, no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
 - Botón «Salir» en la pantalla principal. En Android cierra la app, y el gesto «Atrás» vuelve a la pantalla anterior (durante un reto pregunta antes de parar). En iPhone, Apple no deja que una app web se cierre sola, así que el botón explica cómo salir.
 
@@ -31,7 +32,10 @@ nunca hace falta saber nada de antemano.
 | Palabras | Palabra escondida, Tablero de palabras, Formar palabras, Crucigrama, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Letras desordenadas, Analogías |
 | Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan, Problema lógico |
 | Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, ¿Qué recuerdas? |
-| Música | Eco de campanas, Toca la melodía, Palmas a compás, Campanas en orden, Parejas de sonidos, ¿Cuál suena distinto? |
+| Música | Toca la melodía, La nota cambiada, Partitura revuelta, Eco de campanas, Campanas en orden, Palmas a compás |
+
+Los de «Música» y Parejas con sonidos salen también en la Sala de música, en la pestaña «Jugar». Las melodías conocidas de «Toca la melodía», «La nota cambiada» y
+«Partitura revuelta» están en `js/ex/lectura-melodias.js`, y las saca `tools/melodias.mjs` de `js/melodias.js`; las difíciles son frases de contralto de los corales de Bach.
 
 Las imágenes de «Las diferencias», «Colorear por números» y «Puzle» las reparte `js/laminas.js`: escenas dibujadas para NurIA
 (`js/escenas/`), cuatro cuadros retocados y una selección de fotos y cuadros luminosos de los temas. Al cargarlas se comprueba
@@ -114,7 +118,13 @@ Los pueblos de versiones anteriores (6 × 8 y 10 × 10 solares, y 48 × 48 casil
 
 ### Pasear y tener casa
 
-Con «Pasear» se baja a la calle y el pueblo se ve a la altura de los ojos: se anda con la palanca o tocando el suelo, por las calles,
+El pueblo tiene dos modos, siempre a la vista arriba. En «Pasear», que es como se entra, tocar el pueblo solo dice adónde ir; en «Construir» se
+pone, se mueve y se quita. Paseando, abajo están los accesos directos (`js/pueblo-accesos.js`): la casa propia, los favoritos y los sitios
+principales, que salen solos de lo que hay construido, y la lista de todos. Los favoritos se guardan con el pueblo (`favs`, en
+`js/pueblo-favoritos.js`). Al elegir un sitio, desde ahí o tocándolo, el personaje va andando y se decide cómo verlo: desde arriba, en primera
+persona o llegar ya; se puede cambiar de una vista a otra por el camino.
+
+En primera persona se baja a la calle y el pueblo se ve a la altura de los ojos: se anda con la palanca o tocando el suelo, por las calles,
 las plazas y el campo, y los vecinos saludan. De cerca, el suelo, la cal, las tejas y la piedra tienen su propio relieve.
 
 Se entra también en los edificios en los que se entra de verdad: iglesias, tiendas, bar, plaza de abastos, ayuntamiento, colegio,
@@ -123,8 +133,7 @@ ventanas), tienen vecinos que hablan y sitios para sentarse, y solo hay uno mont
 alejarse. Cada edificio es una ficha en `js/visitas/sitios*.js` (salas, pasos y muebles); `montaje.js` la levanta, `huecos.js` saca las
 puertas y ventanas del modelo de fuera, `detalles.js` pone lo pequeño y `sol.js`, la luz del suelo. Un edificio sin ficha sigue cerrado.
 
-Desde arriba, un letrero dice dónde está el personaje de quien juega; tocándolo, y después cualquier sitio del pueblo, va andando hasta
-allí. En las casas a medida se entra: tienen habitaciones, escalera y azotea.
+Desde arriba, un letrero dice dónde está el personaje de quien juega. En las casas a medida se entra: tienen habitaciones, escalera y azotea.
 
 «Mi casa» es un edificio más del pueblo, igual por dentro y por fuera, que se pone, se mueve, se gira y se pega a las vecinas. Hay seis casas, desde una encalada de tres estancias hasta un cortijo, que se
 amueblan con más de 200 muebles y objetos, casi todos antiguos y de pueblo. Se arrastran con el dedo y se arriman solos a la pared o a
@@ -182,6 +191,10 @@ Hay dos cines: el de verano (`cineverano`) y el de sala (`cine`). En `js/pueblo-
 La confitería, el estanco, la mercería, el taller de azulejos, la peña bética, la casa de la música y el casino están en `js/pueblo-modelos5.js`. Los
 dulces del mostrador de la confitería y su pizarra cambian con el calendario, o con la fiesta que se elija en los ajustes: `epoca()` y `DULCES`, en
 `js/dulces.js`. En la fachada de la casa de la música está escrito el comienzo de la «Oda a la alegría», de Beethoven (`ODA`).
+
+El piano bar (`pianobar`) está en `js/pueblo-modelos6.js` y su música, en `js/piano/`: `almacen.js` guarda en el aparato las canciones que añade ella (no van en la
+copia de seguridad ni salen de él), `casa.js` trae las doce piezas de serie, con su autor y su licencia, `musica.js` las toca, `panel.js` es donde se elige qué suena
+y `sala.js` lo une con el interior. Los mp3 de serie están en `pianobar/`, se bajan al escucharlos por primera vez y se rehacen con `tools/make_pianobar.py`.
 
 La feria va de miércoles a domingo, la última semana de agosto. `js/pueblo-ferial.js` busca un llano junto a una calle, el mayor que haya, y
 monta lo que quepa: portada, casetas con farolillos, tablao, paseo de caballos, noria, tiovivo y puestos (`js/pueblo-feria.js`). No ocupa
@@ -262,8 +275,9 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/iconos.js` | El icono de cada juego, dibujado en SVG a varios colores. Los colores salen de `tools/make_temas.py` |
 | `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
 | `js/retales.js` | Los retales: cuántos da cada partida de mesa o de cartas, cuántos hay, y `gana()` y `gasta()`. `ARMARIO` pasa a `true` cuando se puedan gastar |
-| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js`, `js/pueblo-modelos5.js`, `js/dulces.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
+| `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js`, `js/pueblo-modelos5.js`, `js/pueblo-modelos6.js`, `js/dulces.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/libre/`, `js/pueblo-libre.js`, `js/pueblo-suelto.js`, `js/pueblo-obra.js`, `js/pueblo-plazas.js` | El pueblo sin cuadrícula: `js/libre/` tiene las reglas y las formas, en metros (`trazado.js`, calles; `solares.js`, el sitio de cada casa; `planos.js`, sus habitaciones; `casa-fuera.js` y `casa-dentro.js`, su dibujo; `hogar.js`, «Mi casa»; `plazas.js`); `pueblo-libre.js` dice qué se puede hacer, qué cuesta y cómo se guarda (`calles` y, en `objs`, las casas con `L`); `pueblo-suelto.js` lo dibuja y `pueblo-obra.js` es la pantalla |
+| `js/pueblo-accesos.js`, `js/pueblo-favoritos.js` | Los accesos directos del modo «Pasear»: la fila de abajo, la lista de todos los sitios, las estrellas y cómo se guardan los favoritos con cada pueblo |
 | `js/pueblo-red.js`, `js/pueblo-guia.js`, `js/pueblo-plano.js`, `js/pueblo-luz.js` | Por dónde se anda, mandar al personaje desde arriba, el plano para aparatos sin 3D y la luz de cada hora |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-muebles4.js`, `js/casa-solera.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble. Lo que va dibujado (telas, tablas pintadas, azulejo, losas) sale de `js/casa-solera.js`: cada dibujo se pinta y ocupa memoria solo si hay algo puesto que lo lleve |
@@ -330,6 +344,9 @@ corales de J. S. Bach. Autores y licencias, en `tools/ambiente/CREDITOS-SITIOS.m
 
 La música de fondo (`musica/`) son grabaciones de dominio público o con licencias CC0, CC BY o CC BY-SA, casi todas de
 [Musopen](https://musopen.org). Autores y licencias, en `tools/musica/CREDITOS.md`; cómo se preparan, en `tools/musica/bajar.py` y `piezas.py`.
+
+La música de la casa del piano bar (`pianobar/`) son doce piezas con licencias CC0 o CC BY, de archive.org. Título, autor, licencia y página de cada
+una, en `js/piano/casa.js`; se leen en Ajustes → Acerca de NurIA → Créditos. Cómo se preparan, en `tools/make_pianobar.py`.
 
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
 y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Acerca de NurIA → Créditos.

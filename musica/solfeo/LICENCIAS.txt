@@ -13,13 +13,29 @@ verovio-1.bin (JavaScript comprimido con gzip)
   https://github.com/rism-digital/verovio/tree/version-6.5.0. Para usar otra versión basta con poner aquí ese mismo archivo de la
   versión que se quiera, comprimido con gzip. Dibuja con la fuente Leipzig (SIL Open Font License 1.1).
 
-coro-1.bin y piano-1.bin
-  Notas sueltas de «choir aahs» y «acoustic grand piano» de FluidR3 GM, de Frank Wen, tomadas de
-  https://github.com/gleitz/midi-js-soundfonts. Licencia CC BY 3.0, https://creativecommons.org/licenses/by/3.0/.
-  Una de cada tres, en MP3 y unidas en un solo archivo (tools/lector/sonidos.py).
+coro-2.bin
+  Choir samples derived from VocalSet (Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0,
+  https://doi.org/10.5281/zenodo.1442513 — epic-choir by thepok, https://github.com/thepok/epic-choir (CC BY 4.0).
+  Licencia CC BY 4.0, https://creativecommons.org/licenses/by/4.0/.
+  Cambios: solo la vocal «a» en mezzoforte, sin la entrada, afinadas, igualadas de volumen, con los agudos algo más bajos y con un
+  trozo que se repite. Las tres más graves de los bajos y las tres más graves de las contraltos (mi, fa♯ y sol♯) no están en epic-choir: se han
+  hecho juntando a siete cantantes de VocalSet, llevados a esa nota con WORLD. Los autores no avalan este uso.
+
+piano-2.bin y organo-2.bin
+  Notas del Steinway B y del órgano de tubos de Versilian Community Sample Library, de Versilian Studios y colaboradores,
+  https://github.com/sgossner/VCSL. Dominio público (CC0 1.0).
+
+cuerda-2.bin y viento-2.bin
+  Secciones de violines, violas y violonchelos; flauta, clarinete y fagot de VSCO 2 Community Edition, de Versilian Studios,
+  https://github.com/sgossner/VSCO-2-CE. Dominio público (CC0 1.0).
+
+Estos cinco los hace tools/instrumentos: notas sueltas en MP3, unidas en un solo archivo por instrumento.
 
 obras/*.bin (MusicXML comprimido con gzip)
   Corales de J. S. Bach, de dominio público, en la edición del corpus de music21, https://github.com/cuthbertLab/music21.
+
+js/solfeo/frases.js
+  192 frases sueltas de los corales de J. S. Bach, de dominio público, sacadas del mismo corpus con tools/frases.
 
 Signos del pentagrama de las lecciones (js/solfeo/pauta.js)
   Contornos de la fuente Leipzig, de Etienne Darbellay y Jean-François Marti, que hoy mantiene el proyecto Verovio:

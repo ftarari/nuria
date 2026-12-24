@@ -1,0 +1,17 @@
+/* Aparatos unidos: js/union/pantalla.js */
+.un-que p:first-child{margin-top:0}
+.un-est{display:flex;align-items:center;gap:9px;font-weight:650}
+.un-est .ic{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--green-soft);color:var(--green)}
+.un-est .ic svg{width:16px;height:16px}
+.un-est.mal{color:var(--bad)}
+.un-mas{margin-top:18px}
+.un-pasos{margin:0 0 6px;padding-left:1.3em;line-height:1.45}
+.un-pasos li+li{margin-top:5px}
+.un-espera{margin:12px 0 14px;text-align:center;font-weight:650;color:var(--green)}
+.un-dos{list-style:none;margin:4px 0 12px;padding:0}
+.un-dos li{padding:10px 14px;border-radius:14px;background:var(--green-soft);line-height:1.4}
+.un-dos li+li{margin-top:8px}
+.un-dos b{display:block;color:var(--green)}
+/* Mientras llega lo último, antes de abrir el pueblo: si es un momento, no se ve */
+.un-boot p{color:var(--muted);font-weight:600;opacity:0;animation:un-sale .3s .5s forwards}
+@keyframes un-sale{to{opacity:1}}

@@ -8,7 +8,7 @@
 //   Lo que se construye por un encargo lleva en el pueblo q: el vecino que lo pidió.
 //   abierto = { i: cuál, e: 0 sin leer · 1 leído · 2 cumplido, m: monedas, r: regalo [mueble, color], b: cuántos había al leerlo, j: junto a qué }
 import { plazasDe, town, saveTown, byId, population, statusOf, price, cells, canPlace, terrain, objDims, deTipo, STREETS, N, landPrice, landLeft } from './pueblo-datos.js';
-import { settings, get } from './store.js';
+import { settings, get, juegoDe, nivelJuego } from './store.js';
 import { dayKey, clamp } from './util.js';
 import { worth, allPlus } from './monedas.js';
 import { hogar, mueble } from './casa-datos.js';
@@ -96,7 +96,7 @@ export function propuesta(t, e, m = cells(t)) {
 // ¿Se puede pedir ahora? Lo que cuesta poco comprobar
 function vale(t, x, off, mudo, cuantos) {
   if (x.q >= cuantos) return false;
-  if (x.juega) return !off[x.juega] && !(mudo && CON_SONIDO.includes(x.juega));
+  if (x.juega) return !off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
   if (x.sin && hay(t, x.sin)) return false;
   if (x.con && !hay(t, x.con)) return false;
   if (x.junto && !hay(t, x.junto)) return false;
@@ -106,7 +106,7 @@ function vale(t, x, off, mudo, cuantos) {
 const junto = (t, m, x) => { const l = x.junto.filter((j) => hay(t, [j])).sort(() => Math.random() - 0.5); return l.find((j) => x.pon.some((id) => posibles(t, x).includes(id) && huecoJunto(t, m, byId[id], j))); };
 
 function recompensa(t, s, x) {
-  const lv = clamp(Math.round((get('gameLv', {})[x.juega] || { level: 3 }).level), 1, 10);
+  const lv = clamp(Math.round(nivelJuego(x.juega).level), 1, 10);
   const m = x.juega ? Math.max(PAGA.minJuego, (worth(x.juega, lv) * PAGA.juego) / 100) : clamp((coste(t, x) * PAGA.obra) / 100, PAGA.minObra, PAGA.maxObra); // el plus por variar lo da el juego, no el encargo
   const r = VECINOS[x.q].r.filter(([i]) => mueble[i] && !s.reg.includes(x.q + i));
   // Uno de cada cuatro, un detalle para la casa y la mitad de monedas
@@ -146,7 +146,7 @@ export function repasa(t) {
   s.l = s.l.filter((e) => {
     const x = TODOS[e.i]; if (e.e === 2) return true;
     if (x.q >= cuantos) return false;
-    if (x.juega) return !st.off[x.juega] && !(mudo && CON_SONIDO.includes(x.juega));
+    if (x.juega) return !st.off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
     if (e.e === 0 && x.sin && hay(t, x.sin)) return false; // lo ha construido antes de que se lo pidieran
     return !(e.j && !hay(t, [e.j])) && !(x.con && !hay(t, x.con)) && (x.tierra ? landLeft(t) >= 1 : posibles(t, x).length > 0);
   });

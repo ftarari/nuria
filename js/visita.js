@@ -13,7 +13,7 @@ import { anim } from './anim.js';
 import { VISITAS } from './visita-datos.js';
 
 // Avisos de la primera vez, con el valor que tienen cuando ya se han visto (null: solo se deja como estaba)
-const VISTOS = { nivelVisto: 1, plusVisto: 1, puebloVisto: 3, puebloOido: 1, puebloGuia: 1, encargosVisto: 1, casaVista: 1, musicaDicho: 1, puebloFiestaVista: null };
+const VISTOS = { nivelVisto: 1, plusVisto: 1, puebloVisto: 3, puebloOido: 1, puebloGuia: 2, encargosVisto: 1, casaVista: 1, musicaDicho: 1, puebloFiestaVista: null };
 const CERRAR = '.pv-tray:not([hidden]) :is(.pv-x[aria-label="Cerrar"],.pj-listo)';
 const M = 12, SEP = 16; // margen de la tarjeta con el borde y con lo iluminado
 
@@ -145,7 +145,8 @@ export function creaVisitas({ go, ruta, cambio = () => {} }) {
 
   // ---------- Paradas ----------
   const pestana = (t) => [...app().querySelectorAll('.segtabs>.segtab')].find((x) => x.firstElementChild.textContent === t);
-  const viva = (p) => ruta() !== p.ruta || ((!p.pestana || pestana(p.pestana)) && (cargando() || ((!p.opcional || busca(p.foco).length) && (!p.bandeja || app().querySelector(p.bandeja[1]) || busca(p.bandeja[0]).length)))); // un grupo de juegos sin ninguno puesto no tiene pestaña; sin 3D, faltan botones
+  const antes = (p) => { const b = p.antes && busca(p.antes)[0]; if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }; // lo que tiene que estar puesto, si no lo está
+  const viva = (p) => { if (ruta() === p.ruta && !cargando()) antes(p); return ruta() !== p.ruta || ((!p.pestana || pestana(p.pestana)) && (cargando() || ((!p.opcional || busca(p.foco).length) && (!p.bandeja || app().querySelector(p.bandeja[1]) || busca(p.bandeja[0]).length)))); }; // un grupo de juegos sin ninguno puesto no tiene pestaña; sin 3D, faltan botones
   // La parada que toca hacia delante (d = 1) o hacia atrás (-1), sin las que ahora no se pueden ver. Una bandeja que se cierra tarda un poco en dejar ver lo de detrás
   async function laQueToca(d) {
     let j = k + d; const mi = ++turno, hay = cierraSiSobra(L[j]); if (hay && L[j] && L[j].opcional) for (let t = 0; t < 600 && !viva(L[j]); t += 60) await espera(60);
@@ -181,10 +182,12 @@ export function creaVisitas({ go, ruta, cambio = () => {} }) {
     await hasta(() => app().dataset.ruta === p.ruta, 3000); if (!sigo()) return [];
     cierraSiSobra(p);
     if (p.pestana) { const b = pestana(p.pestana); if (b && b.getAttribute('aria-selected') !== 'true') b.click(); }
+    if (p.antes) { await hasta(() => !cargando(), 15000); if (!sigo()) return []; antes(p); }
     if (p.bandeja) {
       await hasta(() => !cargando(), 15000); if (!sigo()) return [];
       if (!app().querySelector(p.bandeja[1])) { const b = busca(p.bandeja[0])[0]; if (b) b.click(); await hasta(() => app().querySelector(p.bandeja[1]), 1500); if (!sigo()) return []; }
       if (p.pulsa) { const b = busca(p.pulsa)[0]; if (b) b.click(); }
+      if (p.asoma) { const b = await hasta(() => busca(p.asoma)[0], 600); if (!sigo()) return []; if (b) b.scrollIntoView({ block: 'center', behavior: 'instant' }); }
     }
     if (!p.foco) return [];
     let l = await hasta(() => { const x = busca(p.foco); return x.length ? x : null; }, cargando() ? 15000 : 1500);

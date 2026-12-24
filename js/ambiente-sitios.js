@@ -38,6 +38,8 @@ export const FICHAS = {
   restaurante: COMEDOR, confiteria: { ...CAFE, entra: 'campanilla' },
   churreria: { ...CAFE, fondos: { freir: 0.5, bar: 0.45 } },
   casino: { calle: [0.1, 700], eco: [0.8, 0.35], fondos: { bar: 0.3, tictac: 0.2 }, sueltos: [[['domino1', 'domino2'], 0.32, 2.4, 'gente'], [['naipes1', 'naipes2'], 0.3, 1.8, 'gente'], [TAZAS, 0.24, 2, 'gente'], [['hojas1'], 0.24, 0.8, 'gente'], [['tos'], 0.2, 0.25, 'gente']], habla: true },
+  // La música la pone js/piano/sala.js: aquí, solo la barra y las copas, muy por debajo
+  pianobar: { calle: [0.06, 550], eco: [0.6, 0.28], fondos: { bar: 0.26 }, sueltos: [[['brindis'], 0.24, 1.1, 'gente'], [TAZAS, 0.18, 1.6, 'gente']], habla: true },
   pena: { calle: [0.14, 900], eco: [0.5, 0.25], fondos: { bullicio: 0.6, bar: 0.2 }, sueltos: [[['brindis'], 0.32, 1.4, 'gente'], [TAZAS, 0.26, 2.5, 'gente'], [['domino1', 'domino2'], 0.26, 1, 'gente']], habla: true },
   caseta: { calle: [0.35, 2600], eco: [0.3, 0.12], fondos: { bullicio: 0.62 }, sueltos: [[['brindis'], 0.32, 1.6, 'gente'], [TAZAS, 0.24, 1.5, 'gente']], habla: true },
   // De comprar

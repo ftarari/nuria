@@ -22,7 +22,7 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 @keyframes en-late{0%,72%,100%{transform:none}80%{transform:translateY(-4px) scale(1.08)}88%{transform:none}94%{transform:translateY(-2px)}}
 
 /* botón de arriba */
-.en-chip{position:absolute;left:12px;top:calc(76px + var(--safe-t,0px));z-index:1;display:flex;align-items:center;gap:9px;min-height:46px;padding:4px 16px 4px 6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:700 .98rem/1 var(--sans);box-shadow:var(--shadow)}
+.en-chip{position:absolute;left:12px;top:calc(130px + var(--safe-t,0px));z-index:1;display:flex;align-items:center;gap:9px;min-height:46px;padding:4px 16px 4px 6px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--ink);font:700 .98rem/1 var(--sans);box-shadow:var(--shadow)}
 .en-chip[hidden],.pv-pie .en-chip{display:none}
 .en-chip:active{transform:scale(.97)}
 .en-caras{display:flex}
@@ -30,9 +30,7 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 .en-caras .en-foto+.en-foto{margin-left:4px}
 .en-chip .en-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold-soft);color:var(--gold-ink,var(--gold))}
 .en-chip .en-ic svg{width:22px;height:22px}
-.con-en .pv-goal{top:calc(130px + var(--safe-t,0px))}
-.pv-flatmode .en-chip{top:calc(138px + var(--safe-t,0px))}
-.pv-flatmode.con-en .pv-goal{top:calc(192px + var(--safe-t,0px))}
+.con-en .pv-goal{top:calc(184px + var(--safe-t,0px))}
 
 /* tarjeta: abajo, para que se vea al vecino que habla */
 .pv .gt-tarjeta.en-t,.pv:not(.pv-pie):not(.cs) .gt-tarjeta.en-t{top:auto;right:12px;bottom:calc(12px + var(--safe-b,0px));max-width:460px;grid-template-columns:auto 1fr;column-gap:14px;padding:14px 14px 14px;animation-name:en-sube}

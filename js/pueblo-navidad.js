@@ -13,7 +13,7 @@ const formas = new Map(), forma = (k, hace) => { let g = formas.get(k); if (!g) 
 const aro = (b, R, r, y, z, col, fino) => b.geo(forma(`a${R.toFixed(3)}${fino}`, () => new THREE.TorusGeometry(R, r, fino ? 8 : 5, fino ? 22 : 9)), col, new THREE.Matrix4().makeTranslation(0, y, z), { noao: true, jit: 0.16 });
 
 // Edificios que se iluminan por los cuatro lados y los que no llevan luces
-const GRANDES = new Set(['iglesia', 'mudejar', 'gotica', 'barroca', 'convento', 'ermita', 'ayuntamiento', 'teatro', 'cine', 'museo', 'casona', 'mercado', 'abastos', 'hotel', 'casino', 'musica']);
+const GRANDES = new Set(['iglesia', 'mudejar', 'gotica', 'barroca', 'convento', 'ermita', 'ayuntamiento', 'teatro', 'cine', 'museo', 'casona', 'mercado', 'abastos', 'hotel', 'casino', 'musica', 'pianobar']);
 const SIN = new Set(['almazara', 'gallinero', 'cuartel', 'castillo', 'estacion', 'gasolinera', 'colmenas', 'dehesa', 'ovejas', 'deposito', 'torre', 'kiosco', 'huerto', 'vinedo', 'olivar', 'olivargrande', 'trigal', 'solar', 'reciclaje', 'pozo', 'cementerio']);
 // Un tramo de luces, de p a q, en el modelo que se está haciendo. comba: cuánto cuelga · k: de qué colores (null: los de su casa)
 function tramo(b, p, q, comba = 0, k = null, junto = 0) { const f = (v) => { const w = new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(b.m); return [w.x, w.y, w.z]; }; b.props.push({ t: 'luces', p: f(p), q: f(q), comba, k, junto }); }

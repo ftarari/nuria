@@ -8,15 +8,34 @@
 //   { que: 'elige', p, ops, ok, fig, son, bien }   una pregunta suelta
 //   { que: 'dibujo', n }                   se oye una melodía corta y se busca su dibujo
 //   { que: 'ritmo', fig, pulso }           palmear un ritmo
-//   { que: 'canta', t, x, fig, coro }      cantar con la app
+//   { que: 'canta', t, x, par, coro }      cantar con la app
+// En lugar de fig se puede dar par: una frase entera, de una o varias voces, como las pide partitura() en grabado.js ({ n, arm, compas }
+// o { voces: [{ n, nom, clave }], mia }). Los de abajo sacan la música de musica(), en genera.js: de par, de banco (nivel o niveles de las
+// frases de Bach, con vale para pedir condiciones), de gen (una melodía inventada: tono, notas, ritmo y saltos) o de saltos (dos notas).
+// Son, en pasos.js: lee (nombrar seguidas), intervalos, oido, altera, tono, dicta y dictaritmo (dictados), entona y afina (cantar sin la
+// app, con micrófono si se quiere), para (dónde se ha parado), caza (qué nota no suena como está escrita), senala, quiz y tabla.
+import E2 from './etapa2.js';
+import E3 from './etapa3.js';
+import E4 from './etapa4.js';
+import E5 from './etapa5.js';
+import E6 from './etapa6.js';
+
 const N = (s) => s.split(' ').map((x) => { if (x === '|') return { barra: 1 }; const [p, f = 'q'] = x.split(':'); return p === 'r' ? { r: f } : { p, f }; });
 
 // Principio de la contralto en «Brich an, o schönes Morgenlicht», del Oratorio de Navidad de J. S. Bach (BWV 248, n.º 12). Dominio público
 const FRASE = 'D4 | E4 F#4 D4:e E4:e F#4 | E4:e F#4:e G4 F#4';
 const SOPRANO = 'G4 | G4 A4 B4:e C#5:e D5 | D5 C#5 D5';
 
-export const BLOQUES = [['notas', 'Las notas'], ['ritmo', 'El ritmo'], ['leer', 'Leer mi línea']];
-export const LECCIONES = [
+// Las etapas, con sus apartados. Las lecciones de cada una, en su archivo; las de la primera, aquí
+export const ETAPAS = [
+  { n: 'Empezar a leer', d: 'Las notas, el ritmo y una primera frase', bloques: [['notas', 'Las notas'], ['ritmo', 'El ritmo'], ['leer', 'Leer mi línea']] },
+  { n: 'Leer con soltura', d: 'De corrido, por pasos y con dictados', bloques: [['ritmo2', 'El ritmo'], ['leer2', 'Leer'], ['cantar2', 'Cantar y escuchar']] },
+  { n: 'El tono', d: 'Lo que manda la clave, acordes y saltos', bloques: [['clave3', 'Sostenidos y bemoles'], ['ritmo3', 'El ritmo'], ['cantar3', 'Cantar y escuchar']] },
+  { n: 'La partitura de coro', d: 'Encontrar tu línea y no perderla', bloques: [['papel', 'Moverse por el papel'], ['signos', 'Lo que piden los signos'], ['coro4', 'Con las demás voces']] },
+  { n: 'El modo menor y los ritmos difíciles', d: 'Síncopas, tresillos y saltos grandes', bloques: [['menor', 'El modo menor'], ['ritmo5', 'El ritmo'], ['cantar5', 'Cantar y escuchar']] },
+  { n: 'Leer sola', d: 'A primera vista, hasta un coral entero', bloques: [['vista', 'Preparar la lectura'], ['fino', 'Afinar con otras voces'], ['solo', 'Tú sola']] },
+];
+const PRIMERAS = [
   { id: 'pentagrama', b: 'notas', n: 'El pentagrama', d: 'Cinco líneas para ver lo que sube y lo que baja', pasos: [
     { que: 'cuenta', t: 'Cinco líneas', x: 'La música se escribe en cinco líneas: el pentagrama. Cada nota se pone sobre una línea o en el hueco que queda entre dos.', fig: { notas: N('G4:w A4:w'), clave: false, ancho: 170 } },
     { que: 'cuenta', t: 'Más arriba, más agudo', x: 'De una línea al hueco siguiente, la voz sube un poco. Escúchalo y ve mirando las notas.', fig: { notas: N('E4 F4 G4 A4 B4'), clave: false, ancho: 220 }, son: 'fig' },
@@ -92,14 +111,14 @@ export const LECCIONES = [
     { que: 'elige', p: 'Un bemol delante de un si…', fig: { notas: N('Bb4:h'), ancho: 190 }, ops: ['Lo sube medio paso', 'Lo baja medio paso'], ok: 1, son: 'fig', bien: 'El bemol siempre baja: es un si bemol.' },
   ] },
   { id: 'frase', b: 'leer', n: 'Tu primera frase', d: 'Una línea de contralto de verdad', obra: 'navidad', pasos: [
-    { que: 'cuenta', t: 'Esto es de Bach', x: 'Así empieza la contralto en un coral del Oratorio de Navidad. Casi todo son pasos, y hay un sostenido junto a la clave para los fas. Escúchala mirando las notas.', fig: { notas: arm(FRASE), arm: 1, nombres: true, compas: [4, 4], dos: 8 }, son: 'fig', pulso: 60 },
-    { que: 'canta', t: 'Con los nombres', x: 'Primero escúchala y después cántala con la app, diciendo las notas.', fig: { notas: arm(FRASE), arm: 1, nombres: true, compas: [4, 4], dos: 8 }, pulso: 56 },
-    { que: 'canta', t: 'Sin ayuda', x: 'La misma, ya sin los nombres debajo. Si te pierdes, busca el sol en su línea.', fig: { notas: arm(FRASE), arm: 1, compas: [4, 4], dos: 8 }, pulso: 60 },
-    { que: 'canta', t: 'Con la soprano al lado', x: 'Ahora suena también la soprano, más bajita. Quédate en tu línea: ese es el oficio de la contralto.', fig: { notas: arm(FRASE), arm: 1, compas: [4, 4], dos: 8 }, otra: arm(SOPRANO), pulso: 60 },
+    { que: 'cuenta', t: 'Esto es de Bach', x: 'Así empieza la contralto en un coral del Oratorio de Navidad. Casi todo son pasos, y hay un sostenido junto a la clave para los fas. Escúchala mirando las notas.', par: { n: FRASE, arm: 1, nombres: true, compas: [4, 4] }, son: 'fig', pulso: 60 },
+    { que: 'canta', t: 'Con los nombres', x: 'Primero escúchala y después cántala con la app, diciendo las notas.', par: { n: FRASE, arm: 1, nombres: true, compas: [4, 4] }, pulso: 56 },
+    { que: 'canta', t: 'Sin ayuda', x: 'La misma, ya sin los nombres debajo. Si te pierdes, busca el sol en su línea.', par: { n: FRASE, arm: 1, compas: [4, 4] }, pulso: 60 },
+    { que: 'canta', t: 'Con la soprano al lado', x: 'Ahora suena también la soprano, más bajita. Quédate en tu línea, la que lleva la C: ese es el oficio de la contralto.', par: { voces: [{ n: SOPRANO, nom: 'S' }, { n: FRASE, nom: 'C' }], mia: 1, arm: 1, compas: [4, 4] }, pulso: 60 },
   ] },
 ];
-// Con el sostenido en la clave, no se repite al lado de los fas (los demás sí lo llevan)
-function arm(s) { return N(s).map((n) => (n.p && n.p.startsWith('F#') ? { ...n, sin: 1 } : n)); }
+export const LECCIONES = [...PRIMERAS, ...E2, ...E3, ...E4, ...E5, ...E6];
+export const deEtapa = (i) => LECCIONES.filter((l) => ETAPAS[i].bloques.some(([b]) => b === l.b));
 export const leccion = (id) => LECCIONES.find((l) => l.id === id);
 // Las notas que ya se han visto en las lecciones hechas, para el repaso
-export const vistas = (hechas) => { const s = new Set(); for (const l of LECCIONES) if (hechas[l.id]) for (const p of l.pasos) if (p.que === 'nombre') p.de.forEach((x) => s.add(x)); return [...s]; };
+export const vistas = (hechas) => { const s = new Set(); for (const l of LECCIONES) if (hechas[l.id]) for (const p of l.pasos) if (p.que === 'nombre' && !p.clave) p.de.forEach((x) => s.add(x)); return [...s]; };

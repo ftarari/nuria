@@ -71,7 +71,7 @@ export function planoLlano(stage, opts) {
   tap(cv, (e) => {
     const r = cv.getBoundingClientRect(), u = ((e.clientX - r.left) / r.width) * N, v = ((e.clientY - r.top) / r.height) * N, x = Math.floor(u), y = Math.floor(v);
     if (opts.paint.on()) { opts.paint.end([x, y], [x, y]); return; } const p = [metro(u), metro(v)], k = enErmita(t, x, y) ? K_ERMITA : enPlanta(...p, cells(t)[y * N + x] - 1), suyo = enChincheta(...p);
-    if (opts.guia()) { if (!suyo) opts.alMandar(k >= 0 || k === K_ERMITA ? k : -1, p); } else if (suyo && !ghost) opts.onGente(suyo); else opts.onTap({ x, y, k, p });
+    if (!opts.guia()) opts.onTap({ x, y, k, p }); else if (suyo) opts.onGente(suyo); else opts.alMandar(k >= 0 || k === K_ERMITA ? k : -1, p);
   }, 120);
   // Una casilla puede ser de dos casas sin cuadrícula: vale la que de verdad está debajo del dedo
   const dentro = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) d = !d; return d; };

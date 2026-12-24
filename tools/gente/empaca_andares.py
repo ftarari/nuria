@@ -13,9 +13,22 @@ USA=[i for i,h in enumerate(HUESOS) if not(h.startswith('dedos') or h.startswith
 K_=Caja(); H=dict(huesos=HUESOS,padre=PADRE,usa=USA,pierna=PIERNA,tobillo=.097,anda={},quieta={})
 AND={'normal':'Neutral','mayor':'Old','bolsillos':'HandsInPockets','cruzados':'ArmsFolded','atras':'ArmsBehindBack','baston':'WalkingStickRight','orgullosa':'Proud','corpulento':'Heavyset','garbosa':'GracefulArms','coqueta':'Strutting','caderas':'WiggleHips','movil':'OnPhoneRight','prisa':'Rushed','suelta':'SwingShoulders','barre':'Sweep','saluda':'Waving','ligera':'BouncyLeft','jarras':'Akimbo','pasitos':'FairySteps','zancadas':'BigSteps'}
 MEZ={'mayor':.45,'corpulento':.7,'orgullosa':.7,'coqueta':.6,'caderas':.6,'charla_b':.7}
+BRIO=[('Elated',.35),('BouncyLeft',.3),('Neutral',.35)]
+def igual(r):
+    # El mismo paso con las dos piernas: la media del ciclo y su espejo, medio ciclo después
+    G=np.zeros_like(r['F']); signo=(-1.)**np.arange(len(G))[:,None]
+    for i,h in enumerate(HUESOS):
+        j=HUESOS.index(h[:-1]+'lr'[h[-1]=='l']) if h.endswith(('_l','_r')) else i
+        G[:,i*3:i*3+3]=r['F'][:,j*3:j*3+3]*[1,-1,-1]
+    G[:,84:87]=r['F'][:,84:87]*[-1,1,1]
+    return dict(r,F=(r['F']+G*signo)/2)
+def brio():
+    # «Con brío». BouncyLeft da el bote, pero el actor solo bota con la pierna izquierda y parecía una cojera: se iguala, y Elated pone el braceo. La cadencia es la de BouncyLeft
+    R=[(igual(anda(s)),w) for s,w in BRIO]
+    return dict(F=sum(r['F']*w for r,w in R),L=sum(r['L']*w for r,w in R),t=R[1][0]['t'])
 for n,s in AND.items():
     if not os.path.exists(B+s+'_FW.bvh'): print('falta',s); continue
-    try: r=anda(s)
+    try: r=brio() if n=='ligera' else anda(s)
     except Exception as e: print('mal',s,repr(e)); continue
     if n=='normal': NOR=r
     if n in MEZ: w=MEZ[n]; r=dict(F=r['F']*w+NOR['F']*(1-w),t=r['t']*w+NOR['t']*(1-w),L=r['L']*w+NOR['L']*(1-w)) # imitaciones exageradas: se rebajan

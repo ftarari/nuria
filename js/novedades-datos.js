@@ -12,6 +12,13 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '9.0', cosas: [
+    ['pueblo', 'Pasear o construir', 'Dos modos, con accesos directos a tu casa y a tus sitios favoritos.'],
+    ['fiesta', 'Piano bar y karaoke', 'Elige qué suena, o sube al escenario y canta con la letra a compás.'],
+    ['musica', '69 lecciones de solfeo', 'Con un coro de verdad, cinco instrumentos y práctica para cada día.'],
+    ['tocar', 'Leer música jugando', 'Una melodía que tocar, un gallo que cazar y un tren de compases.'],
+    ['nuria', 'Tus aparatos', 'Lleva lo mismo en el móvil y en la tableta. En Ajustes, Tus datos.'],
+  ] },
   { v: '8.1', cosas: [
     ['pueblo', 'Cada sitio suena a lo suyo', 'La iglesia, el bar, el mercado, la escuela, el campo de fútbol…'],
     ['tablero', 'Entre varios', 'Ocho juegos, de dos a cuatro personas. También con quien esté lejos.'],

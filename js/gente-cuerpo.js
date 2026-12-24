@@ -33,7 +33,7 @@ function prepara(H, D) {
   return k;
 }
 const forma = (g, n) => { const h = K.H[g][n]; if (!h) return null; if (!K[g][n]) K[g][n] = { v: lee(K.D, h.v), e: h.e, j: h.j, i: h.i ? lee(K.D, h.i) : null }; return K[g][n]; };
-export const pieza = (n) => { if (n === 'medias') return medias(); if (n === 'calzon') return calzon(); const h = K.H.p[n]; if (!h) return null; if (!K.p[n]) { const g = (x) => (x ? lee(K.D, x) : null); K.p[n] = { ...h, nom: n, t: g(h.t), bc: g(h.bc), of: g(h.of), uv: g(h.uv), si: g(h.si), sw: g(h.sw), we: g(h.we), al: g(h.al), lod: h.lod.map(g), tapa: g(h.tapa) }; if (/^(faja|cinturon)$/.test(n)) suelta(K.p[n]); } return K.p[n]; };
+export const pieza = (n) => { if (n === 'medias') return medias(); if (n === 'calzon') return calzon(); const h = K.H.p[n]; if (!h) return null; if (!K.p[n]) { const g = (x) => (x ? lee(K.D, x) : null); K.p[n] = { ...h, nom: n, t: g(h.t), bc: g(h.bc), of: g(h.of), uv: g(h.uv), si: g(h.si), sw: g(h.sw), we: g(h.we), al: g(h.al), lod: h.lod.map(g), tapa: g(h.tapa) }; if (/^(faja|cinturon)$/.test(n)) suelta(K.p[n]); if (/^(abrigo|gabardina)$/.test(n)) cierra(K.p[n]); } return K.p[n]; };
 // Las medias de los futbolistas: no están entre las prendas guardadas. Son la propia pierna, del tobillo a la rodilla, dos milímetros por fuera
 function medias() {
   if (K.p.medias) return K.p.medias; const e = K.je * 0.1, A = K.jaula, N = new Float32Array(K.n * 3), P = Float32Array.from(A, (v) => v * e); normales(P, K.tri, N, null); let base = 1e9; for (let i = 1; i < P.length; i += 3) base = Math.min(base, P[i]);
@@ -48,6 +48,15 @@ function calzon() {
 }
 // La faja y el cinturón rozan las manos del maniquí, y una parte se iba detrás de ellas al alzar los brazos: que se queden en la cintura
 function suelta(p) { const brazo = K.huesos.map((h) => /arm|hand|dedos|pulgar/.test(h)), cintura = K.huesos.indexOf('spine_01'); for (let i = 0; i < p.si.length; i += 4) { let w = 0, m = -1; for (let k = 0; k < 4; k++) if (brazo[p.si[i + k]]) { w += p.sw[i + k]; p.sw[i + k] = 0; } else if (p.sw[i + k] && (m < 0 || p.sw[i + k] > p.sw[i + m])) m = k; if (!w) continue; if (m < 0) { m = 0; p.si[i] = cintura; } p.sw[i + m] += w; } }
+
+// Altura de un punto de la prenda y de su bajo, sobre el maniquí (dm)
+const altura = (p, i) => { const v = p.bc[i * 2] / 255, w = p.bc[i * 2 + 1] / 255, y = (k) => K.jaula[p.t[i * 3 + k] * 3 + 1]; return (y(0) * (1 - v - w) + y(1) * v + y(2) * w) * K.je + p.of[i * 3 + 1] * p.e; };
+function ruedo(p) { if (p.ruedo == null) { p.ruedo = 1e9; for (let i = 0; i < p.t.length / 3; i++) p.ruedo = Math.min(p.ruedo, altura(p, i)); } return p.ruedo; }
+// Un abrigo cerrado tapa las piernas enteras, también por dentro, hasta cuatro dedos del bajo: al dar el paso asomaba la rodilla a través de la tela
+function cierra(p) {
+  const pierna = K.huesos.map((h) => /thigh|calf/.test(h)), y = (ruedo(p) + 0.45) / K.je; p.cerrado = p.tapa.slice(); // las faldas de debajo siguen contando con lo que tapaba antes
+  for (const z in K.cuerpo) { const g = K.cuerpo[z]; g.c.forEach((c, i) => { let w = 0; for (let k = 0; k < 4; k++) if (pierna[g.si[i * 4 + k]]) w += g.sw[i * 4 + k]; if (w > 127 && K.jaula[c * 3 + 1] > y) p.tapa[c >> 3] |= 1 << (c & 7); }); }
+}
 
 // Rasgos con dos sentidos: de -1 a 1
 export const RASGOS = {
@@ -94,7 +103,7 @@ export function viste(f, lista, piel) {
   const { V, J } = moldea(f), P = [];
   // Lo que queda debajo de cada prenda no se dibuja: ni la piel ni la ropa de más adentro
   const cubre = (o) => { const M = new Uint8Array(K.n); let hay = 0; for (const q of lista) if (q.p.tapa && q !== o && (!o || q.p.orden > o.p.orden || (o.p.zap && q.p.suelto)) && !(o && o.p.suelto && (q.p.zap || q.p.tex === 'calzado'))) { // el bajo de un pantalón ancho va por fuera del zapato, y la caña de la bota, por dentro
-    hay = 1; const corte = q.corta ? q.corta / K.je : -1e9; for (let i = 0; i < K.n; i++) if (q.p.tapa[i >> 3] & (1 << (i & 7)) && K.jaula[i * 3 + 1] > corte) M[i] = 1; } return hay ? M : null; }; // lo remetido no tapa la falda
+    hay = 1; const corte = q.corta ? q.corta / K.je : -1e9, tapa = (o && o.p.falda && q.p.cerrado) || q.p.tapa; for (let i = 0; i < K.n; i++) if (tapa[i >> 3] & (1 << (i & 7)) && K.jaula[i * 3 + 1] > corte) M[i] = 1; } return hay ? M : null; }; // lo remetido no tapa la falda
   const CE = new Map(), ceñida = (o) => { if (!CE.has(o)) CE.set(o, ensancha(cubre(o))); return CE.get(o); }; // cuánto se ciñe cada prenda por ir debajo de otra
   const debajo = (o) => { const M = cubre(o); if (!M || !o) return M; const E = M.slice(), T = K.tri; for (let i = 0; i < T.length; i += 3) if (!(M[T[i]] && M[T[i + 1]] && M[T[i + 2]])) E[T[i]] = E[T[i + 1]] = E[T[i + 2]] = 0; return E; }; // entre prendas, un anillo más de margen
   const oculto = debajo(null) || new Uint8Array(K.n), bajo = cierra2(oculto); // con mallas sencillas, una rendija de piel entre dos prendas se estira y asoma
@@ -134,8 +143,9 @@ export function viste(f, lista, piel) {
       const corta = g.q.corta ? remete(p, g.q.corta) : null; // remetida por dentro de la falda
       if (al) { p.lod.forEach((t, k) => { const R = L[k]; for (let i = 0; i < t.length; i += 3) if (al[t[i]] < 8.3 || al[t[i + 1]] < 8.3 || al[t[i + 2]] < 8.3) R.push(o + t[i], o + t[i + 1], o + t[i + 2]); }); continue; }
       const caña = p.tipo === 1 && p.orden <= 1 && !p.zap && !p.suelto ? lista.reduce((y, q) => Math.max(y, q.p.cana || -99), -99) : -99, dentro = (i) => caña > -99 && (K.jaula[p.t[i * 3] * 3 + 1] * (1 - (p.bc[i * 2] + p.bc[i * 2 + 1]) / 255) + (K.jaula[p.t[i * 3 + 1] * 3 + 1] * p.bc[i * 2] + K.jaula[p.t[i * 3 + 2] * 3 + 1] * p.bc[i * 2 + 1]) / 255) * K.je + p.of[i * 3 + 1] * p.e < caña; // lo que va dentro de la bota
+      const gabán = p.falda && !p.cerrado && lista.find((q) => q.p.cerrado), tope = gabán ? (ruedo(p) > ruedo(gabán.p) ? -1e9 : ruedo(gabán.p) + 0.4) : 1e9, sube = (i) => altura(p, i) > tope; // de la falda, bajo un abrigo cerrado, solo se dibuja lo que cuelga por debajo
       const M = p.tipo < 2 || (p.tipo === 2 && p.orden === 8) ? debajo(g.q) : null, M2 = M && cierra2(cubre(g.q)), ve = (M, i) => { const j = i * 3; return M[p.t[j]] && M[p.t[j + 1]] && M[p.t[j + 2]] ? 0 : 1; };
-      p.lod.forEach((t, k) => { const R = L[k]; for (let i = 0; i < t.length; i += 3) if (!(corta && corta[t[i]] && corta[t[i + 1]] && corta[t[i + 2]]) && !(dentro(t[i]) && dentro(t[i + 1]) && dentro(t[i + 2]))) if (!M || ve(k > 1 ? M2 : M, t[i]) + ve(k > 1 ? M2 : M, t[i + 1]) + ve(k > 1 ? M2 : M, t[i + 2]) > (k ? 1 : 0)) R.push(o + t[i], o + t[i + 1], o + t[i + 2]); });
+      p.lod.forEach((t, k) => { const R = L[k]; for (let i = 0; i < t.length; i += 3) if (!(corta && corta[t[i]] && corta[t[i + 1]] && corta[t[i + 2]]) && !(gabán && sube(t[i]) && sube(t[i + 1]) && sube(t[i + 2])) && !(dentro(t[i]) && dentro(t[i + 1]) && dentro(t[i + 2]))) if (!M || ve(k > 1 ? M2 : M, t[i]) + ve(k > 1 ? M2 : M, t[i + 1]) + ve(k > 1 ? M2 : M, t[i + 2]) > (k ? 1 : 0)) R.push(o + t[i], o + t[i + 1], o + t[i + 2]); });
     }
   }
   const velo = P.find((g) => g.q && g.q.p.tipo === 5 && g.q.p.orden === 9.5), pelo = P.filter((g) => g.q && g.q.tipo === 2); // el velo y la mantilla, por fuera del pelo que lleve

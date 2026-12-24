@@ -3,7 +3,7 @@
 //   que se elige poco · y aparte, los logros
 // La dificultad del pueblo cambia la parte que se gana con cada resultado (PAY). Los juegos no saben nada de esto:
 // solo dan su puntuación, de 0 a 1, y aquí está la duración aproximada de cada uno.
-import { get, set } from './store.js';
+import { get, set, juegoDe } from './store.js';
 import { dayKey, addDays } from './util.js';
 import { town, level, addPlata } from './pueblo-datos.js';
 
@@ -35,8 +35,8 @@ const SECS = {
   logica: [60, 180, 420, 700],
   gemelas: [100, 190, 290, 390], sudoku: [120, 420, 660, 900], nonograma: [100, 220, 420, 720], solitario: [300, 360, 420, 480],
   combinar: [45, 80, 150, 430], caminos: [40, 90, 160, 240], bloques: [30, 95, 230, 420], hilera: [50, 95, 140, 190],
-  eco: [35, 65, 95, 130], escalera: [30, 45, 80, 110], parejas_son: [50, 90, 130, 190], distinto: [45, 110, 150, 210],
-  melodia: [40, 110, 150, 220], palmas: [45, 65, 75, 110],
+  tocar: [55, 95, 150, 150], cambiada: [90, 130, 180, 230], revuelta: [60, 90, 160, 220],
+  eco: [45, 75, 105, 140], escalera: [30, 45, 80, 110], palmas: [45, 65, 75, 110], 'parejas:sonidos': [50, 90, 130, 190],
 };
 // En la misión algunos juegos largos salen recortados: cuentan como si fueran de este nivel, o este trozo de su duración
 const SHORT = { logica: 4, colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, sudoku: 1, parejas: 4 };
@@ -100,15 +100,15 @@ function elegidos() {
 }
 const lately = (list = []) => { const from = addDays(dayKey(), 1 - PLUS_DAYS); return list.filter((k) => k >= from); };
 const plusFor = (list) => PLUS[lately(list).length] || 0;
-export const plusOf = (id) => plusFor(elegidos()[id]);
+export const plusOf = (id) => plusFor(elegidos()[juegoDe(id)]);
 // El de todos los juegos a la vez, para las listas
-export function allPlus() { const us = elegidos(); return (id) => plusFor(us[id]); }
+export function allPlus() { const us = elegidos(); return (id) => plusFor(us[juegoDe(id)]); }
 const withPlus = (n, p) => n + (p ? pct(n, p) : 0);
 // Lo más que se puede ganar ahora con un juego elegido, sin contar los logros
 export const upTo = (id, lv, plus = plusOf(id)) => withPlus(worth(id, lv), plus);
 export const plusTxt = (id) => { const p = plusOf(id); return p ? ` (+${p} % por variar)` : ''; };
 // Apunta que un juego elegido ha dado monedas
-const gasta = (us, id) => { us[id] = [...lately(us[id]), dayKey()].slice(-PLUS.length); };
+const gasta = (us, clave) => { const id = juegoDe(clave); us[id] = [...lately(us[id]), dayKey()].slice(-PLUS.length); };
 
 // ---------------- Logros ----------------
 // Se guardan en «logros»: nv, nivel más alto que ha salido bien en cada juego · rec, récords ya premiados · seg, retos seguidos
@@ -127,7 +127,7 @@ function settle(value, score, extras) {
   return { n, value, result, part, base, extras: list };
 }
 // Un reto terminado: suma las monedas al pueblo y dice de dónde sale cada una.
-// azar: ha salido solo, en la misión o en los juegos al azar · time: lo que devuelve recordTime() si se ha jugado con reloj ·
+// id: el juego o, si tiene opciones, la clave de la que se ha jugado · azar: ha salido solo, en la misión o en los juegos al azar · time: lo que devuelve recordTime() si se ha jugado con reloj ·
 // more: palabras por encima de la meta · hidden: ha salido la escondida
 export function earn({ id, lv, score, mission = false, azar = mission, time = null, more = 0, hidden = false }) {
   elegidos();
@@ -140,7 +140,7 @@ export function earn({ id, lv, score, mission = false, azar = mission, time = nu
   if (run >= 10) L.seg = L.sum = 0;
   const first = good && !nv[id], up = good && lv > (nv[id] || 0), record = typeof best === 'number' && best > (rec[id] || 0) && rec[id] > 0;
   if (typeof best === 'number') rec[id] = Math.max(best, rec[id] || 0);
-  const us = L.us, plus = azar ? PLUS_AZAR : plusFor(us[id]);
+  const us = L.us, plus = azar ? PLUS_AZAR : plusFor(us[juegoDe(id)]);
   const r = settle(value, score, (base) => [
     plus && [`${mission ? 'Reto de la misión' : azar ? 'Juego al azar' : 'Por variar'} (+${plus} %)`, pct(base, plus)],
     up && [first ? 'Primera vez que sale bien' : `Nivel ${lv} superado por primera vez`, pct(value, NEW_LEVEL)],

@@ -5,7 +5,7 @@ import { enciende } from '../altavoz.js';
 
 // Aplausos: muchas palmadas sueltas, que se van apagando. Se calculan la primera vez
 let palmas = null;
-function aplauden(vol) {
+export function aplauden(vol) { // también para el piano bar (js/piano/sala.js)
   const ac = enciende(); if (!ac || vol <= 0.01) return; if (!palmas) {
     const hz = 22050, n = hz * 7, b = ac.createBuffer(1, n, hz), x = b.getChannelData(0); for (let k = 0; k < 1500; k++) { const en = Math.random() * 6.6, v = (0.25 + Math.random() * 0.75) * Math.min(1, 0.25 + en * 1.6) * (en > 3.6 ? Math.exp(-(en - 3.6) * 0.75) : 1), w = (2 * Math.PI * (850 + Math.random() * 1100)) / hz, c = 0.965, i0 = Math.round(en * hz), m = Math.min(700, n - i0); let y1 = 0, y2 = 0; for (let i = 0; i < m; i++) { const e = i < 60 ? (Math.random() * 2 - 1) : 0, y = e + 2 * c * Math.cos(w) * y1 - c * c * y2; y2 = y1; y1 = y; x[i0 + i] += y * v * 0.05; } }
     let p = 0; for (let i = 0; i < n; i++) p = Math.max(p, Math.abs(x[i])); for (let i = 0; i < n; i++) x[i] = Math.tanh((x[i] / p) * 1.8) * 0.8; palmas = b;

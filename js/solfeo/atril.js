@@ -4,6 +4,7 @@ import { h, tap, iconBtn, openSheet, hideSheet, toast, ICON } from '../ui.js';
 import { pide } from './taller.js';
 import { normaliza, vista, musica, pulso, NOMBRES } from './obra.js';
 import { lo, pon } from './almacen.js';
+import { eligeInstrumento, SIN_RED } from './instrumentos.js';
 import * as V from './voces.js';
 
 const dib = (d, r = 2.1) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${r}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -23,6 +24,8 @@ const MEZCLAS = { fuerte: ['Destacada', 100, 50], sola: ['Solo la mía', 100, 0]
 const fuerza = (v) => 1.35 * (v / 100) ** 2; // la mitad del recorrido son 12 dB menos
 const SITIO = { soprano: -0.4, mezzo: -0.2, contralto: 0, tenor: 0.25, bajo: 0.4, hombres: 0.3, piano: -0.1, otra: 0.15 };
 let vez = 0;
+// Las notas que una misma voz canta a la vez (cuando se divide) llevan ac: no se unen a la de antes
+const acordes = (l) => { const u = {}; for (const n of l) { const k = n.v + ':' + n.a.toFixed(3); if (u[k]) u[k].ac = n.ac = true; else u[k] = n; } };
 
 export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas = [], sinDudas = null, quita = null }) {
   let st = lo(), vivo = true;
@@ -94,7 +97,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
       const r = await pide('pon', { clave: k, xml: vista(obra.xml, { sola: st.solo && obra.voces.length > 1 ? mia : null, nombres: st.nombres ? mia : null }), ancho: Math.max(280, pau.clientWidth - 20), escala: escala(), compases: obra.compases.length });
       if (!vivo || yo !== puesta) return;
       donde = r.donde;
-      if (!mus) { const t = await pide('tiempos'); if (!vivo) return; mus = musica(t, obra.tempo); dt = pulso(t.mapa, obra.tempo); if (esperando) { esperando = false; bPlay.classList.remove('espera'); toca(); } }
+      if (!mus) { const t = await pide('tiempos'); if (!vivo) return; mus = musica(t, obra.tempo); acordes(mus.notas); dt = pulso(t.mapa, obra.tempo); if (esperando) { esperando = false; bPlay.classList.remove('espera'); toca(); } }
       const de = Math.min(...donde), l = [];
       for (let p = de; p <= r.paginas; p++) l.push(h('div', { class: 'at-ren', 'data-p': String(p) }));
       let puestas = 0;
@@ -131,7 +134,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   const marca = () => hojas.querySelectorAll('.at-ren').forEach(marcaEn);
 
   // ---- Sonido ----
-  let suena = false, pos = 0, ref = 0, hecho = 0, reloj = 0, raf = 0, encend = new Set(), listo = false, trozo = null, eligiendo = 0, primero = 0, propias = null, vela = null, contando = 0;
+  let suena = false, pos = 0, ref = 0, hecho = 0, reloj = 0, raf = 0, encend = new Set(), listo = '', trozo = null, eligiendo = 0, primero = 0, propias = null, vela = null, contando = 0;
   let gan = null;
   // El volumen de una voz: el que se está moviendo, el guardado (por su nombre o, en otra obra, por su cuerda) o el de la mezcla
   const nivel = (i) => {
@@ -152,6 +155,14 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
     gan.forEach((g, i) => { g.gain.value = fuerza(nivel(i)) * 0.62; });
     return ac;
   }
+  // Lo que toca cada voz: el instrumento elegido (listo, cuando ya está preparado) o, en el acompañamiento, siempre el piano
+  const acompana = (n) => cantan > 0 && obra.voces[n.v].clase === 'piano';
+  const conQue = (n, timbre = listo) => ({ timbre: acompana(n) ? 'piano' : timbre, cuerda: obra.voces[n.v].clase, acorde: n.ac, acompana: acompana(n) });
+  async function prepara(timbre) {
+    const de = (si) => mus.notas.filter((n) => acompana(n) === si).map((n) => [obra.voces[n.v].clase, n.m]), p = de(true);
+    await V.carga(timbre, de(false)); if (p.length) await V.carga('piano', p);
+    listo = timbre; V.soloQuedan([timbre, 'piano', V.deLecciones()]);
+  }
   const vel = () => st.vel / 100, va = () => (contando > V.now() ? pos : pos + (V.now() - ref) * vel());
   const primera = (i) => mus.compases.find((c) => c.i === i);
   const lim = () => { if (!trozo) return [0, mus.fin]; const a = primera(trozo[0]); let z = a, k = mus.compases.indexOf(a); while (k + 1 < mus.compases.length && mus.compases[k + 1].i === z.i + 1 && z.i < trozo[1]) z = mus.compases[++k]; return [a.a, z.z]; };
@@ -160,7 +171,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   function programa() {
     if (!suena) return;
     const ac = V.contexto(), [, z] = lim(), b = Math.max(pos, va()), hasta = b + Math.max(0.35, 0.35 * vel());
-    for (const n of mus.notas) if (n.a >= hecho - 1e-6 && n.a < hasta && n.a < z - 1e-6) V.nota(n.m, { t: Math.max(ac.currentTime + 0.01, ref + (n.a - pos) / vel()), d: (Math.min(n.z, z) - n.a) / vel(), timbre: st.timbre, sale: gan[n.v] });
+    for (const n of mus.notas) if (n.a >= hecho - 1e-6 && n.a < hasta && n.a < z - 1e-6) V.nota(n.m, { t: Math.max(ac.currentTime + 0.01, ref + (n.a - pos) / vel()), d: (Math.min(n.z, z) - n.a) / vel(), ...conQue(n), sale: gan[n.v] });
     if (st.golpe) for (const c of mus.compases) { if (c.a >= hasta || c.z <= hecho) continue; const p = paso(c.i); for (let k = 0, t = c.a; t < c.z - 1e-3; k++, t += p) if (t >= hecho - 1e-6 && t < hasta && t < z - 1e-6) V.golpe(Math.max(ac.currentTime, ref + (t - pos) / vel()), k === 0, 0.7); }
     hecho = Math.max(hecho, hasta);
     if (va() >= z) { if (trozo) { pos = lim()[0]; hecho = pos; empieza(false); } else para(true); }
@@ -182,7 +193,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
     if (!mus) { esperando = true; bPlay.classList.add('espera'); V.screen(true); V.begin(); return; } // aún se está dibujando: empezará sola
     elige(0);
     V.screen(true); monta();
-    if (!listo) { bPlay.classList.add('espera'); try { await V.carga(); listo = true; } catch (e) { toast('La primera vez hace falta conexión, para descargar los sonidos.', 4200); return; } finally { bPlay.classList.remove('espera'); } if (!vivo) return; }
+    if (listo !== V.dePartituras()) { bPlay.classList.add('espera'); try { await prepara(V.dePartituras()); } catch (e) { toast(SIN_RED, 4200); return; } finally { bPlay.classList.remove('espera'); } if (!vivo) return; }
     const ac = V.begin(); if (ac.state !== 'running') await ac.resume().catch(() => {});
     if (!vivo || suena) return;
     const [a, z] = lim(); if (desde != null) pos = desde; if (pos < a - 1e-4 || pos >= z - 0.05) pos = a;
@@ -226,9 +237,9 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   tap(menos, () => veloz(-10), 60); tap(mas, () => veloz(10), 60);
   tap(bNota, async () => {
     if (!mus || suena) { if (suena) toast('Párala primero y te doy tu nota.'); return; }
-    V.screen(true); monta(); try { await V.carga(); listo = true; } catch (e) { toast('La primera vez hace falta conexión, para descargar los sonidos.', 4200); return; }
+    V.screen(true); monta(); try { if (listo !== V.dePartituras()) await prepara(V.dePartituras()); } catch (e) { toast(SIN_RED, 4200); return; }
     const a = Math.max(pos, lim()[0]), n = mus.notas.find((x) => x.v === mia && x.a >= a - 1e-4) || mus.notas.find((x) => x.v === mia); if (!n) return;
-    V.nota(n.m, { t: V.now() + 0.05, d: 1.7, timbre: st.timbre, vol: 0.62 }); luces(new Set([n.id])); toast(`Tu nota es ${NOTAS[n.m % 12]}`); setTimeout(() => { if (vivo && !suena) luces(new Set()); }, 1800);
+    V.nota(n.m, { t: V.now() + 0.05, d: 1.7, ...conQue(n), vol: 0.62 }); luces(new Set([n.id])); toast(`Tu nota es ${NOTAS[n.m % 12]}`); setTimeout(() => { if (vivo && !suena) luces(new Set()); }, 1800);
   }, 250);
   const di = (t) => { dice.hidden = !t; dice.textContent = t || ''; };
   function elige(k) { eligiendo = k; di(k === 1 ? 'Toca el compás en el que empieza el trozo.' : k === 2 ? 'Ahora, el compás en el que termina.' : ''); pinta(); marca(); }
@@ -247,6 +258,12 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
     else if (eligiendo === 2) { trozo = [Math.min(primero, c), Math.max(primero, c)]; elige(0); pos = lim()[0]; toca(); }
     else { const p = primera(c); if (!p) return; if (trozo && (c < trozo[0] || c > trozo[1])) { trozo = null; marca(); } para(); toca(p.a); }
   });
+
+  // Las primeras notas de mi voz desde donde está, para oír el instrumento que se acaba de elegir
+  function prueba() {
+    monta(); V.calla(); const l = mus.notas.filter((n) => n.v === mia), k = Math.max(0, l.findIndex((n) => n.a >= pos - 1e-4)), t0 = V.now() + 0.08;
+    for (const n of l.slice(k, k + 8)) { const t = (n.a - l[k].a) / vel(); if (t < 3) V.nota(n.m, { t: t0 + t, d: Math.min(2, (n.z - n.a) / vel()), ...conQue(n), vol: 0.62 }); }
+  }
 
   // ---- Opciones ----
   function opciones() {
@@ -267,9 +284,9 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
     ponVoces();
     const listoB = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Listo'); tap(listoB, hideSheet);
     caja.append(...[h('p', { class: 'at-con' }, 'Toca el nombre de una voz para que sea la tuya, y mueve su barra para oírla más o menos.'), voces, bVol,
-      seg('Sonido', [['coro', 'Coro'], ['piano', 'Piano']], st.timbre, (k) => { st = pon({ timbre: k }); }),
+      h('b', {}, 'Sonido'), eligeInstrumento(V.dePartituras(), async (k) => { st = pon({ timbre: k }); if (!mus) return; try { await prepara(k); } catch (e) { return; } if (vivo && !suena) prueba(); }),
       seg('Tamaño', [[0, 'A−'], [1, 'A'], [2, 'A+'], [3, 'A++']], st.talla, (k) => { cambia({ talla: k }); }),
-      h('div', { class: 'list' }, llave('Contar antes de empezar', 'Un compás de golpes para coger el pulso', 'cuenta'), llave('Marcar el pulso', 'Un golpe suave en cada tiempo', 'golpe')),
+      h('div', { class: 'list' }, llave('Contar antes de empezar', 'Un compás para coger el pulso', 'cuenta'), llave('Marcar el pulso', 'Un golpe suave en cada tiempo', 'golpe')),
       sinDudas && dudas.length ? tap(h('button', { class: 'btn ghost small', type: 'button' }, 'Ya la he comparado: quitar los recuadros'), () => { dudas = []; sinDudas(); marca(); if (aviso) aviso.remove(); if (huecos.length) avisa(); hideSheet(); }) : null,
       quita ? tap(h('button', { class: 'btn ghost small', type: 'button' }, 'Borrar esta partitura'), () => { para(); quita(); }) : null, listoB].filter(Boolean));
     openSheet(caja);
@@ -280,5 +297,5 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   pinta(); requestAnimationFrame(() => { if (vivo) { dibuja(); ro.observe(pau); } });
   const oculta = () => { if (document.hidden) para(); };
   document.addEventListener('visibilitychange', oculta);
-  return () => { para(); vivo = false; clearTimeout(ro.t); ro.disconnect(); document.removeEventListener('visibilitychange', oculta); V.screen(false); };
+  return () => { para(); vivo = false; clearTimeout(ro.t); ro.disconnect(); document.removeEventListener('visibilitychange', oculta); V.calla(); V.soloQuedan([V.deLecciones()]); V.screen(false); };
 }

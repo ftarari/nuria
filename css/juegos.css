@@ -272,7 +272,7 @@ html[data-oscuro] .bcell{background-color:var(--cell)}
 @media (max-height:700px){.an{padding:2px 11px;font-size:.98rem;line-height:1.44}.ans{gap:5px;margin-bottom:9px}.an-2 .pals{gap:6px}.an-2 .pal{min-height:39px}.an small{margin-top:0;font-size:.84rem}}
 /* Juegos de imágenes con muchas cartas: caben siempre de alto. --f: filas (js/ex/mem.js) */
 @media not all and (min-width:760px) and (min-height:521px) and (min-aspect-ratio:1/1){
-.cards>.mcard{width:100%;max-height:calc((100dvh - 150px)/var(--f,1) - 8px)}.cards.cinco{gap:6px}
+.cards>.mcard{width:100%;max-height:calc((100dvh - 150px)/var(--f,1) - 8px)}
 .opts[style*="--f:"]>.opt.img :is(img,.ph){max-height:calc((100dvh - 212px)/var(--f) - 8px)}.opts[style*="--f:"]:has(>:nth-child(13)){gap:7px}
 .memgrid[style*="--f:"]:not(.named)>.cell{width:100%;max-height:calc((100dvh - 230px)/var(--f) - 8px)}
 }

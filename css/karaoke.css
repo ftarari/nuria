@@ -2,6 +2,12 @@
 .kar-ir{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 14px 0 10px;border:0;border-radius:999px;background:linear-gradient(120deg,#2A1F5E,#7A1F4B);color:#FBF3E2;font:750 .98rem/1 var(--sans);box-shadow:0 4px 12px rgb(60 20 70 / .28)}
 .kar-ir svg{width:22px;height:22px;color:#F3C969}
 .kar-ir:active{transform:scale(.97)}
+.kar-ir.cerrado{padding:0 13px 0 9px;background:rgb(var(--ink-rgb) / .05);color:var(--muted);border:1.5px dashed rgb(var(--ink-rgb) / .26);box-shadow:none}
+.kar-ir.cerrado svg{width:19px;height:19px;color:var(--gold-ink)}
+/* cerrado: la hoja que dice cómo se abre (js/karaoke/entrada.js; lo demás, en css/candados.css) */
+.kar-ic{display:grid;place-items:center;border-radius:16px;background:linear-gradient(120deg,#2A1F5E,#7A1F4B);color:#F3C969}
+.kar-ic>svg{width:60%;height:60%}
+.can-quien .kar-ic{border-radius:50%}
 
 html.kar-open #app{--oro:#F3C969;--marfil:#F6EFE0;background:radial-gradient(130% 62% at 50% 104%,#6E1C47 0,rgb(110 28 71 / 0) 72%),radial-gradient(90% 50% at 12% 0,#2B2370 0,rgb(43 35 112 / 0) 70%),linear-gradient(180deg,#120F2E 0,#1A1240 46%,#2A1238 100%);color:var(--marfil)}
 .kar-open .appbar{background:transparent;color:var(--marfil)}.kar-open .appbar.lifted{box-shadow:none}

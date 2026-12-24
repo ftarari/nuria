@@ -31,7 +31,7 @@ export const OFICIOS = {
 };
 const azar = (s) => { let k = Math.floor(s) % 2147483646 + 1; return () => { k = (k * 48271) % 2147483647; return k / 2147483647; }; };
 // Un vecino que encaje, siempre el mismo para la misma semilla
-function busca(sem, q) { const r = azar(sem); for (let i = 0; i < 60; i++) { const n = 15 + Math.floor(r() * 4000), v = vecino(n), e = v.f.edad; if (q.h != null && v.f.hombre !== q.h) continue; if (q.nino ? e > 0.25 : e < 0.9) continue; if (q.mayor && e < 1.7) continue; if (q.joven && e > 1.5) continue; if (q.ropa && e > 1.85) continue; return { n, v }; } return { n: 15, v: vecino(15) }; }
+function busca(sem, q) { const r = azar(sem); for (let i = 0; i < 60; i++) { const n = 15 + (Math.floor(r() * 4000) || 4000), v = vecino(n), e = v.f.edad; if (q.h != null && v.f.hombre !== q.h) continue; if (q.nino ? e > 0.25 : e < 0.9) continue; if (q.mayor && e < 1.7) continue; if (q.joven && e > 1.5) continue; if (q.ropa && e > 1.85) continue; return { n, v }; } return { n: 16, v: vecino(16) }; }
 function viste(sem, papel) {
   const q = OFICIOS[papel] || OFICIOS.vecino, { n, v } = busca(sem, q), f = { ...v.f }; if (q.ropa) { f.ropa = q.ropa; if (papel === 'cura') f.edad = 1.7; if (q.pelo === 'mono') f.pelo = ['mono', f.pelo[1]]; } if (q.rasgos) Object.assign(f, q.rasgos);
   if (q.feria) { const w = q.feria(v, sem); return { ...v, ...w, f: { ...w.f }, n }; }

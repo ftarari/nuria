@@ -34,7 +34,7 @@ async function guardaTodo() {
 // ---------------- Portada: aprender, practicar, jugar y partituras ----------------
 function portada(ctx) {
   const { layout, appbar, pager, go, karaoke } = ctx;
-  const w = layout({ bar: appbar({ title: 'Sala de música', right: karaokeBoton(karaoke) }), tab: 'solfeo', cls: 'fill solfeo' });
+  const w = layout({ bar: appbar({ title: 'Sala de música', right: karaokeBoton(karaoke, go) }), tab: 'solfeo', cls: 'fill solfeo' });
   let vivo = true;
   const p = pager(w, [['Aprender', (x) => aprender(x, { go, partituras: () => p.show(3, true) })], ['Practicar', (x) => practicar(x, { go })], ['Jugar', ctx.jugar], ['Partituras', partituras]], 'solfeo');
 

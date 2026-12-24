@@ -18,10 +18,11 @@ export const FIJOS = [
   v('Curro', H, 1.1, { musculo: 0.3, tono: 'morena', ojos: 1, pelo: ['cepillo', 'negro'], barba: 0.4, cejas: 1, cara: { sonrisa: 0.6 }, ropa: [['peto', 0x3F5878], ['camiseta_m', 0xD9C08A], ['zapato', 0x5A3A22]] }, 'suelta', 'jarras'),
   v('Encarna', F, 1.98, { peso: 0.2, alto: -0.5, tono: 'trigo', ojos: 0, pelo: ['monobajo', 'blanco'], labios: 0.3, cara: { sonrisa: 0.5, arrugas: 0.6 }, ropa: [['blusa_f', 0x2B2B33], ['falda_midi', 0x2B2B33], ['rebeca', 0x3A3A44], ['mocasin', 0x1E1A18]] }, 'mayor', 'mayor'),
   v('José', H, 1.85, { peso: -0.2, tono: 'tostada', ojos: 0, pelo: ['corto', 'blanco'], barba: 0.3, cejas: 1, cara: { sonrisa: 0.3 }, ropa: [['camisa_m', 0x7A8C6A, 0xE8E2D0, 'lana'], ['jersey_m', 0x6B4A38], ['traje_pant', 0x3E3A36], ['zapato', 0x2E2018], ['boina', 0x24242A]] }, 'atras', 'atras'),
+  v('Matías', H, 1.5, { peso: 0.3, alto: 0.3, tono: 'clara', ojos: 1, pelo: ['raya', 'castano'], cejas: 1, cara: { sonrisa: 0.5, nariz: 0.3 }, ropa: [['camisa_m', 0xF1EEE6, 0x7C93AE, 'milrayas'], ['chaleco', 0x2F5E46], ['traje_pant', 0x4A4438], ['zapato', 0x3A2A20], ['gafas', 0x2A2220, 0, 0, 0.55]] }, 'normal', 'cruzados'),
 ];
 
 // Con qué voz habla cada uno de los fijos, en su orden (js/ambiente.js). ma, hb, h2, m2 y n2 sesean; las demás distinguen s y z
-export const VOZ = ['ma', 'hb', 'm1', 'h2', 'mb', 'n2', 'ha', 'm3', 'h1', 'm2', 'n1', 'm3', 'h3', 'mb', 'ha'];
+export const VOZ = ['ma', 'hb', 'm1', 'h2', 'mb', 'n2', 'ha', 'm3', 'h1', 'm2', 'n1', 'm3', 'h3', 'mb', 'ha', 'h1'];
 
 const NOMBRES = [['Rosario', 'Isabel', 'Concha', 'Dolores', 'Ana', 'Manuela', 'Pilar', 'Reyes', 'Macarena', 'Inés', 'Teresa', 'Esperanza', 'Elena', 'Remedios'], ['Manolo', 'Juan', 'Joaquín', 'Andrés', 'Miguel', 'Luis', 'Fernando', 'Diego', 'Sebastián', 'Ángel', 'Pedro', 'Emilio', 'Vicente', 'Ramón']], NINOS = [['Alba', 'Triana', 'Marta', 'Sara', 'Paula'], ['Pablo', 'Hugo', 'Álvaro', 'Mario', 'Javi']];
 const SUAVES = [0xB8433A, 0x2F5E46, 0x3A4A6B, 0xC9A05A, 0x6B3A63, 0x5E7A99, 0xE7E1D4, 0xD98C6A, 0x4F6B5C, 0x8A3B3B, 0xEDE6D6, 0x7C93AE], OSCUROS = [0x33384A, 0x3E3A36, 0x4A4438, 0x2B3448, 0x5A5348, 0x4A4A52], VAQUERO = [0x3E5C86, 0x2F4466, 0x26282E, 0x5B7492], PIEL = ['clara', 'clara', 'trigo', 'trigo', 'trigo', 'morena', 'palida', 'tostada', 'oscura'], CUERO = [0x2A2220, 0x4A3426, 0x6B4326, 0x1E1A18];

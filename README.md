@@ -145,7 +145,7 @@ paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) 
 
 ### Encargos
 
-Quien juega es la alcaldesa. Quince vecinos fijos (Carmen, Paco, Lola…) le piden cosas: quien quiere algo lleva una señal encima, y al
+Quien juega es la alcaldesa. Dieciséis vecinos fijos (Carmen, Paco, Lola…) le piden cosas: quien quiere algo lleva una señal encima, y al
 tocarlo lo cuenta. Unos encargos son de construir (un banco junto a la fuente) y otros de jugar (la receta en letras sueltas), y al
 cumplirlos el vecino da las gracias con monedas y, a veces, un detalle para la casa. Hay dos o tres a la vez y no más de seis nuevos al
 día; no caducan, no se pierde nada por no hacerlos y se pueden cambiar por otros. Los de jugar prefieren los juegos menos usados y no
@@ -153,6 +153,16 @@ proponen los quitados en Ajustes. En el despacho (el botón «Encargos» o el Ay
 título de alcaldesa, que sube con los encargos y trae tres recuerdos para colgar en casa. Se guardan dentro de cada pueblo (`encargos`) y
 van en la copia de seguridad. Un encargo nuevo es una línea en `js/encargos-datos.js`; si cambia la cara o la ropa de un vecino fijo, hay que rehacer
 `icons/vecinos.webp` con `tools/retratos.mjs`.
+
+Al principio hay 16 juegos abiertos y 32 cerrados, y los abren los vecinos: cada encargo que se hace abre uno de los que guarda quien lo pidió. Hay
+dieciséis vecinos con nombre y cada uno guarda dos, uno por vuelta: el segundo se abre cuando casi todos han abierto ya el primero. Los de
+música no se cierran nunca, ni los que enseña la visita guiada. Se ven en su sitio de siempre, con un candado y la cara de su vecino, y
+al tocarlos una hoja enseña de qué van, con una imagen (`icons/juegos/`, una captura de la app de 640 × 400), y lleva al encargo. Mientras
+un juego está cerrado no sale en la misión, ni al azar, ni en ningún encargo. Quién guarda cada uno está en `js/candados-datos.js`: es una
+línea por juego, y todos los vecinos tienen que tener algún encargo de jugar a algo abierto. Los que ya se habían jugado no se cierran.
+Lo abierto se guarda en `abiertos`, va en la copia de seguridad y se junta entre aparatos. En Ajustes, Juegos, «Abrir todos los juegos»
+los abre de golpe, y se puede volver atrás. El karaoke de la Sala de música también
+está cerrado hasta que haya un piano bar en alguno de los pueblos, o con ese mismo ajuste (`js/karaoke/entrada.js`).
 
 ### Fiestas
 
@@ -283,6 +293,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-muebles4.js`, `js/casa-solera.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble. Lo que va dibujado (telas, tablas pintadas, azulejo, losas) sale de `js/casa-solera.js`: cada dibujo se pinta y ocupa memoria solo si hay algo puesto que lo lleve |
 | `js/fiestas.js`, `js/semana-santa.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/pueblo-colgaduras.js`, `js/pueblo-luces.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y qué ropa lleva |
 | `js/pueblo-reyes.js`, `js/pueblo-semana.js`, `js/pueblo-pasos.js`, `js/pueblo-ruta.js`, `js/ambiente-banda.js` | Lo que recorre las calles: la cabalgata, la procesión y sus pasos, el recorrido y los tambores |
+| `js/candados.js`, `js/candados-datos.js`, `js/candados-pantalla.js`, `css/candados.css`, `icons/juegos/` | Los juegos que guardan los vecinos: reglas, quién guarda cada uno, su tarjeta y su hoja, y la imagen de cada uno |
 | `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
 | `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |

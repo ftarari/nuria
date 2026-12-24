@@ -21,7 +21,10 @@ export const VECINOS = [
   { n: 'Curro', de: 'Albañil y jardinero', s: 'Lo mismo levanta una tapia que un rosal.', r: [['geranio', 'rojo'], ['aspidistra'], ['geranio', 'rosa']] },
   { n: 'Encarna', de: 'Costurera', s: 'Ha cosido media boda de cada boda del pueblo.', r: [['costurero'], ['jarapa', 'teja'], ['redondal', 'crudo']] },
   { n: 'José', de: 'Hortelano', s: 'Mira al cielo y acierta más que la radio.', r: [['frutero'], ['geranio', 'blanco'], ['ristra']] },
+  { n: 'Matías', de: 'Tendero', s: 'Vende de todo y fía a quien hace falta.', r: [['reloj_cocina'], ['orza', 'miel'], ['calendario']] },
 ];
+// Su retrato, en icons/vecinos.webp: cuatro por fila
+export const sitioFoto = (q) => `background-position:${((q % 4) * 100) / 3}% ${(Math.floor(q / 4) * 100) / 3}%`;
 
 // ---------------- La alcaldesa ----------------
 // Encargos hechos → cómo la llaman, y el recuerdo que le da el pueblo (muebles que no están a la venta)
@@ -36,7 +39,7 @@ export const RANGOS = [
 // con: solo si hay alguno · calle: casillas de calle de esos tipos · tierra: parcelas · antes: se pide en cuanto se pueda
 // En los textos, {j} es el sitio de al lado («la fuente», «el bar»), {aj} «a la fuente», «al bar» y {dj} «de la fuente», «del bar»
 export const LUGAR = {
-  fuente: 'la fuente', pozo: 'el pozo', iglesia: 'la iglesia', mudejar: 'la iglesia', gotica: 'la iglesia', barroca: 'la iglesia', convento: 'el convento', ermita: 'la capilla', encina: 'la encina', parque: 'el parque', arbol: 'el naranjo', naranjo: 'los naranjos', escuela: 'la escuela', colegio: 'el colegio',
+  tienda: 'la tienda', fuente: 'la fuente', pozo: 'el pozo', iglesia: 'la iglesia', mudejar: 'la iglesia', gotica: 'la iglesia', barroca: 'la iglesia', convento: 'el convento', ermita: 'la capilla', encina: 'la encina', parque: 'el parque', arbol: 'el naranjo', naranjo: 'los naranjos', escuela: 'la escuela', colegio: 'el colegio',
   farmacia: 'la farmacia', salud: 'el centro de salud', biblioteca: 'la biblioteca', libreria: 'la librería', plaza: 'la plaza', ayuntamiento: 'el ayuntamiento', bar: 'el bar', restaurante: 'el restaurante', bus: 'la parada del autobús',
   estacion: 'la estación', infantil: 'los columpios', castillo: 'el castillo', residencia: 'la residencia', teatro: 'el teatro', kiosco: 'el templete', cineverano: 'el cine de verano', cine: 'el cine', huerto: 'el huerto', colmenas: 'las colmenas',
   ovejas: 'el corral de las ovejas', dehesa: 'la dehesa', museo: 'el museo', hotel: 'el hotel', mercado: 'el mercado', correos: 'la oficina de Correos', torre: 'la torre', piscina: 'la piscina', horno: 'el horno',
@@ -56,6 +59,7 @@ const C = [
   ['leer-fresco', 7, { pon: ['naranjo', 'banco', 'farola'], junto: ['biblioteca', 'libreria'] }, 'Leer al fresco', 'Hay quien sale {dj} con el libro ya abierto. ¿Pones donde sentarse, cerca de la puerta?', 'He contado cuatro lectores y un gato. Todo un éxito.'],
   ['rincon', 3, { pon: 'farola' }, 'Un rincón para sentarse', 'Falta un rincón con su farola, de esos donde se arreglan las cosas hablando. ¿Lo pones?', 'Buen sitio. La madera también está bien elegida.'],
   ['encina', 1, { pon: 'encina' }, 'Otra encina', 'Una buena encina da sombra a un rebaño entero. ¿Plantas otra por ahí?', 'Vendré a verla crecer. Tiempo no me falta.'],
+  ['banco-tienda', 15, { pon: ASIENTO, junto: ['tienda', 'mercado', 'abastos'] }, 'Un sitio para las bolsas', 'La gente sale {dj} cargada y no tiene dónde soltar las bolsas. ¿Pondrías un banco cerca?', 'Ahora sueltan las bolsas, se sientan y acaban comprando otra cosa.'],
   ['tres-naranjos', 12, { pon: 'arbol', n: 3 }, 'Tres naranjos', 'Las aceras están muy peladas. ¿Qué te parecen tres naranjos?', 'Bien plantados están. Verás cuando huela a azahar.'],
   ['naranjos-plaza', 12, { pon: ['arbol', 'naranjo'], junto: ['plaza', 'ayuntamiento', 'mercado', 'abastos'], n: 2 }, 'Sombra junto {aj}', 'En verano, junto {aj}, el sol cae a plomo. ¿Plantamos un par de naranjos?', 'Ya hay sombra para dos. En unos años, para veinte.'],
   ['cipreses', 11, { pon: 'cipres', n: 3 }, 'Tres cipreses', 'A mi paisaje le falta algo alto en el horizonte. ¿Y si plantas tres cipreses?', 'Justo ahí los quería. No los muevas, que los estoy pintando.'],
@@ -69,6 +73,7 @@ const C = [
   ['terraza', 8, { pon: 'macetas', junto: ['bar', 'restaurante', 'casino', 'confiteria', 'pianobar'] }, 'Una terraza con flores', 'La gente se sienta donde hay flores, eso lo sabe cualquiera. ¿Unas macetas junto {aj}?', 'Llena está la terraza. A la próxima invito yo.'],
   ['geranios-ayto', 4, { pon: 'macetas', junto: ['ayuntamiento'], n: 2 }, 'La casa de todos', 'El ayuntamiento es la casa de todos y tiene la entrada muy sosa. ¿Le pones dos macetas?', 'Ahora sí parece que ahí manda alguien con gusto.'],
   ['flores-abejas', 14, FLOR(['colmenas']), 'Flores para las abejas', 'Mis abejas se tienen que ir muy lejos a buscar flores. ¿Les plantas unas junto a las colmenas?', 'Van y vienen como locas. Este año la miel va a ser de premio.'],
+  ['flores-tienda', 15, FLOR(['tienda', 'mercado', 'abastos']), 'Flores junto {aj}', 'Quien entra contento compra mejor, y yo lo atiendo mejor. ¿Ponemos flores junto {aj}?', 'Hoy han entrado tres a preguntar por las flores. Y se han llevado arroz.'],
   ['flores-museo', 11, FLOR(['museo', 'teatro', 'cine', 'hotel', 'casino', 'musica', 'azulejos', 'pianobar']), 'Una entrada con color', 'Quien llega {aj} merece que lo reciban con flores. ¿Pones unas a la entrada?', 'Más de uno se ha parado a mirarlas antes de entrar.'],
   // Luz
   ['dos-farolas', 10, { pon: LUZ, n: 2 }, 'Dos farolas', 'De noche mi calle está muy oscura. Yo no tengo miedo, ¿eh? Es por mi primo. ¿Pones dos farolas?', 'Mi primo ya no tiene miedo. Y yo ahora tampoco. O sea, igual que antes.'],
@@ -143,6 +148,7 @@ const C = [
   ['castillo', 10, { pon: 'castillo', sin: ['castillo'] }, 'Un castillo', 'Un pueblo importante tiene castillo. Yo haría la guardia los sábados. ¿Construimos uno?', 'Nadie pasa sin decir la contraseña. Tú sí, que eres la alcaldesa.'],
   // Casas
   ['casa-hermana', 2, { pon: CASAS }, 'Una casa para mi hermana', 'Mi hermana quiere venirse a vivir al pueblo y no hay casa para ella. ¿Le haces una?', 'Ya está colgando las cortinas. Dice que no se mueve de aquí.'],
+  ['casa-sobrino', 15, { pon: CASAS }, 'Una casa para mi sobrino', 'Mi sobrino quiere aprender el oficio y no tiene dónde quedarse. ¿Le haces una casa?', 'Ya madruga más que yo. Este chico llegará lejos.'],
   ['hijo-vuelve', 14, { pon: CASAS }, 'Mi hijo vuelve', 'Mi hijo se fue a la ciudad y ahora quiere volver. ¿Habrá una casa para él?', 'Anoche cenamos juntos. Hacía años que no pasaba.'],
   ['dos-familias', 12, { pon: CASAS, n: 2 }, 'Dos familias nuevas', 'Hay dos familias que quieren mudarse aquí. ¿Construimos dos casas?', 'Dos casas, dos familias y tres perros. El pueblo crece.'],
   ['novios', 13, { pon: ['casa2', 'casona'] }, 'Una casa con balcón', 'Mi nieta se casa y sueña con un balcón lleno de macetas. ¿Le haces una casa de las altas?', 'Ya tiene balcón y ya tiene macetas. Ahora le falta el velo, y en eso estoy.'],
@@ -230,6 +236,12 @@ const J = [
   ['cajas', 14, 'bloques', 'Las cajas de la cosecha', 'Las cajas no me caben en el carro como las pongo yo. ¿Las encajas tú?', 'Un solo viaje. Yo iba a dar tres.'],
   ['semillas', 14, 'intrusa', 'Un sobre que no toca', 'En cada caja de semillas se ha colado un sobre que no es de los suyos. ¿Me dices cuál?', 'Menos mal. El año pasado sembré pepinos creyendo que eran flores.'],
   ['almanaque', 14, 'sopa', 'La sopa del almanaque', 'En el almanaque viene una sopa de letras, y yo solo entiendo de la de tomate. ¿La haces?', 'Todas encontradas. Ya puedo pasar la hoja.'],
+  ['latas', 15, 'hilera', 'Las latas del escaparate', 'Quería hacer una torre de latas y se me han mezclado todas. ¿Me pones las iguales en fila?', 'Así da gusto mirar el escaparate. Casi me da pena vender una.'],
+  ['numeros-tienda', 15, 'sudoku', 'Los números del mostrador', 'He apuntado los números del día en una cuadrícula y me falta la mitad. ¿La completas?', 'Cuadra por todos los lados. Más que mi caja.'],
+  ['recado', 15, 'memoria', 'El recado de palabra', 'Me han encargado la compra de palabra y yo, si no lo apunto, lo pierdo. ¿Te acuerdas tú?', 'No se te ha escapado nada. ¿No querrás un puesto en la tienda?'],
+  ['etiquetas', 15, 'anagrama', 'Las etiquetas mojadas', 'Se han mojado las etiquetas de los botes y las letras andan sueltas. ¿Me dices qué ponía?', 'Ya sé qué hay en cada bote. Uno llevaba dos años de incógnito.'],
+  ['calendario', 15, 'puzle', 'El calendario de regalo', 'Cada año regalo un calendario, y este ha llegado hecho trozos. ¿Lo recompones?', 'Entero y en su clavo. El del año que viene, el primero es para ti.'],
+  ['oferta', 15, 'escondida', 'La oferta borrada', 'En la pizarra de las ofertas se ha borrado una palabra, y todo el mundo pregunta. ¿La adivinas?', '¡Esa era! Ya puedo venderla.'],
 ];
 export const DE_CONSTRUIR = C.map(([i, q, x, t, p, g]) => ({ i, q, t, p, g, ...x, pon: x.pon && [].concat(x.pon), n: x.n || x.tierra || 1 }));
 export const DE_JUGAR = J.map(([i, q, juega, t, p, g]) => ({ i, q, juega, t, p, g }));

@@ -20,6 +20,7 @@ import { settings, recentSet, THEMES, nivelJuego } from './store.js';
 import { weighted, clamp, pick, shuffle } from './util.js';
 import * as mio from './mio.js';
 import { CLASICO } from './clasicos/fichas.js';
+import { cerrados } from './candados.js';
 
 export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...LETRAS, ...CRUCI, ...MESA, ...PAREJAS, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...LECTURA, ...CAMPANAS];
 // Un juego con opciones (modos) es una ficha por cada una: se llaman igual y tienen el mismo id, que es con el que van los favoritos, las
@@ -88,9 +89,9 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
   const s = settings();
   const recent = recentSet();
   const tw = themeWeights(day);
-  // Los juegos que pueden salir: sin los quitados en Ajustes y, si no se puede oír, sin los de música
+  // Los juegos que pueden salir: sin los que aún guardan los vecinos, sin los quitados en Ajustes y, si no se puede oír, sin los de música
   const quiet = noSound || s.sound === false;
-  const heard = EXERCISES.filter((e) => !(quiet && e.sound)), kept = heard.filter((e) => !s.off[e.id]);
+  const cerr = cerrados(s), heard = EXERCISES.filter((e) => !cerr.has(e.id) && !(quiet && e.sound)), kept = heard.filter((e) => !s.off[e.id]);
   const from = kept.length ? kept : heard, has = (f) => from.some((e) => e.fam === f);
   for (let attempt = 0; attempt < 30; attempt++) {
     let fam = famWanted;

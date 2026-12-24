@@ -17,7 +17,7 @@ derivadas): aquí todo está recortado. En las de FSD50K la licencia es la que d
 oye en las entrevistas de Berlanga y Alanís del [COSER](https://corpusrural.es), que solo han servido de referencia. En `voces.json`, `seseo` dice quién
 sesea (cinco de las doce voces) y `mezcla`, qué voces de Kokoro se juntan. Los abuelos lo llevan más marcado.
 
-**Quién habla con qué voz.** Cada vecino tiene siempre la misma: los quince fijos, la de `VOZ` en `js/gente-vecinos.js`; los demás, una que sale de sus
+**Quién habla con qué voz.** Cada vecino tiene siempre la misma: los dieciséis fijos, la de `VOZ` en `js/gente-vecinos.js`; los demás, una que sale de sus
 datos (`voz()` en `js/ambiente.js`). Cada charla está grabada con dos parejas de voces, y solo la tienen los vecinos que hablan con una de ellas.
 
 **Textos.** Los saludos y lo que dicen los personajes propios están también escritos en `js/paseo.js` y `js/gente-tarjeta.js`: si se cambia uno hay que

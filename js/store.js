@@ -1,5 +1,6 @@
 // Almacenamiento local (solo en el móvil). Nada sale del dispositivo.
 import { dayKey, addDays } from './util.js';
+import { CANDADOS, PIDEN } from './candados-datos.js';
 
 const P = 'nuria.';
 const mem = {};
@@ -46,6 +47,7 @@ const DEFAULTS = {
   haptic: false,     // vibración corta al colocar piezas
   off: {},           // juegos que no se quieren ver: { id: 1 }
   clock: {},         // juegos que se juegan con reloj: { id: 1 }. Sin nada elegido, ninguno
+  todos: false,      // «Abrir todos los juegos», también los que guardan los vecinos (candados.js)
   fav: [],           // juegos favoritos, en el orden en que se han marcado
   noHelp: {},        // juegos cuyas instrucciones ya no salen al empezar («Ocultar en adelante»): { id: 1 }
   retos: 6,          // los que trae la misión de cada día
@@ -112,8 +114,29 @@ function junta({ get, set, del } = AQUI) {
     if (JSON.stringify(du) !== antes) set('duelos', du);
   }
   aVarios({ get, set, del });
+  abreLoJugado({ get, set });
 }
 export function alFormato(d) { junta({ get: (k, def) => (k in d ? d[k] : def), set: (k, v) => { d[k] = v; }, del: (k) => { delete d[k]; } }); return d; }
+// Un juego al que ya se ha jugado (o que es favorito) no se cierra nunca: ni al llegar los candados, en la 9.1, ni al recuperar una copia
+// ni al unir otro aparato. La primera vez se abren además los que piden los encargos que hubiera y, por cada encargo ya hecho a un vecino, uno
+// de los suyos. Se guarda en «abiertos»: { v: 1, l: { juego: 1, o { q: vecino que lo ha abierto, d: día, n: 1 mientras no se estrene } } }
+export function abreLoJugado({ get, set } = AQUI) {
+  const a = get('abiertos', null), nuevo = !isObj(a) || !isObj(a.l), l = nuevo ? {} : a.l, falta = CANDADOS.filter(([id]) => !l[id]); if (!falta.length) return;
+  const si = new Set(), mete = (o) => { if (isObj(o)) for (const k in o) si.add(juegoDe(k)); }, s = get('settings', null), c = get('clasicos', null), lo = get('logros', null);
+  for (const D of Object.values(get('days', null) || {})) if (isObj(D)) { mete(D.ex); mete(D.ab); }
+  mete(get('gameLv', null)); mete(get('times', null)); if (isObj(lo)) mete(lo.nv); if (isObj(c)) for (const k of ['cuenta', 'save', 'lv']) mete(c[k]);
+  if (isObj(s) && Array.isArray(s.fav)) s.fav.forEach((id) => si.add(id));
+  if (nuevo) {
+    const p = get('pueblo', null), otros = get('pueblos', null), por = {};
+    for (const t of [p, ...(Array.isArray(otros) ? otros : [])]) if (isObj(t) && isObj(t.encargos)) {
+      for (const q in t.encargos.por || {}) por[q] = (por[q] || 0) + (+t.encargos.por[q] || 0);
+      for (const e of Array.isArray(t.encargos.l) ? t.encargos.l : []) if (e && PIDEN[e.i]) si.add(PIDEN[e.i]);
+    }
+    for (const [id, q] of CANDADOS) if (por[q] > 0 && !si.has(id)) { por[q]--; si.add(id); }
+  }
+  let hay = nuevo; for (const [id] of falta) if (si.has(id)) { l[id] = 1; hay = true; }
+  if (hay) set('abiertos', { v: 1, l });
+}
 // Hasta la 7.2, los juegos a dos guardaban lo suyo en «duelos». Ahora van con los de mesa, en «clasicos»: pasan los nombres, el nivel del
 // rival y las partidas ganadas; las que estaban a medias se pierden
 function aVarios({ get, set, del }) {
@@ -248,6 +271,7 @@ export function streak() {
   return n;
 }
 export function resetAll() {
+  abreLoJugado(); // los juegos que ya estaban abiertos lo siguen estando
   for (const k of ['days', 'recent', 'best', 'day', 'times']) del(k);
   if (!get('union', null)) del('unionAntes'); // separado de los demás, lo que se borra aquí no se borra en ellos si se vuelve a unir
 }
@@ -258,7 +282,7 @@ export function resetAll() {
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
 // Al añadir una clave hay que decidir también cómo se junta lo de dos aparatos: js/union/mezcla.js, al final (si no se dice nada y ha
 // cambiado en los dos, se queda lo de este). Y si cambia la forma de algo ya guardado, el cambio va en junta(), que también se le hace a lo que llega
-export const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo'];
+export const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo', 'abiertos'];
 // Lo que no traen las copias de versiones anteriores: al recuperar una de esas, se queda lo que haya
 const NUEVAS = new Set(['juntos', 'retales', 'armario', 'solfeo']);
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
@@ -272,9 +296,10 @@ export function checkBackup(obj) {
   if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NurIA.');
   if (obj.version > 4) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
-  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'abiertos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.personajes && 'lista' in d.personajes && !Array.isArray(d.personajes.lista)) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.retales && !(d.retales.n >= 0)) throw new Error('La copia está dañada y no se puede recuperar.');
+  if (d.abiertos && !isObj(d.abiertos.l)) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('recent' in d && !Array.isArray(d.recent)) throw new Error('La copia está dañada y no se puede recuperar.');
   if ('pueblos' in d && !Array.isArray(d.pueblos)) throw new Error('La copia está dañada y no se puede recuperar.');
   for (const t of [...(d.pueblo ? [d.pueblo] : []), ...(d.pueblos || [])]) if (!(isObj(t) && (Array.isArray(t.objs) || Array.isArray(t.grid)) && typeof t.plata === 'number')) throw new Error('La copia está dañada y no se puede recuperar.');
@@ -284,9 +309,11 @@ export function checkBackup(obj) {
 // Sustituye el progreso de este móvil por el de la copia
 export function importProgress(obj) {
   checkBackup(obj);
+  const ya = 'abiertos' in obj.data ? null : get('abiertos', null); // una copia de antes de los candados abre los que le tocan, y los de aquí siguen abiertos
   for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else if (!NUEVAS.has(k)) del(k); }
   del('union'); del('unionAntes'); // con lo de la copia, este aparato va otra vez por su cuenta: si no, lo viejo se llevaría por delante lo de los demás (js/union/)
   for (const k of ['puebloFoto', 'pueblosFotos']) del(k); // eran las de los pueblos que había antes; se hacen otras al entrar
   junta();
+  if (ya && ya.l) set('abiertos', { v: 1, l: { ...get('abiertos', { l: {} }).l, ...ya.l } });
 }
 junta();

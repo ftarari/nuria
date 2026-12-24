@@ -15,6 +15,8 @@ import { efecto } from './efectos.js';
 import { enElPueblo, invita, invitado } from './personajes-datos.js';
 import { crearTarjeta, LAPIZ } from './gente-tarjeta.js';
 import { crearDespacho, resumen } from './encargos-pantalla.js';
+import { cerrado, guardian } from './candados.js';
+import { karaokeAbierto } from './karaoke/entrada.js';
 import { avisos } from './encargos.js';
 import { VECINOS } from './encargos-datos.js';
 import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad, falta, pendiente, saleSiempre, eligeHermandad, LAS_HERMANDADES, romeriaElegida, eligeRomeria, LAS_ROMERIAS } from './fiestas.js';
@@ -383,7 +385,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   back.antes = () => { if (!walk) return false; walk.fuera(); return true; };
   const homeOf = (t) => edificio(t, hogar(t));
   // En el casino, al tocar una mesa se abre su juego (js/visitas/sitios7.js); al terminar se vuelve dentro
-  const aJugar = (e) => { if (closed || !juega || !walk) return; vuelta = view.casa.visita ? view.casa.visita.k : -1; juega(e.detail); };
+  const aJugar = (e) => { if (closed || !juega || !walk) return; if (cerrado(e.detail)) { toast(`Ese juego te lo abrirá ${VECINOS[guardian(e.detail).q].n} cuando le hagas un encargo.`, 3500); return; } vuelta = view.casa.visita ? view.casa.visita.k : -1; juega(e.detail); };
   document.addEventListener('pueblo:juego', aJugar);
   // Y en el piano bar, el micrófono del escenario lleva al karaoke
   const aCantar = () => { if (closed || !karaoke || !walk) return; vuelta = view.casa.visita ? view.casa.visita.k : -1; karaoke(); };
@@ -494,7 +496,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     if (place.move === K_ERMITA) { Object.assign(t.ermita, { x: place.x, y: place.y, r: place.r }); saveTown(t); if (view) { view.preview(null); view.setTown(t); } closeTray(); snapSoon(); toast('La ermita ya está en su nuevo sitio.'); return; }
     const st = statusOf(b, t); if (!st.ok) { toast(st.long); return; }
     const cuenta = novedades(!!growthNeed(b.id));
-    const suyo = addObj(t, b, place.x, place.y, place.r, place.v, place.n, libre).n; efecto('obra');
+    const cantaba = karaokeAbierto(), suyo = addObj(t, b, place.x, place.y, place.r, place.v, place.n, libre).n; efecto('obra');
     if (view) { view.preview(null); view.setTown(t, { anim: true }); }
     const para = desp.mira(), last = place; let again = !para && (b.cat === 'casas' || b.cat === 'jardin') && b.w <= 2 && statusOf(b, t).ok;
     if (again) { // para poner varias seguidas: se propone el hueco de al lado
@@ -505,7 +507,8 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     }
     if (!again) { closeTray(); refreshHead(true); }
     snapSoon();
-    if (suyo) toast(`«${suyo}» ya está en el pueblo.`); else toast(`${b.name}: ¡construido!${again ? ' Puedes poner otro.' : ''}`.replace(/construido!/, FEM.has(b.id) ? 'construida!' : 'construido!').replace(/otro\./, FEM.has(b.id) ? 'otra.' : 'otro.'));
+    if (!cantaba && karaokeAbierto()) toast('Ya hay piano bar, y con él se abre el karaoke. Está en la Sala de música.', 4500);
+    else if (suyo) toast(`«${suyo}» ya está en el pueblo.`); else toast(`${b.name}: ¡construido!${again ? ' Puedes poner otro.' : ''}`.replace(/construido!/, FEM.has(b.id) ? 'construida!' : 'construido!').replace(/otro\./, FEM.has(b.id) ? 'otra.' : 'otro.'));
     cuenta();
   }
 

@@ -220,6 +220,9 @@ export function parientes(m, s) {
   return Object.keys(m.days || {}).some((k) => m.days[k].ms > 0 && s.days && s.days[k] && s.days[k].ms === m.days[k].ms && s.days[k].n === m.days[k].n);
 }
 
+// Los juegos que han abierto los vecinos (js/candados.js): los de uno y los de otro. Estrenado en uno, estrenado en todos
+function abiertos(b, m, s) { const y = (m && m.l) || {}, z = (s && s.l) || {}, l = { ...z, ...y }; for (const id in l) if (y[id] && z[id] && l[id].n && !(y[id].n && z[id].n)) { l[id] = { ...l[id] }; delete l[id].n; } return { v: 1, l }; }
+
 const VACIAS = { pueblos: [] }; // sin la clave es lo mismo que con la lista vacía
 let serie = 0;
 export function mezcla(base, mio, suyo, { nombra = (t) => t.name + ' 2', llega = false, unidos = false, casaNueva = null, ids = () => Date.now().toString(36) + (serie++).toString(36) + Math.floor(Math.random() * 46656).toString(36) } = {}) {
@@ -229,7 +232,7 @@ export function mezcla(base, mio, suyo, { nombra = (t) => t.name + ' 2', llega =
   const F = {
     settings: (x, y, z) => ajustes(x, y, z, llega), days: (x, y, z) => dias(x, y, z, suma), best: (x, y, z) => claves(x, y, z, (p, q, r) => (obj(q) && obj(r) ? claves(p, q, r, mayor) : mayor(p, q, r))),
     recent: (x, y, z) => recientes(y, z), day: hoy, gameLv: (x, y, z) => claves(x, y, z, (p, q, r) => (!q || !r ? q || r : (q.level || 0) >= (r.level || 0) ? q : r)),
-    times: (x, y, z) => tiempos(x, y, z, suma), logros, articulos, clasicos: (x, y, z) => clasicos(x, y, z, suma), juntos, personajes, retales: (x, y, z) => retales(x, y, z, suma), armario: (x, y, z) => ({ ...z, ...y }), solfeo,
+    times: (x, y, z) => tiempos(x, y, z, suma), logros, articulos, clasicos: (x, y, z) => clasicos(x, y, z, suma), juntos, personajes, retales: (x, y, z) => retales(x, y, z, suma), armario: (x, y, z) => ({ ...z, ...y }), solfeo, abiertos,
   };
   for (const k of new Set([...Object.keys(m), ...Object.keys(s)])) {
     if (k === 'pueblo' || k === 'pueblos') continue;

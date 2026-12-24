@@ -1,0 +1,55 @@
+/* Los juegos que aún guardan los vecinos (js/candados-pantalla.js): su tarjeta en Juegos, la hoja que los enseña y lo que se ve de ellos en los encargos */
+/* la tarjeta: se distingue el juego, pero a media voz; el candado va con la cara de quien lo abre */
+.gcard.cerrado{background:rgb(var(--ink-rgb) / .035);border-style:dashed;border-color:rgb(var(--ink-rgb) / .24);box-shadow:none}
+.gcard.cerrado .gi{opacity:.62;filter:saturate(.7)}
+.gcard.cerrado b{color:var(--muted)}
+.gcard.cerrado .en-foto{width:34px;height:34px}
+.can-c{color:var(--ink);background:var(--gold-soft)}
+.en-foto>i.can-c{right:-5px;top:auto;bottom:-4px;width:20px;height:20px}
+.en-foto>i.can-c svg{width:12px;height:12px}
+.games.many .gcard.cerrado .en-foto{width:28px;height:28px}
+.games.many .en-foto>i.can-c{width:17px;height:17px;right:-4px;bottom:-4px;border-width:1.5px}
+.games.many .en-foto>i.can-c svg{width:10px;height:10px}
+.sduo .gcard.cerrado .gtop{position:relative}
+.sduo .gcard.cerrado .en-foto{position:absolute;right:-8px;bottom:-8px;width:26px;height:26px}
+.sduo .en-foto>i.can-c{width:16px;height:16px;border-width:1.5px}
+.sduo .en-foto>i.can-c svg{width:9px;height:9px}
+.gplus.gnuevo{color:#fff;background:var(--fill,var(--green))}
+@media (max-height:675px){.games.many .gcard.cerrado .en-foto{width:25px;height:25px}}
+
+/* la hoja: cabe entera; si falta alto, se recorta la imagen */
+.sheet .in.can-hoja{display:flex;flex-direction:column}
+.can-hoja>*{flex:none}
+.can-cab{display:flex;align-items:center;gap:14px;margin-top:4px}
+.can-cab .gic{flex:none;width:54px;height:54px;margin:0}
+.can-cab>div{flex:1;min-width:0}
+.can-cab h3{line-height:1.15}
+.can-cab p{margin:2px 0 0;color:var(--muted);line-height:1.3}
+.can-cab .iconbtn{flex:none;align-self:flex-start;margin:-2px -6px 0 0}
+.can-hoja>.can-muestra{flex:0 1 min(275px,56vw);display:block;width:100%;min-height:92px;height:auto;margin:14px 0 0;border-radius:16px;border:1px solid rgb(var(--ink-rgb) / .12);object-fit:cover;background:var(--gold-soft)}
+.can-hoja .howto{margin:13px 0 0}
+.can-quien{display:flex;align-items:center;gap:14px;margin:13px 0 14px;padding:11px 14px 11px 12px;border-radius:16px;background:var(--gold-soft)}
+.can-quien .en-foto.g{width:62px;height:62px}
+.can-quien .en-foto>i.can-c{width:25px;height:25px;background:var(--paper)}
+.can-quien .en-foto>i.can-c svg{width:15px;height:15px}
+.can-quien b{display:block;line-height:1.25}
+.can-quien p{margin:2px 0 4px;line-height:1.33}
+.can-quien small{display:block;font-size:.95rem;line-height:1.33}
+@media (max-height:740px){.can-cab .gic{width:46px;height:46px}.can-hoja>.can-muestra{margin-top:10px}.can-hoja .howto{margin-top:10px;font-size:.95rem;line-height:1.35}.can-quien{margin:10px 0 11px;padding:8px 12px 8px 10px;gap:11px}.can-quien .en-foto.g{width:52px;height:52px}.can-quien p{font-size:.98rem}.can-quien small{font-size:.9rem}}
+@media (max-height:740px){.sheet .in.can-hoja{max-height:95vh;max-height:95dvh}}
+@media (max-height:680px){.can-cab .iconbtn{width:42px;height:42px;min-width:0;min-height:0}.can-hoja>.can-muestra{min-height:84px}.ts3 .can-quien p{line-height:1.25}.ts3 .can-hoja>.can-muestra{min-height:66px}}
+@media (max-height:840px){.ts3 .can-hoja .howto{display:none}}
+@media (max-height:600px){.can-hoja .howto{display:none}.can-hoja>.can-muestra{min-height:70px}}
+@media (max-height:480px){.can-hoja>.can-muestra{min-height:56px}}
+@media (min-width:760px){.sheet .in.can-hoja{max-width:560px}}
+
+/* Ajustes: «Abrir todos los juegos», encima de las pestañas */
+.can-todos{flex:none;margin:0 0 10px}
+
+/* en los encargos: el juego que abren y el momento de abrirlo */
+.en-premio .en-abre{white-space:normal;min-width:0;max-width:100%}
+.en-premio .en-abre .gic,.en-abre .gic{width:22px;height:22px;margin:0;flex:none}
+.en-abre .gi,.en-abre .gi svg{width:100%;height:100%}
+.en-juego{display:flex;align-items:center;gap:12px;margin:9px 0 4px}
+.en-juego .gic{flex:none;width:52px;height:52px;margin:0}
+.gt-txt .en-juego b{display:block;font:700 1.12rem/1.2 var(--sans);color:var(--ink)}

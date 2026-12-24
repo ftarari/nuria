@@ -3,20 +3,22 @@
 //   · Hay dos o tres abiertos a la vez, cada uno de un vecino distinto. No caducan ni se pierde nada por no hacerlos.
 //   · Unos son de construir (se cumplen al construir lo que piden) y otros de jugar (al terminar ese juego ganando monedas).
 //   · La recompensa se fija al proponerlo y se da cuando el vecino da las gracias, en el pueblo.
+//   · Además, cada encargo hecho abre uno de los juegos que guarda ese vecino, mientras le queden (candados.js).
 // Van dentro de cada pueblo (t.encargos), así que cada uno tiene los suyos y entran solos en la copia de seguridad:
 //   { v:1, l: abiertos, vistos: los que ya han salido, por orden, por: {vecino: hechos}, hechos, hoy: { d, n: propuestos hoy }, reg: regalos dados }
 //   Lo que se construye por un encargo lleva en el pueblo q: el vecino que lo pidió.
-//   abierto = { i: cuál, e: 0 sin leer · 1 leído · 2 cumplido, m: monedas, r: regalo [mueble, color], b: cuántos había al leerlo, j: junto a qué }
+//   abierto = { i: cuál, a: el juego que abre, si se ha pedido uno (ensena), e: 0 sin leer · 1 leído · 2 cumplido, m: monedas, r: regalo [mueble, color], b: cuántos había al leerlo, j: junto a qué }
 import { plazasDe, town, saveTown, byId, population, statusOf, price, cells, canPlace, terrain, objDims, deTipo, STREETS, N, landPrice, landLeft } from './pueblo-datos.js';
 import { settings, get, juegoDe, nivelJuego } from './store.js';
 import { dayKey, clamp } from './util.js';
 import { worth, allPlus } from './monedas.js';
 import { hogar, mueble } from './casa-datos.js';
+import { cerrados, leQuedan, abreJuego } from './candados.js';
 import { VECINOS, RANGOS, LUGAR, DE_CONSTRUIR, DE_JUGAR, CON_SONIDO } from './encargos-datos.js';
 
 // Lo que pagan, en tanto por ciento: de lo que vale el juego (aparte de lo que ya da él) o de lo que cuesta la obra
 export const PAGA = { juego: 50, minJuego: 15, obra: 25, minObra: 30, maxObra: 250 };
-export const POR_DIA = 6, CERCA = 3; // propuestos al día como mucho · a cuántas casillas se considera «junto a»
+export const POR_DIA = 6, TOPE = 5, CERCA = 3; // propuestos al día como mucho · abiertos a la vez, contando los que se piden desde Juegos · a cuántas casillas se considera «junto a»
 const TODOS = Object.fromEntries([...DE_CONSTRUIR, ...DE_JUGAR].map((x) => [x.i, x]));
 export const deQue = (e) => TODOS[e.i];
 export const vecinoDe = (e) => VECINOS[TODOS[e.i].q];
@@ -94,9 +96,9 @@ export function propuesta(t, e, m = cells(t)) {
   return { b: l[0] };
 }
 // ¿Se puede pedir ahora? Lo que cuesta poco comprobar
-function vale(t, x, off, mudo, cuantos) {
+function vale(t, x, off, mudo, cuantos, cerr) {
   if (x.q >= cuantos) return false;
-  if (x.juega) return !off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
+  if (x.juega) return !cerr.has(juegoDe(x.juega)) && !off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
   if (x.sin && hay(t, x.sin)) return false;
   if (x.con && !hay(t, x.con)) return false;
   if (x.junto && !hay(t, x.junto)) return false;
@@ -112,18 +114,23 @@ function recompensa(t, s, x) {
   // Uno de cada cuatro, un detalle para la casa y la mitad de monedas
   return r.length && s.vistos.length > 1 && Math.random() < 0.25 ? { m: de5(m / 2), r: al(r) } : { m: de5(m) };
 }
-// Elige un encargo de los que no han salido (o, si ya han salido todos, de los que salieron hace más). juego: de cuál de las dos clases
-function elige(t, s, juego, fuera) {
-  const st = settings(), mudo = st.sound === false, cuantos = llegados(t), gente = new Set(s.l.map((e) => TODOS[e.i].q));
-  if (!s.vistos.length && juego && vale(t, TODOS.receta, st.off, mudo, cuantos) && !gente.has(0)) return { i: 'receta' }; // el primero de todos, siempre el de Carmen
-  let l = (juego ? DE_JUGAR : DE_CONSTRUIR).filter((x) => x.i !== fuera && !gente.has(x.q) && vale(t, x, st.off, mudo, cuantos));
-  const viejo = Object.fromEntries(s.vistos.map((i, k) => [i, k])), nuevos = l.filter((x) => !(x.i in viejo)), reciente = s.vistos.length - 25;
+// Elige un encargo de los que no han salido (o, si ya han salido todos, de los que salieron hace más). juego: de cuál de las dos clases · solo: de ese vecino
+function elige(t, s, juego, fuera, solo = null) {
+  const st = settings(), mudo = st.sound === false, cuantos = llegados(t), gente = new Set(s.l.map((e) => TODOS[e.i].q)), cerr = cerrados(st);
+  if (!s.vistos.length && juego && vale(t, TODOS.receta, st.off, mudo, cuantos, cerr) && !gente.has(0) && !solo) return { i: 'receta' }; // el primero de todos, siempre el de Carmen
+  let l = (juego ? DE_JUGAR : DE_CONSTRUIR).filter((x) => x.i !== fuera && !gente.has(x.q) && (solo == null || x.q === solo) && vale(t, x, st.off, mudo, cuantos, cerr));
+  const guardan = st.todos ? [] : [...VECINOS.keys()].filter((q) => leQuedan(q, st.off).length); // los que tienen un juego que abrir ahora
+  const viejo = Object.fromEntries(s.vistos.map((i, k) => [i, k])), reciente = s.vistos.length - 25;
+  // A los que guardan un juego no se les espera aunque ya hayan contado todos los suyos: vale el que contaron hace más
+  const repite = guardan.filter((q) => l.some((x) => x.q === q) && !l.some((x) => x.q === q && !(x.i in viejo))).map((q) => l.filter((x) => x.q === q).sort((a, b) => viejo[a.i] - viejo[b.i])[0]);
+  const nuevos = l.filter((x) => !(x.i in viejo) || repite.includes(x));
   let resto = [];
-  if (nuevos.length) { resto = l.filter((x) => x.i in viejo); l = nuevos; } else { l.sort((a, b) => viejo[a.i] - viejo[b.i]); const n = clamp(l.filter((x) => viejo[x.i] < reciente).length, 2, 10); resto = l.slice(n); l = l.slice(0, n); }
+  if (nuevos.length) { resto = l.filter((x) => !nuevos.includes(x)); l = nuevos; } else { l.sort((a, b) => viejo[a.i] - viejo[b.i]); const n = clamp(l.filter((x) => viejo[x.i] < reciente).length, 2, 10); resto = l.slice(n); l = l.slice(0, n); }
   const antes = l.filter((x) => x.antes), menos = Math.min(...l.map((x) => s.por[x.q] || 0));
-  // primero lo que corre más prisa; luego, a ser posible, juegos a los que se juegue poco y vecinos a los que se haya ayudado menos
+  // primero lo que corre más prisa; luego, los vecinos que tengan un juego que abrir, para que no haya que esperarlos; y luego, a ser posible, juegos a
+  // los que se juegue poco y vecinos a los que se haya ayudado menos
   const plus = juego ? allPlus() : null;
-  const orden = l.map((x) => [antes.includes(x) ? -9 : Math.random() + ((s.por[x.q] || 0) - menos) * 0.12 - (plus ? plus(x.juega) / 100 : 0), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const orden = l.map((x) => [antes.includes(x) ? -9 : Math.random() + ((s.por[x.q] || 0) - menos) * 0.12 - (plus ? plus(x.juega) / 100 : 0) - (guardan.includes(x.q) ? 2 : 0), x]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const m = juego ? null : cells(t);
   for (const x of [...orden, ...resto.sort((a, b) => viejo[a.i] - viejo[b.i])]) { // si nada de eso cabe, lo que salió hace más
     if (x.junto) { const j = junto(t, m, x); if (j) return { i: x.i, j }; }
@@ -139,14 +146,14 @@ function propone(t, s, juego, fuera) {
 }
 // Pone al día los encargos: mira cuáles se han cumplido, quita los que ya no tienen sentido y propone otros. Dice si ha cambiado algo
 export function repasa(t) {
-  const s = estado(t), antes = JSON.stringify(s.l), st = settings(), mudo = st.sound === false, cuantos = llegados(t);
+  const s = estado(t), antes = JSON.stringify(s.l), st = settings(), mudo = st.sound === false, cuantos = llegados(t), cerr = cerrados(st);
   for (const e of s.l) if (e.e === 1 && !esJuego(e) && progreso(t, e).hay >= TODOS[e.i].n) {
     e.e = 2; const l = TODOS[e.i].pon ? t.objs.filter((o) => sirve(t, e, o)).slice(-TODOS[e.i].n) : []; for (const o of l) if (o.q == null) o.q = TODOS[e.i].q; // para que se recuerde quién lo pidió
   }
   s.l = s.l.filter((e) => {
     const x = TODOS[e.i]; if (e.e === 2) return true;
     if (x.q >= cuantos) return false;
-    if (x.juega) return !st.off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
+    if (x.juega) return !cerr.has(juegoDe(x.juega)) && !st.off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
     if (e.e === 0 && x.sin && hay(t, x.sin)) return false; // lo ha construido antes de que se lo pidieran
     return !(e.j && !hay(t, [e.j])) && !(x.con && !hay(t, x.con)) && (x.tierra ? landLeft(t) >= 1 : posibles(t, x).length > 0);
   });
@@ -171,6 +178,22 @@ export function cambia(i) {
   if (!propone(t, s, esJuego(e), i) && !propone(t, s, !esJuego(e), i)) { s.l.splice(k, 0, e); return null; }
   s.l.splice(k, 0, s.l.pop()); saveTown(t); return s.l[k];
 }
+// El juego que abre este encargo al hacerlo: el que se le haya pedido a ese vecino o, si no, el primero de los que guarda. null si no le queda ninguno
+const abrira = (e) => { const l = leQuedan(TODOS[e.i].q); return l.includes(e.a) ? e.a : l[0] || null; };
+export const ensena = (e) => (settings().todos ? null : abrira(e));
+// Preguntarle a un vecino qué necesita, para que abra ese juego: vale el encargo que ya tenga y, si no tiene, se le ocurre uno, que no gasta de
+// los del día. Devuelve el encargo, o null si ahora no puede ser
+export function pide(q, juego) {
+  const t = alDia(), s = estado(t); if (q >= llegados(t)) return null;
+  let e = delVecino(t, q);
+  if (!e) {
+    const c = elige(t, s, true, null, q) || elige(t, s, false, null, q); if (!c) return null;
+    if (abiertos(t).length >= TOPE) { const k = s.l.findIndex((x) => x.e === 0); if (k < 0) return null; s.l.splice(k, 1); } // cede el sitio uno que aún no se haya leído
+    const x = TODOS[c.i]; e = { ...c, e: 0, ...recompensa(t, s, x) }; s.l.push(e); s.vistos = [...s.vistos.filter((i) => i !== x.i), x.i];
+  }
+  if (leQuedan(q).includes(juego)) e.a = juego;
+  saveTown(t); return e;
+}
 // Ha terminado un juego y ha ganado monedas: si alguien se lo había pedido, cumplido. Devuelve el encargo
 export function jugado(id) {
   const t = town(), e = estado(t).l.find((x) => x.e === 1 && TODOS[x.i].juega === id); if (!e) return null;
@@ -180,13 +203,13 @@ export const pedido = (id) => { const t = get('pueblo', null); return (t && t.en
 // El vecino da las gracias: se paga y se cierra. Las monedas no cuentan para la cosecha, que es de lo que se gana jugando
 export function cobra(i) {
   const t = town(), s = estado(t), e = busca(t, i); if (!e || e.e !== 2) return null;
-  const q = TODOS[i].q, antes = rango(s.hechos);
+  const q = TODOS[i].q, antes = rango(s.hechos), juego = abrira(e), todos = settings().todos; if (juego) abreJuego(juego, todos ? null : q);
   s.l = s.l.filter((x) => x !== e); s.hechos++; s.por[q] = (s.por[q] || 0) + 1;
   t.plata += e.m; t.total += e.m;
   if (e.r) { regala(t, ...e.r); s.reg.push(q + e.r[0]); }
   const ahora = rango(s.hechos), sube = ahora.k > antes.k ? ahora : null; if (sube && sube.don) regala(t, sube.don);
   repasa(t); saveTown(t);
-  return { m: e.m, r: e.r, sube, primera: s.por[q] === 1 };
+  return { m: e.m, r: e.r, sube, juego: todos ? null : juego, primera: s.por[q] === 1 };
 }
 // Un mueble al trastero de su casa. No ha costado nada, así que quitarlo tampoco da monedas
 export function regala(t, i, k) { const h = hogar(t); h.g.push({ u: ++h.u, i, k: k || (mueble[i].col || [])[0], c: 0 }); }

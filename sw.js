@@ -1,7 +1,7 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v9.0-3c8e59a54b';
+const VERSION = 'v9.1-49e7e6a122';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
@@ -28,7 +28,7 @@ const FILES = [
   'js/ambiente-sitios.js', 'js/ambiente-sitios-lista.js',
   'js/altavoz.js', 'js/efectos.js', 'js/musica-fondo.js', 'js/musica-lista.js', 'js/ajustes-sonido.js',
   'js/pueblo-modelos5.js', 'js/dulces.js',
-  'css/personajes.css', 'css/encargos.css', 'js/encargos.js', 'js/encargos-datos.js', 'js/encargos-pantalla.js', 'js/personajes.js', 'js/personajes3d.js', 'js/personajes-datos.js', 'js/gente.js', 'js/gente-andares.js', 'js/gente-casa.js', 'js/gente-cuerpo.js', 'js/gente-dibujo.js', 'js/gente-fichas.js', 'js/gente-lejos.js', 'js/gente-obrero.js', 'js/gente-taller.js', 'js/gente-tarjeta.js', 'js/gente-vecinos.js', 'js/gente-vida.js', 'js/pueblo-animales.js',
+  'css/personajes.css', 'css/encargos.css', 'css/candados.css', 'js/candados.js', 'js/candados-datos.js', 'js/candados-pantalla.js', 'js/encargos.js', 'js/encargos-datos.js', 'js/encargos-pantalla.js', 'js/personajes.js', 'js/personajes3d.js', 'js/personajes-datos.js', 'js/gente.js', 'js/gente-andares.js', 'js/gente-casa.js', 'js/gente-cuerpo.js', 'js/gente-dibujo.js', 'js/gente-fichas.js', 'js/gente-lejos.js', 'js/gente-obrero.js', 'js/gente-taller.js', 'js/gente-tarjeta.js', 'js/gente-vecinos.js', 'js/gente-vida.js', 'js/pueblo-animales.js',
   'js/escenas/indice.js', 'js/escenas/base.js', 'js/escenas/guadalcanal.js', 'js/escenas/semanasanta.js', 'js/escenas/betis.js', 'js/escenas/pintura.js', 'js/escenas/cine.js', 'js/escenas/musica.js',
   'js/duelo/juegos.js', 'js/duelo/comun.js', 'js/duelo/mesa-motor.js', 'js/duelo/tablero.js', 'js/duelo/escondida.js', 'js/duelo/formar.js',
   'js/duelo/sopa.js', 'js/duelo/hilera.js', 'js/duelo/parejas.js', 'js/duelo/eco.js',
@@ -47,7 +47,7 @@ const FILES = [
   'js/sonido.js', 'js/sintes.js', 'js/melodias.js', 'js/grabaciones.js',
   'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/fraunces-latin.woff2',
   'fonts/outfit-latin.woff2', 'fonts/nunito-latin.woff2', 'fonts/playfair-latin.woff2', 'fonts/literata-latin.woff2', 'fonts/lexend-latin.woff2',
-  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.svg', 'icons/vecinos.webp',
+  'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo.svg', 'icons/vecinos.webp', 'icons/juegos/ajedrez.webp', 'icons/juegos/crucigrama.webp', 'icons/juegos/gemelas.webp', 'icons/juegos/oca.webp', 'icons/juegos/sopa.webp', 'icons/juegos/tablero.webp', 'icons/juegos/vias.webp', 'icons/juegos/analogias.webp', 'icons/juegos/backgammon.webp', 'icons/juegos/bloques.webp', 'icons/juegos/brisca.webp', 'icons/juegos/caminos.webp', 'icons/juegos/colorear.webp', 'icons/juegos/combinar.webp', 'icons/juegos/cuatro.webp', 'icons/juegos/damas.webp', 'icons/juegos/damaschinas.webp', 'icons/juegos/deslizante.webp', 'icons/juegos/diferencias.webp', 'icons/juegos/domino.webp', 'icons/juegos/escoba.webp', 'icons/juegos/formar.webp', 'icons/juegos/go.webp', 'icons/juegos/intrusa.webp', 'icons/juegos/karaoke.webp', 'icons/juegos/logica.webp', 'icons/juegos/mancala.webp', 'icons/juegos/molino.webp', 'icons/juegos/nonograma.webp', 'icons/juegos/reversi.webp', 'icons/juegos/sinonimos.webp', 'icons/juegos/tresraya.webp', 'icons/juegos/zorro.webp',
   // Los edificios del pueblo por dentro
   'js/visitas/cosas.js', 'js/visitas/cosas2.js', 'js/visitas/cosas3.js', 'js/visitas/cosas4.js', 'js/visitas/cosas5.js', 'js/visitas/cosas6.js', 'js/visitas/cosas7.js', 'js/visitas/detalles.js', 'js/visitas/gente.js', 'js/visitas/huecos.js', 'js/visitas/laminas.js', 'js/visitas/laminas2.js', 'js/visitas/luz.js', 'js/visitas/montaje.js', 'js/visitas/obra.js', 'js/visitas/sitios.js', 'js/visitas/sitios2.js', 'js/visitas/sitios3.js', 'js/visitas/sitios4.js', 'js/visitas/sitios5.js', 'js/visitas/sitios6.js', 'js/visitas/sitios7.js', 'js/visitas/sitios8.js', 'js/visitas/sol.js', 'js/visitas/visitas.js', 'js/visitas/voces.js',
 ];

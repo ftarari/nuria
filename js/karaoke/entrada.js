@@ -1,9 +1,32 @@
 // La puerta del karaoke: el acceso de la Sala de música y la pantalla, que se carga al entrar. Es lo único que conocen js/main.js y js/solfeo
-import { h, tap } from '../ui.js';
+// Está cerrado hasta que haya un piano bar en el pueblo: el botón se ve igual, con su candado, y al tocarlo dice cómo se abre.
+import { h, tap, openSheet, hideSheet, ICON } from '../ui.js';
+import { get, settings } from '../store.js';
+import { byId, town, population } from '../pueblo-datos.js';
+import { CANDADO } from '../candados-pantalla.js';
 import { MICRO } from './dibujos.js';
 
+const BAR = 'pianobar';
+const PIANO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20v-9.500C4 6 7.500 4 11 4c4.500 0 4 5 9 5.500V20z"/><path d="M4 14.500h16M8 14.500V20M12 14.500V20M16 14.500V20"/></svg>';
+// ¿Hay un piano bar puesto, en cualquiera de sus pueblos?
+export const hayPianoBar = () => { const l = get('pueblos', null); return [get('pueblo', null), ...(Array.isArray(l) ? l : [])].some((t) => t && Array.isArray(t.objs) && t.objs.some((o) => o.b === BAR)); };
+// Se abre con el piano bar o con «Abrir todos los juegos», en Ajustes
+export const karaokeAbierto = () => !!settings().todos || hayPianoBar();
+// La hoja que lo enseña cerrado y dice cómo se abre. Es como la de los juegos que guardan los vecinos (js/candados-pantalla.js, css/candados.css)
+export function hojaKaraoke(go) {
+  const t = town(), b = byId[BAR], pop = population(t), falta = b.need > pop && !t.open.includes(BAR);
+  const ir = tap(h('button', { class: 'btn', type: 'button' }, 'Ir al pueblo'), () => { hideSheet(); go('pueblo'); }), no = tap(h('button', { class: 'iconbtn close', type: 'button', 'aria-label': 'Cerrar', 'data-back': true, html: ICON.close }), hideSheet);
+  const muestra = h('img', { class: 'can-muestra', src: 'icons/juegos/karaoke.webp', alt: '', width: 640, height: 400, decoding: 'async' }); muestra.onerror = () => muestra.remove();
+  openSheet(h('div', { class: 'in can-hoja', role: 'dialog', 'aria-label': 'Karaoke, cerrado' },
+    h('div', { class: 'can-cab' }, h('span', { class: 'gic kar-ic', html: MICRO }), h('div', {}, h('h3', {}, 'Karaoke'), h('p', {}, 'Canta con la letra a compás')), no),
+    muestra,
+    h('div', { class: 'can-quien' }, h('span', { class: 'en-foto g kar-ic', html: PIANO }, h('i', { class: 'can-c', html: CANDADO })), h('div', {}, h('b', {}, 'Hay que poner el piano bar en el pueblo'), h('p', {}, falta ? `Se puede construir cuando haya ${b.need} vecinos. Ahora hay ${pop}.` : 'Está en «Construir», en «Plazas y ocio». Al ponerlo, se abre el karaoke.'))),
+    ir));
+}
+
 // El botón de la barra de la Sala de música
-export const karaokeBoton = (abre) => tap(h('button', { class: 'kar-ir', type: 'button', html: MICRO + '<span>Karaoke</span>' }), abre);
+export const karaokeBoton = (abre, go) => (karaokeAbierto() ? tap(h('button', { class: 'kar-ir', type: 'button', html: MICRO + '<span>Karaoke</span>' }), abre)
+  : tap(h('button', { class: 'kar-ir cerrado', type: 'button', 'aria-label': 'Karaoke. Cerrado: se abre al poner el piano bar en el pueblo', html: CANDADO + '<span>Karaoke</span>' }), () => hojaKaraoke(go)));
 // sub: '', '<canción de serie>', 'm/<canción suya>'. Devuelve cómo salir de la pantalla
 export function karaokeScreen(sub, ctx) {
   let sal = null, fuera = false;

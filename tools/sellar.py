@@ -20,7 +20,7 @@ def main():
     faltan = [f for f in files + otros if not os.path.isfile(os.path.join(ROOT, f))]
     if faltan:
         sys.exit('sw.js nombra archivos que no existen: ' + ', '.join(faltan))
-    hay = [os.path.relpath(f, ROOT).replace(os.sep, '/') for p in ('js/**/*.js', 'css/*.css', 'fonts/*.woff2', 'icons/*', 'gente/*', 'ambiente/*') for f in glob.glob(os.path.join(ROOT, p), recursive=True)]
+    hay = [os.path.relpath(f, ROOT).replace(os.sep, '/') for p in ('js/**/*.js', 'css/*.css', 'fonts/*.woff2', 'icons/**/*', 'gente/*', 'ambiente/*') for f in glob.glob(os.path.join(ROOT, p), recursive=True) if os.path.isfile(f)]
     sobran = sorted(set(hay) - set(files) - set(otros))
     if sobran:
         sys.exit('Faltan en las listas de sw.js (sin ellos la app no funcionaría sin conexión): ' + ', '.join(sobran))

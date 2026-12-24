@@ -2,7 +2,7 @@
 import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning } from './ui.js';
 import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
 import { loadContent, C, missingImages, precacheImages, fetchContent, contentWaiting, lazyPack } from './content.js';
-import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress, juegoDe, nivelJuego } from './store.js';
+import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress, abreLoJugado, juegoDe, nivelJuego } from './store.js';
 import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, opcionesDe, gameChallenge, gameThemes } from './engine.js';
 import { townTile, townScreen, population } from './pueblo.js';
 import { bandaJuego, resultadoJuego, olvidaVuelta } from './encargos-pantalla.js';
@@ -22,6 +22,8 @@ import { stopwatch, fmtClock, canClock, CLOCK } from './reloj.js';
 import { progressScreens } from './progreso.js';
 import { offerInstall, installButton } from './instalar.js';
 import { creaVisitas } from './visita.js';
+import { cerrado, cerrados, abreJuego, sinEstrenar, estrena, porAbrir } from './candados.js';
+import { tarjetaCerrada, hojaCerrada } from './candados-pantalla.js';
 import { initFavoritos, isFav, favs, starBtn, favRow, favButton, favScreen } from './favoritos.js';
 import { preparaMesa, abreMesa, reglasMesa, valeMesa, creaLejos, sabeMesa, MESA_HELP } from './clasicos/nucleo.js';
 import { hayNube, abre as abreSala, hojaEntrar, lista as listaLejos, aviso as avisoLejos, deFallo } from './juntos/pantalla.js';
@@ -38,7 +40,7 @@ import { IC as MU } from './ex/musica.js';
 import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
 import { solfeoTile, solfeoScreen, preparaSolfeo, solfeoCreditos } from './solfeo/entrada.js';
-import { karaokeScreen, karaokeCreditos } from './karaoke/entrada.js';
+import { karaokeScreen, karaokeCreditos, karaokeAbierto, hayPianoBar, hojaKaraoke } from './karaoke/entrada.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 import { hayNovedades, ofreceNovedades, verNovedades } from './novedades.js';
 
@@ -65,6 +67,7 @@ const alAzar = (de) => { azarDe = de; go('libre'); };
 // Al karaoke se entra desde la Sala de música y desde el piano bar del pueblo: se vuelve a donde se estaba
 let karDe = 'solfeo';
 const alKaraoke = (de) => { karDe = de; go('karaoke'); };
+const laSala = (sub) => solfeoScreen(sub, { layout, appbar, pager, go, jugar: juegosDeMusica, karaoke: () => alKaraoke('solfeo') });
 const verMonedas = (de) => { monDe = de; go('monedas'); };
 const fromFav = (r) => r.startsWith('juego/') || r === 'favoritos';
 let quien = null, alguien = null; // el personaje que se abre en el editor, y al que se acompaña por el pueblo
@@ -148,7 +151,7 @@ async function empiezaUnion() {
 }
 // Antes de abrir el pueblo se espera un momento, si hace falta, a tener lo último: construir sobre lo de ayer dejaría dos pueblos
 async function esperaUnion(r) {
-  enEspera = true; app.append(h('div', { class: 'boot un-boot' }, h('div', { class: 'center' }, h('p', {}, 'Trayendo lo último de tus aparatos…'))));
+  enEspera = true; app.append(h('div', { class: 'boot un-boot' }, h('div', { class: 'center' }, h('p', {}, 'Trayendo lo último de tus dispositivos…'))));
   try { await empiezaUnion(); await union.espera(4000); } catch (e) { sinUnion = true; console.warn('unión', e); } // si no se puede cargar, se entra sin ella
   enEspera = false;
   const sigue = () => { if (curRoute() === r) route(); };
@@ -174,9 +177,11 @@ function route(dir = 'fade') {
     callaMusica('coro', /^(solfeo|karaoke)/.test(r) || (r.startsWith('juego/') && origin === 'solfeo')); // en «Sala de música» y en el karaoke no hay música de fondo, suene algo o no, ni al abrir uno de sus juegos
     app.innerHTML = '';
     if (r.startsWith('partida/')) { history.replaceState(history.state, '', '#juegos'); verDeMesa(); games(); if (hayNube()) conCodigo(r.slice(8)); }
+    else if (r.startsWith('juego/') && !puedeJugar(r.slice(6))) { history.replaceState(history.state, '', '#juegos'); games(); verCerrado(juegoDe(r.slice(6))); }
     else if (r.startsWith('juego/') && (CLASICO[r.slice(6)] || (remota && DUELO[r.slice(6)]))) mesaClasica(r.slice(6));
     else if (r.startsWith('juego/') && exercise(r.slice(6))) play('game', r.slice(6));
-    else if (r.startsWith('solfeo')) leaveCurrent = solfeoScreen(r.slice(7), { layout, appbar, pager, go, jugar: juegosDeMusica, karaoke: () => alKaraoke('solfeo') });
+    else if (r.startsWith('solfeo')) leaveCurrent = laSala(r.slice(7));
+    else if (/^karaoke(\/|$)/.test(r) && !karaokeAbierto()) { history.replaceState(history.state, '', '#solfeo'); leaveCurrent = laSala(''); hojaKaraoke(go); }
     else if (r === 'karaoke' || r.startsWith('karaoke/')) leaveCurrent = karaokeScreen(r.slice(8), { layout, appbar, pager, go, vuelta: karDe });
     else if (r.startsWith('progreso/')) progress.detail(r.slice(9));
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
@@ -680,7 +685,7 @@ function play(mode, gameId) {
     let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
     app.innerHTML = '';
     const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go(azarDe)), cls: 'freestart' });
-    w.append(h('p', { class: 'fs-que' }, 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, ` Estos juegos dan un ${PLUS_AZAR} % más de monedas.`)));
+    w.append(h('p', { class: 'fs-que' }, porAbrir().length && !settings().todos ? 'Sale cualquiera de los juegos que tienes abiertos, al azar y uno detrás de otro, hasta que quieras parar.' : 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, ` Estos juegos dan un ${PLUS_AZAR} % más de monedas.`)));
     w.append(h('h2', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
     w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Después se adapta solo: sube si te sale bien y baja si cuesta.`));
     const grid = h('div', { class: 'lvpick big' });
@@ -828,11 +833,14 @@ const GAME_SECTIONS = [
     ['memoria', 'Fíjate bien y responde']]],
   ['Música', [['tocar', 'Lee las notas en un teclado'], ['cambiada', 'Alguien canta lo que no está escrito'], ['revuelta', 'Pon los compases en su orden'], ['eco', 'Repite de memoria el toque'], ['escalera', 'Ordénalas de grave a aguda'], ['palmas', 'Repite el ritmo con palmas']]],
 ];
-// Con «Sin sonido» el grupo de música se oculta
+// Los que se ven y se pueden jugar. Con «Sin sonido» el grupo de música se oculta
 const gameSections = () => {
-  const s = settings();
-  return GAME_SECTIONS.filter(([t]) => s.sound !== false || t !== 'Música').map(([t, l]) => [t, l.filter(([id]) => !s.off[id])]);
+  const s = settings(), cerr = cerrados(s);
+  return GAME_SECTIONS.filter(([t]) => s.sound !== false || t !== 'Música').map(([t, l]) => [t, l.filter(([id]) => !s.off[id] && !cerr.has(id))]);
 };
+// Los que aún guardan los vecinos (candados.js) no se abren, salvo que alguien haya invitado a una partida: entonces se quedan abiertos
+function puedeJugar(id) { if (remota) abreJuego(id); if (cerrado(id)) return false; estrena(id); return true; }
+const verCerrado = (id, desc = GAME_SECTIONS.flatMap(([, l]) => l).find(([x]) => x === id)[1]) => hojaCerrada(id, desc, go);
 const ALL_GAMES = GAME_SECTIONS.flatMap(([, l]) => l.map(([id]) => id)).filter((id) => !CLASICO[id]);
 // La pestaña de los juegos de mesa, con la de favoritos delante si la hay
 const DE_MESA = () => GAME_SECTIONS.findIndex(([t]) => t === 'Juegos de mesa') + (favs().length ? 1 : 0);
@@ -842,11 +850,11 @@ const SECTION_TAB = { 'Palabras': 'Palabras', 'Fichas y lógica': 'Fichas', 'Jue
 const mioButton = () => { const b = h('button', { class: 'pillbtn favbtn', type: 'button', 'aria-label': 'Lo mío: tus fotos y canciones', html: MIO + '<span>Lo mío</span>' }); tap(b, () => go('lomio')); return b; };
 // Las tarjetas con las que se abre un juego, en Juegos y en la Sala de música. clave: si el juego se abre por una de sus opciones
 function tarjetas() {
-  const pl = allPlus(), plus = (id) => (CLASICO[id] ? 0 : pl(id));
+  const pl = allPlus(), plus = (id) => (CLASICO[id] ? 0 : pl(id)), nuevos = sinEstrenar();
   const gcard = (id, desc, badge, label, open) => {
-    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
+    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${nuevos.has(id) ? '. Nuevo' : ''}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
       h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), badge),
-      h('b', {}, exercise(id).name), h('small', {}, desc), plusTag(plus(id)));
+      h('b', {}, exercise(id).name), h('small', {}, desc), nuevos.has(id) ? h('span', { class: 'gplus gnuevo' }, 'Nuevo') : plusTag(plus(id)));
     tap(b, open); return b;
   };
   const levelCard = (id, desc, clave = null) => {
@@ -882,13 +890,13 @@ function games() {
   const mon = h('button', { class: 'monlink', type: 'button', 'aria-label': 'Las monedas: cuánto da cada juego', html: `${COIN}<span>Monedas</span>${ICON.chev}` });
   tap(mon, () => { set('plusVisto', 1); verMonedas('juegos'); });
   const w = layout({ bar: appbar({ title: 'Juegos', sub: mon, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
-  const off = settings().off, fav = favs(), { gcard, levelCard } = tarjetas();
+  const off = settings().off, cerr = cerrados(), fav = favs(), { gcard, levelCard } = tarjetas();
   // Los de los otros grupos que también se juegan entre varios, juntos en su propia pestaña
   const deVarios = DUELOS.filter((id) => exercise(id).clave !== 'parejas:sonidos' && !off[id] && !(settings().sound === false && exercise(id).sound));
   const variosPage = (page) => {
     if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
     page.append(h('p', { class: 'gnote' }, 'De dos a cuatro, con personas o con vecinos del pueblo. Dan monedas.'),
-      h('div', { class: 'games sduo' }, ...deVarios.map((id) => gcard(id, DUELO[id].desc, null, 'Entre varios', () => { entreVarios = true; go('juego/' + id); }))));
+      h('div', { class: 'games sduo' }, ...deVarios.map((id) => (cerr.has(id) ? tarjetaCerrada(id, DUELO[id].desc, () => verCerrado(id)) : gcard(id, DUELO[id].desc, null, 'Entre varios', () => { entreVarios = true; go('juego/' + id); })))));
   };
   // Un modo aparte, encima de las pestañas: no es de ningún grupo
   const azar = h('button', { class: 'gazar', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('span', { class: 'gazar-t' }, h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro, sin tener que elegir')), h('span', { class: 'chev', html: ICON.chev }));
@@ -909,13 +917,14 @@ function games() {
     if (!shown.length) { page.append(sinJuegos()); return; }
     const grid = h('div', { class: 'games s' + si + (shown.length > MANY ? ' many' : shown.length <= 4 ? ' few' : '') });
     for (const [id, desc] of shown) {
-      if (exercise(id)) grid.append(levelCard(id, desc));
+      if (exercise(id)) grid.append(cerr.has(id) ? tarjetaCerrada(id, desc, verCerrado) : levelCard(id, desc));
     }
     page.append(grid);
   }])).concat(deVarios.length ? [['Entre varios', variosPage]] : []), fav.length ? 'juegos-fav' : 'juegos');
-  // La primera vez se explica qué es el nivel y, después, por qué unos dan más monedas. Va por encima de las tarjetas, para no quitarles sitio
+  // La primera vez se explica qué es el nivel; después, por qué hay juegos cerrados y por qué unos dan más monedas. Va por encima de las tarjetas, para no quitarles sitio
   const explica = () => {
     const [k, ...txt] = !get('nivelVisto', 0) ? ['nivelVisto', h('b', {}, 'Tu nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.']
+      : cerr.size && !get('candadoVisto', 0) ? ['candadoVisto', 'Los juegos con candado los guardan ', h('b', {}, 'los vecinos del pueblo'), ', que te los abren cuando les haces un encargo. Toca uno para ver de qué va.']
       : !get('plusVisto', 0) ? ['plusVisto', 'Los juegos que eliges poco dan más monedas: lo dice ', h('b', {}, 'la etiqueta dorada'), '. Arriba, en «Monedas», está todo.'] : [];
     if (!k) return;
     const ok = h('button', { class: 'btn small', type: 'button' }, 'Entendido'), tip = h('div', { class: 'lvtip', role: 'note' }, h('p', {}, ...txt), ok);
@@ -1019,7 +1028,7 @@ function settingsScreen() {
       lrow({ icon: 'ejercicios', title: 'Tipos de ejercicio', value: `${nOn(s.fams)} de ${Object.keys(FAMS).length}`, onTap: () => go('ajustes/ejercicios') }),
       lrow({ icon: 'juegos', tone: 'plum', title: 'Juegos', value: `${[...ALL_GAMES, ...CLASICOS].filter((id) => !s.off[id]).length} de ${ALL_GAMES.length + CLASICOS.length}`, onTap: () => go('ajustes/juegos') })),
     ...group('Tus datos',
-      hayNube() ? lrow({ icon: 'aparatos', title: 'Tus aparatos', sub: 'Lo mismo en el móvil y en la tableta', value: aparatosUnidos(), onTap: () => go('ajustes/aparatos') }) : null,
+      hayNube() ? lrow({ icon: 'aparatos', title: 'Tus dispositivos', sub: 'Lo mismo en el móvil y en la tableta', value: aparatosUnidos(), onTap: () => go('ajustes/aparatos') }) : null,
       lrow({ icon: 'copia', tone: 'night', title: 'Copia de seguridad', value: last ? fechaCorta(new Date(last)) : 'Ninguna', onTap: () => go('ajustes/copia') }),
       lrow({ icon: 'cero', tone: 'plum', title: 'Poner el progreso a cero', onTap: resetSheet }),
       lrow({ icon: 'acerca', title: 'Acerca de NurIA', sub: 'Versión, actualizaciones y créditos', onTap: () => go('ajustes/acerca') })),
@@ -1074,6 +1083,7 @@ const SUBSETTINGS = {
   juegos() {
     const w = layout({ bar: appbar({ title: 'Juegos', sub: 'Elige los que quieres ver', back: () => go('ajustes') }), tab: 'ajustes', cls: 'fill settings' });
     const off = settings().off;
+    if (porAbrir().length || !hayPianoBar()) w.append(h('div', { class: 'list can-todos' }, lrow({ title: 'Abrir todos los juegos', sub: hayPianoBar() ? 'Sin esperar a los vecinos' : 'Y el karaoke, sin esperar más', toggle: { on: settings().todos, change: (v) => { upd((x) => { x.todos = v; }); if (!v) abreLoJugado(); } } })));
     pager(w, GAME_SECTIONS.map(([title, list]) => [SECTION_TAB[title], (page) => page.append(
       h('div', { class: 'list' }, ...list.filter(([id]) => exercise(id)).map(([id]) => lrow({ svg: GAME_ICONS[id] || '', title: exercise(id).name, toggle: { on: !off[id], change: (v) => upd((x) => { if (v) delete x.off[id]; else x.off[id] = 1; }) } }))),
       h('p', { class: 'note lnote' }, 'Los que quites no salen en «Juegos», ni al azar ni en la misión. Si los vuelves a poner, siguen en el nivel que tenían.'))]), 'quitar');
@@ -1091,7 +1101,7 @@ const SUBSETTINGS = {
     w.append(...group(null, ...Object.entries(FAMS).map(([k, t]) => amountRow(t.name, s.fams[k], (v) => upd((x) => { x.fams[k] = v; if (Object.values(x.fams).every((y) => y === 0)) x.fams.lang = 1; })))));
   },
   async aparatos() {
-    const w = subLayout('Tus aparatos'), { pantalla } = await import('./union/pantalla.js');
+    const w = subLayout('Tus dispositivos'), { pantalla } = await import('./union/pantalla.js');
     pantalla(w, { lrow, group, go, unida: (nuevo) => { empiezaUnion(); if (nuevo) { applyTheme(settings()); go('inicio'); } } });
   },
   copia() {
@@ -1200,8 +1210,8 @@ function resetSheet() {
   tap(no, hideSheet);
   tap(ok, () => { resetAll(); toast('El progreso empieza de cero'); go('inicio'); });
   openSheet(h('div', { class: 'in reset' }, h('h3', {}, '¿Poner el progreso a cero?'),
-    h('div', { class: 'rs-col del' }, h('b', {}, 'Se borra'), h('ul', {}, li('Todo lo que enseña la pantalla «Progreso»: días jugados, racha, aciertos, tiempos y máximos'), li('La misión de hoy, que empieza otra vez'), unido() ? li('Lo mismo en los aparatos que tienes unidos') : null)),
-    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Tus personajes y los retales'), li('Los artículos que has leído'), li('El nivel de cada juego'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
+    h('div', { class: 'rs-col del' }, h('b', {}, 'Se borra'), h('ul', {}, li('Todo lo que enseña la pantalla «Progreso»: días jugados, racha, aciertos, tiempos y máximos'), li('La misión de hoy, que empieza otra vez'), unido() ? li('Lo mismo en los dispositivos que tienes unidos') : null)),
+    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Tus personajes y los retales'), li('Los artículos que has leído'), li('El nivel de cada juego y los que ya están abiertos'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
     h('p', { class: 'note' }, 'No se puede deshacer, salvo que tengas guardada una copia de seguridad.'), ok, no));
 }
 
@@ -1280,7 +1290,7 @@ function backupCard() {
     });
     const tt = $('#toast'); if (tt) tt.hidden = true;
     openSheet(h('div', { class: 'in town-sheet' }, h('h3', {}, 'Recuperar la copia'),
-      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}${unido() ? ' Además, este aparato dejará de estar unido a los otros, que no cambian. Después puedes volver a unirlo.' : ''}`),
+      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}${unido() ? ' Además, este dispositivo dejará de estar unido a los otros, que no cambian. Después puedes volver a unirlo.' : ''}`),
       cosas.length ? h('p', { class: 'ex' }, `Trae ${cuantas(cf, cosas.length - cf)}, que se suman a las que ya tengas.`) : null, ok, no));
   });
   draw();

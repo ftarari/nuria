@@ -64,7 +64,7 @@ import { norm, rnd, esc, listaY, weighted } from '../util.js';
 import { anim, pop, burst, confetti, clearFx, coinRain, still } from '../anim.js';
 import { lengthFor, rain, duelWorth, earnDuel, rewardBox, coinsTxt, plusTxt } from '../monedas.js';
 import { hastaRetales, premioRetales, cuadroRetales, retalesTxt } from '../retales.js';
-import { VECINOS } from '../encargos-datos.js';
+import { VECINOS, sitioFoto } from '../encargos-datos.js';
 import { CLOCK } from '../reloj.js';
 import { semillaNueva, azarDe } from '../juntos/azar.js';
 import { partida } from '../juntos/partida.js';
@@ -155,7 +155,7 @@ function conReparto(id, { lv, sitios, opts }, lejos = false) {
 // ---------------- Dibujos comunes ----------------
 // Retrato de un vecino (los mismos de los encargos) o la inicial de la persona, en el color de su sitio
 export function cara(s, cls = '') {
-  if (s && s.tipo === 'movil') { const f = h('span', { class: 'en-foto me-cara ' + cls, 'aria-hidden': 'true' }); f.setAttribute('style', `background-position:${(s.v % 5) * 25}% ${Math.floor(s.v / 5) * 50}%`); return f; }
+  if (s && s.tipo === 'movil') { const f = h('span', { class: 'en-foto me-cara ' + cls, 'aria-hidden': 'true' }); f.setAttribute('style', sitioFoto(s.v)); return f; }
   return h('span', { class: 'me-cara me-letra ' + cls, 'aria-hidden': 'true' }, s ? (s.nombre.trim()[0] || '?').toUpperCase() : '');
 }
 const tinta = (el, D, i) => { el.style.setProperty('--pc', D.sitios.colores[i].c); el.style.setProperty('--pt', D.sitios.colores[i].t || '#fff'); return el; };
@@ -166,6 +166,8 @@ const clave = (id) => (DUELO[id] ? 'duo:' : 'mesa:') + id;
 export const MESA_HELP = [...Object.keys(DUELO), ...Object.keys(CLASICO)].map(clave);
 const ocultas = (id) => !!settings().noHelp[clave(id)];
 const oculta = (id, v) => { const s = settings(); if (v) s.noHelp[clave(id)] = 1; else delete s.noHelp[clave(id)]; saveSettings(s); };
+// Las reglas tal como están las opciones ahora, en una lista de frases (para la hoja de un juego cerrado: js/candados-pantalla.js)
+export function comoMesa(id) { const D = JUEGO(id).juego, sitios = sitiosDe(D, id); return D.como({ opts: optsDe(D, id, sitios), juegan: ocupados(sitios), solo: true }); }
 export function reglasMesa(ui, id, { opts, sitios }, luego = null) {
   const D = JUEGO(id).juego, P = personas(sitios), juegan = ocupados(sitios);
   const ok = h('button', { class: 'btn', type: 'button', 'data-back': true }, luego ? 'Empezar' : 'Entendido');

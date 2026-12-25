@@ -12,6 +12,13 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '10.3', cosas: [
+    ['pueblo', 'Mira de cerca, paseando', 'En primera persona, separa dos dedos y se acerca lo que miras.'],
+    ['lectura', 'Las imágenes, de cerca', 'Toca la del artículo del día y amplíala con dos dedos.'],
+    ['musica', 'La música, a tu paso', 'La misión solo trae juegos de música que ya sepas por las lecciones.'],
+    ['nuria', 'Una misión sin repetidos', 'Cada reto es un juego distinto, aunque cambies alguno por otro.'],
+    ['casa', 'Pasear sin atascos', 'Arreglado lo que a veces no te dejaba andar por el pueblo o tu casa.'],
+  ] },
   { v: '10.2', cosas: [
     ['calle', 'Elige el suelo de cada calle', 'Adoquín, alquitrán… Toca una calle en «Construir» y pulsa «Suelo».'],
   ] },

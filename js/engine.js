@@ -21,6 +21,7 @@ import { weighted, clamp, pick, shuffle } from './util.js';
 import * as mio from './mio.js';
 import { CLASICO } from './clasicos/fichas.js';
 import { cerrados } from './candados.js';
+import { alcance } from './solfeo/alcance.js';
 
 export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...LETRAS, ...CRUCI, ...MESA, ...PAREJAS, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...LECTURA, ...CAMPANAS];
 // Un juego con opciones (modos) es una ficha por cada una: se llaman igual y tienen el mismo id, que es con el que van los favoritos, las
@@ -48,19 +49,38 @@ export function updateLevel(o, score, key = 'level') {
   return o[key];
 }
 
-// Plan de familias para la misión diaria (equilibrado y sin repetir seguidas)
+// Los juegos que pueden salir solos, en la misión o al azar: sin los que aún guardan los vecinos, sin los quitados en Ajustes y, de los de
+// música, solo los que ya se pueden resolver con las lecciones hechas (solfeo/alcance.js), o ninguno si no se puede oír. A la misión, además,
+// no va nada de los tipos de ejercicio que se han puesto en «Nunca». vale: si una opción de un juego (una ficha) sirve
+function disponibles(mode, noSound) {
+  const s = settings(), quiet = noSound || s.sound === false, cerr = cerrados(s);
+  const vale = (f) => !(f.sound && (quiet || !alcance(f.clave)));
+  const heard = EXERCISES.filter((e) => !cerr.has(e.id) && FICHAS[e.id].some(vale)), kept = heard.filter((e) => !s.off[e.id]);
+  let from = kept.length ? kept : heard;
+  if (mode === 'mission') { const on = from.filter((e) => s.fams[e.fam] > 0); if (on.length) from = on; }
+  return { from, vale };
+}
+
+// Plan de familias para la misión diaria: equilibrado, sin repetir seguidas y sin pedirle a ninguna más juegos distintos de los que tiene.
+// Si entre todas no llegan a len, la misión es más corta: nunca trae dos veces el mismo juego
 export function missionPlan(len) {
-  const s = settings();
-  const todas = ['lang', 'mem', 'razon', 'coord'], quiere = todas.filter((f) => s.fams[f] > 0), on = quiere.length ? quiere : todas;
+  const caben = {}, base = []; for (const e of disponibles('mission').from) caben[e.fam] = (caben[e.fam] || 0) + 1;
   // Todas las familias las mismas veces y, si sobra sitio, una más de algunas, al azar
-  const base = [];
-  while (base.length < len) base.push(...shuffle(on).slice(0, len - base.length));
+  for (let l; base.length < len && (l = Object.keys(caben).filter((f) => caben[f] > 0)).length;) for (const f of shuffle(l).slice(0, len - base.length)) { base.push(f); caben[f]--; }
   // Mezcla sin repeticiones consecutivas
   for (let t = 0; t < 50; t++) {
-    const sh = base.slice(0, len).sort(() => Math.random() - 0.5);
+    const sh = base.slice().sort(() => Math.random() - 0.5);
     if (sh.every((f, k) => k === 0 || f !== sh[k - 1])) return sh;
   }
-  return base.slice(0, len);
+  return base;
+}
+// Lo que ya ha salido hoy en la misión no vuelve a salir. juegos: los jugados, uno por reto; vistos: todos, también los que se han cambiado por
+// otro o se han dejado a medias, que solo vuelven si ya no queda ninguno sin estrenar. Una misión empezada antes de la 10.3 no los lleva
+// apuntados: se toma lo último que ha salido en el día
+function sinRepetir(from, day) {
+  const m = day.mission, juegos = m.juegos || [], vistos = [...(m.vistos || []), ...(m.idx > juegos.length ? day.lastEx : [])];
+  const quedan = from.filter((e) => !juegos.includes(e.id)), nuevos = quedan.filter((e) => !vistos.includes(e.id));
+  return nuevos.length ? nuevos : quedan;
 }
 
 // Cuánto toca una temática: lo que le gusta, y menos si acaba de salir
@@ -85,14 +105,13 @@ const themeOf = (ex, spec, theme) => (ex.themed && !spec.plain ? spec.tema || th
 
 // Elige y genera el siguiente reto
 // noSound: sin retos de música (ajuste «Sin sonido» o «Ahora no puedo oírlo» en esta sesión)
+// En la misión devuelve null si ya han salido todos los juegos que puede haber hoy
 export function nextChallenge(day, famWanted, mode = 'free', level = day.level, noSound = false) {
   const s = settings();
   const recent = recentSet();
   const tw = themeWeights(day);
-  // Los juegos que pueden salir: sin los que aún guardan los vecinos, sin los quitados en Ajustes y, si no se puede oír, sin los de música
-  const quiet = noSound || s.sound === false;
-  const cerr = cerrados(s), heard = EXERCISES.filter((e) => !cerr.has(e.id) && !(quiet && e.sound)), kept = heard.filter((e) => !s.off[e.id]);
-  const from = kept.length ? kept : heard, has = (f) => from.some((e) => e.fam === f);
+  const mision = mode === 'mission', { from: todos, vale } = disponibles(mode, noSound), from = mision ? sinRepetir(todos, day) : todos, has = (f) => from.some((e) => e.fam === f);
+  if (!from.length) return null;
   for (let attempt = 0; attempt < 30; attempt++) {
     let fam = famWanted;
     if (!fam || !has(fam) || attempt > 15) {
@@ -105,7 +124,7 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
       const base = since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;
       return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1) * (e.sound ? 0.75 : 1);
     });
-    if (ex.modos) ex = pick(FICHAS[ex.id].filter((e) => !(quiet && e.sound)));
+    if (ex.modos) ex = pick(FICHAS[ex.id].filter(vale));
     let theme = null;
     if (ex.themed !== 'elegida' && (ex.themed || ex.ambient)) {
       const cands = tw.filter(([t]) => !ex.needsImages || C.img(t).length >= 8).concat(mioPeso(ex, day));
@@ -113,14 +132,16 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
       else if (ex.themed === true) continue;
     }
     // Los de leer música van siempre al paso de quien está aprendiendo, no al del día
-    const lv = ex.lee ? clamp(Math.round(nivelJuego(ex.clave).level), 1, 10) : levelFor(level);
+    const suyo = ex.lee ? clamp(Math.round(nivelJuego(ex.clave).level), 1, 10) : levelFor(level);
+    // Y ninguno de música pasa de donde llegan las lecciones. frena: le tocaba un nivel más alto que el que se le pone
+    const lv = Math.min(suyo, alcance(ex.clave));
     let spec = null;
     try { spec = ex.gen({ lv, theme, mix: tw, C, recent, s, mode }); } catch (e) { console.warn('gen', ex.id, e); }
     if (!spec) continue;
-    return { ex, spec, lv, theme: themeOf(ex, spec, theme), fam: ex.fam };
+    return { ex, spec, lv, theme: themeOf(ex, spec, theme), fam: ex.fam, frena: lv < suyo };
   }
   // Último recurso: un reto sin tema
-  const ex = byId.sudoku;
+  const ex = ['sudoku', 'solitario', 'hilera'].map((id) => byId[id]).find((e) => !mision || !(day.mission.juegos || []).includes(e.id)); if (!ex) return null;
   const lv = levelFor(level);
   return { ex, spec: ex.gen({ lv, C, recent, s }), lv, theme: null, fam: ex.fam };
 }
@@ -160,7 +181,8 @@ export function gameChallenge(id, lv, day, pinned = null) {
   return null;
 }
 
-export function noteChoice(day, ch) {
+export function noteChoice(day, ch, mode) {
+  if (mode === 'mission') (day.mission.vistos ||= []).push(ch.ex.id);
   day.lastEx.push(ch.ex.id); day.lastEx = day.lastEx.slice(-12);
   day.lastFam.push(ch.fam); day.lastFam = day.lastFam.slice(-6);
   if (ch.theme) { day.lastTheme.push(ch.theme); day.lastTheme = day.lastTheme.slice(-8); }

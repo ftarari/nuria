@@ -37,8 +37,10 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, quieto = f
     const suyo = taller; try { const { fig, g } = await taller.figura(p.ficha, mat); if (!vivo || p.muerto || suyo !== taller) { fig.dispose(); return; } fig.malla.material = mat; fig.malla.receiveShadow = true; fig.malla.castShadow = !!vivas; fig.malla.rotation.order = 'YXZ'; fig.malla.visible = false; p.encarna(fig, g); grupo.add(fig.malla); avisa(); } catch (e) { if (veces < 3) { await new Promise((r) => setTimeout(r, 2500 * (veces + 1))); await encarna(p, veces + 1); } }
   }
   function muere(p) { p.muerto = true; suelta(p); p.silla = null; if (p.fig) { grupo.remove(p.fig.malla); p.fig.dispose(); p.fig = null; } }
+  // Ya no va a sentarse. Con la silla se va también la intención: si quedase, en el paso siguiente buscaría una silla que no hay
+  function olvidaSilla(p) { p.silla = p.va = null; if (p.pasa && !p.pasa.sube) { p.pasa = null; p.postura(p.propia); } }
   // Deja lo que tenía entre manos: la silla, la charla o el camino
-  function suelta(p) { p.pts = p.fin = null; if (!p.sentado) p.silla = null; if (p.con) { const c = p.con; for (const o of c.M) if (o.con === c) { o.con = null; if (!o.silla) o.postura(o.propia); o.para = Math.min(o.para, 1); } } }
+  function suelta(p) { p.pts = p.fin = null; if (!p.sentado) olvidaSilla(p); if (p.con) { const c = p.con; for (const o of c.M) if (o.con === c) { o.con = null; if (!o.silla) o.postura(o.propia); o.para = Math.min(o.para, 1); } } }
 
   // ---------------- Sitios ----------------
   const ocupada = (s) => L.some((p) => p.silla && p.silla.k === s.k) || (yo && yo.pie && Math.hypot(yo.x - s.x, yo.z - s.z) < 0.45);

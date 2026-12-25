@@ -6,8 +6,8 @@ Seis ambientaciones (Guadalcanal, Semana Santa de Sevilla, Real Betis, pintura e
 ponen las imágenes y las palabras. En los juegos los temas son solo ambientación: todo se resuelve con lo que hay en pantalla,
 nunca hace falta saber nada de antemano.
 
-- Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Da monedas para el pueblo según las preguntas acertadas.
-- Una misión distinta cada día, una sección con los 30 juegos para elegir, los clásicos de mesa y «Juegos al azar»: cualquiera de los 30, uno detrás de otro, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
+- Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Su imagen se abre a pantalla completa y se amplía con los dedos. Da monedas para el pueblo según las preguntas acertadas.
+- Una misión distinta cada día, sin ningún juego repetido (si no hay bastantes distintos entre los que están abiertos, trae menos retos), una sección con los 30 juegos para elegir, los clásicos de mesa y «Juegos al azar»: uno detrás de otro, sin elegirlos, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
 - Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Pueblo, Música y Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
 - Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de fondo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
@@ -23,7 +23,7 @@ nunca hace falta saber nada de antemano.
 - En Ajustes → Tus dispositivos se unen el móvil, la tableta y el ordenador con un código, y llevan lo mismo: el progreso, las fotos y canciones de «Lo mío», las partituras propias y la música del piano bar y del karaoke. Todo va cifrado en el dispositivo y la llave solo la tienen los que están unidos. No pasan las películas del cine ni los ajustes de cada uno (letra, sonido, animaciones, calidad).
 - Música tranquila de fondo (piano, guitarra y cuarteto) y efectos al jugar. En Ajustes → Sonido hay un interruptor para cada cosa y otro que lo quita todo. La música se calla sola en el pueblo, que tiene sus propios sonidos, y en los juegos de música, y cada pieza se descarga cuando le toca (unos 2 MB).
 - Karaoke, en la pestaña Música y en el piano bar del pueblo: dieciocho canciones de dominio público con la letra a compás, en el tono y a la velocidad que se quiera, y las canciones propias, a las que se pega la letra y se marca una vez cuándo empieza cada verso. Con el micrófono encendido se ve si la voz va afinada; no se graba ni sale del aparato. De dónde sale cada canción: `musica/karaoke/LICENCIAS.txt`.
-- Juegos con sonido (pestaña «De música»). Si en Ajustes → Sonido se quita el sonido, no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
+- Juegos con sonido (pestaña «De música»). Si en Ajustes → Sonido se quita el sonido, no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro. En la misión y en los juegos al azar solo salen los que ya se pueden resolver con las lecciones hechas en la Sala de música, y nunca en un nivel más alto: sin ninguna lección, no sale ninguno. Los vecinos, igual: no piden uno de música hasta que se llega a él, pero lo que ya se les ha aceptado sigue en pie. Qué lecciones pide cada nivel está en `js/solfeo/alcance.js`. En Juegos y en la Sala de música están siempre todos, en cualquier nivel.
 - Botón «Salir» en la pantalla principal. En Android cierra la app, y el gesto «Atrás» vuelve a la pantalla anterior (durante un reto pregunta antes de parar). En iPhone, Apple no deja que una app web se cierre sola, así que el botón explica cómo salir.
 
 ## Juegos
@@ -139,7 +139,8 @@ principales, que salen solos de lo que hay construido, y la lista de todos. Los 
 persona o llegar ya; se puede cambiar de una vista a otra por el camino.
 
 En primera persona se baja a la calle y el pueblo se ve a la altura de los ojos: se anda con la palanca o tocando el suelo, por las calles,
-las plazas y el campo, y los vecinos saludan. De cerca, el suelo, la cal, las tejas y la piedra tienen su propio relieve.
+las plazas y el campo, y los vecinos saludan. Separando dos dedos, o con la rueda del ratón, se acerca lo que se mira, hasta cinco veces, también
+dentro de casa (`js/andar.js`); al echar a andar vuelve la vista normal. De cerca, el suelo, la cal, las tejas y la piedra tienen su propio relieve.
 
 Se entra también en los edificios en los que se entra de verdad: iglesias, tiendas, bar, plaza de abastos, ayuntamiento, colegio,
 estación, castillo, cementerio, piscina, caseta de feria, la ermita del campo… Por dentro coinciden con lo de fuera (planta, puertas y
@@ -299,6 +300,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `css/ancho.css` | Pantallas anchas (ordenador y tableta tumbada): tablero a todo el alto con lo demás al lado, pestañas a la izquierda y pantallas en columnas. Ningún móvil cumple su condición, ni tumbado. La misma condición está en `ancha()` (`js/ui.js`) |
 | `js/anim.js` | Animaciones de fichas, palabras y tableros |
 | `js/articulos.js`, `css/articulos.css` | El artículo del día: tarjeta del inicio, lectura, preguntas y artículos anteriores |
+| `js/ver-imagen.js` | Una imagen a pantalla completa, que se amplía con dos dedos, con dos toques o con la rueda. Al ampliarla pide a Wikimedia una con más detalle, que no se guarda |
 | `js/favoritos.js` | Juegos favoritos: la estrella, la fila de Inicio y la pantalla para elegirlos. Se guardan en los ajustes (`settings.fav`) |
 | `js/instalar.js` | «Instalar NurIA»: el aviso al abrir el enlace en el navegador del móvil, los pasos para el iPhone y el botón de Ajustes |
 | `js/visita.js`, `js/visita-datos.js`, `css/visita.css` | Las visitas guiadas: la de la app, que sale al abrirla mientras no se desactive, y la del pueblo, la primera vez que se entra. Qué se enseña está solo en `visita-datos.js` (una línea por parada; arriba explica el formato). Al cambiar una pantalla, conviene mirar si alguna parada la enseña |

@@ -77,7 +77,8 @@ export const ahora = (id) => JUNTOS[id] || id;
 export const juegoDe = (clave) => ahora(String(clave).split(':')[0]);
 // Nivel propio de cada juego elegido desde «Juegos». Los de leer música empiezan por el principio
 const DESDE_CERO = ['tocar', 'cambiada', 'revuelta'];
-export const nivelJuego = (clave) => get('gameLv', {})[clave] || { level: DESDE_CERO.includes(clave) ? 1 : 3, lowRun: 0 };
+export const nivelDeSalida = (clave) => (DESDE_CERO.includes(clave) ? 1 : 3);
+export const nivelJuego = (clave) => get('gameLv', {})[clave] || { level: nivelDeSalida(clave), lowRun: 0 };
 // de: de dónde se lee y dónde se guarda. Sin decir nada, en este aparato; alFormato() lo hace con lo que llega de otro (js/union/)
 const AQUI = { get, set, del };
 function junta({ get, set, del } = AQUI) {

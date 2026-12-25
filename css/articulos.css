@@ -38,8 +38,11 @@ html[data-mov=vivo] .art-pic img{animation:drift 26s ease-in-out infinite altern
 .art-line i{display:block;height:100%;background:var(--gold-fill);transform-origin:0 0;scale:0 1}
 .appbar.quiz .art-line{visibility:hidden}
 .art figure{margin:0 0 18px}
-.art-fig{display:block;width:100%;padding:0;border:0;border-radius:22px;overflow:hidden;background:var(--deep)}
+.art-fig{position:relative;display:block;width:100%;touch-action:pan-y;padding:0;border:0;border-radius:22px;overflow:hidden;background:var(--deep)}
 .art-fig img,.art-fig .ph{width:100%;height:min(66vw,40dvh);max-height:340px;object-fit:cover}
+.art-lupa{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgb(var(--paper-rgb) / .92);color:var(--ink);box-shadow:0 2px 10px rgb(var(--sh) / .25);pointer-events:none}
+.art-lupa svg{width:23px;height:23px}
+.art-fig:has(.ph) .art-lupa{display:none}
 .art figcaption{margin:8px 4px 0;font-size:.88rem;line-height:1.4;color:var(--muted)}
 .art-title{font-size:2rem;line-height:1.12;text-wrap:balance}
 .art-lead{margin:12px 0 20px;font-size:1.2rem;line-height:1.48;color:var(--muted)}
@@ -62,6 +65,27 @@ html[data-mov=vivo] .art-pic img{animation:drift 26s ease-in-out infinite altern
 .art-src a{display:block;padding:12px 0;line-height:1.35}
 .art-foot{flex:none;padding:10px max(16px,env(safe-area-inset-right)) calc(10px + var(--safe-b)) max(16px,env(safe-area-inset-left));background:var(--bg);border-top:1px solid rgb(var(--hair) / .65)}
 .art-foot .btn{max-width:648px;margin:0 auto}
+
+/* ---------- La imagen a pantalla completa (js/ver-imagen.js) ---------- */
+/* --r: su forma, ancho entre alto. --pie: lo que ocupa el texto de abajo */
+.vim{position:fixed;inset:0;z-index:1;overflow:hidden;pointer-events:auto;color:#F4EDE0;background:#141014;animation:vim-entra .22s ease-out}
+@keyframes vim-entra{from{opacity:0}to{opacity:1}}
+.vim .zoomer{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0}
+.vim .zoomer.on{border-radius:0}
+.vim .zoomout{right:max(14px,env(safe-area-inset-right));bottom:calc(14px + var(--safe-b));width:52px;height:52px}
+.vim-hoja{position:absolute;inset:0;height:100%;display:grid;place-items:center;container-type:size;padding:calc(66px + var(--safe-t)) 0 var(--pie,90px)}
+.vim-foto{grid-area:1/1;display:block;width:min(100cqw,calc(100cqh*var(--r)));max-width:none;height:auto;aspect-ratio:var(--r);pointer-events:none;-webkit-user-drag:none}
+.vim-falta{max-width:320px;margin:0;padding:0 20px;font-size:1.1rem;line-height:1.45;text-align:center}
+.vim-pie{position:absolute;left:0;right:0;bottom:0;max-height:34dvh;overflow:auto;padding:14px max(20px,env(safe-area-inset-right)) calc(16px + var(--safe-b)) max(20px,env(safe-area-inset-left));text-align:center;line-height:1.4;transition:opacity .18s}
+.vim-pie p{max-width:680px;margin:0 auto 4px;font-size:1rem;text-wrap:balance}
+.vim-pie small{font-size:.9rem;opacity:.74}
+.vim:has(.zoomer.on) .vim-pie{opacity:0;pointer-events:none}
+.vim-cierra{position:absolute;z-index:3;top:calc(8px + var(--safe-t));right:max(10px,env(safe-area-inset-right));width:50px;height:50px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:rgba(20,16,20,.62);color:inherit;box-shadow:inset 0 0 0 1.5px rgba(244,237,224,.4)}
+.vim-cierra svg{width:24px;height:24px}
+@media (max-height:480px){.vim-hoja{padding-top:calc(8px + var(--safe-t))}.vim-pie{padding-top:8px;padding-bottom:calc(8px + var(--safe-b))}.vim-pie small{display:none}}
+.vim.sin .zoomer{pointer-events:none}
+.vim:focus{outline:none}
+.vim :focus-visible{outline:3px solid #E9C56A;outline-offset:2px}
 
 /* ---------- Preguntas ---------- */
 .art-quiz{flex:1 1 auto;display:flex;flex-direction:column}

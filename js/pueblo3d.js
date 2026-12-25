@@ -26,7 +26,7 @@ import { crearRed } from './libre/trazado.js';
 import { cajaDe, pisadas } from './libre/casillas.js';
 import { sueloCalles, muestraDe } from './libre/suelos.js';
 import { HALF, PS, NP, K, cellX, toCell, hash2, smooth } from './pueblo-terreno.js';
-import { crearPaseo, camino } from './andar.js';
+import { crearPaseo, camino, encerrado, despeja as sacaDe } from './andar.js';
 import { calzada } from './pueblo-pie.js';
 import { crearRotulosCalle } from './pueblo-rotulos.js';
 import { crearEntradas } from './visitas/visitas.js';
@@ -183,8 +183,9 @@ export function createView(host, opts = {}) {
     const suya = o.k !== -1 ? todos().find((r) => r.k === o.k) : null; let en = o.en || null; if (en && !v.mundo.libre(en.x, en.z)) { const q = enLaCalle(v.mundo, en.x, en.z); en = q && { ...en, ...q }; }
     if (!en && suya) { const q = v.puerta(suya); if (q) en = o.desde === 'casa' ? { x: q.x, z: q.z } : enLaCalle(v.mundo, q.x, q.z) || { x: q.x, z: q.z }; if (en) en.giro = despejado(v.mundo, en.x, en.z, o.desde === 'casa' ? q.giro + Math.PI : null); }
     if (!en) { const st = walk.length ? walk : [toCell(HOME.z) * N + toCell(HOME.x)]; let m = null, mv = 1e9; for (const i of st) { const x = red.X(i), z = red.Z(i), d = Math.hypot(x - HOME.x, z - HOME.z); if (d < mv && v.mundo.libre(x, z)) { mv = d; m = { x, z }; } } if (!m) for (let r = 0; r < 8 && !m; r += 0.2) for (let g = 0; g < 16 && !m; g++) { const x = HOME.x + Math.sin(g * 0.3927) * r, z = HOME.z + Math.cos(g * 0.3927) * r; if (v.mundo.libre(x, z)) m = { x, z }; } if (!m) return false; en = { ...m, giro: despejado(v.mundo, m.x, m.z, null) }; }
+    if (encerrado(v.mundo, en.x, en.z)) { const q = enLaCalle(v.mundo, en.x, en.z) || sacaDe(v.mundo, en.x, en.z, 3); if (q) en = { ...en, ...q, giro: despejado(v.mundo, q.x, q.z, en.giro) }; } // si se quedó dentro de un edificio que ya está cerrado, o en un patio sin salida, empieza en la calle
     select(null); preview(null); showGrid(false); uDim.value = 0; inset = insetGoal = 0;
-    const paseo = crearPaseo({ cam: camera, canvas, mundo: v.mundo, tocar: tocarPie, cambia: () => { dirty = true; }, quieto: reduce });
+    const paseo = crearPaseo({ cam: camera, canvas, mundo: v.mundo, tocar: tocarPie, cambia: () => { dirty = true; }, quieto: reduce, lente: () => { if (pie) { applyProjection(); binDirty = dirty = true; } }, alZoom: cb.zoom });
     pie = { paseo, vista: { ...goal }, puerta: v.puerta, esta: v.esta, limpio: v.limpio, mundo: v.mundo, cb, meta: null, era: '' }; v.esta(en.x, en.z); cambiaReg('pie'); hierba.olvida(); applyProjection(); setLightValues(L, false); paseo.empieza(en); ojear(); shadowsDirty = binDirty = dirty = true; return true;
   }
   // Hacia dónde se ve más lejos; con giro, solo entre las direcciones que no se aparten mucho de él
@@ -256,7 +257,7 @@ export function createView(host, opts = {}) {
   const huellaM = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.042, 28), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, depthWrite: false })); huellaM.rotation.x = -Math.PI / 2; huellaM.visible = false; fx.add(huellaM); let marcaT = 0;
   function marca(x, z) { huellaM.position.set(x, pie.mundo.suelo(x, z) + 0.012, z); huellaM.visible = true; marcaT = 1; }
   function applyProjection() {
-    if (pie) { camera.clearViewOffset(); camera.aspect = size.w / size.h; camera.fov = clamp((2 * Math.atan(Math.tan(33 * DEG) / camera.aspect)) / DEG, 52, 82); camera.near = casa.abierta ? 0.009 : 0.014; camera.updateProjectionMatrix(); return; }
+    if (pie) { camera.clearViewOffset(); camera.aspect = size.w / size.h; camera.fov = (2 * Math.atan(Math.tan((clamp((2 * Math.atan(Math.tan(33 * DEG) / camera.aspect)) / DEG, 52, 82) * DEG) / 2) / pie.paseo.e.zoom)) / DEG; camera.near = casa.abierta ? 0.009 : 0.014; camera.updateProjectionMatrix(); return; }
     const { w, h } = size, s = inset / 2, aspect = w / h;
     baseFov = clamp((2 * Math.atan(Math.tan(19 * DEG) / aspect)) / DEG, 28, 58);
     if (s > 0.5) {
@@ -745,7 +746,7 @@ export function createView(host, opts = {}) {
     if (ghostRec) { const g = groundAt(e.x, e.y, cur), r = ghostRec; if ((g && enRec(r, g[0], g[1], 0.3)) || hitBox(e.x, e.y, [r]).length) { gest.type = 'ghost'; const q = g || [r.x, r.z]; gest.ox = q[0] - r.x; gest.oz = q[1] - r.z; } }
   }
   function onDown(e) {
-    if (pie) { pie.paseo.baja(e); interacting = true; return; }
+    if (pie) { interacting = true; pie.paseo.baja(e); return; }
     if (canvas.setPointerCapture) try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
     rect = canvas.getBoundingClientRect();
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -821,7 +822,7 @@ export function createView(host, opts = {}) {
     if (pts.size === 1) { const [a] = [...pts.values()]; startOne(a, 99); }
     if (pts.size === 0) { gest = null; interacting = false; }
   }
-  function onWheel(e) { e.preventDefault(); if (pie) return; rect = canvas.getBoundingClientRect(); const g = groundAt(e.clientX, e.clientY, goal); goal.dist *= Math.exp(e.deltaY * 0.0012); clampGoal(); const q = g && planeAt(e.clientX, e.clientY, g[2], goal); if (q) { goal.x += g[0] - q[0]; goal.z += g[1] - q[1]; clampGoal(); } syncCur(); dirty = true; }
+  function onWheel(e) { e.preventDefault(); if (pie) { pie.paseo.acerca(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); return; } rect = canvas.getBoundingClientRect(); const g = groundAt(e.clientX, e.clientY, goal); goal.dist *= Math.exp(e.deltaY * 0.0012); clampGoal(); const q = g && planeAt(e.clientX, e.clientY, g[2], goal); if (q) { goal.x += g[0] - q[0]; goal.z += g[1] - q[1]; clampGoal(); } syncCur(); dirty = true; }
   // Edificios que toca el rayo por esa posición de la pantalla, del más cercano al más lejano (cajas)
   function hitBox(cx, cy, list) {
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -884,7 +885,7 @@ export function createView(host, opts = {}) {
     for (const el of [goal.el, 0.7, 1]) for (let i = 0; i < 16; i++) { const az = goal.az + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8); if (el >= goal.el && !tapa(az, el)) { goal.az = az; goal.el = el; return; } }
   }
   function stepCamera(dt) {
-    if (pie) { const m = pie.paseo.paso(dt), c = pasoCasa(dt); if (m) { ojear(); if (pie.cb.cuadro) pie.cb.cuadro(pie.paseo.e); } if (marcaT > 0) { marcaT = Math.max(0, marcaT - dt * 1.1); huellaM.material.opacity = marcaT * 0.85; huellaM.scale.setScalar(1.5 - marcaT * 0.5); huellaM.visible = marcaT > 0; dirty = true; } return m || c; }
+    if (pie) { const m = pie.paseo.paso(dt), c = aSalvo(pasoCasa, dt); if (m) { ojear(); if (pie.cb.cuadro) pie.cb.cuadro(pie.paseo.e); } if (marcaT > 0) { marcaT = Math.max(0, marcaT - dt * 1.1); huellaM.material.opacity = marcaT * 0.85; huellaM.scale.setScalar(1.5 - marcaT * 0.5); huellaM.visible = marcaT > 0; dirty = true; } return m || c; }
     if (Math.abs(inertia.x) + Math.abs(inertia.z) > 0.02) { goal.x += inertia.x * dt; goal.z += inertia.z * dt; clampGoal(); const k = Math.exp(-dt * 5); inertia.x *= k; inertia.z *= k; }
     if (sigue) { const q = quien(sigue); if (!q) sigue = null; else { goal.x = q.x; goal.z = q.z; if (q.a != null) { if (rumbo != null) vuelta += angDiff(q.a - rumbo); rumbo = q.a; const g = vuelta * Math.min(1, dt * 0.9); goal.az += g; vuelta -= g; } clampGoal(); if (!alto && !interacting && (ojeo -= dt) < 0) { ojeo = 0.5; despeja(); } } }
     const k = reduce ? 1 : 1 - Math.exp(-dt * (interacting ? 24 : 10));
@@ -956,6 +957,7 @@ export function createView(host, opts = {}) {
     if (haloM && haloM.visible) placeHalos();
     const falta = !!pie && callejas.hay && !enCasa() && callejas.paso(camera.position.x * 10, camera.position.z * 10); pinta(); rotula(); rotulaSitios(); rotulaCalles(); dirty = falta;
   }
+  let quejas = 0; const aSalvo = (f, dt) => { try { return f(dt); } catch (e) { if (quejas++ < 3) console.error('Pueblo:', e); return false; } }; // si falla la gente o un adorno, la imagen sigue y se puede seguir andando
   function loop(now) {
     raf = requestAnimationFrame(loop);
     const real = (now - lastT) / 1000, dt = Math.min(0.06, Math.max(0, real)); lastT = now;
@@ -966,7 +968,7 @@ export function createView(host, opts = {}) {
     // en reposo basta con 30 imágenes por segundo para los adornos; con «reducir movimiento», solo cuando cambia algo
     if (!busy) { if (reduce && !dirty) return; if (!reduce && now - lastDraw < (reg.ahorra ? 65 : 31)) return; }
     const ddt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
-    if (!reduce) stepAmbient(ddt); else { camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, 0, gente, null); temas.paso(0, gente, camera); gente.paso(0, camera, !!pie, size.h); senala(0); if (sel.visible) selMat.opacity = 0.9; }
+    if (!reduce) aSalvo(stepAmbient, ddt); else { camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, 0, gente, null); temas.paso(0, gente, camera); gente.paso(0, camera, !!pie, size.h); senala(0); if (sel.visible) selMat.opacity = 0.9; }
     const min = new Date().getMinutes();
     if (lightMode === 'auto' && min !== lastLightMin) { lastLightMin = min; applyLight(); }
     // antes de dibujar: si cambia el nivel, el lienzo se vacía y hay que rellenarlo en esta misma imagen

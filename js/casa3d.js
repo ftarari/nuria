@@ -11,7 +11,7 @@ import { techo } from './casa-reformas.js';
 import { DIBUJO, alfombraGeo, cartelCine, paisaje } from './casa-dibujos.js';
 import { pinta as pintaLamina, LAMINA, ponArista, aristaEscalera, ponSuelo } from './casa-solera.js';
 import { ALTO, OJOS, MURO, PLANTA, mueble, plano, estilo, huecos, todas, subida, muro, huella, esquinas, tapas, enTapa, salaEn, cabe, arrima, deObra, hijos } from './casa-datos.js';
-import { crearPaseo } from './andar.js';
+import { crearPaseo, encerrado, despeja } from './andar.js';
 import { regulador, cronometra, puntos, seCayo, ensaya, ensayado } from './calidad.js';
 import { admiteAcabado, crearAcabado } from './acabado.js';
 import { crearNombres } from './gente-tarjeta.js';
@@ -335,7 +335,7 @@ export async function creaCasa(host, opts) {
     if (!Q.acabado || !conAcabado) { renderer.render(escena, cam); return null; } if (!acabado) acabado = crearAcabado(renderer); const an = modo === 'andar' || arriba, d = orb.d;
     return acabado.pinta(escena, cam, Q.acabado, { radio: an ? 0.3 : 0.34, fuerza: an ? 0.75 : 0.9, lejos: an ? [12, 30] : [d * 2, d * 3], brillo: 0.4, umbral: 1.15, contraste: 0.08, color: 1, opaco: an, tono: THREE.NeutralToneMapping });
   }
-  function lente() { if (modo === 'andar') { cam.clearViewOffset(); cam.fov = clamp(2 * Math.atan(Math.tan(33 * RAD) / cam.aspect) / RAD, 52, 84); cam.near = 0.04; cam.far = 160; } else if (arriba) { const libre = Math.max(120, Hh - margen.a - margen.b); cam.fov = 2 * Math.atan(Math.tan(33 * RAD) * Math.max(1, libre / Math.max(120, W - margen.c)) * (Hh / libre)) / RAD; cam.near = 0.04; cam.far = 60; cam.setViewOffset(W, Hh, margen.c / 2, (margen.b - margen.a) / 2, W, Hh); } else { cam.fov = 26; cam.setViewOffset(W, Hh, margen.c / 2, (margen.b - margen.a) / 2, W, Hh); } cam.updateProjectionMatrix(); }
+  function lente() { if (modo === 'andar') { cam.clearViewOffset(); cam.fov = 2 * Math.atan(Math.tan(clamp(2 * Math.atan(Math.tan(33 * RAD) / cam.aspect) / RAD, 52, 84) * RAD / 2) / (paseo ? paseo.e.zoom : 1)) / RAD; cam.near = 0.04; cam.far = 160; } else if (arriba) { const libre = Math.max(120, Hh - margen.a - margen.b); cam.fov = 2 * Math.atan(Math.tan(33 * RAD) * Math.max(1, libre / Math.max(120, W - margen.c)) * (Hh / libre)) / RAD; cam.near = 0.04; cam.far = 60; cam.setViewOffset(W, Hh, margen.c / 2, (margen.b - margen.a) / 2, W, Hh); } else { cam.fov = 26; cam.setViewOffset(W, Hh, margen.c / 2, (margen.b - margen.a) / 2, W, Hh); } cam.updateProjectionMatrix(); }
 
   // ---- Marca del mueble elegido y de las superficies donde cabe ----
   const matMarca = new THREE.MeshBasicMaterial({ color: 0x2F7D5B, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false }), matMal = new THREE.MeshBasicMaterial({ color: 0xB8483C, transparent: true, opacity: 0.9, depthTest: false, toneMapped: false });
@@ -393,7 +393,7 @@ export async function creaCasa(host, opts) {
   function sube(e) {
     if (modo === 'andar') { paseo.sube(e); return; } dedos.delete(e.pointerId); const q = gesto; if (arr && arr.mov) sueltaArrastre(); else { arr = null; if (q && !q.mov && !q.doble && e.type === 'pointerup') { rayo(e.clientX, e.clientY); if (aPersona(modo === 'casa' ? null : toca(e.clientX, e.clientY), e.clientX, e.clientY)) { /* se le ha hablado */ } else if (modo === 'casa') { rayo(e.clientX, e.clientY); const f = enSuelo(0.4), s = f && salaEn(p, f.x, f.z, 0.2); if (s && opts.alCambiarSala) opts.alCambiarSala(s.id); } else { const t = toca(e.clientX, e.clientY); if (opts.alElegir) opts.alElegir(t && t.P ? t.P.o : null, elegido); } } } if (!dedos.size) gesto = null; else gesto = { doble: 1, mov: true, solo: 1 };
   }
-  const rueda = (e) => { e.preventDefault(); if (modo !== 'andar') { orb.zoom *= Math.exp(e.deltaY * 0.001); sucio = true; } };
+  const rueda = (e) => { e.preventDefault(); if (modo !== 'andar') { orb.zoom *= Math.exp(e.deltaY * 0.001); sucio = true; } else paseo.acerca(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); };
   canvas.addEventListener('pointerdown', baja); canvas.addEventListener('pointermove', mueve); canvas.addEventListener('pointerup', sube); canvas.addEventListener('pointercancel', sube); canvas.addEventListener('wheel', rueda, { passive: false });
 
   // ---- En primera persona ----
@@ -426,11 +426,11 @@ export async function creaCasa(host, opts) {
     const f = enSuelo(0); if (!f) return false; let X = f.x, Z = f.z; if (q && q.d < cam.position.distanceTo(f)) { X = q.punto.x; Z = q.punto.z; } return paseo.ve(X, Z);
   }
   function andar(si, de) {
-    if (si) { modo = 'andar'; elige(null); muros = null; for (const P of piezas.values()) P.caja = null; const e = de || entrada(); if (!paseo) paseo = crearPaseo({ cam, canvas, mundo, tocar: alTocarAndando, cambia: () => { sucio = true; }, quieto: reducido }); paseo.empieza(e); } else if (paseo) paseo.para(); lente(); criba();
+    if (si) { modo = 'andar'; elige(null); muros = null; for (const P of piezas.values()) P.caja = null; let e = de || entrada(); if (encerrado(mundo, e.x, e.z)) e = { ...e, ...despeja(mundo, e.x, e.z) }; if (!paseo) paseo = crearPaseo({ cam, canvas, mundo, tocar: alTocarAndando, cambia: () => { sucio = true; }, quieto: reducido, lente: () => { if (modo === 'andar') lente(); }, alZoom: opts.alZoom }); paseo.empieza(e); } else if (paseo) paseo.para(); lente(); criba();
   }
   const entrada = () => { const c = huecos(p).find((q) => q.tipo === 'calle'), x = (c.x0 + c.x1) / 2; let z = c.z0 - 0.7; for (let i = 0; i < 20 && !mundo.libre(x, z); i++) z -= 0.12; return { x, z, giro: 0 }; };
   // Al empezar a pasear desde una estancia: el sitio despejado desde el que mejor se ve
-  const puesto = (s) => { const [x0, z0, x1, z1] = s.q, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2; let m = null, mv = -1; for (let x = x0 + 0.45; x <= x1 - 0.44; x += 0.2) for (let z = z0 + 0.45; z <= z1 - 0.44; z += 0.2) { if (!mundo.libre(x, z)) continue; let l = 0; for (let g = 0; g < 8; g++) if (mundo.libre(x + Math.sin(g * PI / 4) * 0.32, z + Math.cos(g * PI / 4) * 0.32)) l++; const v = Math.hypot(x - cx, z - cz) + l * 0.12 + (z > cz ? 0.3 : 0); if (v > mv) { mv = v; m = { x, z, giro: Math.atan2(x - cx, z - cz) }; } } return m; };
+  const puesto = (s) => { const [x0, z0, x1, z1] = s.q, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, L = []; for (let x = x0 + 0.45; x <= x1 - 0.44; x += 0.2) for (let z = z0 + 0.45; z <= z1 - 0.44; z += 0.2) { if (!mundo.libre(x, z)) continue; let l = 0; for (let g = 0; g < 8; g++) if (mundo.libre(x + Math.sin(g * PI / 4) * 0.32, z + Math.cos(g * PI / 4) * 0.32)) l++; const v = Math.hypot(x - cx, z - cz) + l * 0.12 + (z > cz ? 0.3 : 0); L.push({ v, x, z, giro: Math.atan2(x - cx, z - cz) }); } L.sort((a, b) => b.v - a.v); return L.slice(0, 40).find((q) => !encerrado(mundo, q.x, q.z)) || L[0] || null; }; // un rincón entre dos muebles es el que queda más lejos del centro, pero de él no se sale
 
   // ---- Quién hay en casa (js/gente-casa.js) ----
   let habit = null, genteN = 0, vistos = 0, hu = 0, movidos = false, rotula = true; const nombres = crearNombres(host, reducido);
@@ -451,7 +451,8 @@ export async function creaCasa(host, opts) {
     const n = ++genteN; if (!habit) { if (!l.length) return; const m = await import('./gente-casa.js'); if (!vivo || n !== genteN) return; if (!habit) habit = m.creaHabitantes({ escena, mundo, lugares, salaEn: (x, z) => salaEn(p, x, z, 0.02), luz: { pre: PRE, luces: LUCES, uni: uni() }, quieto: reducido, avisa: () => { sucio = true; } }); habit.calidad(Q.niv.gente, Q.vivas); }
     muros = null; habit.pon(l); habit.mira(modo); habit.reune(modo === 'casa' ? null : modo === 'andar' ? salaEn(p, cam.position.x, cam.position.z, 0.3) : sala); sucio = true;
   }
-  function viven(s) { // un paso de los que hay en casa
+  let quejas = 0; const viven = (s) => { try { pasoGente(s); } catch (e) { hu = s; if (quejas++ < 3) console.error('Gente en casa:', e); } }; // si algo falla con ellos, la imagen sigue
+  function pasoGente(s) { // un paso de los que hay en casa
     if (movidos && !arr) { movidos = false; muros = null; habit.cambian(); } habit.mira(modo); cam.updateMatrixWorld(); const v = habit.paso(Math.min(0.1, s - hu), cam, Hh, (k) => !arriba && (modo !== 'sala' || k === sala)); hu = s; if (Q.vivas && (v || vistos)) renderer.shadowMap.needsUpdate = true; vistos = v; nombres.pon(rotula && !arriba ? habit.rotulos(cam, W, Hh) : []);
   }
 

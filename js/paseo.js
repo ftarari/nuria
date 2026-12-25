@@ -4,7 +4,7 @@ import { visitable } from './visitas/visitas.js';
 import { h, tap, toast } from './ui.js';
 import { get, set } from './store.js';
 import { byId, K_ERMITA, ERMITA } from './pueblo-datos.js';
-import { ponPalo } from './andar.js';
+import { ponPalo, LEJOS } from './andar.js';
 import { metros } from './pueblo-accesos.js';
 import { dicho, SALUDO } from './gente-tarjeta.js';
 
@@ -34,7 +34,8 @@ export function pasear({ root, view, t, casa, desde, titulo, en = null, ante = -
   const palo = h('div', { class: 'cs-palo', 'aria-hidden': 'true' }, h('i', {})), entra = h('button', { class: 'pv-build', type: 'button', hidden: true, html: `${CASA}<span>Entrar en casa</span>` }), sube = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${ARRIBA}<span>Vista desde arriba</span>` });
   const letrero = h('button', { class: 'cs-letrero', type: 'button', hidden: true }), arr = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M12 19V6M6.500 11.500 12 6l5.500 5.500')}<span>Subir</span>` }), aba = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M12 5v13M6.500 12.500 12 18l5.500-5.500')}<span>Bajar</span>` }), calle = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M11 4H5v16h6M20 12H10M16.500 8.500 20 12l-3.500 3.500')}<span>Salir a la calle</span>` }), mando = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: true }), sigue = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: true });
   const irA = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: !aSitio, html: `${SITIOS}<span>Ir a un sitio</span>` }), ya = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: true, html: `${FLECHA('M5 6l6 6-6 6M12 6l6 6-6 6')}<span>Llegar ya</span>` });
-  const hud = h('div', { class: 'cs-hud' }, palo, h('div', { class: 'cs-hudr' }, entra, sigue, ya, mando, arr, aba, calle, irA, sube)); let den = null; // den: la casa a medida en la que se está
+  const lejos = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: true, html: LEJOS });
+  const hud = h('div', { class: 'cs-hud' }, palo, h('div', { class: 'cs-hudr' }, lejos, entra, sigue, ya, mando, arr, aba, calle, irA, sube)); let den = null; // den: la casa a medida en la que se está
   let ahi = null; // el edificio en el que se está
   let via = ''; // la calle por la que se pasea, si tiene nombre: lo dice la cabecera
   const enCasa = (s) => { den = s && s.dentro ? s : null; const R = den && view.casa && view.casa.visita, k0 = R ? R.k : null; if (k0 !== ahi) { ahi = k0; if (k0 != null && alLlegar) alLlegar(k0); } arr.hidden = !den || den.k >= den.tope; aba.hidden = !den || den.k <= 0; calle.hidden = !den; sube.hidden = !!den; const m = (den && den.mando) || null; mando.hidden = !m; if (m && mando.textContent !== m.texto) mando.innerHTML = `${m.svg}<span>${m.texto}</span>`; irA.hidden = !!den || !aSitio; if (den) sigue.hidden = ya.hidden = true; titulo(den ? den.titulo || (den.azotea ? 'En la azotea' : SALA[den.sala] || 'Dentro de la casa') : A_PIE); via = ''; if (den && !get('puebloDentro', 0)) { set('puebloDentro', 1); toast('Arrastra para mirar y toca el suelo de otra habitación para ir a ella.', 4200); } }; let voy = false, vivo = true, raf = 0, tocado = null; // tocado: el edificio al que se va por haberlo tocado, y su camino
@@ -46,10 +47,10 @@ export function pasear({ root, view, t, casa, desde, titulo, en = null, ante = -
     if (v.dice) { toast(con(v.nombre, v.dice), 3200); if (habla && v.quien) habla(v.quien, [SALUDO[saludo()]]); return; }
     const [k, x] = contesta(v.quien); toast(con(v.nombre, x), 2200); if (habla && v.quien) habla(v.quien, [k]);
   };
-  const ok = view.andar({ k: ante !== -1 ? ante : casa, en, desde, cuadro: () => mira(), vecino, suya: (k) => k === casa, casa: enCasa, edificio: (k) => { tocado = { k, r: null }; const o = k === K_ERMITA ? { ...t.ermita, b: ERMITA } : t.objs[k]; voy = k === casa; if (o && k !== casa && (o.L || visitable(o) || o.b === 'futbol')) toast(o.L ? 'Está abierta. Puedes pasar.' : `${o.n || byId[o.b].name}. Puedes pasar.`, 1800); else if (o) toast(k === casa ? 'Tu casa.' : o.n ? `${o.n} · ${byId[o.b].name}` : byId[o.b].name, 1800); } });
+  const ok = view.andar({ k: ante !== -1 ? ante : casa, en, desde, cuadro: () => mira(), zoom: (z) => { const no = z < 1.15; if (lejos.hidden !== no) lejos.hidden = no; }, vecino, suya: (k) => k === casa, casa: enCasa, edificio: (k) => { tocado = { k, r: null }; const o = k === K_ERMITA ? { ...t.ermita, b: ERMITA } : t.objs[k]; voy = k === casa; if (o && k !== casa && (o.L || visitable(o) || o.b === 'futbol')) toast(o.L ? 'Está abierta. Puedes pasar.' : `${o.n || byId[o.b].name}. Puedes pasar.`, 1800); else if (o) toast(k === casa ? 'Tu casa.' : o.n ? `${o.n} · ${byId[o.b].name}` : byId[o.b].name, 1800); } });
   if (!ok) { toast('Todavía no hay calles por las que pasear.'); return null; }
   const aj = afina && h('button', { class: 'pv-tool cs-afina', type: 'button', 'aria-label': 'Calidad de los gráficos', html: AFINA }); if (aj) { tap(aj, afina); root.append(aj); }
-  root.classList.add('pv-pie'); root.append(letrero, hud); ponPalo(palo, () => view.pie && view.pie.paseo, () => { voy = false; }); titulo(A_PIE); enCasa(null); tap(arr, () => view.planta(den.k + 1), 200); tap(aba, () => view.planta(den.k - 1), 200); tap(calle, () => view.salir(), 200); tap(mando, () => { if (den && den.mando) den.mando.hace(); }, 250);
+  root.classList.add('pv-pie'); root.append(letrero, hud); ponPalo(palo, () => view.pie && view.pie.paseo, () => { voy = false; }); titulo(A_PIE); enCasa(null); tap(arr, () => view.planta(den.k + 1), 200); tap(aba, () => view.planta(den.k - 1), 200); tap(calle, () => view.salir(), 200); tap(lejos, () => view.pie.paseo.acerca(), 200); tap(mando, () => { if (den && den.mando) den.mando.hace(); }, 250);
   const e = () => view.pie.paseo.e;
   function mira() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; pinta(); }); } // sin volver a pedirlo: andando se pide en cada cuadro, y no llegaría a pintarse nunca
   let pasos = 0; function pinta() {
@@ -74,6 +75,6 @@ export function pasear({ root, view, t, casa, desde, titulo, en = null, ante = -
   // Arriba sigue hacia donde iba: el sitio elegido o, si solo ha tocado el suelo o un edificio, hasta allí. A unos pasos, ya está
   const destino = () => { const R = e().ruta; if (hacia && yendo()) return hacia; if (den || !R || !R.length) return null; const u = R[R.length - 1], k = tocado && (!tocado.r || tocado.r === R) ? tocado.k : null; if (k == null && Math.hypot(u[0] - e().x, u[1] - e().z) < 0.6) return null; return { q: k != null ? { k } : { p: [u[0] * 10, u[1] * 10] } }; };
   const fuera = () => { if (!vivo) return; const de = destino(); vivo = false; cancelAnimationFrame(raf); view.andar(null, de ? 26 : 11); hud.remove(); letrero.remove(); if (aj) aj.remove(); root.classList.remove('pv-pie'); alAcabar(de); }; tap(sube, fuera);
-  if (hacia) camina(); mira(); if (!get('puebloPaseo', 0)) { set('puebloPaseo', 1); toast('Arrastra para mirar alrededor. Toca el suelo para ir hasta allí y toca otra vez para pararte, o usa la palanca.', 5200); }
+  if (hacia) camina(); mira(); if (!get('puebloPaseo', 0)) { set('puebloPaseo', 1); toast('Arrastra para mirar alrededor y separa dos dedos para acercar lo que miras. Toca el suelo para ir hasta allí y toca otra vez para pararte, o usa la palanca.', 6800); }
   return { fuera, ve(q, n, tope = 4) { hacia = { q, n, falta: 0, tope }; ruta = fin = puerta = null; voy = false; camina(); }, cierra() { vivo = false; cancelAnimationFrame(raf); } };
 }

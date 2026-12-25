@@ -5,6 +5,7 @@
 //   · Unos son de construir (se cumplen al construir lo que piden) y otros de jugar (al terminar ese juego ganando monedas).
 //   · La recompensa se fija al proponerlo y se da cuando el vecino da las gracias, en el pueblo.
 //   · Además, el primer encargo que se le hace a cada vecino abre el juego que guarda (candados.js).
+//   · Los juegos de música solo se piden cuando las lecciones hechas llegan a ellos (solfeo/alcance.js). Lo ya aceptado no se quita por eso.
 // Van dentro de cada pueblo (t.encargos), así que cada uno tiene los suyos y entran solos en la copia de seguridad:
 //   { v:1, l: abiertos, vistos: los que ya han salido, por orden, por: {vecino: hechos}, hechos, hoy: { d, n: propuestos hoy }, reg: regalos dados, enc y mis: los encontrados y la misión de hoy (mision.js) }
 //   Lo que se construye por un encargo lleva en el pueblo q: el vecino que lo pidió.
@@ -15,6 +16,7 @@ import { dayKey, clamp } from './util.js';
 import { worth, allPlus } from './monedas.js';
 import { hogar, mueble } from './casa-datos.js';
 import { cerrados, leQuedan, abreJuego } from './candados.js';
+import { alcanza } from './solfeo/alcance.js';
 import { conocidos, conoce, porVer, porPoner, avanza, apunta, dondeEsta, tarea, quienEsta, alAire } from './mision.js';
 import { SITIO } from './mision-datos.js';
 import { VECINOS, RANGOS, LUGAR, DE_CONSTRUIR, DE_JUGAR, CON_SONIDO } from './encargos-datos.js';
@@ -103,7 +105,7 @@ export function propuesta(t, e, m = cells(t)) {
 // ¿Se puede pedir ahora? Lo que cuesta poco comprobar
 function vale(t, x, off, mudo, con, cerr) {
   if (!con.has(x.q)) return false;
-  if (x.juega) return !cerr.has(juegoDe(x.juega)) && !off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
+  if (x.juega) return !cerr.has(juegoDe(x.juega)) && !off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega)) && alcanza(x.juega);
   if (x.sin && hay(t, x.sin)) return false;
   if (x.con && !hay(t, x.con)) return false;
   if (x.junto && !hay(t, x.junto)) return false;
@@ -157,6 +159,7 @@ export function repasa(t) {
   s.l = s.l.filter((e) => {
     const x = TODOS[e.i]; if (e.e === 2) return true;
     if (!con.has(x.q)) return false;
+    if (e.e === 0 && !alcanza(x.juega)) { s.vistos = s.vistos.filter((i) => i !== e.i); return false; } // sin leer, y todavía no sabría resolverlo: se cambia por otro, y ya saldrá
     if (x.juega) return !cerr.has(juegoDe(x.juega)) && !st.off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
     if (e.e === 0 && x.sin && hay(t, x.sin)) return false; // lo ha construido antes de que se lo pidieran
     return !(e.j && !hay(t, [e.j])) && !(x.con && !hay(t, x.con)) && (x.tierra ? landLeft(t) >= 1 : posibles(t, x).length > 0);
@@ -238,11 +241,12 @@ export function siguiente(t) {
   const s = estado(t), da = cumplidos(t)[0]; if (da) return { k: 'gracias', e: da };
   const pon = porPoner(t).map((id) => ({ k: 'pon', id, faltan: Math.max(0, price(byId[id], t) - t.plata) })), ya = pon.find((x) => !x.faltan); if (ya) return ya;
   const q = porVer(t)[0]; if (q != null) return { k: 'busca', q };
-  const abre = abiertos(t).find((e) => ensena(e)); if (abre) return { k: 'encargo', e: abre };
+  const l = abiertos(t).sort((a, b) => alcanza(TODOS[b.i].juega) - alcanza(TODOS[a.i].juega)); // lo que aún no sabría resolver, lo último
+  const abre = l.find((e) => ensena(e)); if (abre) return { k: 'encargo', e: abre };
   const x = s.mis && !s.mis.h && s.mis.l.find((y) => !tarea(t, y).ok); if (x && x.k !== 'encargo') return { k: 'mision', x };
-  if (x && abiertos(t)[0]) return { k: 'encargo', e: abiertos(t)[0] };
+  if (x && l[0]) return { k: 'encargo', e: l[0] };
   if (pon.length) return pon.sort((a, b) => a.faltan - b.faltan)[0];
-  if (abiertos(t)[0]) return { k: 'encargo', e: abiertos(t)[0] };
+  if (l[0]) return { k: 'encargo', e: l[0] };
   return { k: 'manana', id: cola(t)[0] || null };
 }
 export const celebra = () => { const t = town(), m = estado(t).mis; if (!m || !m.h || m.v) return null; m.v = 1; saveTown(t); return m; };

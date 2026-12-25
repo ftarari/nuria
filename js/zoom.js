@@ -14,7 +14,9 @@ const OUT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-w
 //          o arrastra piezas hay que devolver false, y entonces se mueve con dos dedos.
 //  max: hasta cuánto se amplía. Más de lo normal donde hay que mirar detalles muy pequeños.
 //  onZoom(k): al soltar los dedos, por si hay que volver a dibujar con más detalle.
-export function zoomable(board, { panes = null, pan = () => true, onZoom = null, max = MAX } = {}) {
+//  dentro(): { x, y, w, h } de lo que se mira, si no ocupa todo el tablero (una imagen en medio de la pantalla). Al ampliar solo se
+//          llega hasta sus bordes, y mientras no llena la pantalla se queda centrada.
+export function zoomable(board, { panes = null, pan = () => true, onZoom = null, max = MAX, dentro = null } = {}) {
   const wins = panes || null;
   const box = h('div', { class: 'zoomer' + (wins ? ' multi' : '') }, board);
   const out = h('button', { class: 'zoomout', type: 'button', 'aria-label': 'Ver el tablero entero', html: OUT });
@@ -26,10 +28,16 @@ export function zoomable(board, { panes = null, pan = () => true, onZoom = null,
   const pts = new Map();        // dedos apoyados: id -> { x, y, x0, y0, target }
   let pinch = null, drag = null, eat = 0;
 
+  // Hasta dónde se mueve el tablero, a lo ancho o a lo alto. o y c: dónde empieza lo que se mira y cuánto mide; w: la ventana
+  const tope = (v, o, c, w) => {
+    if (c * k >= w) return Math.min(-o * k, Math.max(w - (o + c) * k, v));
+    const m = o + c / 2; // cabe entero: va pasando de su sitio al centro de la ventana según crece
+    return m + (w / 2 - m) * (k - 1) / (w / c - 1) - m * k;
+  };
   const paint = () => {
-    const w = win().clientWidth, hh = win().clientHeight;
+    const w = win().clientWidth, hh = win().clientHeight, d = (dentro && dentro()) || { x: 0, y: 0, w, h: hh };
     k = Math.min(max, Math.max(1, k));
-    x = Math.min(0, Math.max(w * (1 - k), x)); y = Math.min(0, Math.max(hh * (1 - k), y));
+    x = tope(x, d.x, d.w, w); y = tope(y, d.y, d.h, hh);
     const on = k > 1.01;
     if (!on) { k = 1; x = y = 0; }
     for (const e of layers()) { e.style.transformOrigin = '0 0'; e.style.transform = on ? `translate(${x}px,${y}px) scale(${k})` : ''; }
@@ -83,8 +91,9 @@ export function zoomable(board, { panes = null, pan = () => true, onZoom = null,
   box.addEventListener('pointercancel', up, true);
   box.addEventListener('click', (e) => { if (Date.now() - eat < 350 && !e.target.closest('.zoomout')) stop(e); }, true);
   // Ratón o panel táctil del ordenador: Ctrl + rueda (es lo que envía el gesto de pellizcar). En pantalla ancha basta la rueda
-  // sola, salvo que la pantalla del reto sea más larga de lo que cabe y la rueda haga falta para desplazarla
-  const cabe = () => { const v = box.closest('.view'); return ancha() && v && v.scrollHeight <= v.clientHeight + 1; };
+  // sola, salvo que la pantalla del reto sea más larga de lo que cabe y la rueda haga falta para desplazarla. Fuera de una pantalla
+  // así (el visor del museo, la imagen del artículo) no hay nada que desplazar
+  const cabe = () => { const v = box.closest('.view'); return !v || (ancha() && v.scrollHeight <= v.clientHeight + 1); };
   box.addEventListener('wheel', (e) => {
     if (!e.ctrlKey && !cabe()) return;
     e.preventDefault();

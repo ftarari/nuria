@@ -1,12 +1,13 @@
 // Artículo del día: tarjeta del inicio, lectura, preguntas sobre el texto y artículos anteriores.
 // Los artículos se escriben en tools/data/articulos/ (ver tools/build_articulos.py). Cada uno tiene su día del año
 // y no se puede leer antes de esa fecha; después se queda para siempre en «Artículos anteriores».
-import { h, tap, img, options, markAnswer, openSheet, hideSheet, toast, ICON } from './ui.js';
+import { h, tap, img, options, markAnswer, toast, ICON } from './ui.js';
 import { C, lazyPack } from './content.js';
 import { get, set, THEMES, markArticle } from './store.js';
 import { dayKey, shuffle, cap, MESES } from './util.js';
 import { earnArticle, rewardBox, rain } from './monedas.js';
 import { deal, coinRain, confetti } from './anim.js';
+import { verImagen, conPellizco } from './ver-imagen.js';
 
 // Lo que pone main.js: navegación y armazón de las pantallas
 let go, layout, appbar, onBack;
@@ -44,6 +45,7 @@ export function articleOfDay() {
   return a;
 }
 
+const LUPA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.2 15.2L20 20M10.5 8v5M8 10.5h5"/></svg>';
 const picture = (a, lazy) => {
   const el = img({ img: a.img, orig: a.orig, label: a.title, alt: a.caption });
   if (lazy) el.loading = 'lazy';
@@ -91,8 +93,10 @@ export function articleScreen(id) {
   if (!a) { w.append(h('p', { class: 'center muted' }, 'Este artículo todavía no está disponible.')); return stop; }
   const setTitle = (t) => { bar.querySelector('h1').textContent = t; };
 
-  const pic = h('button', { class: 'art-fig', type: 'button', 'aria-label': 'Ver la imagen entera' }, picture(a));
-  tap(pic, () => pictureSheet(a));
+  // Aquí la imagen sale recortada: al tocarla, o al querer ampliarla con dos dedos, se ve entera y de cerca
+  const pic = h('button', { class: 'art-fig', type: 'button', 'aria-label': 'Ver la imagen entera y ampliarla' }, picture(a), h('span', { class: 'art-lupa', html: LUPA }));
+  const amplia = () => { const el = pic.querySelector('img'); return verImagen({ img: a.img, orig: a.orig, label: a.title, caption: a.caption }, { forma: el && el.naturalWidth ? el.naturalWidth / el.naturalHeight : 1 }); };
+  tap(pic, amplia); conPellizco(pic, amplia);
   const text = h('div', { class: 'art-body' });
   const quiz = h('div', { class: 'art-quiz', hidden: true });
   const reader = h('article', { class: 'art' }, h('figure', {}, pic, h('figcaption', {}, a.caption)), h('h2', { class: 'art-title' }, a.title), h('p', { class: 'art-lead' }, a.lead), text);
@@ -239,11 +243,6 @@ function sources(a, t) {
   const link = (txt, url) => h('li', {}, h('a', { href: url, target: '_blank', rel: 'noopener' }, txt));
   return h('details', { class: 'art-src' }, h('summary', {}, 'Para saber más'), h('ul', {}, t.src.map(([txt, url]) => link(txt, url)),
     link('Autor y licencia de la imagen, en Wikimedia Commons', 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(a.file.replace(/ /g, '_')))));
-}
-function pictureSheet(a) {
-  const ok = h('button', { class: 'btn ghost', type: 'button', 'data-back': true }, 'Cerrar');
-  tap(ok, hideSheet);
-  openSheet(h('div', { class: 'in podsheet' }, h('div', { class: 'podimg' }, img({ img: a.img, orig: a.orig, label: a.title })), h('p', { class: 'ex muted' }, a.caption), ok));
 }
 
 // ---------------- Artículos anteriores ----------------

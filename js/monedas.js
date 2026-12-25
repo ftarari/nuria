@@ -162,7 +162,7 @@ export function earnMission(results, days) {
   return { ...settle(value, results.reduce((a, x) => a + x, 0) / n, () => [
     results.length && results.every((x) => x >= 0.6) && ['Todos los retos bien', pct(value, MISSION_ALL)],
     days > 1 && [`${days} días seguidos jugando`, DAY_COINS * Math.min(days, DAY_MAX)],
-  ]), what: `Misión de ${n} retos` };
+  ]), what: `Misión de ${n} ${n === 1 ? 'reto' : 'retos'}` };
 }
 // Partidas entre varios de los juegos de siempre (los de mesa y de cartas dan carretes: retales.js). Valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra los
 // vecinos, ganar da el total y perder por poco también da algo; con más personas, lo mismo gane quien gane. No cuentan para los logros,

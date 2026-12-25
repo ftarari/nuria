@@ -43,6 +43,7 @@ import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
 import { solfeoTile, solfeoScreen, preparaSolfeo, solfeoCreditos } from './solfeo/entrada.js';
 import { karaokeScreen, karaokeCreditos, karaokeAbierto, hayPianoBar, hojaKaraoke } from './karaoke/entrada.js';
+import { alcance, CON_LECCIONES } from './solfeo/alcance.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 import { hayNovedades, ofreceNovedades, verNovedades } from './novedades.js';
 
@@ -324,7 +325,7 @@ function home() {
   const art = articleCard();
   if (art) w.append(art);
   // Misión de hoy: tarjeta baja si está el artículo encima; si no, grande
-  const len = d.mission.plan ? d.mission.plan.length : s.retos;
+  const len = d.mission.plan ? d.mission.plan.length : missionPlan(s.retos).length;
   const idx = d.mission.idx;
   const mdone = d.mission.done;
   const dots = h('div', { class: 'dots' });
@@ -335,7 +336,7 @@ function home() {
   hero.append(h('div', { class: 'hero-body' },
     mdone && !art ? h('div', { class: 'kick' }, '¡Completada!') : null,
     h('h2', {}, 'Misión de hoy'),
-    h('div', { class: 'sub' }, mdone ? (art ? '¡Completada! ¿Un rato más?' : 'Muy bien. Si te apetece, puedes seguir un rato más.') : art && idx > 0 ? `Llevas ${idx} de ${len} retos` : `${len} retos variados`),
+    h('div', { class: 'sub' }, mdone ? (art ? '¡Completada! ¿Un rato más?' : 'Muy bien. Si te apetece, puedes seguir un rato más.') : art && idx > 0 ? `Llevas ${idx} de ${len} retos` : len === 1 ? 'Un reto' : `${len} retos variados`),
     dots, mbtn));
   w.append(hero);
   const favRowEl = favRow();
@@ -499,6 +500,8 @@ function timeLine(ms, lv, { prev, saved, best }) {
   return `<div class="timeline${best && prev != null ? ' best' : ''}">${CLOCK}<b>${fmtClock(ms)}</b><span>${txt}</span></div>`;
 }
 
+// Los retos que trae la misión de hoy se deciden al empezarla
+const planea = (d) => { if (!d.mission.plan) { d.mission.plan = missionPlan(settings().retos); d.mission.ms ||= 0; saveDay(d); } };
 // gameId: el juego o, si tiene opciones, la clave de una. Desde una lista se abre por la última; desde un encargo o la Sala de música, por la que piden
 function play(mode, gameId) {
   if (gameId) { gameId = exercise(gameId).clave; if (gameId === juegoDe(gameId) && ['juegos', 'inicio', 'monedas'].includes(origin) && !mio.elegida()) gameId = ultima(gameId); }
@@ -507,7 +510,7 @@ function play(mode, gameId) {
   const d = day();
   if (mode === 'mission') {
     if (d.mission.done) { alAzar('inicio'); return; }
-    if (!d.mission.plan) { d.mission.plan = missionPlan(s.retos); d.mission.ms = 0; saveDay(d); }
+    planea(d);
   }
   const sessionWatch = stopwatch(null, { sheets: false }); // tiempo de uso, sin contar la aplicación en segundo plano
   let session = { n: 0, s: 0, noSound: false };
@@ -575,6 +578,7 @@ function play(mode, gameId) {
     drop();
     const dd = day();
     screenBack = exit; // «Atrás» durante el juego pregunta antes de salir
+    if (mode === 'mission') planea(dd); // si han dado las doce a mitad de un reto, ya es la misión del día nuevo
     if (mode === 'mission' && dd.mission.idx >= dd.mission.plan.length) {
       const won = earnMission(dd.mission.results, streak());
       dd.mission.done = true; dd.mission.coins = (dd.mission.coins || 0) + won.n; saveDay(dd); markMission(); missionSummary(won); return;
@@ -594,7 +598,8 @@ function play(mode, gameId) {
       const famWanted = mode === 'mission' ? dd.mission.plan[dd.mission.idx] : null;
       ch = (repite && gameChallenge(repite, nivelJuego(repite).level, dd)) || nextChallenge(dd, famWanted, mode, mode === 'free' ? freeLevel(dd) : dd.level, session.noSound);
       repite = null;
-      noteChoice(dd, ch); saveDay(dd);
+      if (!ch) { dd.mission.plan.length = dd.mission.idx; saveDay(dd); next(); return; } // ya no queda ningún juego distinto: antes que repetir, la misión se completa aquí
+      noteChoice(dd, ch, mode); saveDay(dd);
     }
     if (!ch.ex.sound) audioEnd();
     hideSheet(); unwatch(); clearFx();
@@ -649,13 +654,14 @@ function play(mode, gameId) {
       const d2 = day();
       record({ ex: ch.ex.id, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, mode, items: ch.spec.items || [] });
       const time = clocked && !ch.spec.sigue ? recordTime(clave, ch.lv, ms, score) : null;
-      if (propio) { const gl = nivelJuego(clave); updateLevel(gl, score); saveGameLevel(clave, gl); }
+      if (ch.frena) { /* se ha jugado más bajo de lo que tocaba, por las lecciones: no dice nada del nivel del día ni del suyo */ }
+      else if (propio) { const gl = nivelJuego(clave); updateLevel(gl, score); saveGameLevel(clave, gl); }
       else if (mode === 'free') { if (!d2.fl) d2.fl = { level: d2.level, lowRun: 0 }; updateLevel(d2.fl, score); }
       else updateLevel(d2, score);
       // Lo más alto que ha salido bien hoy: mañana se calienta un par de niveles por debajo
       if (!propio && score >= 0.6) d2.top = Math.max(d2.top || 0, ch.lv);
       const won = earn({ id: clave, lv: ch.lv, score, mission: mode === 'mission', azar: mode !== 'game', time, more: res.more, hidden: res.hidden }), enc = resultadoJuego(clave, won.base > 0), alPueblo = enc && mode === 'game' && (enc.hecho || origin === 'pueblo') ? () => go('pueblo') : null;
-      if (mode === 'mission') { d2.mission.results.push(score); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; d2.mission.coins = (d2.mission.coins || 0) + won.n; }
+      if (mode === 'mission') { d2.mission.results.push(score); (d2.mission.juegos ||= []).push(ch.ex.id); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; d2.mission.coins = (d2.mission.coins || 0) + won.n; }
       else if (mode === 'free') d2.free++;
       session.n++; session.s += score; mio.elige(null); // la siguiente, con otra foto
       saveDay(d2);
@@ -692,7 +698,7 @@ function play(mode, gameId) {
     let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
     app.innerHTML = '';
     const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go(azarDe)), cls: 'freestart' });
-    w.append(h('p', { class: 'fs-que' }, porAbrir().length && !settings().todos ? 'Sale cualquiera de los juegos que tienes abiertos, al azar y uno detrás de otro, hasta que quieras parar.' : 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, ` Estos juegos dan un ${PLUS_AZAR}\u00a0% más de monedas.`)));
+    w.append(h('p', { class: 'fs-que' }, porAbrir().length && !settings().todos ? 'Los juegos que tienes abiertos, al azar y uno detrás de otro, hasta que quieras parar.' : 'Los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, s.sound !== false && CON_LECCIONES.some((k) => !alcance(k)) ? ' Los de música, según tus lecciones.' : null, ` Estos juegos dan un ${PLUS_AZAR}\u00a0% más de monedas.`)));
     w.append(h('h2', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
     w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Después se adapta solo: sube si te sale bien y baja si cuesta.`));
     const grid = h('div', { class: 'lvpick big' });

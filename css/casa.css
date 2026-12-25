@@ -136,3 +136,15 @@
 .cs-hud .pv-build,.cs-hud .pv-harvest{white-space:nowrap}
 .cs-hud .pv-build svg,.cs-hud .pv-harvest svg{width:24px;height:24px;margin:0;flex:none}
 .cs-hud .pv-harvest>svg{color:var(--green)}
+/* usar las cosas */
+.cs-pide{margin:9px -4px 0 0;max-height:min(40vh,300px);overflow-y:auto;overscroll-behavior:contain}
+.cs-pide .pv-tab{min-height:40px;padding:0 13px;font-size:.92rem}
+.cs-pide small{display:block;margin:8px 0 7px;color:var(--muted);font-size:.88rem}
+.cs-pidele .gt-txt{grid-area:1/1/2/3}
+.cs-pidele .gt-txt>:is(b,p){display:block;margin-right:52px}
+.cs-pidele .pv-x{grid-area:1/2/2/3}
+.cs-deja{display:none}
+.cs-haciendo .cs-deja{display:flex}
+.cs-haciendo .cs-deja:disabled{opacity:.55}
+.cs-haciendo .cs-palo{visibility:hidden}
+.cs-haciendo .cs-hudr>:not(.cs-deja){display:none}

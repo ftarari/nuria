@@ -37,11 +37,14 @@ export const FIJOS = [
   v('Marina', F, 1, { peso: -0.3, tono: 'morena', ojos: 1, pelo: ['garcon', 'castano'], labios: 0.6, cara: { sonrisa: 0.6 }, ropa: [['camiseta_f', 0xF1EEE6], ['acampanado', 0x2F4466], ['americana_f', 0xC9A05A, 0xF1EEE6], ['botines', 0x5A3A22], ['aros', 0xD9B45A, 0, 0, 0.8]] }, 'suelta', 'neutra'),
 ];
 
+// Elena, la directora del coro. No es de los 32 que hay que encontrar: llega por Navidad con su propio encargo (js/coro/encargo.js)
+export const ELENA = 200001, DIRECTORA = v('Elena', F, 1.35, { tono: 'clara', ojos: 0, pelo: ['flequillolargo', 'negro'], labios: 0.5, cara: { sonrisa: 0.7 }, ropa: [['jersey_f', 0x7A1B2E], ['traje_pant', 0x26262C], ['botines', 0x1C1816], ['aros', 0xD9B45A, 0, 0, 0.8]] }, 'suelta', 'neutra');
+
 // Con qué voz habla cada uno de los fijos, en su orden (js/ambiente.js). ma, hb, h2, m2 y n2 sesean; las demás distinguen s y z
 export const VOZ = ['ma', 'hb', 'm1', 'h2', 'mb', 'n2', 'ha', 'm3', 'h1', 'm2', 'n1', 'm3', 'h3', 'mb', 'ha', 'h1',
   'm3', 'h1', 'hb', 'ma', 'm1', 'm2', 'h3', 'mb', 'h2', 'm1', 'ha', 'm3', 'hb', 'h2', 'h3', 'm2'];
 
-const NOMBRES = [['Rosario', 'Isabel', 'Concha', 'Dolores', 'Ana', 'Manuela', 'Pilar', 'Reyes', 'Macarena', 'Inés', 'Teresa', 'Esperanza', 'Elena', 'Remedios'], ['Manolo', 'Juan', 'Joaquín', 'Andrés', 'Miguel', 'Luis', 'Fernando', 'Diego', 'Sebastián', 'Ángel', 'Pedro', 'Emilio', 'Vicente', 'Ramón']], NINOS = [['Alba', 'Triana', 'Marta', 'Sara', 'Paula'], ['Pablo', 'Hugo', 'Álvaro', 'Mario', 'Javi']];
+const NOMBRES = [['Rosario', 'Isabel', 'Concha', 'Dolores', 'Ana', 'Manuela', 'Pilar', 'Reyes', 'Macarena', 'Inés', 'Teresa', 'Esperanza', 'Aurora', 'Remedios'], ['Manolo', 'Juan', 'Joaquín', 'Andrés', 'Miguel', 'Luis', 'Fernando', 'Diego', 'Sebastián', 'Ángel', 'Pedro', 'Emilio', 'Vicente', 'Ramón']], NINOS = [['Alba', 'Triana', 'Marta', 'Sara', 'Paula'], ['Pablo', 'Hugo', 'Álvaro', 'Mario', 'Javi']];
 const SUAVES = [0xB8433A, 0x2F5E46, 0x3A4A6B, 0xC9A05A, 0x6B3A63, 0x5E7A99, 0xE7E1D4, 0xD98C6A, 0x4F6B5C, 0x8A3B3B, 0xEDE6D6, 0x7C93AE], OSCUROS = [0x33384A, 0x3E3A36, 0x4A4438, 0x2B3448, 0x5A5348, 0x4A4A52], VAQUERO = [0x3E5C86, 0x2F4466, 0x26282E, 0x5B7492], PIEL = ['clara', 'clara', 'trigo', 'trigo', 'trigo', 'morena', 'palida', 'tostada', 'oscura'], CUERO = [0x2A2220, 0x4A3426, 0x6B4326, 0x1E1A18];
 const azar = (n) => { let s = (n * 48271 + 12345) % 2147483647 || 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; r(); r(); r(); return r; };
 
@@ -72,7 +75,7 @@ function estrena(n, f, nino, mayor) {
 }
 
 export function vecino(n) {
-  if (n < FIJOS.length) return FIJOS[n]; const r = azar(n), de = (l) => l[Math.floor(r() * l.length)], h = r() < 0.5 ? H : F, x = r(), edad = x < 0.13 ? r() * 0.25 : x < 0.6 ? 1 + r() * 0.5 : 1.55 + r() * 0.45, nino = edad < 0.5, mayor = edad > 1.6, tono = de(PIEL), claro = /palida|clara/.test(tono), cana = edad > 1.75 ? de(['gris', 'blanco', 'gris']) : edad > 1.55 && r() < 0.5 ? 'gris' : claro && r() < 0.07 ? 'pelirrojo' : claro || r() < 0.25 ? de(['castano', 'claro', h ? 'castano' : 'rubio', 'negro', 'castano']) : de(['negro', 'negro', 'castano']);
+  if (n < FIJOS.length) return FIJOS[n]; if (n === ELENA) return DIRECTORA; const r = azar(n), de = (l) => l[Math.floor(r() * l.length)], h = r() < 0.5 ? H : F, x = r(), edad = x < 0.13 ? r() * 0.25 : x < 0.6 ? 1 + r() * 0.5 : 1.55 + r() * 0.45, nino = edad < 0.5, mayor = edad > 1.6, tono = de(PIEL), claro = /palida|clara/.test(tono), cana = edad > 1.75 ? de(['gris', 'blanco', 'gris']) : edad > 1.55 && r() < 0.5 ? 'gris' : claro && r() < 0.07 ? 'pelirrojo' : claro || r() < 0.25 ? de(['castano', 'claro', h ? 'castano' : 'rubio', 'negro', 'castano']) : de(['negro', 'negro', 'castano']);
   const f = { hombre: h, edad, peso: r() * 1.2 - (nino ? 0.6 : 0.4), musculo: r() * 0.6 - 0.3, alto: r() * 1.4 - 0.7, ovalo: Math.floor(r() * 6), tono, ojos: claro ? Math.floor(r() * 5) : r() < 0.8 ? 0 : 1, cejas: h ? 1 : Math.floor(r() * 2), cara: { sonrisa: 0.3 + r() * 0.5, nariz: r() * 1.4 - 0.7, menton: r() - 0.5, boca: r() - 0.5, pomulos: r() * 0.5, separacion: r() * 0.8 - 0.4, orejas: r() * 0.5 } }, dib = (a) => (r() < 0.45 ? [de(a), null] : [null, null])[0];
   if (h) {
     f.pelo = [nino ? de(['corto', 'raya']) : mayor ? de(['corona', 'entradas', 'corto', 'raya', 'calvo']) : de(['corto', 'cepillo', 'raya', 'entradas', 'rapado']), cana]; if (!nino) f.barba = r() < 0.35 ? 0.4 + r() * 0.5 : 0.12;

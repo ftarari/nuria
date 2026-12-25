@@ -37,11 +37,11 @@ export const CONJUNTOS = {
   corona_de_flores: [['corona_flores', 1], ['corona_flores2', 2], ['corona_hojas', HOJA]], flor_peinas: [['flor_alta', 1], ['peinecillos', 2, 0, 0, 0.5]], ramillete_pelo: [['ramillete', 1], ['ramillete2', 2], ['ramillete_hojas', HOJA]], tocado: [u('tocado', 0.4), ['tocado_plumas', 2]],
   pamela_cinta: [['pamela', 1, 0xB99F6E, 'milrayas'], ['cinta_lazo', 2]], paja_cinta: [['paja', 1, 0xB9975A, 'milrayas'], ['cinta', 2]], gorro_lana: [['gorro', 1], ['pompon', 2]], gafas_gato: [['gafas_gato', 1, 0, 0, 0.6]], gafas_grandes: [['gafas_grandes', 1, 0, 0, 0.6], ['cristales_grandes', 0x1E1A18, 0, 0, 0.95]],
   mantoncillo_flecos: [['mantoncillo', 1, 2, 'd'], ['mantoncillo_fleco', 1], ['broche', 2]], cinturon_fino: [u('cinto_fino', 0.2), ['hebilla_fina', ORO, 0, 0, 0.7]], cinturon_ancho: [u('cinto_ancho', 0.2), ['hebilla_ancha', ORO, 0, 0, 0.7]],
-  reloj_pulsera: [u('reloj_correa', 0.2), ['reloj', 2, 0, 0, 0.7]], bolso_bandolera: [u('bandolera', 0.2), ['bandolera_correa', 1], ['bandolera_cierre', ORO, 0, 0, 0.7]], bolso_mano: [u('de_mano', 0.3), ['de_mano_cierre', ORO, 0, 0, 0.7]], cesta_mimbre: [['cesta', 1, 0x8A6A3A, 'milrayas']], mochila: [['mochila', 1], ['mochila_correas', 2]],
+  reloj_pulsera: [u('reloj_correa', 0.2), ['reloj', 2, 0, 0, 0.7]], bolso_bandolera: [u('bandolera', 0.2), ['bandolera_correa', 1], ['bandolera_cierre', ORO, 0, 0, 0.7]], bolso_mano: [u('de_mano', 0.3), ['de_mano_cierre', ORO, 0, 0, 0.7]], cesta_mimbre: [['cesta', 1, 0x8A6A3A, 'milrayas']], gorro_noel: [], mochila: [['mochila', 1], ['mochila_correas', 2]],
   abanico: [['abanico', 1, 2, 'd'], ['abanico_varillas', CAREY, 0, 0, 0.4]],
   habito: [['sayo', 1], ['tunica', 1], ['cingulo', 2]], // el de los nazarenos, con el cíngulo de su color
 };
-const SOMBREROS = /gorra|boina|fedora|cordobes|^gorro_lana$|^pamela|^paja/, TAPAN = /^panuelo$|capirote/; // con esto no se ve el pelo
+const SOMBREROS = /gorra|boina|fedora|cordobes|^gorro_|^pamela|^paja/, TAPAN = /^panuelo$|capirote/; // con esto no se ve el pelo
 const FALDON = /^falda_/, META = /^(manga_larga|cuello_alto|camisa_m|jersey_f|camiseta_f|cuerpo_ancho)$/; // con falda, lo de arriba va remetido
 // Debajo de un abrigo largo no cabe una falda ancha: va una recogida. Con uno abierto (la chaqueta larga de punto o la capa) se ve por delante, así que se cambia menos
 const RECOGE = /^falda_(vuelo|plisada|playa)$/; // en casa, donde se sienta, la falda de vuelo va menos abierta: sentada quedaba tiesa
@@ -67,7 +67,7 @@ export function arma(f) {
   const col = colorPelo(f), tono = tonoDe(f);
   const largo = f.ropa.map((r) => r[0]).find((r) => ESTRECHA[r]), cambia = ESTRECHA[largo] || {}, cerrado = /^(abrigo|gabardina)_/.test(largo || ''); // y bajo uno cerrado, tampoco la hebilla del cinturón
   const falda = f.ropa.some((r) => FALDON.test(r[0]) || (CONJUNTOS[r[0]] || []).some((p) => FALDON.test(p[0]))); for (const q of f.ropa) for (const r of abre(q)) if (cambia[r[0]] !== '' && !(cerrado && /^(cinto|hebilla)_/.test(r[0]))) pon((falda && DENTRO[r[0]]) || cambia[r[0]] || r[0], 1, r[1], r[2], r[3], r[4], falda && META.test(DENTRO[r[0]] || r[0]) ? { corta: 1.95 } : /^mono_/.test(q[0]) && /^cuerpo_/.test(r[0]) ? { corta: 0.7 } : f.casa && RECOGE.test(r[0]) ? { holgura: 0.6 } : null);
-  const es = f.ropa.some((r) => TAPAN.test(r[0])) ? [[], 1] : ESTILOS[f.pelo[0]] || ESTILOS.calvo; const gorro = f.ropa.find((r) => SOMBREROS.test(r[0])); for (const x of es[0]) pon('pelo_' + x, 2, col, null, 0, 0, gorro ? { aplasta: /cordobes|fedora/.test(gorro[0]) ? 7.7 : 7.92 } : null);
+  const es = f.ropa.some((r) => TAPAN.test(r[0])) ? [[], 1] : ESTILOS[f.pelo[0]] || ESTILOS.calvo; const gorro = f.ropa.find((r) => SOMBREROS.test(r[0])); for (const x of es[0]) pon('pelo_' + x, 2, col, null, 0, 0, gorro ? { aplasta: /cordobes|fedora|noel/.test(gorro[0]) ? 7.7 : 7.92 } : null);
   const ce = col.map((x) => Math.round(x * 0.7 + 8)), nc = f.cejas || 0, pie = [228, 186, 164].map((x, i) => Math.round((x * tono[i]) / 255));
   pon('cejas', 4, ce, pie, 0, 0, { uv: cuadrante(pieza('cejas'), nc) }); if (f.hombre < 0.5) pon('pestanas', 2, [44, 32, 28], null, 0, 0, { uv: cuadrante(pieza('pestanas'), 3) });
   const no = f.ojos || 0; pon('ojos', 3, [255, 255, 255], null, 0, 0, { uv: ojo(pieza('ojos'), no) });

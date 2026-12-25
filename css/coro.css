@@ -1,0 +1,65 @@
+/* El concierto del coro en la plaza del pueblo (js/coro/concierto.js): va encima del pueblo en 3D, con luz de noche por abajo para que se lea la letra.
+   No cambia con la paleta ni con el modo oscuro */
+.pv-concierto>:not(.pv-stage):not(.co){visibility:hidden}
+.co{--co-oro:#F0C95F;--co-t:#FBF4E4;position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:space-between;color:var(--co-t);pointer-events:none;animation:co-entra .5s ease-out}
+@keyframes co-entra{from{opacity:0}}
+.rm .co{animation:none}
+.co button{font:inherit;color:inherit;border:0;cursor:pointer}
+.co :focus-visible{outline:3px solid var(--co-oro);outline-offset:2px}
+.co svg{display:block;width:25px;height:25px}
+.co-telon{position:absolute;inset:0;background:#0B0F1C;opacity:0;transition:opacity .24s}
+.co-telon.baja{opacity:1}
+.co-alto{position:relative;display:flex;align-items:center;gap:8px;padding:calc(10px + var(--safe-t,0px)) max(12px,env(safe-area-inset-right)) 26px max(12px,env(safe-area-inset-left));background:linear-gradient(180deg,rgb(11 15 28 / .72),rgb(11 15 28 / 0))}
+.co-alto>button,.co-mandos button,.co-barra input{pointer-events:auto}
+.co-tit{flex:1;min-width:0;display:grid;padding:0 4px;text-shadow:0 1px 8px rgb(0 0 0 / .6)}
+.co-tit b{font:600 1.22rem/1.2 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co-tit small{font-size:.9rem;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:rgb(251 244 228 / .82)}
+.co-b{flex:none;display:grid;place-items:center;width:50px;height:50px;padding:0;border-radius:50%;background:rgb(16 22 40 / .62);transition:transform .1s,background .15s}
+.co-b:active{transform:scale(.94)}
+.co-mandos .co-b{background:rgb(255 255 255 / .14)}
+.co-mandos .co-gran{width:68px;height:68px;background:var(--co-oro);color:#33130F;box-shadow:0 8px 22px rgb(0 0 0 / .36)}
+.co-gran svg{width:34px;height:34px}
+.co-gran.carga svg{animation:co-late .7s ease-in-out infinite alternate}
+@keyframes co-late{to{opacity:.3}}
+.co-pie{position:relative;display:grid;gap:8px;justify-items:center;padding:46px max(16px,env(safe-area-inset-right)) calc(16px + var(--safe-b,0px)) max(16px,env(safe-area-inset-left));background:linear-gradient(0deg,rgb(11 15 28 / .94) 0,rgb(11 15 28 / .86) 62%,rgb(11 15 28 / 0))}
+.co-letra{display:grid;align-content:end;gap:4px;width:min(100%,900px);min-height:5.6rem;text-align:center;text-wrap:balance}
+.co-ahora{margin:0;font:600 clamp(1.42rem,5.6vmin,2.3rem)/1.2 var(--serif)}
+.co-despues{margin:0;min-height:1.3em;font-size:1.02rem;font-weight:600;line-height:1.3;color:rgb(251 244 228 / .74)}
+.co-p{display:inline-block;white-space:nowrap}
+.co-s{--p:0%;color:transparent;background:linear-gradient(90deg,var(--co-oro) var(--p),var(--co-t) var(--p));-webkit-background-clip:text;background-clip:text}
+.co-barra{display:flex;align-items:center;gap:10px;width:min(100%,560px);font-size:.88rem;font-weight:600;font-variant-numeric:tabular-nums;color:rgb(251 244 228 / .82)}
+.co-barra span{min-width:2.5em}.co-barra span:last-child{text-align:right}
+.co-barra input{flex:1;min-width:0;height:34px;margin:0;background:none;-webkit-appearance:none;appearance:none;touch-action:none;cursor:pointer}
+.co-barra input::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--co-oro) var(--v,0%),rgb(255 255 255 / .24) var(--v,0%))}
+.co-barra input::-moz-range-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--co-oro) var(--v,0%),rgb(255 255 255 / .24) var(--v,0%))}
+.co-barra input::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-6.5px;border-radius:50%;background:var(--co-t)}
+.co-barra input::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--co-t)}
+.co-mandos{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 28px;width:min(100%,560px)}
+.co-tres{display:flex;align-items:center;gap:14px}
+.co-desde{display:flex;gap:3px;padding:4px;border-radius:99px;background:rgb(255 255 255 / .12)}
+.co-desde button{display:flex;align-items:center;gap:7px;min-height:46px;padding:0 16px 0 12px;border-radius:99px;background:none;font-weight:680;white-space:nowrap}
+.co-desde button.on{background:var(--co-t);color:#33130F}
+.co-desde svg{width:21px;height:21px}
+/* Sin 3D no hay plaza que mirar: Elena, sobre granate */
+.co-llano{background:radial-gradient(90% 60% at 50% 26%,#8E2A38,#3A1018 70%,#1D0A10);pointer-events:auto}
+.co-llano .co-desde{display:none}
+.co-elena{position:absolute;left:50%;top:30%;width:min(46vmin,240px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#F1E3CC url(../icons/elena.webp) center/cover;box-shadow:0 0 0 5px rgb(240 201 95 / .85),0 18px 50px rgb(0 0 0 / .45)}
+@media (max-height:520px){.co-pie{padding-top:22px;gap:4px}.co-letra{min-height:3.8rem}.co-ahora{font-size:1.35rem}.co-mandos{flex-wrap:nowrap}.co-mandos .co-gran{width:54px;height:54px}.co-alto{padding-bottom:12px}}
+@media (min-width:760px){.co-tit{text-align:center}.co-mandos{width:auto}}
+
+/* El programa: la misma hoja que la música del piano bar, en granate; en pantalla ancha, a un lado, con el coro a la vista */
+.pb-panel.co-panel{--pb-oro:#F0C95F;--pb-t:#FBF4E4;--pb-s:#E2C9BC;background:radial-gradient(120% 50% at 50% 0,#6E1C2A,#3A1018 62%,#280B12)}
+.co-panel .pb-poner.on b{color:var(--pb-oro)}
+.co-ok{flex:none;display:grid;place-items:center;width:30px;height:30px;margin-right:6px;border:2px solid rgb(255 255 255 / .42);border-radius:9px;color:transparent}
+.on>.co-ok{background:var(--pb-oro);border-color:var(--pb-oro);color:#33130F}
+.co-ok svg{width:20px;height:20px}
+@media (min-width:760px) and (min-height:521px){.pb-panel.co-panel{left:auto;width:min(46%,470px);box-shadow:-14px 0 44px rgb(0 0 0 / .4)}}
+.co-op .co-nombre{display:grid;gap:7px;margin:10px 0 2px;font-weight:650}
+.co-nota{margin:0 0 6px;color:var(--muted);line-height:1.4}
+
+/* En la Agenda, el coro con su nombre */
+.en-coro{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 12px;padding:10px 12px;border:1px solid var(--line);border-radius:18px;background:var(--paper)}
+.en-coro b,.en-coro small{display:block;line-height:1.25}
+.en-coro small{margin-top:2px;color:var(--muted)}
+.en-coro .gt-acc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.en-coro .gt-acc .btn{flex:1 1 150px}

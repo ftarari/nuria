@@ -12,6 +12,13 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '11.0', cosas: [
+    ['fiesta', 'El coro canta en la plaza', 'Hasta Reyes. Elena, su directora, te busca por el pueblo.'],
+    ['casa', 'Usa las cosas de tu casa', 'Toca el piano o la cama y los usas. A tu familia, pídele algo.'],
+    ['pueblo', 'Pide en tiendas y bares', 'Pan, churros, un café… Y siéntate un rato en un banco o una silla.'],
+    ['musica', 'Tus partituras, mejor', 'Las canta el coro del pueblo. Y las notas ligadas suenan como una.'],
+    ['combinar', 'Escalera, con el teclado', 'En el ordenador, mueve las letras con las flechas del teclado.'],
+  ] },
   { v: '10.3', cosas: [
     ['pueblo', 'Mira de cerca, paseando', 'En primera persona, separa dos dedos y se acerca lo que miras.'],
     ['lectura', 'Las imágenes, de cerca', 'Toca la del artículo del día y amplíala con dos dedos.'],

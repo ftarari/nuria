@@ -91,6 +91,7 @@ const VOLUMEN = 1.5;
 
 // Una nota. d: cuánto se sostiene, en segundos. timbre: el instrumento (sin él, el de las lecciones). cuerda: quién canta (soprano, contralto…).
 // acorde: varias notas a la vez de la misma voz, que no se unen. acompana: el piano que va con el coro, que no decide el eco
+// Devuelve { hasta(t) }, para cambiar cuándo acaba mientras suena (al ir más deprisa o más despacio). Si aún se está preparando, nada
 export function nota(m, o) {
   const { t, d, timbre = null, vol = 1, sale = mezcla(), cuerda = null, acorde = false, acompana = false } = o, ac = contexto(), c = deQuien(cuerda, m);
   let nombre = cualEs(timbre, deLecciones());
@@ -107,7 +108,7 @@ export function nota(m, o) {
     // Unida a la anterior, entra ya en la parte sostenida, cada vez por un sitio; el coro, siempre
     if (une || nombre === 'coro') ini = g.a + Math.random() * (g.z - g.a) * 0.8;
   }
-  if (sigue && a.m === m) { const q = Math.max(ac.currentTime, a.fin - (I.corte || 0.09), a.libre); a.v.gain.cancelScheduledValues(q); a.v.gain.setTargetAtTime(0, q, 0.03); }
+  if (sigue && a.m === m) { const q = Math.max(ac.currentTime, a.fin - (I.corte || 0.09), a.libre); a.v.gain.cancelScheduledValues(q); a.v.gain.setTargetAtTime(0, q, 0.03); a.corta = true; }
   if (une && I.escurre) { const de = Math.max(-0.9, Math.min(0.9, (a.m - m) * I.escurre)); s.playbackRate.setValueAtTime(r * 2 ** (de / 12), T); s.playbackRate.setTargetAtTime(r, T + 0.012, 0.022); }
   const ata = une ? I.liga : I.ata, V = vol * I.vol * VOLUMEN;
   if (nombre === 'piano') { v.gain.setValueAtTime(V, T); } else { v.gain.setValueAtTime(0, T); v.gain.setValueCurveAtTime(CURVA.map((x) => x * V), T, ata); }
@@ -115,7 +116,12 @@ export function nota(m, o) {
   v.gain.setTargetAtTime(0, fin, tau);
   s.connect(v); v.connect(sale); s.start(T, ini); s.stop(fin + tau * 7);
   const x = { s, v }; suena.add(x); s.onended = () => { suena.delete(x); v.disconnect(); };
-  if (!acorde) ultimas.set(voz, { v, m, t, fin: t + d, libre: T + ata + 0.005 });
+  const yo = { v, m, t, fin: t + d, libre: T + ata + 0.005 }; if (!acorde) ultimas.set(voz, yo);
+  return { hasta(q) {
+    if (!suena.has(x) || yo.corta || yo.fin < ac.currentTime + 0.02) return; // ya se apaga, o la siguiente ya la ha cortado
+    const z = Math.max(q, ac.currentTime + 0.01, yo.libre); yo.fin = z;
+    v.gain.cancelScheduledValues(Math.max(ac.currentTime, yo.libre)); v.gain.setTargetAtTime(0, z, tau); s.stop(z + tau * 7);
+  } };
 }
 const CURVA = Array.from({ length: 24 }, (_, i) => Math.sin((i / 23) * Math.PI / 2));
 

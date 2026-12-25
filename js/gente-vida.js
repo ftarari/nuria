@@ -13,7 +13,7 @@ export function crearPersona(ficha, { anda = 'normal', quieta = 'neutra', ritmo 
   const ed = ficha.edad == null ? 1 : ficha.edad, nino = Math.max(0, 1 - ed);
   const p = {
     ficha, fig: null, esq: null, alto: (ficha.hombre > 0.5 ? 1.75 : 1.62) - nino * 0.45, x: 0, y: 0, z: 0, rumbo: 0, anda, quieta, propia: quieta, ritmo,
-    vel: 0, pide: 0, quiere: null, giro: 0, k: 0, fase: azar(), t: azar() * 60, mira: [0, 0], ve: null, gesto: null, ojos: 0, manos: null, fuerza: null, sep: Math.max(0, ficha.peso || 0) * 0.13, chepa: 0, viene: null, _par: 1 + azar() * 3, _va: 0, _vb: 0, _vt: 0,
+    vel: 0, pide: 0, quiere: null, giro: 0, k: 0, fase: azar(), t: azar() * 60, mira: [0, 0], ve: null, gesto: null, ojos: 0, manos: null, fuerza: null, toca: null, tronco: null, apoyo: null, baja: 0, echado: 0, fija: null, /* cuánto tiene la cabeza más baja que de pie y el cuerpo echado adelante; fija: hacia dónde vuelve la cabeza, [lado, arriba], si está a lo suyo */ sep: Math.max(0, ficha.peso || 0) * 0.13, chepa: 0, viene: null, _par: 1 + azar() * 3, _va: 0, _vb: 0, _vt: 0,
     // Velocidad natural de su forma de andar, en m/s
     paso: () => (zancada(p.anda, pierna()) / duracion(p.anda)) * p.ritmo,
     postura(n, ya) { if (n === p.quieta) return; p.viene = ya ? null : { quieta: p.quieta, w: 1 }; p.quieta = n; },
@@ -28,7 +28,7 @@ export function crearPersona(ficha, { anda = 'normal', quieta = 'neutra', ritmo 
       p.fase = (p.fase + (av + pisa * 0.6 * dt) / (zancada(p.anda, pierna()) * Math.max(0.3, p.k))) % 1;
       if (p.viene && (p.viene.w -= dt / CAMBIO) <= 0) p.viene = null;
       // Mirada: a un punto si se le da; si no, vaga un poco
-      let a = 0, b = 0; if (p.ve) { const dx = p.ve[0] - p.x, dz = p.ve[2] - p.z, d = Math.hypot(dx, dz) || 1; a = corto(Math.atan2(dx, dz) - p.rumbo); b = Math.atan2(p.ve[1] - (p.y + p.alto * 0.93), d); if (Math.abs(a) > 1.75) a = b = 0; a = lim(a, -1.1, 1.1); b = lim(b, -0.5, 0.45); } else { p._vt -= dt; if (p._vt < 0) { p._vt = 1.5 + azar() * 4; p._va = (azar() - 0.5) * (p.vel > 0.1 ? 0.5 : 0.9); p._vb = (azar() - 0.6) * 0.16; } a = p._va; b = p._vb; }
+      let a = 0, b = 0; if (p.fija) { a = lim(p.fija[0], -1.2, 1.2); b = lim(p.fija[1], -1.05, 0.6); } else if (p.ve) { const dx = p.ve[0] - p.x, dz = p.ve[2] - p.z, d = Math.hypot(dx, dz) || 1; a = corto(Math.atan2(dx, dz) - p.rumbo); b = Math.atan2(p.ve[1] - (p.y + p.alto * 0.93 - p.baja), d) + p.echado; if (Math.abs(a) > 1.75) a = b = 0; a = lim(a, -1.1, 1.1); b = lim(b, -0.5, 0.45); } else { p._vt -= dt; if (p._vt < 0) { p._vt = 1.5 + azar() * 4; p._va = (azar() - 0.5) * (p.vel > 0.1 ? 0.5 : 0.9); p._vb = (azar() - 0.6) * 0.16; } a = p._va; b = p._vb; }
       p.mira[0] = hacia(p.mira[0], a, 3.2, dt); p.mira[1] = hacia(p.mira[1], b, 3.2, dt);
       p._par -= dt; if (p._par < 0) p._par = 1.6 + azar() * 4.2; p.ojos = p._par < 0.16 ? Math.sin((p._par / 0.16) * Math.PI) : 0;
       if (p.gesto) { const q = p.gesto; q.t += dt; q.w = suave(lim(Math.min(q.t / 0.45, (GESTO - q.t) / 0.5), 0, 1)); if (q.t > GESTO) p.gesto = null; }
@@ -36,7 +36,7 @@ export function crearPersona(ficha, { anda = 'normal', quieta = 'neutra', ritmo 
     // Le da cuerpo: la figura (gente-dibujo.js) y las medidas con las que se hizo
     encarna(fig, g) { p.fig = fig; p.alto = g.alto / (ficha.ropa.some((r) => r[0] === 'capirote') ? 1.345 : 1); /* sin contar el capirote */ p.esq = crearEsqueleto(g.J, g); if (!existe('anda', p.anda)) p.anda = 'normal'; if (!existe('quieta', p.quieta)) p.quieta = 'neutra'; },
     dibuja() {
-      if (!p.fig) return; const v = p.viene; posa(p.esq, { anda: p.anda, fase: p.fase, quieta: p.quieta, t: p.t, k: suave(p.k), viene: v && { quieta: v.quieta, w: suave(v.w) }, gesto: p.gesto, mira: p.mira, aire: p.t, sep: p.sep, chepa: p.chepa, manos: p.manos, fuerza: p.fuerza });
+      if (!p.fig) return; const v = p.viene; posa(p.esq, { anda: p.anda, fase: p.fase, quieta: p.quieta, t: p.t, k: suave(p.k), viene: v && { quieta: v.quieta, w: suave(v.w) }, gesto: p.gesto, mira: p.mira, aire: p.t, sep: p.sep, chepa: p.chepa, manos: p.manos, fuerza: p.fuerza, toca: p.toca, tronco: p.tronco, apoyo: p.apoyo });
       p.fig.mueve(p.esq.m, p.ojos); p.fig.malla.position.set(p.x, p.y, p.z); p.fig.malla.rotation.y = p.rumbo;
     },
   };

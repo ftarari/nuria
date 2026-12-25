@@ -17,10 +17,12 @@ import './sitios8.js';
 import { crearConcurrencia } from './gente.js';
 import { LUZ, suelta as sueltaLuz } from './luz.js';
 import { fuerza as fuerzaSol } from './sol.js';
+import { carta, enAsiento } from './pedidos.js';
 
-const E = 0.1, lim = (v, a, b) => (v < a ? a : v > b ? b : v), respira = () => new Promise((r) => (document.hidden ? setTimeout(r, 0) : requestAnimationFrame(r)));
+const E = 0.1, PI = Math.PI, lim = (v, a, b) => (v < a ? a : v > b ? b : v), respira = () => new Promise((r) => (document.hidden ? setTimeout(r, 0) : requestAnimationFrame(r)));
 // ¿Se puede entrar en este edificio? o: el del pueblo. Los pequeños de los pueblos antiguos (m) no tienen sitio para nadie
 export const visitable = (o) => !!o && !o.L && !o.m && !!SITIOS[o.b];
+const BOLSA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5.500 8.500h13l-1 11.500h-11z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/></svg>';
 const EL = { iglesia: 'En la iglesia', bar: 'En el bar', tienda: 'En los ultramarinos', abastos: 'En la plaza de abastos' };
 
 function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto, quien }) {
@@ -44,7 +46,7 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto, quien }) {
   function paso(dt, x, z, cam, alto) {
     if (!A) return false; const V = A.V, [u, v] = de(x, z); let mov = false; if (V.puertas.length > 1) for (const h of V.puertas) if (Math.hypot(h.o[0] - u, h.o[2] - v) < 0.9) A.por = h;
     for (const m of V.hojas) { const d = m.userData, meta = Math.hypot(u - d.q[0], v - d.q[1]) < 2.7 ? 1 : 0; if (Math.abs(meta - d.ab) <= 0.002) continue; d.ab += lim(meta - d.ab, -dt * 2.4, dt * 2.4); const t = d.ab * d.ab * (3 - 2 * d.ab); m.rotation.y = d.ry + d.s * t * d.tope; mov = true; }
-    if (V.vive.paso && V.vive.paso(dt, { x: u, z: v, y: V.alto(u, v) + 1.52, dentro: V.dentro(u, v) })) A.anima = true; const cerca = Math.hypot(u - V.puertas[0].o[0], v - V.puertas[0].o[2]) < 12 || V.dentro(u, v);
+    if (V.vive.paso && V.vive.paso(dt, { x: u, z: v, y: V.alto(u, v) + 1.52, dentro: V.dentro(u, v) })) A.anima = true; const cerca = V.dentro(u, v) || V.puertas.some((h) => Math.hypot(u - h.o[0], v - h.o[2]) < 12) || A.gente.nuria.dentro; // por cualquiera de sus puertas, y siempre que se la esté viendo dentro
     if (cam && cerca) { const K = (alto || 600) / (2 * Math.tan((cam.fov * Math.PI) / 360)); A.vivo = A.gente.paso(dt, { x: u, z: v, y: V.alto(u, v) + 1.52 }, K); } else A.vivo = false; return mov;
   }
   const es = (x, z) => !!A && A.V.dentro(...de(x, z)), cerca = (x, z, m = 1.2) => !!A && Math.hypot(x / E - A.r.q[0], z / E - A.r.q[1]) < A.r.R + m;
@@ -60,10 +62,30 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto, quien }) {
   function mirando(x, z) { const [u, v] = de(x, z), q = A.gente && A.gente.suyo, f = q && A.V.salaEn(u, v) === A.V.salaEn(q.x, q.z) ? [q.x, q.z] : A.V.foco; if (!f) return null; return Math.atan2(u - f[0], v - f[1]) + A.rec.a; }
   // El vecino con nombre que vive o trabaja ahí, si está en la misma sala que quien mira: { n, x, z, y: hasta dónde llega su cabeza, quien: él }
   function suyo(x, z) { const [u, v] = de(x, z), q = A && A.gente && A.gente.suyo; if (!q || A.V.salaEn(u, v) !== A.V.salaEn(q.x, q.z)) return null; const p = aW(q.x, q.z); return { n: q.n, quien: q, x: p[0], z: p[1], y: A.rec.y + (q.y + q.alto - (q.silla ? 0.42 : 0)) * E }; }
-  function estado(x, z) { if (!A) return null; const [u, v] = de(x, z), s = A.V.salaEn(u, v), o = A.rec.o; return { id: A.c.id, dentro: A.V.dentro(u, v), k: 0, tope: 0, azotea: false, sala: s ? s.id : null, titulo: o.n || (s && s.titulo) || A.V.titulo || EL[o.b] || byId[o.b].name, mando: A.V.mando }; } // mando: lo que se puede hacer ahí, con su botón: { svg, texto, hace }
+  // Quien atiende y tiene algo que ofrecer, si está a mano: su botón
+  const suCarta = (p) => (A && p.ficha0 && p.ficha0.hace === 'atiende' ? carta(A.V.b, p.papel) : null), PEDIR = { svg: BOLSA, texto: 'Pedir', pide: 1 };
+  function aMano(u, v) { let m = null, d = 4.8; for (const p of A.gente.lista) { const l = Math.hypot(p.base[0] - u, p.base[1] - v); if (l < d && A.V.salaEn(u, v) === A.V.salaEn(p.x, p.z) && suCarta(p)) { d = l; m = p; } } return m; }
+  // ---------- El personaje de Nuria, visto desde fuera (js/visitas/protagonista.js) ----------
+  // Si alguien (p), en ese punto, se pone por medio entre a y b. Quien está en b no cuenta
+  const cruza = (a, b, p, x, z) => { const dx = b[0] - a[0], dz = b[2] - a[2], l = dx * dx + dz * dz || 1, t = ((x - a[0]) * dx + (z - a[2]) * dz) / l; return Math.hypot(x - b[0], z - b[2]) > 0.3 && t > 0 && t < 1 && Math.hypot(a[0] + dx * t - x, a[2] + dz * t - z) < 0.27 && a[1] + (b[1] - a[1]) * t < p.y + p.alto - (p.silla ? 0.42 : 0); };
+  const silla = (q) => { const p = aW(q.x, q.z); return { x: p[0], z: p[1], y: q.y + 0.72, giro: q.giro + A.rec.a, s: q }; }; // un asiento, en unidades del pueblo
+  const nuria = {
+    get mia() { return A && A.gente.nuria; }, carta: suCarta, aMano: (x, z) => (A ? aMano(...de(x, z)) : null), asiento: (s) => (A && s.s ? enAsiento(A.V.b, A.gente.nuria.mesa(s.s)) : []),
+    pide(p, q, x, z, dice) { const [u, v] = de(x, z), r = A.gente.nuria.pide(p, q, { yo: { x: u, z: v }, dice }); if (!r) return null; const w = aW(r.x, r.z); return { x: w[0], z: w[1], giro: r.giro + PI + A.rec.a }; },
+    // Lo que necesita la cámara para verla: js/pueblo-toma.js
+    vista() {
+      const V = A.V, N = A.gente.nuria, r = A.rec, sala = V.salaEn(N.ella.x, N.ella.z), lleno = V.dados(N.ella.x, N.ella.z), L = () => A ? A.gente.lista : [];
+      return { escena: () => (N.dentro ? N.escena() : null), a: (x, y, z) => { const p = aW(x, z); return [p[0], r.y + y * E, p[1]]; },
+        cabe: (x, y, z, solo) => V.salaEn(x, z) === sala && !lleno(x, y, z) && [[0.17, 0], [-0.17, 0], [0, 0.17], [0, -0.17]].every(([i, j]) => V.salaEn(x + i, z + j) === sala && (solo || !lleno(x + i, y, z + j))),
+        tapa: (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); for (let d = 0.07; d < l - 0.2; d += 0.07) { const t = d / l; if (lleno(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)) return true; } return L().some((p) => cruza(a, b, p, p.x, p.z) || (!p.yo && !p.silla && !(p.faena && p.faena.id === 'sirve') && cruza(a, b, p, p.base[0], p.base[1]))); } };
+    },
+    // Dónde se queda al volver: si estaba sentada, en su silla
+    donde() { const p = A.gente.nuria.ella, w = aW(p.x, p.z); return { x: w[0], z: w[1], giro: p.rumbo + PI + A.rec.a, s: p.silla && silla(p.silla) }; },
+  };
+  function estado(x, z) { if (!A) return null; const [u, v] = de(x, z), s = A.V.salaEn(u, v), o = A.rec.o; return { id: A.c.id, dentro: A.V.dentro(u, v), k: 0, tope: 0, azotea: false, sala: s ? s.id : null, titulo: o.n || (s && s.titulo) || A.V.titulo || EL[o.b] || byId[o.b].name, mando: A.V.mando || (aMano(u, v) ? PEDIR : null) }; } // mando: lo que se puede hacer ahí, con su botón: { svg, texto, hace }
   // Lo que hay bajo el dedo: alguien, un asiento o algo del sitio. P, d: rayo, en unidades del pueblo. Devuelve { t, persona | asiento | hace } o null
   function toca(P, d) {
-    if (!A) return null; const V = A.V, silla = (q) => { const p = aW(q.x, q.z); return { x: p[0], z: p[1], y: q.y + 0.72, giro: q.giro + A.rec.a }; }, [x, z] = de(P.x, P.z), o = { x, y: (P.y - A.rec.y) / E, z }, w = { x: d.x * A.c0 - d.z * A.s0, y: d.y, z: d.x * A.s0 + d.z * A.c0 }; let m = null; const g = A.gente.toca(o, w); if (g) m = { t: g.t, persona: g.p };
+    if (!A) return null; const V = A.V, [x, z] = de(P.x, P.z), o = { x, y: (P.y - A.rec.y) / E, z }, w = { x: d.x * A.c0 - d.z * A.s0, y: d.y, z: d.x * A.s0 + d.z * A.c0 }; let m = null; const g = A.gente.toca(o, w); if (g) m = { t: g.t, persona: g.p };
     if (V.vive.toca) { const q = V.vive.toca(o, w); if (q && (!m || q.d < m.t)) m = q.asiento ? { t: q.d, asiento: silla(q.asiento) } : { t: q.d, hace: q.hace }; }
     if (!m) for (const s of V.asientos) { if (A.gente.lista.some((p) => p.silla === s)) continue; const y = V.alto(s.x, s.z) + s.y + 0.1, t = (s.x - o.x) * w.x + (y - o.y) * w.y + (s.z - o.z) * w.z; if (t > 0.4 && t < 15 && (!m || t < m.t) && Math.hypot(s.x - o.x - w.x * t, y - o.y - w.y * t, s.z - o.z - w.z * t) < 0.24 + Math.max(0, t - 5) * 0.015 && (t < 7 || V.salaEn(s.x, s.z) === V.salaEn(o.x, o.z))) m = { t, asiento: silla(s) }; }
     return m;
@@ -73,7 +95,7 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto, quien }) {
     if (!A || !cerca(x, z, 8)) return null; const [u, v] = de(x, z), V = A.V, s = V.salaEn(u, v); return { b: A.rec.o.b, k: A.c.id, dentro: V.dentro(u, v), sala: s ? s.id : null, puerta: Math.min(...V.puertas.map((h) => Math.hypot(h.o[0] - u, h.o[2] - v))), gente: A.gente.lista, donde(p) { if (!A || A.V !== V) return null; const q = aW(p.x, p.z), r = V.salaEn(p.x, p.z); return [q[0] / E, q[1] / E, r ? r.id : null]; } };
   }
   const banda = () => { const b = A && !quieto && A.gente.baile; if (!b) return null; const p = aW(b[0], b[1]); return { x: p[0], z: p[1], toque: 'sevillanas' }; };
-  return { mirando, suyo, banda, sitio, abre, cierra, paso, es, cerca, umbral, libre, suelo, altura, pisa() {}, zaguan, calle, escalera: () => null, estado, toca, llama: (p) => A && A.gente.llama(p), frase: (p) => (A ? A.gente.frase(p) : null), luz(v, dir) { lamp = v; LUZ.uLampara.value = v; if (dir) { sol[0] = dir.x; sol[1] = dir.y; sol[2] = dir.z; } alumbra(); }, get abierta() { return A; }, get haciendo() { return haciendo && haciendo.id; }, get pies() { return 0; }, set pies(v) { void v; }, get vivo() { return !!A && (A.vivo || A.anima); } };
+  return { nuria, mirando, suyo, banda, sitio, abre, cierra, paso, es, cerca, umbral, libre, suelo, altura, pisa() {}, zaguan, calle, escalera: () => null, estado, toca, llama: (p) => A && A.gente.llama(p), frase: (p) => (A ? A.gente.frase(p) : null), luz(v, dir) { lamp = v; LUZ.uLampara.value = v; if (dir) { sol[0] = dir.x; sol[1] = dir.y; sol[2] = dir.z; } alumbra(); }, get abierta() { return A; }, get haciendo() { return haciendo && haciendo.id; }, get pies() { return 0; }, set pies(v) { void v; }, get vivo() { return !!A && (A.vivo || A.anima); } };
 }
 
 // Las dos maneras de entrar, detrás de la misma puerta. calidad(): { fino, interior, gente } · quieto: sin animaciones
@@ -83,7 +105,7 @@ export function crearEntradas({ grupo, mat, renderer, lote, cambia, calidad, qui
     // c: la casa a medida, o { id, rec } si es un edificio de siempre
     abre(c) { if (c.rec) { casas.cierra(false); return sitios.abre(c); } sitios.cierra(false); return casas.abre(c); }, cierra(a = true) { const hay = T().abierta; sitios.cierra(false); casas.cierra(false); if (hay && a) cambia(); },
     paso: (...a) => T().paso(...a), es: (x, z) => T().es(x, z), cerca: (x, z, m) => T().cerca(x, z, m), umbral: (x, z) => T().umbral(x, z), libre: (x, z) => T().libre(x, z), suelo: (x, z) => T().suelo(x, z), altura: (x, z) => T().altura(x, z), pisa: (x, z) => T().pisa(x, z), zaguan: (x, z) => T().zaguan(x, z), calle: (x, z) => T().calle(x, z), escalera: (...a) => T().escalera(...a), estado: (x, z) => T().estado(x, z),
-    luz(v, dir) { casas.luz(v); sitios.luz(v, dir); }, mirando: (x, z) => (sitios.abierta ? sitios.mirando(x, z) : null), suyo: (x, z) => (sitios.abierta ? sitios.suyo(x, z) : null), toca: (P, d) => (sitios.abierta ? sitios.toca(P, d) : null), llama: sitios.llama, frase: sitios.frase, visitable, ficha: (r) => (r.libre ? r.o.L : visitable(r.o) ? { id: 'v:' + r.key, rec: r } : null),
+    luz(v, dir) { casas.luz(v); sitios.luz(v, dir); }, mirando: (x, z) => (sitios.abierta ? sitios.mirando(x, z) : null), suyo: (x, z) => (sitios.abierta ? sitios.suyo(x, z) : null), toca: (P, d) => (sitios.abierta ? sitios.toca(P, d) : null), llama: sitios.llama, frase: sitios.frase, nuria: sitios.nuria, visitable, ficha: (r) => (r.libre ? r.o.L : visitable(r.o) ? { id: 'v:' + r.key, rec: r } : null),
     // Dónde está la puerta de los que la tienen dentro de su recinto (la capilla del cementerio), en unidades del pueblo; null si está en la fachada
     adentro(r) { const p = !r.libre && visitable(r.o) && SITIOS[r.o.b].en; if (!p) return null; const c = Math.cos(r.a), s = Math.sin(r.a); return [r.x + (p[0] * c + p[1] * s) * E, r.z + (p[1] * c - p[0] * s) * E]; },
     // Dónde se baila, para que suene (js/ambiente.js)

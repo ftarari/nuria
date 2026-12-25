@@ -1,7 +1,7 @@
 // La música que Nuria carga en el piano bar: canciones enteras y listas de reproducción. Se guardan en este dispositivo (IndexedDB) y
 // solo salen de él, cifradas, para llegar a los otros que haya unido (union/cosas.js); no van en la copia de seguridad, porque pesan
 // mucho. De aquí las toman el piano bar y el karaoke. No hay nada de pantalla ni del pueblo.
-//   canciones: una ficha por canción   { id: 'pb-…', titulo, autor, dur (segundos), peso, tipo, vol, huella, t }
+//   canciones: una ficha por canción   { id: 'pb-…', titulo, autor, dur (segundos), peso, tipo, vol, huella, t, coro (1, si la canta el coro del pueblo) }
 //   audios: el archivo entero, tal como lo cargó, con el id de su ficha
 //   listas: { id: 'li-…', nombre, ids, t }; en una lista caben también las piezas de la casa ('casa-…')
 import { quien, sonoridad, cuadro, descodifica } from '../mio-sonido.js';
@@ -54,6 +54,12 @@ export async function nombra(id, { titulo, autor }) {
   const g = { ...f }; if (titulo !== undefined && titulo.trim()) g.titulo = titulo.trim().slice(0, 60); if (autor !== undefined) g.autor = autor.trim().slice(0, 60);
   const b = await abre(), t = b.transaction('canciones', 'readwrite'); t.objectStore('canciones').put(g); await fin(t);
   Object.assign(f, g); avisa({ cambiada: id }); toca();
+}
+// Lo que se apunta de unas canciones para otro sitio de la app: { coro: 1 } es que las canta también el coro del pueblo (js/coro/suyas.js)
+export async function apunta(ids, x) {
+  const l = [ids].flat().map((id) => fichas.get(id)).filter((f) => f && Object.entries(x).some(([k, v]) => (f[k] || 0) !== v)); if (!l.length) return;
+  const b = await abre(), t = b.transaction('canciones', 'readwrite'); for (const f of l) t.objectStore('canciones').put({ ...f, ...x }); await fin(t);
+  for (const f of l) { Object.assign(f, x); avisa({ cambiada: f.id }); } toca();
 }
 // deFuera: se ha quitado en otro dispositivo
 export async function quita(ids, deFuera = false) {

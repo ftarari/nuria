@@ -158,11 +158,13 @@ const mision = (y, z) => {
   if (!y || !z || !Array.isArray(y.l) || !Array.isArray(z.l)) return y || z; if ((y.n || 0) !== (z.n || 0)) return (y.n || 0) > (z.n || 0) ? y : z; if (y.h || z.h) return y.h && z.h ? { ...y, v: Math.max(y.v || 0, z.v || 0) } : y.h ? y : z;
   return { ...y, l: y.l.map((c) => { const o = z.l.find((d) => d.k === c.k && d.q === c.q); return !o ? c : c.k === 'gana' ? { ...c, js: lista(null, c.js, o.js).slice(0, c.n) } : c.v == null && o.v == null ? c : { ...c, v: Math.max(c.v || 0, o.v || 0) }; }) };
 };
+// Lo de la directora del coro (js/coro/encargo.js): el primer día en que pasó cada cosa, y el nombre del coro, el último que se le haya puesto
+const coro = (b, m = {}, s = {}) => { const o = {}; for (const k of ['d', 'g']) { const x = [m[k], s[k]].filter(Boolean).sort()[0]; if (x) o[k] = x; } const n = tres(b && b.n, m.n, s.n, mia); if (n) o.n = n; return o; };
 const encargos = (b, m, s, suma) => {
   if (!m || !s) return m || s;
   const { una } = cuenta(suma), B = b || {};
   return { ...m, hechos: una(b && (B.hechos || 0), m.hechos || 0, s.hechos || 0), por: claves(B.por, m.por, s.por, (x, y, z) => una(b && (x || 0), y || 0, z || 0)), reg: lista(B.reg, m.reg, s.reg), vistos: lista(B.vistos, m.vistos, s.vistos),
-    ...(m.enc || s.enc ? { enc: claves(null, m.enc, s.enc, (x, y, z) => (!y || !z ? y || z : y < z ? y : z)) } : {}), ...(m.mis || s.mis ? { mis: mision(m.mis, s.mis) } : {}) }; // enc: los vecinos que ya se conocen
+    ...(m.enc || s.enc ? { enc: claves(null, m.enc, s.enc, (x, y, z) => (!y || !z ? y || z : y < z ? y : z)) } : {}), ...(m.mis || s.mis ? { mis: mision(m.mis, s.mis) } : {}), ...(m.coro || s.coro ? { coro: coro(B.coro, m.coro, s.coro) } : {}) }; // enc: los vecinos que ya se conocen
 };
 const ganado = (b, m, s, suma) => (b ? cuenta(true).una(b.total || 0, m.total || 0, s.total || 0) : suma ? (m.total || 0) + (s.total || 0) : Math.max(m.total || 0, s.total || 0));
 // Solo con mirar la casa se apunta en qué edificio está (ed) y qué balcones tiene (bal): eso no es haberla cambiado. Y la casa como
@@ -216,7 +218,7 @@ function pueblos(b, m, s, { suma, llega, nombra, ids }) {
     if ((!suma && igual(y, z)) || (x && igual(x, z))) { out.set(id, y); continue; }
     if (x && igual(x, y)) { out.set(id, z); continue; }
     const [t, otro] = pueblo(x, y, z, suma); out.set(id, t);
-    if (otro) { const nuevo = { ...otro, id: ids(), n: Math.max(0, ...[...M.values(), ...S.values()].map((q) => q.n || 0)) + 1 + dobles.length }; nuevo.name = nombra(otro, [...M.values(), ...S.values()].map((q) => q.name).concat(usados)); usados.push(nuevo.name); const E = nuevo.encargos; if (E && E.enc) nuevo.encargos = { v: 1, l: [], enc: E.enc, ...(E.mis ? { mis: E.mis } : {}) }; else delete nuevo.encargos; out.set(nuevo.id, nuevo); dobles.push({ id: nuevo.id, de: id, nombre: nuevo.name }); }
+    if (otro) { const nuevo = { ...otro, id: ids(), n: Math.max(0, ...[...M.values(), ...S.values()].map((q) => q.n || 0)) + 1 + dobles.length }; nuevo.name = nombra(otro, [...M.values(), ...S.values()].map((q) => q.name).concat(usados)); usados.push(nuevo.name); const E = nuevo.encargos; if (E && E.enc) nuevo.encargos = { v: 1, l: [], enc: E.enc, ...(E.mis ? { mis: E.mis } : {}), ...(E.coro ? { coro: E.coro } : {}) }; else delete nuevo.encargos; out.set(nuevo.id, nuevo); dobles.push({ id: nuevo.id, de: id, nombre: nuevo.name }); }
   }
   // Al unirse, el pueblo que se hizo solo en el aparato nuevo sobra; lo que tuviera ganado pasa al otro
   if (!b) for (const [de0, a] of [[M, S], [S, M]]) for (const [id, t] of de0) if (!a.has(id) && out.has(id) && out.size > 1 && sinEstrenar(t)) {

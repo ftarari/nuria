@@ -148,6 +148,12 @@ ventanas), tienen vecinos que hablan y sitios para sentarse, y solo hay uno mont
 alejarse. Cada edificio es una ficha en `js/visitas/sitios*.js` (salas, pasos y muebles); `montaje.js` la levanta, `huecos.js` saca las
 puertas y ventanas del modelo de fuera, `detalles.js` pone lo pequeño y `sol.js`, la luz del suelo. Un edificio sin ficha sigue cerrado.
 
+En las tiendas y los bares se pide a quien atiende, con «Pedir» o tocándolo: lo coge del estante, lo deja en el mostrador y el personaje
+de quien juega lo recoge o se lo toma allí. En las sillas y en los bancos de la calle se puede sentar a tomar algo, leer, hacer punto o, en la iglesia, rezar.
+Mientras dura, se le ve desde fuera (`js/pueblo-toma.js`, que busca un sitio despejado para la cámara y vuelve a sus ojos al acabar). No cuesta
+ni da monedas. Lo que se ofrece en cada sitio está en `js/visitas/pedidos.js`; para añadir algo basta una línea ahí y, si es un objeto nuevo, su
+forma en `genero.js`. Quién hace qué y cuándo, en `despacho.js` (quien sirve) y `protagonista.js` (quien juega).
+
 Desde arriba, un letrero dice dónde está el personaje de quien juega. En las casas a medida se entra: tienen habitaciones, escalera y azotea.
 
 «Mi casa» es un edificio más del pueblo, igual por dentro y por fuera, que se pone, se mueve, se gira y se pega a las vecinas. Hay seis casas, desde una encalada de tres estancias hasta un cortijo, que se
@@ -194,10 +200,20 @@ elegir una fiesta en cualquier época o ninguna. Están la Navidad, la Noche de 
 edificio: sin una iglesia no hay Semana Santa y sin la ermita no hay romería (`pide`, en `js/fiestas.js`). Si falta, los ajustes lo
 explican y ofrecen construirlo, y la fiesta empieza en cuanto está. En Navidad, desde el 8 de
 diciembre, hay arcos de luces en las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con
-vecinos, un coro, un puesto de castañas y todo el mundo abrigado. El Niño no está en el pesebre hasta la noche del 24. Si no hay
+vecinos, un puesto de castañas, todo el mundo abrigado y, en la plaza, el coro. El Niño no está en el pesebre hasta la noche del 24. Si no hay
 plaza, el belén se pone en un sitio libre junto a una calle. No se guarda nada en el pueblo ni cuesta monedas: solo la elección
 (`nuria.puebloFiesta`), que no va en la copia de seguridad. Para añadir otra fiesta, `FIESTAS` en `js/fiestas.js` y sus adornos
 en `js/pueblo-fiestas.js`.
+
+El coro (`js/pueblo-coro.js` y `js/coro/`) canta en la plaza en Navidad y en Reyes, de negro, con bufanda roja, gorros y cuernos de reno.
+Lo trae Elena, su directora: no es de los treinta y dos vecinos, llega por Navidad, hecho ya el primer encargo, y pide una plaza donde
+dar el concierto (`encargo.js`; vale cualquiera en la que quepan, también una dibujada a mano o que ya estuviera). Al acercarse se le oye
+cantar (`ronda.js`). El concierto (`concierto.js`) se ve desde enfrente o desde el sitio de quien juega, entre las contraltos (`palco.js`),
+con la letra a compás. Suenan seis villancicos a cuatro voces (`partituras.js`, que escribe `tools/coro/arregla.mjs`), las partituras que
+haya en la Sala de música y las grabaciones que ella añada, que se guardan con la música del piano bar (`suyas.js`). Los de la primera fila
+son personajes; los de las gradas, copias de unos pocos, dibujadas de una vez (`gradas.js`), más o menos según la calidad de los gráficos.
+El nombre del coro lo pone ella y sale en la pancarta. En `t.encargos.coro` van el día en que se conoció a Elena (`d`), el día en que dio las
+gracias (`g`) y el nombre del coro (`n`).
 
 El 5 de enero a las seis de la tarde sale la cabalgata (`js/pueblo-reyes.js`), y sigue hasta el final del día 6: la Estrella y
 las carrozas de Melchor, Gaspar y Baltasar, con pajes y niños que tiran caramelos, y gente que la espera delante del belén. El
@@ -336,7 +352,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/candados.js`, `js/candados-datos.js`, `js/candados-pantalla.js`, `css/candados.css`, `icons/juegos/` | Los juegos que guardan los vecinos: reglas, quién guarda cada uno, su tarjeta y su hoja, y la imagen de cada uno |
 | `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
-| `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Perros, burro y coches, en `pueblo-animales.js` |
+| `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Cómo usan los objetos: en casa, `gente-usos.js` (un uso por cada cosa: a dónde van las manos, qué cogen, qué suena); en la calle y dentro de los edificios, `gente-faena.js`, con el reparto en `visitas/oficios.js`; lo que se lleva en la mano se modela en `casa-enseres.js`. Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |
 | `js/ambiente*.js` | El sonido del pueblo: `ambiente.js` (reproduce y mezcla), `ambiente-mezcla.js` (qué se oye según lo que se ve, la hora y el mes), `ambiente-volumen.js` (el ajuste) `ambiente-lista.js` (índice de los paquetes, que se genera) y, por dentro de los edificios, `ambiente-sitios.js` (a qué suena cada uno, sala por sala: cuánto entra de la calle, el eco, los fondos y lo que se oye de vez en cuando) y `ambiente-sitios-lista.js` (índice de `sonidos/`, que se genera) |
 | `ambiente/` | Los sonidos y las voces ya preparados (5,5 MB). Se hacen con `tools/ambiente/` |

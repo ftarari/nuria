@@ -1,5 +1,6 @@
 /* Los encargos de los vecinos: señales, tarjetas, el botón de arriba y el despacho de la alcaldesa (js/encargos-pantalla.js) */
 .en-foto{position:relative;display:block;flex:none;width:44px;height:44px;border-radius:50%;background:var(--green-soft,#dfe8dc) url(../icons/vecinos.webp) 0 0/400% 800% no-repeat}
+.en-foto.en-elena{background-image:url(../icons/elena.webp);background-size:100% 100%}
 .en-foto.g{width:74px;height:74px}
 .en-foto.en-med{background:var(--gold-soft);color:var(--gold-ink,var(--gold));display:grid;place-items:center}
 .en-med svg{width:42px;height:42px}

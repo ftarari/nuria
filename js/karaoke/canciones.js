@@ -887,7 +887,7 @@ export function desarrolla(c) {
       const antes = solos[solos.length - 1];
       if (antes && Math.abs(antes.t + antes.d - t) < 1e-6) antes.d += largo; else solos.push({ t, d: largo });
     } else {
-      const v = { t, d: largo, quien: m[3] || '', estrofa, sil: [], texto: '' };
+      const v = { t, d: largo, frase: m[2], quien: m[3] || '', estrofa, sil: [], texto: '' };
       let i = 0;
       for (const s of silabas(m[4] || '')) {
         const suyas = tocadas.slice(i, i + s.mas); i += s.mas;

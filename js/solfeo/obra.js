@@ -200,9 +200,12 @@ export function normaliza(texto) {
   partes.forEach((x) => sinRayas(x.p));
   const cs = hijos(partes[0].p, 'measure');
   let cuantos = 4, de = 4; const pulsos = cs.map((c) => { const x = c.querySelector('attributes>time'); if (x) { cuantos = num(x, 'beats', 4); de = num(x, 'beat-type', 4); } return [cuantos, de]; });
+  const atadas = [...raiz.querySelectorAll('note')].filter(llegaAtada).map((n) => n.getAttribute('id'));
   const tempo = !!raiz.querySelector('metronome per-minute') || !!raiz.querySelector('sound[tempo]');
-  return { xml: new XMLSerializer().serializeToString(d), voces, compases: cs.map((c) => c.getAttribute('number') || ''), pulsos, titulo, autor, tempo };
+  return { xml: new XMLSerializer().serializeToString(d), voces, compases: cs.map((c) => c.getAttribute('number') || ''), pulsos, titulo, autor, tempo, atadas };
 }
+// La nota sigue a otra igual con una ligadura de unión: se canta una sola vez. Hay programas que solo escriben el arco (tied)
+const llegaAtada = (n) => [...n.querySelectorAll('tie,notations>tied')].some((t) => t.getAttribute('type') === 'stop');
 
 // La raya que alarga una sílaba solo vale si detrás hay notas sin letra y su estrofa sigue después; si no, el dibujo la lleva hasta el final, encima de las notas
 function sinRayas(p) {
@@ -234,7 +237,7 @@ export function vista(xml, { sola = null, nombres = null }) {
     // Sin ellos puestos, las de la misma nota ligada no se repiten: se canta una vez
     if (p) for (const n of p.querySelectorAll('note')) {
       n.querySelectorAll('lyric').forEach((l) => l.setAttribute('number', String((parseInt(l.getAttribute('number'), 10) || 1) + 1)));
-      const pi = hijo(n, 'pitch'); if (!pi || hijo(n, 'chord') || hijo(n, 'grace') || [...n.querySelectorAll('tie')].some((t) => t.getAttribute('type') === 'stop')) continue;
+      const pi = hijo(n, 'pitch'); if (!pi || hijo(n, 'chord') || hijo(n, 'grace') || llegaAtada(n)) continue;
       const l = d.createElement('lyric'), s = d.createElement('syllabic'), t = d.createElement('text'), al = num(pi, 'alter');
       l.setAttribute('number', '1'); s.textContent = 'single'; t.textContent = NOMBRES[txt(pi, 'step')] + (al > 0 ? '♯' : al < 0 ? '♭' : '');
       l.append(s, t);
@@ -244,8 +247,10 @@ export function vista(xml, { sola = null, nombres = null }) {
   return new XMLSerializer().serializeToString(d);
 }
 
-// Lo que suena: notas [{ v, id, a, z, m }] y compases [{ i, a, z }] en el orden en que se tocan (con las repeticiones), en segundos
-export function musica({ mapa, alturas }, conTempo) {
+// Lo que suena: notas [{ v, id, a, z, m, f, ant }] y compases [{ i, a, z }] en el orden en que se tocan (con las repeticiones), en segundos.
+// Cada nota dibujada va de a a z. Las unidas por una ligadura son una sola al oído: ant es la anterior de la cadena y f, donde acaba la última.
+// atadas: las de normaliza(). Para saber cuáles hay que tocar, seToca()
+export function musica({ mapa, alturas }, conTempo, atadas = []) {
   const f = (conTempo ? 1 : 120 / 84) / 1000, limpia = (i) => i.replace(/-rend\d+$/, '');
   const abiertas = new Map(), notas = [], compases = [];
   let fin = 0;
@@ -260,6 +265,20 @@ export function musica({ mapa, alturas }, conTempo) {
   }
   for (const n of abiertas.values()) n.z = fin;
   if (compases.length) compases[compases.length - 1].z = fin;
-  return { notas: notas.filter((n) => n.z > n.a), compases, fin };
+  const l = notas.filter((n) => n.z > n.a);
+  une(l, new Set(atadas));
+  return { notas: l, compases, fin };
 }
+// Une cada nota atada con la que acaba justo donde ella empieza, de la misma voz y la misma altura. Al repetir, puede no ser la de antes en el papel
+function une(notas, atadas) {
+  const ultimas = new Map();
+  for (const n of notas) {
+    const k = n.v + ':' + n.m, l = ultimas.get(k) || [], p = atadas.has(n.id) && l.find((x) => Math.abs(x.z - n.a) < 0.01 && x.a < n.a);
+    if (p) { n.ant = p; l.splice(l.indexOf(p), 1); }
+    ultimas.set(k, [...l.filter((x) => x.z > n.a - 0.01), n]);
+  }
+  for (const n of notas.slice().reverse()) { n.f ??= n.z; if (n.ant) n.ant.f = n.f; }
+}
+// Si se empieza a tocar en el segundo desde, una nota atada solo suena cuando la anterior se ha quedado fuera
+export const seToca = (n, desde = 0) => !n.ant || n.ant.a < desde - 1e-6;
 export const pulso = (mapa, conTempo) => { const v = mapa.find((e) => e.v)?.v || 120; return 60 / (conTempo ? v : v * 84 / 120); };

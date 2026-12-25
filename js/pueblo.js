@@ -21,6 +21,7 @@ import { SITIO, conLicencia } from './mision-datos.js';
 import { karaokeAbierto } from './karaoke/entrada.js';
 import { avisos } from './encargos.js';
 import { VECINOS } from './encargos-datos.js';
+import * as Coro from './coro/encargo.js';
 import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad, falta, pendiente, saleSiempre, eligeHermandad, LAS_HERMANDADES, romeriaElegida, eligeRomeria, LAS_ROMERIAS } from './fiestas.js';
 import { COIN, num, coinsTxt } from './monedas.js';
 import { baremo } from './baremo.js';
@@ -105,10 +106,10 @@ const LIGHTS = [['auto', 'Según la hora'], ['manana', 'Mañana'], ['tarde', 'Me
 
 // ---------------- Pantalla del pueblo ----------------
 // Devuelve una función de limpieza (se llama al salir de la pantalla)
-// juega(id): abrir un juego que ha pedido un vecino
+// juega(id): abrir un juego que ha pedido un vecino · volver(fn): qué hace el gesto de volver mientras hay algo encima, o null
 // casa(entrada): ir a la pantalla de la casa ('andar' para entrar andando) · aPie: empezar paseando, a la puerta de casa
 let vuelta = -1; // el edificio en el que se estaba al empezar una partida
-export function townScreen(app, back, { casa: irACasa = null, personajes: irAGente = null, aPie = false, sigue = null, juega = null, visita = null, karaoke = null, juegos = null } = {}) {
+export function townScreen(app, back, { casa: irACasa = null, personajes: irAGente = null, aPie = false, sigue = null, juega = null, visita = null, karaoke = null, juegos = null, volver = () => {} } = {}) {
   const today = dayKey();
   const root = h('div', { class: 'pv' });
   const stage = h('div', { class: 'pv-stage' });
@@ -167,6 +168,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   const desp = crearDespacho({
     root, tarjeta, abre: (m, c) => { clearMarks(); openTray(m, c); }, cierra: () => closeTray(), cabeza: (a, b) => head(a, b), cabecera: (p) => refreshHead(p), vista: () => view, modo: () => mode, fondo: () => insetNow(), juega: (id) => juega && juega(id), juegos: () => juegos && juegos(), ir: (q) => irA(q), entrar: (k) => puedeEntrar(k), mini: (id) => h('img', { class: 'en-mini', alt: '', src: thumbNow(id) }),
     coloca: (id, s) => startPlace(id, -1, false, s), calles: (k) => startPaint(k), terreno: () => startLand('ampliar'), catalogo: (c) => { lastCat = c; openCatalog(null); }, pasea: (en) => startWalk(null, en), deja: () => { if (walk) walk.fuera(); },
+    concierto: (cantando) => alConcierto(cantando), nombreCoro: () => openCoro(),
     aPie: () => { if (!walk || !view.pie) return null; const e = view.pie.paseo.e; return { x: e.x, z: e.z, giro: e.giro }; },
   });
   // Calles y casas a medida (pueblo-obra.js)
@@ -231,7 +233,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
 
   // ---------- bandeja inferior ----------
   // Lo que tapan por abajo, para que el pueblo quede centrado en lo que se ve. Paseando se descuenta lo que tapan los botones de arriba: así, al abrirse la ficha del sitio la vista se mueve poco
-  const insetNow = () => (!tray.hidden ? tray.offsetHeight + 12 - (mode === 'guia' ? 110 : 0) : accesos.panel.hidden ? 0 : Math.max(0, bottom.offsetHeight - (hint.hidden ? 0 : hint.offsetHeight) - 150));
+  const insetNow = () => (concierto ? concierto.alto : !tray.hidden ? tray.offsetHeight + 12 - (mode === 'guia' ? 110 : 0) : accesos.panel.hidden ? 0 : Math.max(0, bottom.offsetHeight - (hint.hidden ? 0 : hint.offsetHeight) - 150));
   const trayRO = new ResizeObserver(() => { if (view && !tarjeta.abierta) view.setInset(insetNow()); });
   trayRO.observe(tray); trayRO.observe(accesos.panel);
   function clearMarks() { if (!view) return; view.marca(null); view.select(null); view.preview(null); view.mark([]); view.plots(null); }
@@ -388,7 +390,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
 
   // ---------- pasear a pie y la casa propia ----------
   let walk = null;
-  back.antes = () => { if (!walk) return false; walk.fuera(); return true; };
+  back.antes = () => { if (!walk) return false; if (!walk.deja()) walk.fuera(); return true; };
   const homeOf = (t) => edificio(t, hogar(t));
   // En el casino, al tocar una mesa se abre su juego (js/visitas/sitios7.js); al terminar se vuelve dentro
   const aJugar = (e) => { if (closed || !juega || !walk) return; if (cerrado(e.detail)) { { const q = guardian(e.detail).q; toast(conoce(town(), q) ? `Ese juego te lo abrirá ${VECINOS[q].n} cuando le hagas un encargo.` : 'Ese juego lo guarda alguien a quien todavía no conoces.', 3500); }; return; } vuelta = view.casa.visita ? view.casa.visita.k : -1; juega(e.detail); };
@@ -400,7 +402,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   function startWalk(desde, en = null, dentro = -1) { // dentro: casa a medida en la que se entra nada más empezar
     if (!view || !view.andar || walk) return; const hacia = !desde && !en && dentro === -1 && va && !va.ya && view.yo && view.yo.anda ? va : null; if (mode) closeTray(); hint.hidden = true; // hacia: si iba de camino a un sitio, sigue a pie
     if (!en && !desde && dentro === -1 && view.yo) { const y = view.yo; en = { x: y.x / 10, z: y.z / 10, giro: y.rumbo + Math.PI }; } va = null; // desde donde está su personaje
-    const t = town(); walk = pasear({ root, view, t, casa: homeOf(t), desde, en, ante: dentro, pide: (n) => desp.toca(n), titulo: subA, alEntrar: () => irACasa('andar'), afina: () => openGraficos(), hacia: hacia && { q: hacia.q, n: sitioDe(hacia.q).n || '', falta: 0, tope: hacia.tope }, aSitio: () => accesos.lista(), puede: (k) => k !== homeOf(town()) && puedeEntrar(k), alLlegar: (k) => desp.llega(k), alAcabar: (de) => { if (mode) closeTray(); walk = null; guardaYo(); tarjeta.cierra(); refreshHead(); if (de && abreGuia()) mandala(de.q); abajo(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '', habla: (p, claves) => { if (suena) suena.habla(p, claves); } }); if (walk) { tarjeta.cierra(); if (dentro !== -1) view.entrar(dentro); }
+    const t = town(); walk = pasear({ root, view, t, tarjeta, yo: yoMia, casa: homeOf(t), desde, en, ante: dentro, pide: (n) => desp.toca(n), titulo: subA, alEntrar: () => irACasa('andar'), afina: () => openGraficos(), hacia: hacia && { q: hacia.q, n: sitioDe(hacia.q).n || '', falta: 0, tope: hacia.tope }, aSitio: () => accesos.lista(), puede: (k) => k !== homeOf(town()) && puedeEntrar(k), alLlegar: (k) => desp.llega(k), coro: { dice: juntoAlCoro, toca: () => (hayQueHablar() ? desp.toca(Coro.ELENA) : alConcierto(true)) }, alAcabar: (de) => { if (mode) closeTray(); walk = null; guardaYo(); tarjeta.cierra(); refreshHead(); if (de && abreGuia()) mandala(de.q); abajo(); }, mio: tocaMio, suyo: (gente.find((p) => p.yo) || {}).nombre || '', habla: (p, claves) => { if (suena) suena.habla(p, claves); } }); if (walk) { tarjeta.cierra(); if (dentro !== -1) view.entrar(dentro); }
   }
 
   // ---------- colocar un edificio (nuevo o que se mueve) ----------
@@ -649,6 +651,28 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     openTray('info', [head(`Nombre: ${b.name.toLowerCase()}`, 'Se verá encima cuando mires de cerca o pasees', null, ficha), caja, fuera ? h('div', { class: 'pv-place pv-dejar' }, fuera, ok) : ok]);
   }
 
+  // ---------- el coro de la plaza (coro/) ----------
+  let ronda = null, concierto = null; // ronda: lo que canta solo, al estar cerca · concierto: el que se ha pedido, mientras dura
+  const bautiza = (n) => { const x = Coro.ponNombre(n); if (view && view.fiestas && view.fiestas.coro) view.fiestas.coro.nombra(x); return x; };
+  function openCoro() {
+    const antes = Coro.nombre(), caja = h('input', { class: 'pv-name', type: 'text', value: antes === Coro.NOMBRE ? '' : antes, maxlength: Coro.LARGO, placeholder: Coro.NOMBRE, 'aria-label': 'Nombre del coro', autocomplete: 'off', autocapitalize: 'words', enterkeyhint: 'done', onkeydown: (e) => { if (e.key === 'Enter') e.target.blur(); } });
+    const ok = h('button', { class: 'btn pv-buildbtn', type: 'button' }, 'Guardar'); tap(ok, () => { const n = bautiza(caja.value); closeTray(); toast(`En la pancarta pone «${n}».`); });
+    openTray('info', [head('¿Cómo se llama el coro?', 'Se lee en la pancarta de la plaza', null), caja, ok]);
+  }
+  // A pie, a unos pasos del coro
+  const hayQueHablar = () => /^(busca|gracias)$/.test(Coro.fase(town()) || '');
+  const juntoAlCoro = (x, z) => { const c = view && view.fiestas && view.fiestas.coro, S = c && c.hay && c.sitio; return !S || Math.hypot(S.x - x, S.z - z) > 0.85 ? '' : hayQueHablar() ? 'Hablar con la directora' : 'Cantar con el coro'; };
+  // cantando: desde su sitio; si no, desde enfrente; null, eligiendo antes qué se oye. Paseando, al acabar se sigue a pie desde delante del coro
+  async function alConcierto(cantando) {
+    if (concierto || !view) return; const aPieIba = !!walk; let m; try { m = await import('./coro/concierto.js'); } catch (e) { toast('Hace falta conexión para abrir el concierto por primera vez.', 3500); return; } if (closed || concierto || !view) return;
+    if (walk) walk.fuera(); if (mode) closeTray(); tarjeta.cierra(); hint.hidden = true;
+    concierto = m.abreConcierto({ raiz: root, vista: () => view, ronda, cantando, nombre: () => Coro.nombre(), bautiza, alCerrar: () => {
+      concierto = null; volver(null); if (closed || !view) return; view.setInset(insetNow()); refreshHead(); abajo(); const c = aPieIba && view.fiestas && view.fiestas.coro, S = c && c.sitio;
+      if (S) startWalk(null, { x: S.x + Math.sin(S.a) * 0.5, z: S.z + Math.cos(S.a) * 0.5, giro: S.a }); else desp.siguiente();
+    } });
+    volver(() => concierto && concierto.cierra()); view.setInset(insetNow());
+  }
+
   // ---------- edificio ya construido ----------
   const fichas = crearFichas({ raiz: root, vista: () => view, cierra: closeTray, abre: (k) => (modo === 'pasear' ? openHoy(k) : openInfo(k)), pasea: (en) => startWalk(null, en) }); // lo que hay hoy en el campo, los cines, el teatro y el museo
   function openInfo(k) {
@@ -753,6 +777,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
         h('p', {}, h('b', {}, 'Pasear: '), 'toca un sitio del pueblo y tu personaje va hasta allí, andando por las calles. Puedes tocar otro las veces que quieras. Por el camino eliges cómo verlo, desde arriba o en primera persona, o llegar ya. Donde se puede entrar, sale «Entrar».'),
         h('p', {}, h('b', {}, 'Accesos directos: '), 'abajo están tu casa, tus favoritos y los sitios principales. En «Ver todos» salen los demás. Con la estrella marcas los favoritos.'),
         h('p', {}, h('b', {}, 'En primera persona: '), 'ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar. Para acercar lo que miras, separa dos dedos o usa la rueda del ratón; al echar a andar, la vista vuelve sola. Si vas andando, otro toque te detiene. Con «Ir a un sitio» eliges adónde ir y vas sola, y con «Vista desde arriba» sigues el camino mirando el pueblo.'),
+        h('p', {}, h('b', {}, 'Pedir y sentarse: '), 'en las tiendas y los bares, acércate a quien atiende y toca «Pedir»: pan, churros, un café… No cuesta monedas. Si tocas una silla libre o un banco de la calle, puedes sentarte a tomar algo, a leer o a hacer punto. Mientras tanto te ves desde fuera: arrastra para dar la vuelta, y toca «Dejarlo» para volver a andar.'),
         h('p', {}, h('b', {}, 'Construir: '), 'elige en el catálogo, o toca un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo. A las iglesias, la ermita, las plazas, las tiendas y muchos más puedes ponerles nombre, al construirlos o después.'),
         h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y trázala con el dedo, recta o en curva y hacia donde quieras. Con «Cuadrícula» se ajusta a las casillas, y con «Un sentido» los coches van solo en la dirección en que la dibujas. En «Suelo» eliges si es de empedrado, de adoquines, de alquitrán, de losas o de tierra. Toca una calle ya hecha para ponerle nombre, cambiarle el suelo o quitarla. El nombre se lee desde arriba y, al pasear, en un rótulo de azulejo en las esquinas.'),
         h('p', {}, h('b', {}, 'Plazas: '), 'están con las calles. Rodea el sitio con el dedo y la plaza sale con esa forma, pegada a las calles y a las casas que tenga alrededor. Tócala después para cambiarle el suelo, los árboles o lo que va en medio, o para ponerle nombre. Dentro puedes poner quioscos, bancos y otras cosas pequeñas.'),
@@ -869,6 +894,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   pintaModo(); refreshHead();
   const reduce = document.documentElement.classList.contains('rm');
   const opts = {
+    coro: { nombre: () => Coro.nombre(), compas: () => ronda && ronda.compas() }, // cómo se llama y qué canta: js/coro/
     reduceMotion: reduce, light: lightMode, fiesta: deHoy(),
     population: () => population(town()), onTap, propios: () => gente, tapan: () => [...root.querySelectorAll('.pv-top,.pv-modos,.pv-tools,.pv-bottom>*,.en-chip,.en-sig')].filter((e) => e.offsetParent), avisos: () => avisos(town()), titular: (k) => quienEsta(town(), k), alAire: () => { const t = town(); return SITIO.flatMap((s, q) => { const k = alAire(t, q) ? dondeEsta(t, q) : -1; return k < 0 ? [] : [{ q, k }]; }); }, onVecino: (n) => desp.toca(n), casa: () => homeOf(town()), onGente: (p, donde) => { if (mode === 'guia' && donde && !p.yo) { mandala({ p: donde }); return; } if (mode && mode !== 'guia') closeTray(); tocaMio(p); }, guia: () => modo === 'pasear', espera: () => mode === 'guia', alMandar: tocaPaseo, donde: () => { const q = (get('puebloYo', {}) || {})[town().id]; return q && { x: q[0], z: q[1], rumbo: q[2] }; }, onGhost: (x, y, m) => { if (!place) return; if (place.g != null) lleva(m[0], m[1]); else movePlace(x, y, false); }, paint, libre: obra.libre,
     // Hasta dónde llegan, en puntos del pueblo, los botones de arriba a la izquierda y dónde empieza el panel de abajo
@@ -880,6 +906,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     if (!m.webglOK()) throw new Error('sin WebGL');
     tresD = m; view = m.createView(stage, opts);
     window.__pv = view; if (view.caida) toast('La última vez, la app se cerró con la calidad que habías elegido. La he puesto en automático.', 6000);
+    import('./coro/ronda.js').then((r) => { if (!closed && view) ronda = window.__co = r.crearRonda({ vista: () => (view && view.fiestas ? view : null) }); }).catch((e) => console.warn('Coro sin sonido:', e && e.message));
     // El sonido va por su cuenta: si no se puede, el pueblo sigue igual, en silencio
     import('./ambiente.js').then((a) => { if (closed || !view) return; suena = window.__am = a.crearAmbiente({ vista: () => view && view.oye(), saludo }); if (fuerza() && !get('puebloOido', 0)) setTimeout(function avisa() { if (closed) return; if (!hint.hidden || tarjeta.abierta || document.querySelector('.vs')) { setTimeout(avisa, 2500); return; } set('puebloOido', 1); toast('El pueblo ya tiene sonido. El volumen está en los ajustes del pueblo.', 5000); }, 2500); }).catch((e) => console.warn('Pueblo sin sonido:', e && e.message));
   }).catch(async (e) => {
@@ -902,6 +929,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     trayRO.disconnect();
     if (thumbRaf) cancelAnimationFrame(thumbRaf);
     root.removeEventListener('gesturestart', noGesture);
+    if (concierto) { concierto.cierra(); concierto = null; } if (ronda) { ronda.suelta(); ronda = null; }
     if (suena) { suena.suelta(); suena = null; window.__am = null; }
     if (view) { view.destroy(); view = null; window.__pv = null; }
     root.remove();

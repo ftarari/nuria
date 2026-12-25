@@ -73,6 +73,16 @@ const combinar = {
       if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
       slide(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U'));
     });
+    // Con el teclado del ordenador, las flechas hacen lo mismo que las de la pantalla: una jugada cada vez, aunque se dejen pulsadas
+    const tecla = (e) => {
+      if (!el.isConnected) { document.removeEventListener('keydown', tecla); return; }
+      const d = { ArrowLeft: 'L', ArrowUp: 'U', ArrowDown: 'D', ArrowRight: 'R' }[e.key];
+      if (!d || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !document.getElementById('sheet').hidden) return;
+      e.preventDefault(); if (e.repeat) return;
+      if (document.activeElement) document.activeElement.blur(); // si no, el último botón tocado con el ratón se queda con el borde de «elegido»
+      slide(d);
+    };
+    document.addEventListener('keydown', tecla);
     const arrow = (d, path, label) => { const b = h('button', { class: 'arrow', type: 'button', 'aria-label': label, html: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>` }); tap(b, () => slide(d), 90); return b; };
     const pad = h('div', { class: 'arrows' }, arrow('L', 'M15 6l-6 6 6 6', 'Izquierda'), arrow('U', 'M6 15l6-6 6 6', 'Arriba'), arrow('D', 'M6 9l6 6 6-6', 'Abajo'), arrow('R', 'M9 6l6 6-6 6', 'Derecha'));
     el.append(target, fit(board, 1, 200, 440), pad, gbar(gbtn('Deshacer', () => { if (ended || !prev) return; g = prev; prev = null; draw(); cells.forEach((c, i) => tile(i) && pop(tile(i), { from: .85, ms: 160 })); }, 'ghost', 'deshacer'), terminar(() => { if (ended) return; ended = true; const best = Math.max(...g); done({ score: clamp((best - 1) / (s.goal - 1), 0, 1) * 0.8, text: `Has llegado hasta la ${LET[best - 1]}.` }); })));

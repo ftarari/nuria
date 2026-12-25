@@ -5,6 +5,7 @@
 import * as THREE from './lib/three.min.js';
 import { model, modelKey, Builder, PAL, engalana } from './pueblo-modelos.js';
 import { crearFiestas, decorado } from './pueblo-fiestas.js';
+import { crearPalco } from './coro/palco.js';
 import { crearTemas } from './temas/temas3d.js';
 import { crearRedPueblo } from './pueblo-red.js';
 import { crearErmita } from './pueblo-ermita.js';
@@ -30,11 +31,12 @@ import { crearPaseo, camino, encerrado, despeja as sacaDe } from './andar.js';
 import { calzada } from './pueblo-pie.js';
 import { crearRotulosCalle } from './pueblo-rotulos.js';
 import { crearEntradas } from './visitas/visitas.js';
+import { crearToma, escenaDe } from './pueblo-toma.js';
 import { preparaDetalle, detalleListo, preparaHojas, sombraDeHojas, crearHierba, uPie, uNube, uSoplo, uLejosDet, uViento, uCielo, uSol, uSolCol, uNoche } from './pueblo-cerca.js';
 import { regulador, cronometra, puntos, seCayo, ensaya, ensayado } from './calidad.js';
 import { crearAcabado, admiteAcabado } from './acabado.js';
 import { creaGente } from './gente.js';
-import { vecino } from './gente-vecinos.js';
+import { vecino, ELENA } from './gente-vecinos.js';
 import { crearNombres } from './gente-tarjeta.js';
 import { crearSenales, ruta as guiar } from './pueblo-guia.js';
 import { crearAnimales, CLASES } from './pueblo-animales.js';
@@ -142,10 +144,10 @@ export function createView(host, opts = {}) {
   const callejas = crearRotulosCalle({ grupo: town, mat: cityMat, caja: host, suelo: (x, z) => G.at(x, z), recs: () => recs, geo: (r) => hiOf(r).geo, lote: suelto.lote, quieto: reduce, avisa: (sombra) => { dirty = true; if (sombra) shadowsDirty = true; },
     ocupado: (x, z) => { const i = toCell(z) * N + toCell(x); return map[i] < 0 || G.wet(i) || edificioEn(x, z) > 0 || !!(suelto.red && suelto.red.calleEn(x * 10, z * 10, 'f', 0.05)) || land.tronco(x, z, 0.03) || suelto.plazas.choca(x, z, 0.03) || ermita.tiene(i); } });
   let botones = [], miraB = 0; const tapan = () => { const n = performance.now(); if (opts.tapan && n - miraB > 500) { miraB = n; const o = host.getBoundingClientRect(); botones = opts.tapan().map((e) => { const r = e.getBoundingClientRect(); return [r.left - o.left, r.top - o.top, r.right - o.left, r.bottom - o.top]; }); } return botones; }; // lo que tapan los botones y las bandejas
-  const rotulaCalles = () => { if (pie || !T) { callejas.arriba(false, camera, cur, 0, 0, []); return; } callejas.arriba(!gridOn && !ghost && cur.dist < 62, camera, cur, size.w, size.h, callejas.hay ? [...tapan(), ...placas.cajas, ...nombres.cajas] : []); };
+  const rotulaCalles = () => { if (pie || palco || !T) { callejas.arriba(false, camera, cur, 0, 0, []); return; } callejas.arriba(!gridOn && !ghost && cur.dist < 62, camera, cur, size.w, size.h, callejas.hay ? [...tapan(), ...placas.cajas, ...nombres.cajas] : []); };
   // Por dónde puede ir el rótulo de quien juega: sin meterse debajo de los botones de arriba (rincon: hasta dónde llegan) ni del panel de abajo
   let hueco = null, huecoT = 0; const marco = () => { const t = performance.now(); if (opts.hueco && t - huecoT > 400) { huecoT = t; hueco = opts.hueco(); } const q = hueco, y1 = Math.min(size.h - (insetGoal ? insetGoal + 34 : 168), q ? q.abajo - 30 : 1e4), y0 = q ? 100 : 178; return { x0: 64, x1: size.w - 128, y0, y1: Math.max(y1, y0 + 60), rincon: q && q.y ? q : null }; };
-  const placas = crearNombres(host, reduce, 'sitios'), nombres = crearNombres(host, reduce), rotula = () => nombres.pon((!pie && (gridOn || ghost)) || enCasa() ? [] : gente.rotulos(camera, size.w, size.h, (x, z) => edificioEn(x, z) > 0, marco())); let sigue = null; // sigue: el personaje al que acompaña la cámara
+  const placas = crearNombres(host, reduce, 'sitios'), nombres = crearNombres(host, reduce), rotula = () => nombres.pon((!pie && (gridOn || ghost)) || palco || enCasa() || (pie && pie.toma) ? [] : gente.rotulos(camera, size.w, size.h, (x, z) => edificioEn(x, z) > 0, marco())); let sigue = null; // sigue: el personaje al que acompaña la cámara
 
   // ---------- cámara ----------
   const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 900);
@@ -171,14 +173,14 @@ export function createView(host, opts = {}) {
   // depende de lo que se mira (sombras, humo, modelos detallados) siga funcionando igual.
   let pie = null; // { paseo, vista: cómo estaba la cámara, puerta }
   const LEJOS = 2.2;
-  function ojear() { const e = pie.paseo.e; Object.assign(cur, { x: e.x - Math.sin(e.giro) * LEJOS, z: e.z - Math.cos(e.giro) * LEJOS, y: e.y - 0.15, az: e.giro, el: 0.1, dist: LEJOS }); scene.fog.near = 12; scene.fog.far = Q.campo ? 290 : 210; land.place(camera.position.x, camera.position.y, camera.position.z, 700); const R = Q.hierba; hierba.g.visible = R > 0; if (R) hierba.pon(e.x - Math.sin(e.giro) * R * 0.55, e.z - Math.cos(e.giro) * R * 0.55, R, matojo); }
+  function ojear() { let e = pie.paseo.e; if (pie.toma) { camera.updateMatrixWorld(); const m = camera.matrixWorld.elements, p = camera.position; e = { x: p.x, y: p.y, z: p.z, giro: Math.atan2(m[8], m[10]) }; } Object.assign(cur, { x: e.x - Math.sin(e.giro) * LEJOS, z: e.z - Math.cos(e.giro) * LEJOS, y: e.y - 0.15, az: e.giro, el: 0.1, dist: LEJOS }); scene.fog.near = 12; scene.fog.far = Q.campo ? 290 : 210; land.place(camera.position.x, camera.position.y, camera.position.z, 700); const R = Q.hierba; hierba.g.visible = R > 0; if (R) hierba.pon(e.x - Math.sin(e.giro) * R * 0.55, e.z - Math.cos(e.giro) * R * 0.55, R, matojo); }
   let hierba = null; const matojo = (x, z) => { const i = toCell(z) * N + toCell(x); if (!pie.limpio(x, z) || ermita.tiene(i) || (fiestas && fiestas.ocupa(i))) return null; const c = land.verde(x, z); return c && { c, y: G.at(x, z) }; };
   // Lo que se pisa andando: el mismo suelo para pasear y para mandar al personaje desde arriba
   const senales = crearSenales({ grupo: scene, suelo: (x, z) => G.at(x, z), quieto: reduce });
-  function senala(dt) { const y = !pie && gente.yo; senales.pon(y && (y.ruta || (opts.espera && opts.espera())) ? y : null, y && y.ruta, cur.dist, dt); }
+  function senala(dt) { const y = !pie && !palco && gente.yo; senales.pon(y && (y.ruta || (opts.espera && opts.espera())) ? y : null, y && y.ruta, cur.dist, dt); }
   const pisada = () => calzada({ recs, map, suelo: G.at, agua: G.wet, area: alcance(), tronco: (x, z, r) => land.tronco(x, z, r) || suelto.plazas.choca(x, z, r) || callejas.choca(x, z, r) || ermita.choca(x, z, r) || (!!fiestas && fiestas.choca(x, z, r)), modelo: (r) => r.lo.geo, suelto, casa, recinto: temas.campo });
   function andar(o = {}, lejos = 11) { // lejos: al volver arriba, desde qué distancia se mira como mucho
-    if (!o) { if (!pie) return; pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, lejos) }); gente.vuelve(e.x, e.z, e.giro + Math.PI); pie = null; callejas.fuera(); casa.cierra(); hierba.g.visible = false; cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
+    if (!o) { if (!pie) return; sueltaToma(); pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, lejos) }); gente.vuelve(e.x, e.z, e.giro + Math.PI); pie = null; callejas.fuera(); casa.cierra(); hierba.g.visible = false; cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
     const v = pisada(), cb = o;
     const suya = o.k !== -1 ? todos().find((r) => r.k === o.k) : null; let en = o.en || null; if (en && !v.mundo.libre(en.x, en.z)) { const q = enLaCalle(v.mundo, en.x, en.z); en = q && { ...en, ...q }; }
     if (!en && suya) { const q = v.puerta(suya); if (q) en = o.desde === 'casa' ? { x: q.x, z: q.z } : enLaCalle(v.mundo, q.x, q.z) || { x: q.x, z: q.z }; if (en) en.giro = despejado(v.mundo, en.x, en.z, o.desde === 'casa' ? q.giro + Math.PI : null); }
@@ -220,7 +222,7 @@ export function createView(host, opts = {}) {
   }
   function pasoCasa(dt) {
     llegando(dt);
-    const e = pie.paseo.e; pie.esta(e.x, e.z); if (pie.meta && pie.meta.sale) { if (e.frenado) pie.meta = null; else if (!e.ruta) { pie.meta = null; salir(); } } else if (pie.meta && pie.meta.asiento) { if (!e.ruta) { const a = pie.meta.asiento; pie.meta = null; if (!e.frenado) pie.paseo.sienta(a); } } else seguir();
+    const e = pie.paseo.e; pie.esta(e.x, e.z); if (pie.meta && pie.meta.sale) { if (e.frenado) pie.meta = null; else if (!e.ruta) { pie.meta = null; salir(); } } else if (pie.meta && pie.meta.pide) { if (!e.ruta) alMostrador(dt); } else if (pie.meta && pie.meta.asiento) { if (!e.ruta) { const m = pie.meta; if (e.frenado) pie.meta = null; else if (m.usa) alAsiento(dt); else { pie.meta = null; pie.paseo.sienta(m.asiento); } } } else seguir(); atendida();
     const C = temas.campo.estado(e.x, e.z); if (!casa.abierta) { const f = C ? JSON.stringify(C) : ''; if (f !== pie.era) { pie.era = f; if (pie.cb.casa) pie.cb.casa(C); } return false; }
     const mov = casa.paso(dt, e.x, e.z, camera, size.h); if (casa.vivo) dirty = true; if (mov) { shadowsDirty = true; dirty = true; } if (!pie.meta && !casa.cerca(e.x, e.z, 14)) casa.cierra(); // al alejarse, vuelve a ser una más
     const s = C || casa.estado(e.x, e.z), f = JSON.stringify(s); if (f !== pie.era) { const den = pie.era && JSON.parse(pie.era); pie.era = f; if (!!den !== !!s || (den && s && den.dentro !== s.dentro)) shadowsDirty = binDirty = true; if (pie.cb.casa) pie.cb.casa(s); } return mov;
@@ -229,7 +231,38 @@ export function createView(host, opts = {}) {
   const sitioDe = (e) => (temas.campo.estado(e.x, e.z) ? { b: 'futbol', k: 'futbol', dentro: true, sala: null, puerta: 99, gente: [], donde: () => null } : casa.sitio(e.x, e.z));
   const enCasa = () => !!pie && !!casa.abierta && casa.es(pie.paseo.e.x, pie.paseo.e.z);
   // Lo que hay en un sitio que se visita: alguien, un asiento o algo que se usa
-  function toca2(q) { if (q.persona) { casa.llama(q.persona); if (pie.cb.vecino) pie.cb.vecino({ nombre: q.persona.nombre, n: q.persona.n, quien: q.persona, dice: casa.frase(q.persona) }); } else if (q.hace) { tragaClic(); q.hace(); } else pie.paseo.sienta(q.asiento); }
+  // ---------- El personaje de Nuria, visto desde fuera ----------
+  // Pide en un mostrador, se toma algo en una mesa, lee en un banco… Mientras, la cámara sale de sus ojos y la mira (js/pueblo-toma.js); al dejarlo, vuelve.
+  // Quién la mueve: dentro de un edificio, js/visitas/protagonista.js; en un banco de la calle, js/gente.js
+  const ojosEn = (q) => ({ ...q, y: pie.mundo.suelo(q.x, q.z) + (q.s ? q.s.y * pie.mundo.escala : pie.mundo.ojos), alza: 0 }), aviso = (k) => { if (pie && pie.cb.toma) pie.cb.toma(k); };
+  function verla(N) {
+    const e = pie.paseo.e, ojos = { x: e.x, y: e.y, z: e.z, giro: e.giro, alza: e.alza }; pie.paseo.para(); applyProjection();
+    pie.toma = { N, T: crearToma({ cam: camera, ...N.vista(), ojos, fov0: camera.fov, quieto: reduce, alAcabar: (o) => { sueltaToma(); const P = pie.paseo; P.empieza(o); if (o.s) { P.sienta(o.s); Object.assign(P.e, { x: o.s.x, z: o.s.z, y: o.y, girando: null }); } P.paso(0); aviso('acaba'); } }) }; aviso('empieza'); dirty = true;
+  }
+  function sueltaToma() { const t = pie && pie.toma; if (!t) return; pie.toma = null; t.N.deja(); shadowsDirty = binDirty = dirty = true; }
+  function dejaToma() { const t = pie && pie.toma; if (!t || t.T.vuelve) return false; t.T.cierra(ojosEn(t.N.donde())); aviso('vuelve'); dirty = true; return true; }
+  function pasoToma(dt) { const t = pie.toma; if (!t.N.viva) { const e = pie.paseo.e; pie.toma = null; pie.paseo.empieza({ x: e.x, z: e.z, giro: e.giro }); aviso('acaba'); return true; } if (t.N.hecho) dejaToma(); const m = t.T.paso(dt); if (pie.toma) t.N.oculta(t.T.k < 0.36); return m; }
+  const enEdificio = () => { const M = casa.nuria.mia; return { vista: casa.nuria.vista, donde: casa.nuria.donde, get viva() { return casa.nuria.mia === M && M.dentro; }, get hecho() { return M.hecho; }, deja: () => M.deja(), oculta: (v) => { M.ella.oculta = v; } }; };
+  const enBanco = () => ({ get viva() { return !!gente.posada; }, hecho: false, deja: () => gente.levanta(), oculta: (v) => { gente.posada.oculta = v; }, donde: () => pie.banco,
+    vista: () => { const U = 10, libre = (x, z) => edificioEn(x / U, z / U) <= 0 && pie.mundo.libre(x / U, z / U); return { escena: () => gente.posada && escenaDe(gente.posada, { y: 0.46, alto: gente.posada.puesto.alto }), a: (x, y, z) => [x / U, y / U, z / U], cabe: (x, y, z, solo) => (solo ? edificioEn(x / U, z / U) <= 0 : libre(x, z)), tapa: (a, b) => { for (let t = 0.1; t < 0.72; t += 0.06) if (!libre(a[0] + (b[0] - a[0]) * t, a[2] + (b[2] - a[2]) * t)) return true; return false; } }; } });
+  // Ha llegado al mostrador: si su figura ya está hecha, se la ve desde fuera; si no, se la espera un momento, y sin personaje propio la atienden igual
+  function alMostrador(dt) { const m = pie.meta, M = casa.nuria.mia; if (pie.paseo.e.frenado || !M || !M.sirve) { pie.meta = null; return; } if (M.ella && !M.lista && (m.t = (m.t || 0) + Math.max(dt, 0.016)) < 3) return; pie.meta = null; if (M.llega()) verla(enEdificio()); else pie.sola = true; }
+  function atendida() { const M = casa.abierta && casa.nuria.mia; if (!M || !M.sirve || pie.toma || (pie.meta && pie.meta.pide)) return; if (!pie.sola || M.hecho) { M.deja(); pie.sola = false; } }
+  // Ya está junto al asiento
+  function alAsiento(dt) { const m = pie.meta, M = m.calle ? null : casa.nuria.mia, lista = m.calle ? gente.vestida : M && M.lista; if (!lista && (m.t = (m.t || 0) + Math.max(dt, 0.016)) < 3) return; pie.meta = null; const q = m.asiento; pie.paseo.e.sentado = null; if (m.calle) { pie.banco = { x: q.x, z: q.z, giro: q.giro + Math.PI, s: q }; if (gente.posa({ x: q.x * 10, y: m.y, z: q.z * 10, giro: q.giro, alto: m.alto }, m.usa)) { verla(enBanco()); return; } } else if (M && M.sienta(q.s, m.usa)) { verla(enEdificio()); return; } pie.paseo.sienta(q); }
+  // El banco de la calle que hay bajo el dedo: { t, b, asiento }
+  function bancoEn(P, d, tope) {
+    let m = null; for (const b of props.bancos) { const X = P.x - b.x, Z = P.z - b.z; if (X * X + Z * Z > 9) continue; const e = b.e || 1, c = Math.cos(b.a), s = Math.sin(b.a), o = [X * c - Z * s, P.y - b.y, X * s + Z * c], v = [d.x * c - d.z * s, d.y, d.x * s + d.z * c]; let t0 = 0.03, t1 = m ? m.t : tope; [[-0.095 * e, 0.095 * e], [0, 0.095 * e], [-0.045 * e, 0.045 * e]].forEach(([a, z], i) => { if (Math.abs(v[i]) < 1e-6) { if (o[i] < a || o[i] > z) t1 = -1; return; } const p = (a - o[i]) / v[i], q = (z - o[i]) / v[i]; t0 = Math.max(t0, Math.min(p, q)); t1 = Math.min(t1, Math.max(p, q)); }); if (t0 < t1) m = { t: t0, b, u: o[0] + v[0] * t0 }; }
+    if (!m) return null; const { b } = m, e = b.e || 1, L = [m.u < 0 ? -1 : 1, m.u < 0 ? 1 : -1].filter((s) => !gente.fijo(`b${b.k}${s}`)); if (!L.length) return { t: m.t, b, asiento: null }; const c = Math.cos(b.a), n = Math.sin(b.a), en = (u, v) => ({ x: b.x + u * c + v * n, z: b.z - u * n + v * c }), u = L[0] * 0.04 * e; return { t: m.t, b, asiento: { ...en(u, 0.012 * e), y: 0.46 + 0.72, giro: b.a, ante: [0.055, 0.075, 0.1, 0.13].map((v) => en(u, v * e)).find((q) => pie.mundo.libre(q.x, q.z)) || null } };
+  }
+  // Se sienta en q y, con usa, hace algo allí (js/gente-faena.js). En la calle, antes va hasta el banco. Devuelve si se puede
+  function usaAsiento(q, usa = null) {
+    const e = pie.paseo.e, calle = !q.s; if (!usa && !calle) { pie.paseo.sienta(q); return true; } if (calle && Math.hypot(q.x - e.x, q.z - e.z) > 0.12) { if (!q.ante || !pie.paseo.ve(q.ante.x, q.ante.z)) return false; marca(q.ante.x, q.ante.z); } else { e.ruta = null; e.frenado = false; }
+    const b = calle && props.bancos.find((k) => Math.hypot(k.x - q.x, k.z - q.z) < 0.1); pie.meta = { asiento: q, usa, calle, y: b ? b.y : 0, alto: b ? b.alto : 0 }; dirty = true; return true;
+  }
+  // Pide q (js/visitas/pedidos.js) a quien atiende: va hasta el mostrador mientras se lo preparan. Devuelve si hay sitio para ella
+  function pideA(p, q, dice) { const e = pie.paseo.e; if (!enCasa() || pie.toma) return false; if (e.sentado) pie.paseo.levanta(); const r = casa.nuria.pide(p, q, e.x, e.z, dice); if (!r) return false; e.frenado = false; pie.sola = false; if (Math.hypot(r.x - e.x, r.z - e.z) > 0.012 && !pie.paseo.ve(r.x, r.z, r.giro)) { casa.nuria.mia.deja(); return false; } if (!e.ruta) e.girando = r.giro; pie.meta = { pide: 1 }; dirty = true; return true; }
+  function toca2(q) { if (q.asiento && pie.cb.asiento && pie.cb.asiento(q.asiento, casa.nuria.asiento(q.asiento))) return; if (q.persona) { casa.llama(q.persona); if (pie.cb.vecino) pie.cb.vecino({ nombre: q.persona.nombre, n: q.persona.n, quien: q.persona, dice: casa.frase(q.persona) }); } else if (q.hace) { tragaClic(); q.hace(); } else pie.paseo.sienta(q.asiento); }
   // El clic que manda el móvil detrás del toque: si lo tocado abre una pantalla, caería en lo que haya debajo del dedo
   function tragaClic() { const f = (e) => { e.stopPropagation(); e.preventDefault(); fuera(); }, t = setTimeout(() => fuera(), 350), fuera = () => { clearTimeout(t); window.removeEventListener('click', f, true); }; window.addEventListener('click', f, true); }
   // Tocar a pie: el edificio, el vecino o el suelo que haya bajo el dedo
@@ -243,6 +276,7 @@ export function createView(host, opts = {}) {
     const q = gente.toca(P, d, Math.min(g ? g[2] : best, 5)); let v = null, vd = q ? q.t : g ? g[2] : best; for (const a of agents) { const x = a.x - P.x, y = a.y + 0.05 - P.y, z = a.z - P.z, t = x * d.x + y * d.y + z * d.z; if (t > 0.05 && t < Math.min(vd, 5) && Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) < 0.06 + t * 0.012) { vd = t; v = a; } }
     const C = temas.campo, as = C.butaca(P, d); if (as && as.t < Math.min(best, g ? g[2] : 99) + 0.06 && (!q || q.t > as.t - 0.02) && Math.hypot(P.x - as.sitio.x, P.z - as.sitio.z) < 6) { if (Math.hypot(P.x - as.sitio.x, P.z - as.sitio.z) < 0.16) pie.paseo.sienta(as.sitio); else if (alCampo(as.ante, as.sitio)) marca(...as.ante); return; }
     const algo = casa.toca(P, d); if (algo && algo.t * 0.1 < Math.min(vd, best) + 0.03) { toca2(algo); return; } // quien está en la piscina, una tumbona…
+    const bc = bancoEn(P, d, Math.min(vd, best, 3) + 0.02); if (bc && pie.cb.banco && pie.cb.banco(bc.asiento)) return;
     if (v) { const K = KINDS[v.k]; if (pie.cb.vecino) pie.cb.vecino({ [K.cl]: true }); if (!K.car) v.wait = Math.max(v.wait, 3); return; }
     if (q) { gente.llama(q.p); if (pie.cb.vecino) pie.cb.vecino({ nombre: q.p.nombre, mio: q.p.mio, n: q.p.n, quien: q.p }); return; }
     if ((g && C.pisa(g[0], g[1]) !== undefined && (!k || g[2] < best)) || (k && k === C.rec)) { // en el campo: hasta donde se toca o, si no se puede, lo más cerca
@@ -257,9 +291,10 @@ export function createView(host, opts = {}) {
   const huellaM = new THREE.Mesh(new THREE.RingGeometry(0.03, 0.042, 28), new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0, depthWrite: false })); huellaM.rotation.x = -Math.PI / 2; huellaM.visible = false; fx.add(huellaM); let marcaT = 0;
   function marca(x, z) { huellaM.position.set(x, pie.mundo.suelo(x, z) + 0.012, z); huellaM.visible = true; marcaT = 1; }
   function applyProjection() {
+    if (pie && pie.toma) { camera.clearViewOffset(); camera.aspect = size.w / size.h; camera.near = 0.014; camera.updateProjectionMatrix(); return; }
     if (pie) { camera.clearViewOffset(); camera.aspect = size.w / size.h; camera.fov = (2 * Math.atan(Math.tan((clamp((2 * Math.atan(Math.tan(33 * DEG) / camera.aspect)) / DEG, 52, 82) * DEG) / 2) / pie.paseo.e.zoom)) / DEG; camera.near = casa.abierta ? 0.009 : 0.014; camera.updateProjectionMatrix(); return; }
     const { w, h } = size, s = inset / 2, aspect = w / h;
-    baseFov = clamp((2 * Math.atan(Math.tan(19 * DEG) / aspect)) / DEG, 28, 58);
+    baseFov = clamp((2 * Math.atan(Math.tan(19 * DEG) / aspect)) / DEG, 28, 58); if (palco) baseFov = Math.max(44, baseFov); if (palco && palco.sentada) baseFov = clamp((2 * Math.atan(Math.tan(27 * DEG) / aspect)) / DEG, 44, 66); // desde dentro del coro se ve más ancho
     if (s > 0.5) {
       const H = h + 2 * s;
       camera.aspect = w / H; camera.fov = (2 * Math.atan((Math.tan((baseFov * DEG) / 2) * H) / h)) / DEG;
@@ -277,7 +312,7 @@ export function createView(host, opts = {}) {
   const lookY = (x, z) => { let s = height(x, z) * 2; for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) s += height(x + a, z + b); return Math.max(0, s / 6); };
   function placeCamera(dt = 0) {
     const ce = Math.cos(cur.el), px = cur.x + cur.dist * ce * Math.sin(cur.az), pz = cur.z + cur.dist * ce * Math.cos(cur.az), py = cur.y + cur.dist * Math.sin(cur.el);
-    const want = Math.max(0, floorAt(px, pz) + 0.22 + Math.min(1, cur.dist * 0.02) - py); // sube suavemente para pasar por encima
+    const want = Math.max(0, floorAt(px, pz) + (palco ? 0.05 : 0.22 + Math.min(1, cur.dist * 0.02)) - py); // sube suavemente para pasar por encima
     lift = dt ? lerp(lift, want, 1 - Math.exp(-dt * 9)) : want;
     camera.position.set(px, py + lift, pz);
     camera.lookAt(cur.x, cur.y + 0.2, cur.z);
@@ -500,7 +535,7 @@ export function createView(host, opts = {}) {
     if (pie) { const mas = Math.max(1, (Q.hierba / 1.55) ** 2 * 1.35); if (!hierba || hierba.mas !== mas || hierba.tras !== tras) { if (hierba) { fx.remove(hierba.g); hierba.suelta(); } hierba = crearHierba(tras ? matHierba() : cityMat, mas); hierba.tras = tras; fx.add(hierba.g); } }
     if (tras) { if (!R3.acabado) R3.acabado = crearAcabado(renderer); } else if (R3.acabado) { R3.acabado.suelta(); R3.acabado = null; }
     gente.calidad({ nivel: Q.niv.gente, sombras: Q.vivas, rehaz: rehaz === true }); if (animales) animales.sombra(!!Q.vivas && !!pie); if (L) setLightValues(L, false); if (pie && ready) ojear();
-    const otra = !!fiestas && fiestas.calidad(Q.niv.edificios); if (T && (otra || (temas.campo.hay && ready))) { rebuildProps(); rebuildWalkers(); } else if (T) montaErmita(); // con más o menos gente en la procesión
+    const otra = !!fiestas && fiestas.calidad(Q.niv.edificios, Q.niv.gente); if (T && (otra || (temas.campo.hay && ready))) { rebuildProps(); rebuildWalkers(); } else if (T) montaErmita(); // con más o menos gente en la procesión
     shadowsDirty = binDirty = dirty = true;
   }
   function cambiaReg(k) { reg = regs[k]; reg.empieza(); applyQuality(); ensaya(reg); }
@@ -524,8 +559,8 @@ export function createView(host, opts = {}) {
   const whG = (() => { const b = new Builder(3); wheel(b); return b.build().geo; })(), cabG = [PAL.granate, PAL.toldoV, PAL.oro].map((c) => { const b = new Builder(3); cabin(b, c); return b.build().geo; });
   let wheels = [];
   // La fiesta que haya: sus luces, el belén y quién va a cada sitio (js/pueblo-fiestas.js)
-  let deFiesta = []; const fiestas = opts.fiesta ? crearFiestas({ id: opts.fiesta, fx, mat: cityMat, quieto: reduce }) : null;
-  const montaFiesta = () => { const q = fiestas.monta({ t: T, recs, map, red, roza: suelto.roza, suelo: (x, z) => G.at(x, z), ermita }); props.lamps.push(...q.lamps); props.smoke.push(...q.smoke); deFiesta = q.gente; };
+  let deFiesta = []; const fiestas = opts.fiesta ? crearFiestas({ id: opts.fiesta, fx, mat: cityMat, quieto: reduce, avisa: () => { shadowsDirty = dirty = true; } }) : null;
+  const montaFiesta = () => { const q = fiestas.monta({ t: T, recs, map, red, roza: suelto.roza, bulto: suelto.plazas.bulto, suelo: (x, z) => G.at(x, z), ermita, gente: Q.niv.gente, ella: !!opts.propios && opts.propios().some((q) => q.yo) }); if (fiestas.coro && opts.coro) { fiestas.coro.nombra(opts.coro.nombre()); fiestas.coro.compas(opts.coro.compas); } props.lamps.push(...q.lamps); props.smoke.push(...q.smoke); deFiesta = q.gente; };
   // Las temáticas en sus edificios: el partido, los carteles, el cine de verano (js/temas/temas3d.js)
   let deTemas = []; const temas = crearTemas({ raiz: fx, quieto: reduce, avisa: () => { dirty = true; }, rehaz: () => { if (!T || !running) return; rebuildProps(); rebuildWalkers(); shadowsDirty = dirty = true; } }), montaTemas = () => { deTemas = temas.monta({ recs, nivel: Q.niv.edificios, vecinos: Q.niv.gente }); };
   // La ermita, si está construida, en medio del campo (js/pueblo-ermita.js)
@@ -594,7 +629,7 @@ export function createView(host, opts = {}) {
     let gentes = 0; for (let i = 0; i < ppl; i++) if (i % 9 === 7) kinds.push(0); else if (i % 19 === 12) kinds.push(1); else gentes++;
     if (desfile) { for (const i of walk) if (pasa(i)) walkSet[i] = 2; } else if (!reduce) { road = road.filter((i) => walkSet[i] === 2); for (let i = 0; i < Math.min(7, Math.floor(road.length / 9)); i++) kinds.push(2 + (i % 3)); }
     if (reduce) gentes = Math.min(20, Math.ceil(pop / 8), Math.ceil((foot.length + aceras.length) / 3)); // quietos, pero están
-    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...alAire()], cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
+    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...alAire()], hueco: fiestas && fiestas.coro ? fiestas.coro.hueco : null, cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
     const prev = agents; agents = [];
     const cnt = {};
     for (const k of kinds) {
@@ -745,8 +780,15 @@ export function createView(host, opts = {}) {
     if (opts.paint && opts.paint.on()) { const c = cellAt(e.x, e.y, cur); if (c) { gest.type = 'paint'; gest.c0 = gest.c1 = c; opts.paint.move(c, c); } return; }
     if (ghostRec) { const g = groundAt(e.x, e.y, cur), r = ghostRec; if ((g && enRec(r, g[0], g[1], 0.3)) || hitBox(e.x, e.y, [r]).length) { gest.type = 'ghost'; const q = g || [r.x, r.z]; gest.ox = q[0] - r.x; gest.oz = q[1] - r.z; } }
   }
+  // Si entre dos puntos cerca de S hay algo: la forma de lo construido (la plaza lleva sus postes) y lo plantado a mano
+  function tapanVista(S) {
+    const M = recs.filter((r) => r.lo && r.lo.geo && !r.libre && Math.hypot(r.x - S.x, r.z - S.z) < 2.6 + r.w / 2 + r.d / 2).map((r) => { const m = new THREE.Mesh(r.lo.geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); m.position.set(r.x, r.y, r.z); m.rotation.y = r.a; m.updateMatrixWorld(); return m; }), rayo = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3();
+    return (o, q) => { a.fromArray(o); b.fromArray(q).sub(a); const l = b.length(); rayo.set(a, b.divideScalar(l)); rayo.far = l - 0.02; if (rayo.intersectObjects(M, false).length) return true; for (let i = 2; i < 24; i++) { const k = (i / 24) * l, x = o[0] + b.x * k, z = o[2] + b.z * k; if (suelto.plazas.choca(x, z, 0.02) || land.tronco(x, z, 0.02)) return true; } return false; };
+  }
+  let palco = null; // durante el concierto del coro, quien lleva la cámara (js/coro/palco.js)
   function onDown(e) {
-    if (pie) { interacting = true; pie.paseo.baja(e); return; }
+    if (palco) { palco.baja(e); return; }
+    if (pie) { interacting = true; if (pie.toma) pie.toma.T.dedo(e, canvas); else pie.paseo.baja(e); return; }
     if (canvas.setPointerCapture) try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* sin captura */ }
     rect = canvas.getBoundingClientRect();
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -760,7 +802,8 @@ export function createView(host, opts = {}) {
     }
   }
   function onMove(e) {
-    if (pie) { pie.paseo.mueve(e); return; }
+    if (palco) { palco.mueve(e); dirty = true; return; }
+    if (pie) { if (pie.toma) { pie.toma.T.dedo(e, canvas); dirty = true; } else pie.paseo.mueve(e); return; }
     if (!pts.has(e.pointerId)) return;
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (!gest) return;
@@ -808,7 +851,8 @@ export function createView(host, opts = {}) {
     goal.x += (c * vx + s * vy) * k; goal.z += (-s * vx + c * vy) * k; clampGoal(); syncCur(); carry(); dirty = true;
   }
   function onUp(e) {
-    if (pie) { pie.paseo.sube(e); interacting = false; return; }
+    if (palco) { palco.sube(e); return; }
+    if (pie) { if (pie.toma) pie.toma.T.dedo(e, canvas); else pie.paseo.sube(e); interacting = false; return; }
     if (!pts.has(e.pointerId)) return;
     pts.delete(e.pointerId);
     if (gest && pts.size === 0) {
@@ -822,7 +866,7 @@ export function createView(host, opts = {}) {
     if (pts.size === 1) { const [a] = [...pts.values()]; startOne(a, 99); }
     if (pts.size === 0) { gest = null; interacting = false; }
   }
-  function onWheel(e) { e.preventDefault(); if (pie) { pie.paseo.acerca(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); return; } rect = canvas.getBoundingClientRect(); const g = groundAt(e.clientX, e.clientY, goal); goal.dist *= Math.exp(e.deltaY * 0.0012); clampGoal(); const q = g && planeAt(e.clientX, e.clientY, g[2], goal); if (q) { goal.x += g[0] - q[0]; goal.z += g[1] - q[1]; clampGoal(); } syncCur(); dirty = true; }
+  function onWheel(e) { e.preventDefault(); if (palco) { palco.rueda(e); dirty = true; return; } if (pie && pie.toma) { pie.toma.T.acerca(Math.exp(e.deltaY * 0.0012)); dirty = true; return; } if (pie) { pie.paseo.acerca(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e.clientX, e.clientY); return; } rect = canvas.getBoundingClientRect(); const g = groundAt(e.clientX, e.clientY, goal); goal.dist *= Math.exp(e.deltaY * 0.0012); clampGoal(); const q = g && planeAt(e.clientX, e.clientY, g[2], goal); if (q) { goal.x += g[0] - q[0]; goal.z += g[1] - q[1]; clampGoal(); } syncCur(); dirty = true; }
   // Edificios que toca el rayo por esa posición de la pantalla, del más cercano al más lejano (cajas)
   function hitBox(cx, cy, list) {
     ndc.set(((cx - rect.left) / rect.width) * 2 - 1, -((cy - rect.top) / rect.height) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -839,7 +883,7 @@ export function createView(host, opts = {}) {
   // que se ven a menos de cuarenta y cinco metros. Mientras se construye no salen, para que no estorben
   const vSitio = new THREE.Vector3();
   function rotulaSitios() {
-    const L = []; if (T && (pie ? !enCasa() : !gridOn && !ghost && cur.dist < 62) && (llamados.length || (T.ermita && T.ermita.n) || suelto.plazas.conNombre.length)) {
+    const L = []; if (T && !palco && (pie ? !enCasa() : !gridOn && !ghost && cur.dist < 62) && (llamados.length || (T.ermita && T.ermita.n) || suelto.plazas.conNombre.length)) {
       const pon = (k, n, x, y, z, cx, cy) => { const d = Math.hypot(x - camera.position.x, y - camera.position.y, z - camera.position.z), e = pie ? d : Math.hypot(x - cur.x, z - cur.z); vSitio.set(x, y, z).project(camera); if (vSitio.z < 1 && Math.abs(vSitio.x) < 1.05 && vSitio.y > -1 && (pie || vSitio.y < 1)) L.push({ id: `${k}:${n}`, k, cx, cy, nombre: n, x: ((vSitio.x + 1) / 2) * size.w, y: Math.max(((1 - vSitio.y) / 2) * size.h, pie ? 98 : 0), dist: e * 10 }); };
       for (const r of llamados) {
         if (r.hide && r !== casa.visita) continue; if (!pie) { pon(r.k, r.o.n, r.x, r.y + r.h, r.z, r.o.x, r.o.y); continue; }
@@ -884,11 +928,21 @@ export function createView(host, opts = {}) {
     const tapa = (az, el) => { for (let i = 1; i <= 16; i++) { const t = (i / 16) * goal.dist, x = goal.x + Math.sin(az) * Math.cos(el) * t, z = goal.z + Math.cos(az) * Math.cos(el) * t; if (cerca.some((r) => enRec(r, x, z, 0.03) && y + Math.sin(el) * t < r.y + r.h + 0.05 && (!r.libre || suelto.casaEn(x, z) === r.o.L))) return true; } return false; };
     for (const el of [goal.el, 0.7, 1]) for (let i = 0; i < 16; i++) { const az = goal.az + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8); if (el >= goal.el && !tapa(az, el)) { goal.az = az; goal.el = el; return; } }
   }
+  // Lleva la cámara delante de algo: s: { bx, y, bz: su centro, a: hacia dónde mira, mira: los puntos que tienen que verse, alto, ancho }
+  function deFrente(s) {
+    sigue = null; const tv = Math.tan((baseFov * DEG) / 2), dist = clamp(Math.max((s.alto || 0.8) / tv, (s.ancho || 0.72) / (tv * (size.w / size.h))), 2.2, s.ancho ? 7 : 3.6);
+    // de frente y bajo; si un tejado tapa algún punto, un poco de lado o desde más arriba
+    const libre = (az, el) => s.mira.every(([x, y, z]) => { const X = s.bx + Math.sin(az) * Math.cos(el) * dist, Z = s.bz + Math.cos(az) * Math.cos(el) * dist, Y = s.y + Math.sin(el) * dist; for (let i = 1; i <= 24; i++) { const t = i / 24, a = lerp(x, X, t), b = lerp(z, Z, t), c = lerp(y, Y, t); if (recs.some((r) => !(r.o.b === 'plaza') && enRec(r, a, b) && c < r.y + r.h)) return false; } return true; });
+    let m = [0.2, 0.75]; busca: for (const el of [0.34, 0.45, 0.58, 0.75]) for (const az of [0.2, -0.2, 0.5, -0.5, 0.8, -0.8]) if (libre(s.a + az, el)) { m = [az, el]; break busca; }
+    Object.assign(goal, { x: s.bx, z: s.bz, az: goal.az + angDiff(s.a + m[0] - goal.az), el: m[1], dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true;
+  }
+  const anteCoro = ({ x, y, z, a }) => ({ bx: x, bz: z, y: y + 0.1, a, alto: 0.82, ancho: 0.95, mira: [[-0.36, 0.1, 0.1], [0.36, 0.1, 0.1], [0, 0.1, 0.15], [-0.34, 0.42, -0.3], [0.34, 0.42, -0.3]].map(([u, v, w]) => [x + Math.cos(a) * u + Math.sin(a) * w, y + v, z - Math.sin(a) * u + Math.cos(a) * w]) });
   function stepCamera(dt) {
-    if (pie) { const m = pie.paseo.paso(dt), c = aSalvo(pasoCasa, dt); if (m) { ojear(); if (pie.cb.cuadro) pie.cb.cuadro(pie.paseo.e); } if (marcaT > 0) { marcaT = Math.max(0, marcaT - dt * 1.1); huellaM.material.opacity = marcaT * 0.85; huellaM.scale.setScalar(1.5 - marcaT * 0.5); huellaM.visible = marcaT > 0; dirty = true; } return m || c; }
+    if (pie) { const m = !pie.toma && pie.paseo.paso(dt), c = aSalvo(pasoCasa, dt), v = !!pie.toma && aSalvo(pasoToma, dt); if (m || v) ojear(); if (v) binDirty = dirty = true; if (m && pie.cb.cuadro) pie.cb.cuadro(pie.paseo.e); if (marcaT > 0) { marcaT = Math.max(0, marcaT - dt * 1.1); huellaM.material.opacity = marcaT * 0.85; huellaM.scale.setScalar(1.5 - marcaT * 0.5); huellaM.visible = marcaT > 0; dirty = true; } return m || c || v; }
     if (Math.abs(inertia.x) + Math.abs(inertia.z) > 0.02) { goal.x += inertia.x * dt; goal.z += inertia.z * dt; clampGoal(); const k = Math.exp(-dt * 5); inertia.x *= k; inertia.z *= k; }
     if (sigue) { const q = quien(sigue); if (!q) sigue = null; else { goal.x = q.x; goal.z = q.z; if (q.a != null) { if (rumbo != null) vuelta += angDiff(q.a - rumbo); rumbo = q.a; const g = vuelta * Math.min(1, dt * 0.9); goal.az += g; vuelta -= g; } clampGoal(); if (!alto && !interacting && (ojeo -= dt) < 0) { ojeo = 0.5; despeja(); } } }
-    const k = reduce ? 1 : 1 - Math.exp(-dt * (interacting ? 24 : 10));
+    if (palco) palco.puesta = palco.paso(dt); if (palco && palco.puesta) { if (inset !== insetGoal) { inset = insetGoal; applyProjection(); } camera.updateMatrixWorld(); scene.fog.near = 17; scene.fog.far = 192; land.place(camera.position.x, camera.position.y, camera.position.z, 700); return false; }
+    const k = reduce ? 1 : 1 - Math.exp(-dt * (interacting ? 24 : palco ? 5 : 10));
     let moving = false;
     for (const key of ['x', 'y', 'z', 'az', 'el', 'dist']) {
       const d = goal[key] - cur[key];
@@ -1061,6 +1115,8 @@ export function createView(host, opts = {}) {
   return {
     setTown, draft, select, preview, mark, focus, frente, thumbCasa, marca(o) { elegida = false; marcas.pon(o); }, get suelto() { return suelto; }, plots(l) { land.plots(l); dirty = true; }, harvestFx, thumb, snapshot, showGrid,
     andar, get pie() { return pie; }, entrar(k) { const r = pie && todos().find((q) => q.k === k); return !!r && !!casa.ficha(r) && entrar(r); }, salir, planta, casa, get dentro() { return enCasa(); },
+    // Pedir algo a quien atiende, usar un asiento y dejarlo. viene(mio): que se vaya haciendo la figura del personaje de Nuria
+    pide: (p, q, dice) => !!pie && pideA(p, q, dice), usa: (q, f) => !!pie && usaAsiento(q, f), deja: dejaToma, get desdeFuera() { return !!(pie && pie.toma); }, viene(mio) { if (!pie || !mio) return; if (enCasa()) { if (casa.nuria.mia) casa.nuria.mia.viene(mio); } else gente.viste(); },
     // Lo que tiene cerca quien mira, para el sonido (js/ambiente.js). Las personas, en metros; lo demás, en unidades del pueblo
     oye: () => ({ t: T, pie: pie && pie.paseo.e, sitio: pie && sitioDe(pie.paseo.e), cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: (pie && casa.banda()) || (fiestas ? fiestas.banda() : null), campo: temas.campo.suena(), sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
     // Dónde cae en la pantalla la puerta de un edificio, y a qué distancia: para el letrero de «Tu casa»
@@ -1115,12 +1171,20 @@ export function createView(host, opts = {}) {
       const s = fiestas && fiestas.sitio, f = fiestas && !pie && quien('desfile');
       if (f) { sigue = 'desfile'; rumbo = null; vuelta = 0; Object.assign(goal, { x: f.x, z: f.z, az: goal.az + angDiff(f.a + 0.35 - goal.az), el: 0.5, dist: size.w > size.h ? 3.2 : 2.5 }); // y gira con ella en las esquinas
         clampGoal(); despeja(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true; }
-      if (!s || pie) return false; sigue = null; const tv = Math.tan((baseFov * DEG) / 2), dist = clamp(Math.max((s.alto || 0.8) / tv, (s.ancho || 0.72) / (tv * (size.w / size.h))), 2.2, s.ancho ? 7 : 3.6);
-      // de frente y bajo; si un tejado tapa algún punto, un poco de lado o desde más arriba
-      const libre = (az, el) => s.mira.every(([x, y, z]) => { const X = s.bx + Math.sin(az) * Math.cos(el) * dist, Z = s.bz + Math.cos(az) * Math.cos(el) * dist, Y = s.y + Math.sin(el) * dist; for (let i = 1; i <= 24; i++) { const t = i / 24, a = lerp(x, X, t), b = lerp(z, Z, t), c = lerp(y, Y, t); if (recs.some((r) => !(r.o.b === 'plaza') && enRec(r, a, b) && c < r.y + r.h)) return false; } return true; });
-      let m = [0.2, 0.75]; busca: for (const el of [0.34, 0.45, 0.58, 0.75]) for (const az of [0.2, -0.2, 0.5, -0.5, 0.8, -0.8]) if (libre(s.a + az, el)) { m = [az, el]; break busca; }
-      Object.assign(goal, { x: s.bx, z: s.bz, az: goal.az + angDiff(s.a + m[0] - goal.az), el: m[1], dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true;
+      return !!s && !pie && deFrente(s);
     },
+    // La cámara va al coro, a la plaza
+    verCoro() { const c = fiestas && fiestas.coro; return !!c && c.hay && !pie && !palco && deFrente(anteCoro(c.sitio)); },
+    // El concierto del coro (js/coro/concierto.js). como: 'frente', 'sitio' (el de quien juega, que entonces no se ve) o null para dejarlo. false: no hay coro
+    palco(como) {
+      const coro = () => fiestas && fiestas.coro, c = coro(); if (como && (pie || !c || !c.hay || (como === 'sitio' && !c.hueco))) return false;
+      if (como && !palco) { const S = c.sitio, cerca = recs.filter((r) => r.o.b !== 'plaza' && Math.hypot(r.x - S.x, r.z - S.z) < 4 + r.w + r.d); sigue = null; inertia = { x: 0, z: 0, az: 0 }; pts.clear(); gest = null; interacting = false; select(null); gente.masCerca(6, ELENA); gente.aSuSitio();
+        palco = crearPalco({ cam: camera, cur, goal, coro, quieto: reduce, mide: () => { const k = Math.max(0.3, 1 - insetGoal / size.h); return [Math.tan((baseFov * DEG) / 2) * k, size.w / size.h / k, size.h * k]; }, tapan: tapanVista(S), tapa: (x, y, z) => cerca.some((r) => y < r.y + r.h + 0.03 && enRec(r, x, z, 0.03) && (!r.libre || suelto.casaEn(x, z) === r.o.L)) }); }
+      if (!palco) return true; const era = palco.sentada; if (como) palco.sienta(como === 'sitio'); else { palco = null; gente.masCerca(0); }
+      gente.oculta(como === 'sitio'); applyProjection(); if (era || !como) { const S = c && c.sitio; camera.rotation.order = 'XYZ'; if (S) deFrente(anteCoro(S)); if (era) { Object.assign(cur, goal); placeCamera(); } }
+      binDirty = shadowsDirty = dirty = true; return true;
+    },
+    get enPalco() { return !!palco; }, get dirige() { return gente.entero(ELENA); }, // si a quien dirige ya se le ve de cuerpo entero
     // La cámara va al partido y sigue el balón, desde enfrente de la grada (js/temas/ficha.js)
     verPartido() { const f = temas.campo.foco(), r = temas.campo.rec; if (!f || pie) return false; sigue = 'partido'; rumbo = null; vuelta = 0; Object.assign(goal, { x: f.x, z: f.z, az: goal.az + angDiff(r.a - goal.az), el: 0.4, dist: size.w > size.h ? 2.5 : 2.9 }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true; },
     // Una butaca libre de la grada, para empezar a pasear desde ella: { x, z, giro }; y, ya a pie, sentarse
@@ -1131,7 +1195,7 @@ export function createView(host, opts = {}) {
     camara(q) { if (q) { framed = true; frameTown(); Object.assign(goal, q); clampGoal(); Object.assign(cur, goal); placeCamera(); binDirty = shadowsDirty = dirty = true; } return { ...goal }; },
     dbg: { cur, goal, casa, get recs() { return recs; }, get gente() { return gente; }, get agents() { return agents; }, get walkSet() { return walkSet; }, paint, camera, get ghost() { return ghostRec; }, limits: () => [MIN_DIST, maxDist()], lockQuality(n = reg.n) { for (const r of [regs.pueblo, regs.pie]) { r.cuadro = r.quieto = () => {}; Object.defineProperty(r, 'n', { value: n, configurable: true }); r.empieza = () => n; } applyQuality(); }, get reg() { return reg; }, step: stepAmbient, edgePan, stop() { cancelAnimationFrame(raf); raf = 0; running = false; }, tick(dt) { refine(1e9); stepCamera(dt); stepAnims(dt); stepGhost(dt); stepAmbient(dt); paint(performance.now()); } },
     destroy() {
-      if (!R3.lost) ensayado(); if (pie) { pie.paseo.para(); pie = null; } casa.cierra(false); uPie.value = 0; running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nombres.suelta(); placas.suelta(); senales.suelta(); callejas.suelta(); gente.suelta(); gente = null; animales.suelta(); if (fiestas) fiestas.suelta(); temas.suelta(); ermita.suelta();
+      if (!R3.lost) ensayado(); if (pie) { sueltaToma(); pie.paseo.para(); pie = null; } casa.cierra(false); uPie.value = 0; running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nombres.suelta(); placas.suelta(); senales.suelta(); callejas.suelta(); gente.suelta(); gente = null; animales.suelta(); if (fiestas) fiestas.suelta(); temas.suelta(); ermita.suelta();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('contextmenu', ctxMenu);

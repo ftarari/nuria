@@ -14,7 +14,7 @@ const E = 0.1, PISO = 0.016, NO = { noao: true }; // PISO: a qué altura queda e
 const HUECO = 6.2; // lo que hace falta alrededor para poner el belén en medio
 
 // ---------------- Las piezas ----------------
-const sinLosa = (b, fn) => { b.plate = b.lamp = () => b; fn(); delete b.plate; delete b.lamp; }; // las del catálogo, sin su suelo ni sus farolas
+const sinLosa = (b, fn) => { b.lamp = () => b; b.plate = (w, d, c, o) => b.losa(w, d, o); fn(); delete b.plate; delete b.lamp; }; // las del catálogo, sin su suelo ni sus farolas
 const alcorque = (b, w) => b.box(w, 0.006, w, 0, 0, 0, PAL.huerta, NO);
 const PIEZA = {
   naranjo: (b, s) => { alcorque(b, 0.11); orange(b, 0, 0, 1.35 * s); }, cipres: (b, s) => { alcorque(b, 0.1); cypress(b, 0, 0, 1.5 * s); }, encina: (b, s) => { alcorque(b, 0.15); oak(b, 0, 0, 1.15 * s); },

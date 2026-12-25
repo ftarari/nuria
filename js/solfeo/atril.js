@@ -2,7 +2,7 @@
 // y para las que se añaden (pantalla.js le pasa la partitura ya leída).
 import { h, tap, iconBtn, openSheet, hideSheet, toast, ICON } from '../ui.js';
 import { pide } from './taller.js';
-import { normaliza, vista, musica, pulso, NOMBRES } from './obra.js';
+import { normaliza, vista, musica, seToca, pulso, NOMBRES } from './obra.js';
 import { lo, pon } from './almacen.js';
 import { eligeInstrumento, SIN_RED } from './instrumentos.js';
 import * as V from './voces.js';
@@ -98,7 +98,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
       const r = await pide('pon', { clave: k, xml: vista(obra.xml, { sola: st.solo && obra.voces.length > 1 ? mia : null, nombres: st.nombres ? mia : null }), ancho: Math.max(280, pau.clientWidth - 20), escala: escala(), compases: obra.compases.length });
       if (!vivo || yo !== puesta) return;
       donde = r.donde;
-      if (!mus) { const t = await pide('tiempos'); if (!vivo) return; mus = musica(t, obra.tempo); acordes(mus.notas); dt = pulso(t.mapa, obra.tempo); if (esperando) { esperando = false; bPlay.classList.remove('espera'); toca(); } }
+      if (!mus) { const t = await pide('tiempos'); if (!vivo) return; mus = musica(t, obra.tempo, obra.atadas); acordes(mus.notas); dt = pulso(t.mapa, obra.tempo); if (esperando) { esperando = false; bPlay.classList.remove('espera'); toca(); } }
       const de = Math.min(...donde), l = [];
       for (let p = de; p <= r.paginas; p++) l.push(h('div', { class: 'at-ren', 'data-p': String(p) }));
       let puestas = 0;
@@ -135,7 +135,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   const marca = () => hojas.querySelectorAll('.at-ren').forEach(marcaEn);
 
   // ---- Sonido ----
-  let suena = false, pos = 0, ref = 0, hecho = 0, reloj = 0, raf = 0, encend = new Set(), listo = '', trozo = null, eligiendo = 0, primero = 0, propias = null, vela = null, contando = 0;
+  let suena = false, pos = 0, ref = 0, hecho = 0, salida = 0, largas = [], reloj = 0, raf = 0, encend = new Set(), listo = '', trozo = null, eligiendo = 0, primero = 0, propias = null, vela = null, contando = 0;
   let gan = null;
   // El volumen de una voz: el que se está moviendo, el guardado (por su nombre o, en otra obra, por su cuerda) o el de la mezcla
   const nivel = (i) => {
@@ -172,7 +172,11 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   function programa() {
     if (!suena) return;
     const ac = V.contexto(), [, z] = lim(), b = Math.max(pos, va()), hasta = b + Math.max(0.35, 0.35 * vel());
-    for (const n of mus.notas) if (n.a >= hecho - 1e-6 && n.a < hasta && n.a < z - 1e-6) V.nota(n.m, { t: Math.max(ac.currentTime + 0.01, ref + (n.a - pos) / vel()), d: (Math.min(n.z, z) - n.a) / vel(), ...conQue(n), sale: gan[n.v] });
+    for (const n of mus.notas) if (n.a >= hecho - 1e-6 && n.a < hasta && n.a < z - 1e-6 && seToca(n, salida)) {
+      const f = Math.min(n.f, z), x = V.nota(n.m, { t: Math.max(ac.currentTime + 0.01, ref + (n.a - pos) / vel()), d: (f - n.a) / vel(), ...conQue(n), sale: gan[n.v] });
+      if (x) largas.push([f, x]);
+    }
+    largas = largas.filter(([f]) => f > b);
     if (st.golpe) for (const c of mus.compases) { if (c.a >= hasta || c.z <= hecho) continue; const p = paso(c.i); for (let k = 0, t = c.a; t < c.z - 1e-3; k++, t += p) if (t >= hecho - 1e-6 && t < hasta && t < z - 1e-6) V.golpe(Math.max(ac.currentTime, ref + (t - pos) / vel()), k === 0, 0.7); }
     hecho = Math.max(hecho, hasta);
     if (va() >= z) { if (trozo) { pos = lim()[0]; hecho = pos; empieza(false); } else para(true); }
@@ -180,7 +184,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   // Lo que dura un golpe en ese compás, en segundos a su velocidad. En los de 6/8, 9/8 y 12/8, un golpe son tres corcheas
   const paso = (i) => { const [n, d] = obra.pulsos[i] || [4, 4]; return d === 8 && n % 3 === 0 && n > 3 ? dt * 1.5 : dt * 4 / d; };
   function empieza(contar = !!st.cuenta) {
-    const ac = V.contexto(), p = paso(compasEn(pos).i), c = compasEn(pos); let n = 0;
+    const ac = V.contexto(), p = paso(compasEn(pos).i), c = compasEn(pos); let n = 0; salida = pos; largas = [];
     if (contar) {
       const [x, d] = obra.pulsos[c.i] || [4, 4]; const enteros = d === 8 && x % 3 === 0 && x > 3 ? x / 3 : x;
       const faltan = c.i === 0 ? Math.max(0, enteros - Math.round((c.z - c.a) / p)) : 0; // si empieza en anacrusa, se cuenta hasta la entrada
@@ -234,7 +238,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   tap(bPlay, () => (suena ? para() : toca()), 200);
   // Al inicio, o al del trozo que se repite. Si estaba sonando, sigue desde ahí; si no, se queda esperando
   tap(bIni, () => { const s = suena; para(); pos = mus ? lim()[0] : 0; tocado = 0; if (s) toca(pos); if (pos > 0) sigue(true); else pau.scrollTo({ top: 0 }); }, 200);
-  const veloz = (d) => { const b = suena && !contando ? va() : pos; st = pon({ vel: Math.max(40, Math.min(120, st.vel + d)) }); if (suena && !contando) { pos = b; ref = V.now(); hecho = Math.max(hecho, b); } pinta(); };
+  const veloz = (d) => { const b = suena && !contando ? va() : pos; st = pon({ vel: Math.max(40, Math.min(120, st.vel + d)) }); if (suena && !contando) { pos = b; ref = V.now(); hecho = Math.max(hecho, b); for (const [f, x] of largas) x.hasta(ref + (f - pos) / vel()); } pinta(); };
   tap(menos, () => veloz(-10), 60); tap(mas, () => veloz(10), 60);
   tap(bNota, async () => {
     if (!mus || suena) { if (suena) toast('Párala primero y te doy tu nota.'); return; }
@@ -263,7 +267,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
   // Las primeras notas de mi voz desde donde está, para oír el instrumento que se acaba de elegir
   function prueba() {
     monta(); V.calla(); const l = mus.notas.filter((n) => n.v === mia), k = Math.max(0, l.findIndex((n) => n.a >= pos - 1e-4)), t0 = V.now() + 0.08;
-    for (const n of l.slice(k, k + 8)) { const t = (n.a - l[k].a) / vel(); if (t < 3) V.nota(n.m, { t: t0 + t, d: Math.min(2, (n.z - n.a) / vel()), ...conQue(n), vol: 0.62 }); }
+    for (const n of l.slice(k, k + 8)) { const t = (n.a - l[k].a) / vel(); if (t < 3 && seToca(n, l[k].a)) V.nota(n.m, { t: t0 + t, d: Math.min(2, (n.f - n.a) / vel()), ...conQue(n), vol: 0.62 }); }
   }
 
   // ---- Opciones ----

@@ -83,7 +83,7 @@ const AL_LADO = [['oca una ficha de abajo', 'oca una de tus fichas'], ['a la def
   ['Arriba puedes cambiar', 'También puedes cambiar'], ['el máximo: arriba pone', 'el máximo: también se dice']];
 const CON_RATON = [['Con un toque marcas «quizá»; con otro toque en la misma casilla', 'Un clic marca «quizá»; otro clic en la misma casilla'], ['Para usar el otro lápiz sin cambiarlo, deja el dedo quieto en la casilla un momento.', 'El botón izquierdo del ratón usa el lápiz elegido, y el derecho, el otro.'],
   ['mantenla pulsada o usa «Tachar»', 'púlsala con el botón derecho o usa «Tachar»'], ['on dos dedos', 'on la rueda del ratón'], [', y con uno moverlo', ', y moverlo arrastrando'], ['Pasa el dedo de', 'Arrastra el ratón de'], ['pasa el dedo de', 'arrastra el ratón de'], ['pasa el dedo por', 'arrastra el ratón por'],
-  ['desliza el dedo', 'arrastra el ratón'], ['Desliza el dedo hacia un lado', 'Arrastra el ratón hacia un lado, o usa las flechas'], ['arrastra el dedo', 'arrastra el ratón'], ['Mientras la arrastras, también gira si tocas la pantalla con otro dedo.', '']];
+  ['desliza el dedo', 'arrastra el ratón'], ['Desliza el dedo hacia un lado', 'Usa las flechas del teclado o arrastra el ratón hacia un lado'], ['arrastra el dedo', 'arrastra el ratón'], ['Mientras la arrastras, también gira si tocas la pantalla con otro dedo.', '']];
 export const adapta = (t) => !ancha() ? t : [...AL_LADO, ...(matchMedia('(hover:hover) and (pointer:fine)').matches ? CON_RATON : [])].reduce((x, [a, b]) => x.replace(a, b), t);
 
 // Caja que ocupa el alto libre de la pantalla del reto: el tablero de dentro crece o se encoge

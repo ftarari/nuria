@@ -214,7 +214,11 @@ export class Builder {
     return this;
   }
   // Suelo del solar (losa con baldosas de tonos variados)
+  // Apunta un suelo enlosado, para que lo que se pone encima no se hunda en él · losaEn(x, z): cuánto sube ahí, en las medidas de lo que se está haciendo
+  losa(w, d, o = {}) { const x = o.x || 0, z = o.z || 0; (this.losas = this.losas || []).push({ i: this.m.clone().invert(), x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2, y: new V3(x, o.y ?? 0.02, z).applyMatrix4(this.m).y }); return this; }
+  losaEn(x, z) { const p = new V3(x, 0, z).applyMatrix4(this.m), q = new V3(); let y = p.y; for (const l of this.losas || []) { q.copy(p).applyMatrix4(l.i); if (q.x > l.x0 && q.x < l.x1 && q.z > l.z0 && q.z < l.z1 && l.y - p.y < 0.035) y = Math.max(y, l.y); } return (y - p.y) / Math.hypot(this.m.elements[4], this.m.elements[5], this.m.elements[6]); }
   plate(w, d, col, o = {}) {
+    this.losa(w, d, o);
     let n = o.n || 1, m = o.m || n;
     if (this.lite) { n = m = 1; if (o.col2) { col = mixc(col, o.col2); o = { ...o, col2: null }; } }
     const y = o.y ?? 0.02, x0 = (o.x || 0) - w / 2, z0 = (o.z || 0) - d / 2, jit = o.jit ?? 0;
@@ -315,7 +319,7 @@ export class Builder {
     return this;
   }
   bench(x, z, ry = 0) { // a tamaño natural aunque lo de alrededor esté agrandado: el asiento a 45 cm, para quien se siente (js/gente.js)
-    const g = Math.hypot(this.m.elements[0], this.m.elements[2]), e = Math.min(g, 1.12); this.prop('banco', x, 0, z, { a: this.giro(ry), e }); this.push(x, 0, z, ry, e / g);
+    const g = Math.hypot(this.m.elements[0], this.m.elements[2]), e = Math.min(g, 1.12), y = this.losaEn(x, z); this.prop('banco', x, y, z, { a: this.giro(ry), e }); this.push(x, y, z, ry, e / g);
     this.box(0.16, 0.008, 0.046, 0, 0.038, 0, PAL.madera2, { noao: true });
     this.box(0.16, 0.038, 0.008, 0, 0.054, -0.024, PAL.madera2, { noao: true });
     for (const sx of [-1, 1]) { this.box(0.01, 0.038, 0.042, sx * 0.07, 0, 0, PAL.forja, { noao: true }); this.box(0.008, 0.05, 0.008, sx * 0.07, 0.04, -0.028, PAL.forja, { noao: true }); }

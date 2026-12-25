@@ -41,10 +41,10 @@ export function* monta({ o, def, matCiudad, tex, env, fino, q, lampara }) {
 
   // ---------- Muebles, rótulos, luces y gente ----------
   const propias = []; const L = [], cosas = [], lamparas = [], gente = [], asientos = [], miras = [], salaEn = (x, z) => salas.find((s) => dentroDe(s.P, x, z)) || null, altoEn = (x, z) => { const s = salaEn(x, z); return s ? s.y : base; };
-  const mide = (T, i0, x, y, z, giro) => { const c = Math.cos(giro), s = Math.sin(giro), b = [1e9, -1e9, 1e9, -1e9], P = T.P; let hay = false; for (let i = i0; i < P.length; i += 3) { const h = P[i + 1] - y; if (h < 0.12 || h > 1.75) continue; const dx = P[i] - x, dz = P[i + 2] - z, u = dx * c - dz * s, v = dx * s + dz * c; hay = true; if (u < b[0]) b[0] = u; if (u > b[1]) b[1] = u; if (v < b[2]) b[2] = v; if (v > b[3]) b[3] = v; } return hay ? b : null; };
+  const mide = (T, i0, x, y, z, giro) => { const c = Math.cos(giro), s = Math.sin(giro), b = [1e9, -1e9, 1e9, -1e9, 0], P = T.P; let hay = false; for (let i = i0; i < P.length; i += 3) { const h = P[i + 1] - y; if (h > b[4]) b[4] = h; if (h < 0.12 || h > 1.75) continue; const dx = P[i] - x, dz = P[i + 2] - z, u = dx * c - dz * s, v = dx * s + dz * c; hay = true; if (u < b[0]) b[0] = u; if (u > b[1]) b[1] = u; if (v < b[2]) b[2] = v; if (v > b[3]) b[3] = v; } return hay ? b : null; };
   const cola = [], pone = (que, x, z, giro, a) => {
     const y0 = altoEn(x, z), y = y0 + (a.y || 0), i0 = co.P.length; co.push(x, y, z, giro, a.s || 1); try { if (typeof que === 'function') que(co, a, k); else if (COSAS[que]) COSAS[que](co, a, k); else MUEBLES[que](co, a.o, a.v, q); } catch (e) { if (globalThis.__pruebas) console.warn('visitas:', que, e.message); } co.pop();
-      if (!a.libre) { const b = mide(co, i0, x, y0, z, giro); if (b) { const c = Math.cos(giro), s = Math.sin(giro), p = (u, v) => [x + u * c + v * s, z - u * s + v * c]; cosas.push({ que, b, P: [p(b[0], b[2]), p(b[1], b[2]), p(b[1], b[3]), p(b[0], b[3])], x, z, giro }); } }
+      if (!a.libre) { const b = mide(co, i0, x, y0, z, giro); if (b) { const c = Math.cos(giro), s = Math.sin(giro), p = (u, v) => [x + u * c + v * s, z - u * s + v * c]; cosas.push({ que, b, P: [p(b[0], b[2]), p(b[1], b[2]), p(b[1], b[3]), p(b[0], b[3])], x, z, giro, alto: b[4] }); } }
   };
   const k = {
     o, def, H, t, te, co, salas, base, puertas: porta, ventanas, q, sala: de, W, mat, madera, M, fino,
@@ -73,7 +73,7 @@ export function* monta({ o, def, matCiudad, tex, env, fino, q, lampara }) {
   const luz = yield* sonda({ salas: salas.map((s) => ({ ...s, h: s.h + s.sube * 0.6 })), bocas, pasos: pasos.map((p) => ({ a: p.a, b: p.b, x: p.x, z: p.z, n: p.n, s: p.ancho * p.alto })), lamparas, bultos: cosas.filter((c) => c.que).map((c) => c.P), caja, dentroDe, cercaDe }); void lampara;
 
   // ---------- Mallas ----------
-  yield;   malla(t, mt); malla(te, mt); yield; malla(co, mt); yield; let ml = null; if (lam) { ml = materialLaminas(lam.tex, env); malla(la, ml, false); } if (vi.P.length) { const v = malla(vi, vidrio, false); v.renderOrder = 3; v.receiveShadow = false; }
+  yield; const solidos = [malla(t, mt), malla(te, mt)]; yield; solidos.push(malla(co, mt)); yield; let ml = null; if (lam) { ml = materialLaminas(lam.tex, env); malla(la, ml, false); } if (vi.P.length) { const v = malla(vi, vidrio, false); v.renderOrder = 3; v.receiveShadow = false; }
 
   // ---------- Por dónde se anda ----------
   const mg = 0.6 + Math.max(0.4, ...porta.map((h) => h.g + h.sale * h.s)), AI = def.aire, cg = AI ? caja.map((v, i) => (i % 2 ? Math.max(v, AI.caja[i]) : Math.min(v, AI.caja[i]))) : caja, nx = Math.ceil((cg[1] - cg[0] + 2 * mg) / Q), nz = Math.ceil((cg[3] - cg[2] + 2 * mg) / Q), gx = cg[0] - mg, gz = cg[2] - mg, R = new Uint8Array(nx * nz), alto = new Float32Array(nx * nz).fill(base), en = new Uint8Array(nx * nz); // 1: se anda · en: dentro del edificio
@@ -93,9 +93,31 @@ export function* monta({ o, def, matCiudad, tex, env, fino, q, lampara }) {
   const cel = (x, z) => { const i = Math.floor((x - gx) / Q), j = Math.floor((z - gz) / Q); return i < 0 || j < 0 || i >= nx || j >= nz ? -1 : j * nx + i; };
   let manto = null; // el sol en el suelo
   return {
-    grupo: G, ciudad, H, hojas, salas, caja, luz, lam, L, gente, asientos, miras, puertas: porta, foco: def.foco || null, llega: def.llega || 2.4, titulo: def.titulo || null, mando: def.mando || null, base, salaEn, bultos: cosas, mallas, vive,
+    b: o.b, material: material(tex, env), grupo: G, ciudad, H, hojas, salas, caja, luz, lam, L, gente, asientos, miras, puertas: porta, foco: def.foco || null, llega: def.llega || 2.4, titulo: def.titulo || null, mando: def.mando || null, base, salaEn, bultos: cosas, mallas, vive,
     libre: (x, z) => { const c = cel(x, z); return c >= 0 && R[c] === 1; }, casi: (x, z) => { const c = cel(x, z); return c >= 0 && R[c] > 0; }, dentro: (x, z) => { const c = cel(x, z); return c >= 0 && en[c] === 1; }, alto: (x, z) => { const c = cel(x, z); return c >= 0 ? alto[c] : base; }, umbral: (x, z, m = 0) => zonas.some((h) => { const dx = x - h.x, dz = z - h.z; return Math.abs(dx * h.d[0] + dz * h.d[1]) < h.w + m && dx * h.n[0] + dz * h.n[1] > -h.a && dx * h.n[0] + dz * h.n[1] < 1.6; }),
     get tris() { return mallas.reduce((s, m) => s + m.geometry.attributes.position.count / 3, 0); }, pinta() { ponLuz(luz, { x: G.position.x, z: G.position.z, a: G.rotation.y, caja, alto: G.position.y + base * 0.1 }); },
+    // La altura de lo que hay cerca de (x, z): mostradores, mesas y lo que tienen encima, a cuadros de tres centímetros. Devuelve una función h(x, z), en metros y con la base del edificio, o null donde no hay nada
+    encima(x, z, r = 0.8) {
+      const s = altoEn(x, z), D = 0.03, n = Math.ceil((2 * r) / D), x0 = x - r, z0 = z - r, H = new Float32Array(n * n).fill(-9), { min, max } = Math, cu = (v) => max(0, min(n - 1, Math.floor(v / D)));
+      for (const m of solidos) for (let i = 0, A = m ? m.geometry.attributes.position.array : []; i < A.length; i += 9) {
+        const ax = A[i] - x0, ay = A[i + 1], az = A[i + 2] - z0, bx = A[i + 3] - x0, by = A[i + 4], bz = A[i + 5] - z0, cx = A[i + 6] - x0, cy = A[i + 7], cz = A[i + 8] - z0, y = max(ay, by, cy), i0 = min(ax, bx, cx), i1 = max(ax, bx, cx), k0 = min(az, bz, cz), k1 = max(az, bz, cz); if (y < s + 0.45 || y > s + 1.75 || i0 > n * D || i1 < 0 || k0 > n * D || k1 < 0) continue;
+        const ux = bx - ax, uz = bz - az, vx = cx - ax, vz = cz - az, d = ux * vz - vx * uz; if (Math.abs(d) < 1e-9) continue; for (let g = cu(i0); g <= cu(i1); g++) for (let k = cu(k0); k <= cu(k1); k++) { const X = (g + 0.5) * D - ax, Z = (k + 0.5) * D - az, u = (X * vz - Z * vx) / d, v = (Z * ux - X * uz) / d; if (u < -1e-3 || v < -1e-3 || u + v > 1.002) continue; const h = ay + (by - ay) * u + (cy - ay) * v; if (h > H[k * n + g]) H[k * n + g] = h; }
+      }
+      return (X, Z) => { const g = Math.floor((X - x0) / D), k = Math.floor((Z - z0) / D), h = g < 0 || k < 0 || g >= n || k >= n ? -9 : H[k * n + g]; return h > -8 ? h : null; };
+    },
+    // Lo que hay alrededor de (x, z), a dados de diez centímetros: paredes, muebles, cortinas… Devuelve lleno(x, y, z), en metros y con la base del edificio
+    dados(x, z, r = 3.7, alto = 2.7) {
+      const D = 0.1, n = Math.ceil((2 * r) / D), m = Math.ceil(alto / D), x0 = x - r, z0 = z - r, y0 = altoEn(x, z) + 0.05, H = new Uint8Array(n * n * m), { min, max } = Math, pon = (X, Y, Z) => { const a = Math.floor(X / D), b = Math.floor(Y / D), c = Math.floor(Z / D); if (a >= 0 && b >= 0 && c >= 0 && a < n && b < m && c < n) H[(c * n + a) * m + b] = 1; };
+      for (const q of [...solidos, ...hojas]) {
+        if (!q) continue; const A = q.geometry.attributes.position, I = q.geometry.index, N = I ? I.count : A.count, P = new Float32Array(9), M = solidos.includes(q) ? null : (q.updateMatrix(), q.matrix), v = new THREE.Vector3();
+        for (let i = 0; i < N; i += 3) {
+          for (let k = 0; k < 3; k++) { const j = I ? I.getX(i + k) : i + k; v.fromArray(A.array, j * 3); if (M) v.applyMatrix4(M); P[k * 3] = v.x - x0; P[k * 3 + 1] = v.y - y0; P[k * 3 + 2] = v.z - z0; }
+          const R = 2 * r; if (max(P[0], P[3], P[6]) < 0 || min(P[0], P[3], P[6]) > R || max(P[2], P[5], P[8]) < 0 || min(P[2], P[5], P[8]) > R || max(P[1], P[4], P[7]) < 0 || min(P[1], P[4], P[7]) > alto) continue;
+          const ux = P[3] - P[0], uy = P[4] - P[1], uz = P[5] - P[2], wx = P[6] - P[0], wy = P[7] - P[1], wz = P[8] - P[2], l = max(Math.hypot(ux, uy, uz), Math.hypot(wx, wy, wz), Math.hypot(wx - ux, wy - uy, wz - uz)), t = max(1, Math.ceil(l / (D * 0.8))); for (let a = 0; a <= t; a++) for (let b = 0; b <= t - a; b++) pon(P[0] + (ux * a + wx * b) / t, P[1] + (uy * a + wy * b) / t, P[2] + (uz * a + wz * b) / t);
+        }
+      }
+      return (X, Y, Z) => { const a = Math.floor((X - x0) / D), b = Math.floor((Y - y0) / D), c = Math.floor((Z - z0) / D); return a >= 0 && b >= 0 && c >= 0 && a < n && b < m && c < n && H[(c * n + a) * m + b] === 1; };
+    },
     // dir: hacia dónde está el sol, en las coordenadas del edificio
     sol(dir) { if (manto) { G.remove(manto); manto.geometry.dispose(); } manto = def.sol === 0 ? null : manchas(soles, dir); if (manto) G.add(manto); },
     suelta() { if (vive.suelta) vive.suelta(); if (manto) manto.geometry.dispose(); for (const m of mallas) m.geometry.dispose(); H.geo.dispose(); if (ml) ml.dispose(); if (lam) lam.suelta(); },

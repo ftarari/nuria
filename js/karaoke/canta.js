@@ -24,10 +24,10 @@ export const conmuta = (nombre, si, al, ayuda) => { const b = h('button', { clas
 
 // La pantalla se queda encendida mientras se canta
 let vela = null, quiere = false;
-async function enVela(si) { quiere = si; if (!si) { if (vela) vela.release().catch(() => {}); vela = null; return; } try { if (!vela && navigator.wakeLock) { vela = await navigator.wakeLock.request('screen'); vela.addEventListener('release', () => { vela = null; }); if (!quiere) enVela(false); } } catch (e) { /* no lo permite: se apagará como siempre */ } }
+export async function enVela(si) { quiere = si; if (!si) { if (vela) vela.release().catch(() => {}); vela = null; return; } try { if (!vela && navigator.wakeLock) { vela = await navigator.wakeLock.request('screen'); vela.addEventListener('release', () => { vela = null; }); if (!quiere) enVela(false); } } catch (e) { /* no lo permite: se apagará como siempre */ } }
 
 // Los aplausos del final: muchas palmas sueltas, cada una por su lado
-function aplauso() {
+export function aplauso() {
   const ac = contexto(); if (!ac || ac.state !== 'running') return; const t0 = ac.currentTime + 0.05, sale = ac.createGain(), dura = 4.2; sale.gain.value = 0.34; sale.connect(mezcla());
   const bs = ['palmas', 'palmas2'].map((n) => { const x = render(n, null, ac.sampleRate), b = ac.createBuffer(1, x.length, ac.sampleRate); b.getChannelData(0).set(x); return b; });
   for (let i = 0; i < 210; i++) {

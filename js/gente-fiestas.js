@@ -1,6 +1,6 @@
-// Los vecinos en las fiestas: quién hace de qué en el belén, quién canta en el coro y cómo se abriga la gente que pasea.
+// Los vecinos en las fiestas: quién hace de qué en el belén y cómo se abriga la gente que pasea. Los del coro están en js/coro/elenco.js.
 // Las medidas van en unidades del pueblo (0,1 = 1 m) desde el centro de cada grupo, con el frente hacia +Z; a: hacia dónde miran.
-import { FIJOS, vecino } from './gente-vecinos.js';
+import { FIJOS, vecino, ELENA } from './gente-vecinos.js';
 
 const PI = Math.PI, F = 0, H = 1, quien = (nombre) => FIJOS.findIndex((v) => v.nombre === nombre);
 // Un vecino de siempre con otra ropa (y lo que haga falta cambiarle)
@@ -8,8 +8,6 @@ const de = (nombre, ropa, mas = {}, quieta = 'neutra') => { const n = quien(nomb
 const otro = (n, ropa, mas = {}, quieta = 'neutra') => { const v = vecino(n); return { n, v: { ...v, quieta, f: { ...v.f, ...mas, ropa } } }; };
 
 const SAYAL = 0x8A7350, LINO = 0xE4D8C0, PARDO = 0x5C4632;
-// Los del coro, de oscuro y con algo rojo o verde
-const canta = (k, c = 0xA3202B) => (k === H ? [['camisa_m', 0xF1EEE6], ['traje_pant', 0x26262C], ['zapato', 0x1C1816], ['bufanda', c, 0xF1EEE6, 'lana']] : [['jersey_f', 0x1F2A24], ['falda_larga', 0x1D1D22], ['mocasin', 0x17171B], ['bufanda', c, 0xF1EEE6, 'lana']]);
 
 export const ELENCO = {
   belen: [
@@ -18,11 +16,6 @@ export const ELENCO = {
     { k: 'pastor', x: 0.215, z: 0.2, a: -2.05, mira: [0, 0.08, 0.035], ...de('Paco', [['camisa_m', LINO], ['chaleco', 0xD9CBAE, 0xB8A680, 'lana'], ['traje_pant', PARDO], ['zapato', 0x3A2A1E], ['boina', 0x3A322A]], { barba: 0.6 }, 'atras') },
     { k: 'zagal', x: -0.165, z: 0.225, a: 2.45, mira: [0, 0.06, 0.035], ...de('Martín', [['camisa_m', LINO], ['chaleco', SAYAL, PARDO, 'lana'], ['traje_pant', PARDO], ['zapato', 0x3A2A1E]]) },
     { k: 'pastora', x: 0.29, z: 0.12, a: -1.75, mira: [0, 0.08, 0.035], n: 233, v: { nombre: 'Concha', anda: 'normal', quieta: 'cruzados', f: { hombre: F, edad: 1.3, peso: 0.1, tono: 'morena', ojos: 0, pelo: ['trenza', 'negro'], cara: { sonrisa: 0.5 }, ropa: [['blusa_f', LINO], ['falda_larga', 0x7A3B2A], ['delantal', 0xD8C9A8], ['manton', 0x6E5B3C, 0x4A3B26, 'lana'], ['panuelo', 0xB98F47], ['zapato', 0x3A2A1E]] } } },
-  ],
-  coro: [
-    { k: 'directora', x: 0, z: 0.235, a: PI, mira: [0, 0.15, 0], ...de('Rocío', [['jersey_f', 0x7A1722], ['falda_larga', 0x1D1D22], ['mocasin', 0x17171B]], {}, 'charla_a') },
-    { k: 'c1', x: -0.17, z: 0.045, a: 0.5, ...de('Lola', canta(F)) }, { k: 'c2', x: -0.095, z: 0.005, a: 0.28, ...de('Julia', canta(F, 0x2F6B46), {}, 'orgullosa') }, { k: 'c3', x: 0.095, z: 0.005, a: -0.28, ...de('Mercedes', canta(F)) }, { k: 'c4', x: 0.17, z: 0.045, a: -0.5, ...de('Encarna', canta(F, 0x2F6B46), {}, 'cruzados') },
-    { k: 'c5', x: -0.055, z: -0.07, a: 0.14, ...de('Curro', canta(H, 0x2F6B46), {}, 'atras') }, { k: 'c6', x: 0.05, z: -0.07, a: -0.14, ...otro(308, canta(H), { hombre: H, edad: 1.4 }, 'neutra') }, { k: 'c7', x: 0, z: 0.055, a: 0, ...de('Lucía', [['jersey_f', 0xA3202B], ['falda_corta', 0x26262C], ['zapatilla', 0xF1EEE6], ['bufanda', 0xF1EEE6, 0xA3202B, 'rayas']]) },
   ],
   castanera: [{ k: 'castanera', x: 0.05, z: -0.055, a: 0, ...de('Pepa', [['jersey_f', 0x5A2F3A], ['falda_midi', 0x33302E], ['delantal', 0xEFE9DB], ['manton', 0x3A3A44, 0x7A7A84, 'lana'], ['panuelo', 0x6B3A2C, 0xF1EEE6, 'lunares'], ['mocasin', 0x2A2220]]) }],
 };
@@ -134,6 +127,7 @@ const FUERA = /chaq|rebeca|manton|capa|americana|punto_largo|torera/, GORRO = /g
 const POR = { blusa_corta: 'blusa_f', falda_corta: 'falda_midi', vestido_vuelo: 'vestido_manga', vestido_tirantes: 'vestido_manga', vestido_playa: 'vestido_punto', cuerpo_ancho: 'cuello_alto', tirantes: 'manga_larga', bermudas: 'vaquero_f', sandalias: 'botines', alpargatas: 'botines' }, SOLO = /^(vestido_|pichi|mono_)/;
 // El vecino v, con lo que se pone para salir en invierno. n: su número, para que siempre se vista igual
 export function abriga(v, n) {
+  if (n === ELENA) return v; // su jersey ya es de invierno
   const s = (k) => { const x = Math.sin(n * 91.7 + k * 47.3) * 43758.5453; return x - Math.floor(x); }, una = (l, k) => l[Math.floor(s(k) * l.length)], h = v.f.hombre > 0.5, nino = v.f.edad < 0.5, l = una(LANAS, 1), falda = v.f.ropa.some((q) => /^falda/.test(q[0]));
   let ropa = v.f.ropa.filter((r) => !/^(delantal|diadema|chaleco)$/.test(r[0])).map((r) => (r[0] === 'blusa_corta' && !falda ? r : POR[r[0]] ? [POR[r[0]], POR[r[0]] === 'botines' ? una([0x2A2220, 0x4A3426, 0x6B4326], 10) : r[1], r[2], r[3] === 'florones' ? null : r[3], r[4]] : r));
   if (!ropa.some((r) => FUERA.test(r[0]))) {

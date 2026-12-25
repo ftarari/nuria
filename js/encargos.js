@@ -19,6 +19,7 @@ import { cerrados, leQuedan, abreJuego } from './candados.js';
 import { alcanza } from './solfeo/alcance.js';
 import { conocidos, conoce, porVer, porPoner, avanza, apunta, dondeEsta, tarea, quienEsta, alAire } from './mision.js';
 import { SITIO } from './mision-datos.js';
+import * as Coro from './coro/encargo.js';
 import { VECINOS, RANGOS, LUGAR, DE_CONSTRUIR, DE_JUGAR, CON_SONIDO } from './encargos-datos.js';
 
 // Lo que pagan, en tanto por ciento: de lo que vale el juego (aparte de lo que ya da él) o de lo que cuesta la obra
@@ -50,6 +51,7 @@ export const cumplidos = (t) => estado(t).l.filter((e) => e.e === 2);
 // Para las señales sobre los vecinos: número del vecino → 'nuevo', 'sigue' o 'gracias'
 export function avisos(t) {
   const m = new Map(estado(t).l.map((e) => [TODOS[e.i].q, ['nuevo', 'sigue', 'gracias'][e.e]])); for (const q of porVer(t)) if (alAire(t, q)) m.set(q, 'busca'); // los que están al aire libre y no se conocen
+  const c = Coro.fase(t); if (c && c !== 'hecho') m.set(Coro.ELENA, c); m.tambien = c && c !== 'busca' ? [Coro.ELENA] : []; // Elena, la directora del coro: desde que se la conoce, anda por el pueblo
   m.van = conocidos(t); return m;
 }
 export const delVecino = (t, q) => estado(t).l.find((e) => TODOS[e.i].q === q);
@@ -102,11 +104,12 @@ export function propuesta(t, e, m = cells(t)) {
   for (const id of l) { if (!e.j) return { b: id }; const s = huecoJunto(t, m, byId[id], e.j); if (s) return { b: id, x: s.x, y: s.y, r: s.r }; }
   return { b: l[0] };
 }
+const yaElena = (t, x) => x.pon === 'plaza' && /^(busca|sigue)$/.test(Coro.fase(t) || ''); // la plaza la está pidiendo Elena, la del coro: no la piden dos a la vez
 // ¿Se puede pedir ahora? Lo que cuesta poco comprobar
 function vale(t, x, off, mudo, con, cerr) {
   if (!con.has(x.q)) return false;
   if (x.juega) return !cerr.has(juegoDe(x.juega)) && !off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega)) && alcanza(x.juega);
-  if (x.sin && hay(t, x.sin)) return false;
+  if (x.sin && (hay(t, x.sin) || yaElena(t, x))) return false;
   if (x.con && !hay(t, x.con)) return false;
   if (x.junto && !hay(t, x.junto)) return false;
   if (x.tierra ? landLeft(t) < x.n : !posibles(t, x).length) return false;
@@ -161,7 +164,7 @@ export function repasa(t) {
     if (!con.has(x.q)) return false;
     if (e.e === 0 && !alcanza(x.juega)) { s.vistos = s.vistos.filter((i) => i !== e.i); return false; } // sin leer, y todavía no sabría resolverlo: se cambia por otro, y ya saldrá
     if (x.juega) return !cerr.has(juegoDe(x.juega)) && !st.off[juegoDe(x.juega)] && !(mudo && CON_SONIDO.includes(x.juega));
-    if (e.e === 0 && x.sin && hay(t, x.sin)) return false; // lo ha construido antes de que se lo pidieran
+    if (e.e === 0 && x.sin && (hay(t, x.sin) || yaElena(t, x))) return false; // lo ha construido antes de que se lo pidieran
     return !(e.j && !hay(t, [e.j])) && !(x.con && !hay(t, x.con)) && (x.tierra ? landLeft(t) >= 1 : posibles(t, x).length > 0);
   });
   if (!st.todos) for (const q of con) if (abiertos(t).length < TOPE && !s.l.some((e) => TODOS[e.i].q === q) && leQuedan(q, st.off).length) suyo(t, s, q); // a quien guarda un juego no hay que esperarlo
@@ -236,16 +239,17 @@ export function texto(e, cual) {
 
 // ---------------- La guía ----------------
 // Lo que hace falta en cada momento, una sola cosa: { k, … }
-//   gracias { e } · busca { q } · encargo { e } · mision { x: qué falta de ella } · pon { id, faltan: monedas } · manana { id: lo que se abrirá }
+//   gracias { e } · coro { f: en qué punto está lo de Elena, falta: monedas } · busca { q } · encargo { e } · mision { x: qué falta de ella } · pon { id, faltan: monedas } · manana { id: lo que se abrirá }
 export function siguiente(t) {
   const s = estado(t), da = cumplidos(t)[0]; if (da) return { k: 'gracias', e: da };
+  const f = Coro.fase(t), coro = f && f !== 'hecho' ? { k: 'coro', f, falta: f === 'sigue' ? Coro.falta(t) : 0 } : null; if (coro && !coro.falta) return coro; // la Navidad se pasa pronto
   const pon = porPoner(t).map((id) => ({ k: 'pon', id, faltan: Math.max(0, price(byId[id], t) - t.plata) })), ya = pon.find((x) => !x.faltan); if (ya) return ya;
   const q = porVer(t)[0]; if (q != null) return { k: 'busca', q };
   const l = abiertos(t).sort((a, b) => alcanza(TODOS[b.i].juega) - alcanza(TODOS[a.i].juega)); // lo que aún no sabría resolver, lo último
   const abre = l.find((e) => ensena(e)); if (abre) return { k: 'encargo', e: abre };
   const x = s.mis && !s.mis.h && s.mis.l.find((y) => !tarea(t, y).ok); if (x && x.k !== 'encargo') return { k: 'mision', x };
   if (x && l[0]) return { k: 'encargo', e: l[0] };
-  if (pon.length) return pon.sort((a, b) => a.faltan - b.faltan)[0];
+  if (coro) return coro; if (pon.length) return pon.sort((a, b) => a.faltan - b.faltan)[0];
   if (l[0]) return { k: 'encargo', e: l[0] };
   return { k: 'manana', id: cola(t)[0] || null };
 }

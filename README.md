@@ -118,7 +118,8 @@ vecinos. La dificultad se elige (Fácil, Media, Difícil y Muy difícil), tambi�
 una calle y qué servicios hacen falta para que vengan más vecinos. Nada se estropea ni se pierde: los vecinos no se van por
 falta de servicios y quitar algo devuelve lo que costó.
 
-Las calles se trazan con el dedo en cualquier dirección, rectas o en curva, de siete anchos y tipos y con uno o dos sentidos. Las casas a
+Las calles se trazan con el dedo en cualquier dirección, rectas o en curva, de siete anchos y tipos, con uno o dos
+sentidos y con el suelo que se quiera: empedrado, tres clases de adoquín, alquitrán nuevo o viejo, losas o tierra. Las casas a
 medida (`vivienda`) se levantan una a una o en fila, pegadas y sin huecos: cada una toma la forma de su solar, también en las esquinas
 que no son rectas, y tiene por dentro las mismas paredes, puertas y ventanas que por fuera. Se les cambia tejado o azotea, paredes,
 puerta, ventanas, rejas, balcones, patio y plantas. Las plazas se dibujan rodeando el sitio, con el suelo, los árboles, el centro y el nombre que se
@@ -249,6 +250,12 @@ propia calle: `n`, y `tr`, `[[vértice, nombre]…]`, si desde un vértice se ll
 las dos. Lo que alarga una calle en línea recta hereda su nombre; al borrar casillas, se va con ellas. `js/pueblo-rotulos.js` los dibuja: desde arriba,
 escritos a lo largo; paseando, en azulejos en las esquinas, en una pared lisa o, si no la hay, en un pilarete.
 
+El suelo de cada calle se elige al trazarla o después y no cuesta monedas. Los que hay están en `js/libre/firmes.js`, con el que lleva cada tipo de calle
+si no se cambia, que es el único que no se guarda. En las calles sin cuadrícula va por tramos, igual que el nombre: `k` y `kr`; en las de casillas, aparte,
+en `suelos`, `{ suelo: [casillas] }`. Los dibuja `js/libre/suelos.js`: donde se juntan dos suelos, uno va unos milímetros por encima del otro, siempre en el
+mismo orden; las hileras de adoquines cruzan la calle y se enderezan en las curvas, y donde una calle cambia de suelo hay una fila de piedra. El dibujo de
+cada adoquín está en `js/pueblo-cerca.js`, y de ahí sale también el retal con el que se elige.
+
 La romería (`js/pueblo-romeria.js`) es de viernes a domingo, dos veces al año: el último sábado de abril la Virgen baja de la ermita al pueblo y
 el último de septiembre vuelve. Fuera de su fecha se elige cuál en los ajustes (`nuria.puebloRomeria`). Van el estandarte, jinetes, la Virgen a
 hombros vestida de pastora, romeros a pie y carretas de bueyes, y de vez en cuando paran a cantar y bailar.
@@ -316,7 +323,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/catalogo.js`, `js/catalogo-pantalla.js`, `css/catalogo.css` | La lista de Juegos: en qué pestaña y grupo está cada juego, de qué tipos es, qué da y para cuántos (el primero, solo datos), y las marcas de las tarjetas y los selectores de «Todos» (el segundo) |
 | `js/retales.js` | Los carretes (hasta la 9.1 se llamaban retales, y el código y los datos guardados conservan ese nombre): cuántos da cada partida de mesa o de cartas, cuántos hay, y `gana()` y `gasta()`. `ARMARIO` pasa a `true` cuando se puedan gastar |
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js`, `js/pueblo-modelos5.js`, `js/pueblo-modelos6.js`, `js/dulces.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
-| `js/libre/`, `js/pueblo-libre.js`, `js/pueblo-suelto.js`, `js/pueblo-obra.js`, `js/pueblo-plazas.js` | El pueblo sin cuadrícula: `js/libre/` tiene las reglas y las formas, en metros (`trazado.js`, calles; `solares.js`, el sitio de cada casa; `planos.js`, sus habitaciones; `casa-fuera.js` y `casa-dentro.js`, su dibujo; `hogar.js`, «Mi casa»; `plazas.js`); `pueblo-libre.js` dice qué se puede hacer, qué cuesta y cómo se guarda (`calles` y, en `objs`, las casas con `L`); `pueblo-suelto.js` lo dibuja y `pueblo-obra.js` es la pantalla |
+| `js/libre/`, `js/pueblo-libre.js`, `js/pueblo-suelto.js`, `js/pueblo-obra.js`, `js/pueblo-plazas.js` | El pueblo sin cuadrícula: `js/libre/` tiene las reglas y las formas, en metros (`trazado.js`, calles; `firmes.js`, su suelo; `solares.js`, el sitio de cada casa; `planos.js`, sus habitaciones; `casa-fuera.js` y `casa-dentro.js`, su dibujo; `hogar.js`, «Mi casa»; `plazas.js`); `pueblo-libre.js` dice qué se puede hacer, qué cuesta y cómo se guarda (`calles` y, en `objs`, las casas con `L`); `pueblo-suelto.js` lo dibuja y `pueblo-obra.js` es la pantalla |
 | `js/pueblo-accesos.js`, `js/pueblo-favoritos.js` | Los accesos directos del modo «Pasear»: la fila de abajo, la lista de todos los sitios, las estrellas y cómo se guardan los favoritos con cada pueblo |
 | `js/pueblo-calles.js`, `js/pueblo-rotulos.js` | Los nombres de las calles: dónde empieza y acaba cada una, cómo se guardan y qué esquinas tiene (el primero, solo cuentas), y los letreros desde arriba y los azulejos de las esquinas (el segundo) |
 | `js/pueblo-red.js`, `js/pueblo-guia.js`, `js/pueblo-plano.js`, `js/pueblo-luz.js` | Por dónde se anda, mandar al personaje desde arriba, el plano para aparatos sin 3D y la luz de cada hora |

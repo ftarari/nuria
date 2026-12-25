@@ -10,6 +10,7 @@ import { mide, cabeCentro } from './libre/plazas.js';
 import { ORDEN, conLicencia } from './mision-datos.js';
 import { ERMITA, K_ERMITA, EW, ED, recinto, enErmita, susParcelas, cabeErmita, sitioErmita } from './pueblo-campo.js';
 import { repasaNombres, heredaNombres } from './pueblo-calles.js';
+import { repasaFirmes, sigueFirmes, tiposDe } from './libre/firmes.js';
 import { lee as leeFavs, escribe as escribeFavs } from './pueblo-favoritos.js';
 
 export { ERMITA, K_ERMITA, recinto, enErmita, sitioErmita };
@@ -222,8 +223,8 @@ export { objDims };
 const popOf = (t) => t.objs.reduce((a, o) => a + (o.L ? vecinosDe(o.L) : byId[o.b] ? byId[o.b].pop : 0), 0) + Math.min(3, (t.calles || []).filter(esPlaza).length) * byId.plaza.pop;
 
 // ---------------- Lo que va suelto (desde la 7.0) ----------------
-// Calles libres: t.calles = [{ id, t: tipo, p: [[x, z]…], s?: sentido, n?, tr?: cómo se llama }], en metros desde el centro (js/libre/trazado.js).
-// Los nombres de las de casillas, en t.rotulos (js/pueblo-calles.js). Lo que cuesta cada metro:
+// Calles libres: t.calles = [{ id, t: tipo, p: [[x, z]…], s?: sentido, n?, tr?: cómo se llama, k?, kr?: su suelo }], en metros desde el centro (js/libre/trazado.js).
+// Los nombres de las de casillas, en t.rotulos (js/pueblo-calles.js), y sus suelos, en t.suelos (js/libre/firmes.js). Lo que cuesta cada metro:
 export const VIAS = { camino: 1, callejon: 1.4, calle: 2, ancha: 4, avenida: 6, paseo: 3, carretera: 4, plaza: 0.6 }; // de una plaza, cada metro cuadrado
 // Cuántas casillas hay de un tipo de calle, contando lo que miden las libres
 export const deTipo = (t, k) => (t.st[k] || []).length + (t.calles || []).reduce((a, c) => a + (c.t === k || (k === 'calle' && ['callejon', 'ancha', 'avenida'].includes(c.t)) ? Math.round(largo(eje(c)) / 5) : 0), 0);
@@ -359,7 +360,7 @@ function clean(t) {
   const st = {};
   for (const k of STREETS) { st[k] = []; for (const i of ints(t.st && t.st[k])) if (!occ[i]) { occ[i] = 1; st[k].push(i); claim(i); } }
   if (t.calles) { t.calles = (Array.isArray(t.calles) ? t.calles : []).filter(buenaVia); for (const c of t.calles) conNombre(c); for (const c of t.calles) for (const i of deCalle(c)) claim(i); if (!t.calles.length) delete t.calles; }
-  t.v = 4; t.objs = objs; t.st = st; repasaNombres(t, limpiaNombre); t.land = land; t.agua = agua; t.via = [...new Set(ints(t.via))].filter((i) => !(parcelOf(i) in land));
+  t.v = 4; t.objs = objs; t.st = st; repasaNombres(t, limpiaNombre); repasaFirmes(t); t.land = land; t.agua = agua; t.via = [...new Set(ints(t.via))].filter((i) => !(parcelOf(i) in land));
   if (!t.campo || typeof t.campo !== 'object') t.campo = { k: FIELDS[0].id, s: 1 };
   t.plata = num(t.plata); t.total = num(t.total, t.plata); t.peak = num(t.peak); t.harvest = t.harvest || '';
   if (!lvById[t.dif]) t.dif = 'normal';
@@ -669,5 +670,6 @@ export function planStreet(t, m, list, kind, erase = false) {
   return { good, bad, cost: now - base, st: Object.fromEntries(STREETS.map((k) => [k, [...st[k]]])) };
 }
 // Los nombres van detrás: las casillas quitadas pierden el suyo y las que alargan una calle lo heredan. rot: los que había, al deshacer
-export function setStreets(t, st, rot) { const d = stCost(st) - stCost(t.st), antes = casillasDe(t.st); t.st = st; t.plata -= d; if (rot === undefined) { repasaNombres(t, limpiaNombre); heredaNombres(t, antes); } else if (rot) t.rotulos = rot; else delete t.rotulos; saveTown(t); return d; }
+// Con los suelos, igual: suelo, el de las nuevas; o, al deshacer, los que había (sue)
+export function setStreets(t, st, rot, { suelo = '', sue } = {}) { const d = stCost(st) - stCost(t.st), antes = casillasDe(t.st), eran = tiposDe(t); t.st = st; if (rot === undefined) sigueFirmes(t, eran, suelo); else if (sue) t.suelos = sue; else delete t.suelos; t.plata -= d; if (rot === undefined) { repasaNombres(t, limpiaNombre); heredaNombres(t, antes); } else if (rot) t.rotulos = rot; else delete t.rotulos; saveTown(t); return d; }
 const casillasDe = (st) => new Set(Object.values(st).flat());

@@ -3,8 +3,9 @@
 import { h, tap } from './ui.js';
 import { mide } from './libre/plazas.js';
 import { N, K_ERMITA, STREETS, byId, dims, cells, plantaDe, terrain, recinto, enErmita, parcelXY, PS } from './pueblo-datos.js';
-import { TIPOS, CASILLA, eje, esPlaza } from './libre/trazado.js';
+import { TIPOS, CASILLA, eje, esPlaza, porSuelos } from './libre/trazado.js';
 import { callejero, aMetros } from './pueblo-calles.js';
+import { FIRMES, firmesDe } from './libre/firmes.js';
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', S = 14; // lado de una casilla en el plano
 const EDIFICIO = { casas: '#F4F0E7', servicios: '#C9DCE6', comercio: '#EBCFA8', ocio: '#F1E3C2', iglesias: '#E6D3DC', campo: '#D8C59C', jardin: '#A9C48E' };
@@ -29,7 +30,7 @@ export function planoLlano(stage, opts) {
     }
   }
   function calles() {
-    const L = (t.calles || []).filter((c) => !esPlaza(c)).map((c) => ({ c, e: ejeDe(c), T: TIPOS[c.t] })), P = (t.calles || []).filter(esPlaza); for (const { e, T } of L) if (T.acera) linea(e, T.f * 2, ACERA); for (const c of P) forma(ejeDe(c), VIA.plaza, '#C9B78E', 1.5); for (const { c, e, T } of L) linea(e, T.r * 2, VIA[c.t]); for (const { c, e } of L) if (c.s) flechas(e);
+    const L = (t.calles || []).filter((c) => !esPlaza(c)).map((c) => ({ c, e: ejeDe(c), T: TIPOS[c.t] })), P = (t.calles || []).filter(esPlaza); for (const { e, T } of L) if (T.acera) linea(e, T.f * 2, ACERA); for (const c of P) forma(ejeDe(c), VIA.plaza, '#C9B78E', 1.5); for (const { c, e, T } of L) { if (!c.k && !c.kr) { linea(e, T.r * 2, VIA[c.t]); continue; } for (const q of porSuelos(c)) linea(q.e, T.r * 2, q.k ? FIRMES[q.k].plano : VIA[c.t], 'butt'); } for (const { c, e } of L) if (c.s) flechas(e);
     g.font = '600 9px sans-serif';
     for (const c of P) { const [x, z] = mide(c).c; texto(c.n || 'Plaza', px(x), px(z), 90); }
   }
@@ -45,7 +46,7 @@ export function planoLlano(stage, opts) {
     pide = 0; if (!t) return; const T = terrain(t), K = N / 2 + 1;
     for (let y = 0; y < N; y += 2) for (let x = 0; x < N; x += 2) { const own = T.mine(x, y), k = T.H[(y / 2) * K + x / 2]; g.fillStyle = own ? `hsl(${68 - k} 34% ${64 + Math.min(20, k)}%)` : `hsl(${60 - k} 18% ${50 + Math.min(20, k)}%)`; g.fillRect(x * S, y * S, 2 * S, 2 * S); }
     for (const i of t.via || []) casilla(i, '#B9AC8A'); for (const i of t.agua || []) casilla(i, '#6CA3B8');
-    for (const k of STREETS) for (const i of t.st[k] || []) casilla(i, VIA[k]);
+    for (const k of STREETS) for (const i of t.st[k] || []) casilla(i, VIA[k]); for (const [i, k] of firmesDe(t)) casilla(i, FIRMES[k].plano);
     g.textAlign = 'center'; g.textBaseline = 'middle'; calles(); t.objs.forEach(edificio);
     if (t.ermita && !(ghost && ghost.hide === K_ERMITA)) { const q = recinto(t.ermita); g.fillStyle = EDIFICIO.ocio; g.fillRect(q.x * S + 1, q.y * S + 1, q.w * S - 2, q.d * S - 2); texto(t.ermita.n || 'Ermita', (q.x + q.w / 2) * S, (q.y + q.d / 2) * S, q.w * S - 4); }
     for (const [p, c] of lots) { const [x, y] = parcelXY(p); g.fillStyle = c === 'sel' ? 'rgba(79,185,124,.75)' : 'rgba(255,255,255,.35)'; g.fillRect(x * S + 2, y * S + 2, PS * S - 4, PS * S - 4); }

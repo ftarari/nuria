@@ -92,6 +92,8 @@ export const nombreDeCalle = (t, q) => { const P = busca(todo(t), q); return P ?
 export function calleDe(t, q) {
   const K = todo(t), P = busca(K, q); if (!P) return null; if (P.ax) ejeCas(K.M, P); const C = cadena(K, P, (Q) => Q.n === P.n); let otra = ''; if (!P.n) for (const [x, s] of [[C[0], -1], [C[C.length - 1], 1]]) { const m = sigue(K, x.P, x.s * s); if (m && !m.dobla && m.P.n) otra = otra || m.P.n; } return { P, toda: C.map((x) => x.P), otra };
 }
+// Todas las piezas de un tipo de calle, las de casillas en una sola
+export function todasDe(t, tipo) { const c = (t.st[tipo] || []).slice(); return [...libresDe(t).filter((P) => P.t === tipo), ...(c.length ? [{ ax: 'h', t: tipo, c }] : [])]; }
 // Pone nombre a unas piezas, o se lo quita si va vacío. No guarda
 export function nombraPiezas(t, L, n) {
   const id = new Map(); for (const P of L) if (!P.ax) { if (!id.has(P.id)) id.set(P.id, []); id.get(P.id).push(P); }

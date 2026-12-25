@@ -4,8 +4,9 @@ import { h, tap, toast } from './ui.js';
 import { get, set } from './store.js';
 import { esc } from './util.js';
 import { N, STREETS, VIAS, byId, cells, terrain, town, price, paid, planStreet, setStreets, statusOf, line, vecinosDe, costeVia } from './pueblo-datos.js';
-import { trazado, pruebaCalle, pruebaPlaza, trazaCalle, quitaCalle, cambiaCalle, nombraCalle, cuentaCasas, levanta, cambiaCasa, quitaCasa, deshaz, plantasDe, PORQUE, cabeHogar, arrimaHogar, huecoHogar, ponHogar } from './pueblo-libre.js';
-import { calleDe, nombreDeCalle } from './pueblo-calles.js';
+import { trazado, pruebaCalle, pruebaPlaza, trazaCalle, quitaCalle, cambiaCalle, nombraCalle, sueloCalle, cuentaCasas, levanta, cambiaCasa, quitaCasa, deshaz, plantasDe, PORQUE, cabeHogar, arrimaHogar, huecoHogar, ponHogar } from './pueblo-libre.js';
+import { calleDe, nombreDeCalle, todasDe } from './pueblo-calles.js';
+import { FIRMES, SUYO, firmeEn } from './libre/firmes.js';
 import { TIPOS, dist, largo, eje, enLazo, esPlaza, alReves, nombresDe } from './libre/trazado.js';
 import { SUELOS, ARBOLES, CENTROS, mide } from './libre/plazas.js';
 import { areaDe } from './libre/solares.js';
@@ -18,40 +19,46 @@ import { efecto } from './efectos.js';
 
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
+  suelo: svg('<path d="M3.500 6h17v12h-17zM3.500 10h17M3.500 14h17M9 6v4M15 6v4M6.500 10v4M12 10v4M17.500 10v4M9 14v4M15 14v4"/>'),
   rejilla: svg('<path d="M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16"/>'), sentido: svg('<path d="M4 12h15M13 6l6 6-6 6"/>'), chaflan: svg('<path d="M4 20V9.500L9.500 4H20"/>'),
   fachada: svg('<path d="M5 20 16.500 8.500M14 6l4 4M18.500 3.500a2.100 2.100 0 0 1 3 3L18 10l-4-4zM5 20l-1.500.500L4 19"/>'), izq: svg('<path d="M5 5v5h5M5.500 10a7.500 7.500 0 1 1-.800 5"/>'), der: svg('<path d="M19 5v5h-5M18.500 10a7.500 7.500 0 1 0 .800 5"/>'), casa: svg('<path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M10 19v-5h4v5"/>'), vuelta: svg('<path d="M20 9H6M10 5 6 9l4 4M4 17h14M14 13l4 4-4 4"/>'),
 };
 const TIPO = ['camino', 'callejon', 'calle', 'plaza', 'ancha', 'avenida', 'paseo', 'carretera'];
 const MADERAS = ['castano', 'verde', 'azul', 'almagra', 'blanca', 'oscura', 'pino']; // las maderas de fuera, como las llaman las reformas de dentro
+const TODAS = { camino: 'todos los caminos', callejon: 'todos los callejones', calle: 'todas las calles normales', ancha: 'todas las calles anchas', avenida: 'todas las avenidas', paseo: 'todos los paseos', carretera: 'todas las carreteras' };
 const EJEMPLO = { camino: 'Camino del Molino', callejon: 'Callejón del Agua', calle: 'Calle Real', ancha: 'Calle Ancha', avenida: 'Avenida de la Estación', paseo: 'Paseo de los Olmos', carretera: 'Carretera de la Sierra' };
 const casas = (n) => (n === 1 ? 'una casa' : `${n} casas`), m2 = (v) => String(v).replace('.', ',');
 const CRECE = { 1: 'Con 8 vecinos podrás levantar casas de dos plantas, y con 30, de tres.', 2: 'Con 30 vecinos podrás levantar casas de tres plantas.' };
 
 export function creaObra({ vista, plana, abre, cierra, cabeza, act, iconos: I, cabecera, foto, catalogo, mira, nuevas, entra, casaMia, vive, cajaNombre }) {
-  const S = { rejilla: false, tipo: 'calle', sentido: false, chaflan: false, como: 'fila', ancho: 1, modelo: -1, ...(get('puebloObra', null) || {}) }; const guarda = () => set('puebloObra', S);
-  let que = null, p = null, D = null, undo = [], borra = false, UI = null, pide = 0, ult = null, mueve = null, tab = 'modelo'; // que: 'calles' | 'casas' | 'mover' · p: el trazado del pueblo · D: lo que se está dibujando
+  const S = { rejilla: false, tipo: 'calle', sentido: false, chaflan: false, como: 'fila', ancho: 1, modelo: -1, firme: {}, ...(get('puebloObra', null) || {}) }; const guarda = () => set('puebloObra', S);
+  let que = null, p = null, D = null, undo = [], borra = false, elige = false, UI = null, pide = 0, ult = null, mueve = null, tab = 'modelo'; // que: 'calles' | 'casas' | 'mover' · p: el trazado del pueblo · D: lo que se está dibujando
   const red = () => p || (p = trazado(town())), rehaz = (o) => { p = null; const v = vista(); if (v) v.setTown(town(), o); cabecera(); foto(); }, pinta = (o) => { const v = vista(); if (v) v.marca(o); };
   const porCasillas = () => plana() || (S.rejilla && !S.sentido && STREETS.includes(S.tipo)), dice = (t, mal = false) => { if (!UI) return; UI.status.className = 'pv-status ' + (mal ? 'no' : 'ok'); UI.status.textContent = t; };
   const llave = (icono, texto, on, fn) => { const b = h('button', { class: 'pv-llave' + (on ? ' on' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false', html: `${icono}<span>${texto}</span>` }); tap(b, fn, 120); return b; };
   const imagen = (id) => { try { return vista().thumb(id); } catch (e) { return ''; } };
-  const tira = (L, elegido, fn, cls = '') => { const t = h('div', { class: 'pv-tira ' + cls }); for (const [id, nombre, img, extra, no] of L) { const b = h('button', { class: 'pv-kind' + (id === elegido ? ' on' : '') + (no ? ' off' : ''), type: 'button', 'aria-pressed': id === elegido ? 'true' : 'false', title: extra || '' }, img ? h('img', { alt: '', src: imagen(img) }) : null, h('span', {}, nombre)); tap(b, () => (no ? toast(no) : fn(id)), 120); t.append(b); } return t; };
+  const retazo = (k) => imagen('suelo:' + k) || `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 3"><path fill="${FIRMES[k].plano}" d="M0 0h5v3H0z"/></svg>`)}`; // cómo es un suelo; en el plano, solo su color
+  const losSuelos = () => Object.keys(FIRMES).map((k) => [k, FIRMES[k].n, 'suelo:' + k]);
+  const tira = (L, elegido, fn, cls = '') => { const t = h('div', { class: 'pv-tira ' + cls }); for (const [id, nombre, img, extra, no] of L) { const b = h('button', { class: 'pv-kind' + (id === elegido ? ' on' : '') + (no ? ' off' : ''), type: 'button', 'aria-pressed': id === elegido ? 'true' : 'false', title: extra || '' }, img ? h('img', { alt: '', src: img.startsWith('suelo:') ? retazo(id) : imagen(img) }) : null, h('span', {}, nombre)); tap(b, () => (no ? toast(no) : fn(id)), 120); t.append(b); } return t; };
   const enVista = (t, x) => { t.scrollLeft = x; const e = t.querySelector('.on'); if (e && (e.offsetLeft < t.scrollLeft || e.offsetLeft + e.offsetWidth > t.scrollLeft + t.clientWidth)) t.scrollLeft = e.offsetLeft - 40; };
   const listo = () => { const b = h('button', { class: 'btn pv-buildbtn', type: 'button' }, 'Listo'); tap(b, cierra); return b; };
 
   // ---------------- Calles ----------------
+  const firme = (t = S.tipo) => (FIRMES[S.firme[t]] ? S.firme[t] : SUYO[t]), nuevo = () => (firme() === SUYO[S.tipo] ? '' : firme()), via = (t, k) => `via:${t}${k && k !== SUYO[t] ? `:${k}` : ''}`; // el suelo con el que se traza cada tipo de calle
   const cerrada = (k) => { const st = byId[k] && statusOf(byId[k], town()); return st && st.lock ? st.long : null; }; // por qué no se puede todavía
   function calles(tipo = S.tipo, quita = false) {
-    if (TIPOS[tipo]) S.tipo = tipo; if ((plana() && !STREETS.includes(S.tipo)) || cerrada(S.tipo)) S.tipo = 'calle'; que = 'calles'; p = null; undo = []; borra = quita; mueve = null; const cuerpo = h('div'), status = h('p', { class: 'pv-status' }), fila = h('div', { class: 'pv-place three' }); UI = { status, pinta: null };
+    if (TIPOS[tipo]) S.tipo = tipo; if ((plana() && !STREETS.includes(S.tipo)) || cerrada(S.tipo)) S.tipo = 'calle'; que = 'calles'; p = null; undo = []; borra = quita; elige = false; mueve = null; const cuerpo = h('div'), status = h('p', { class: 'pv-status' }), fila = h('div', { class: 'pv-place three' }); UI = { status, pinta: null };
     UI.pinta = () => {
       const x = cuerpo.querySelector('.pv-tira') ? cuerpo.querySelector('.pv-tira').scrollLeft : 0; cuerpo.innerHTML = '';
-      const T = tira(TIPO.filter((k) => !plana() || STREETS.includes(k)).map((k) => [k, TIPOS[k].n.replace('Calle ancha', 'Ancha'), 'via:' + k, '', cerrada(k)]), borra ? null : S.tipo, (k) => { S.tipo = k; borra = false; guarda(); UI.pinta(); });
-      cuerpo.append(T, plana() ? '' : h('div', { class: 'pv-llaves' }, llave(IC.rejilla, 'Cuadrícula', S.rejilla, () => { S.rejilla = !S.rejilla; guarda(); UI.pinta(); }), S.tipo === 'plaza' && !borra ? null : llave(IC.sentido, 'Un solo sentido', S.sentido, () => { S.sentido = !S.sentido; guarda(); UI.pinta(); }))); enVista(T, x);
+      const conSuelo = S.tipo !== 'plaza' && !borra; if (!conSuelo) elige = false;
+      const T = elige ? tira(losSuelos(), firme(), (k) => { S.firme = { ...S.firme, [S.tipo]: k }; guarda(); UI.pinta(); }, 'suelos') : tira(TIPO.filter((k) => !plana() || STREETS.includes(k)).map((k) => [k, TIPOS[k].n.replace('Calle ancha', 'Ancha'), k === 'plaza' ? 'via:plaza' : via(k, firme(k)), '', cerrada(k)]), borra ? null : S.tipo, (k) => { S.tipo = k; borra = false; guarda(); UI.pinta(); });
+      const suelo = conSuelo ? llave(IC.suelo, 'Suelo', elige, () => { elige = !elige; UI.pinta(); }) : null; cuerpo.append(T, plana() ? h('div', { class: 'pv-llaves' }, suelo) : h('div', { class: 'pv-llaves tres' }, llave(IC.rejilla, 'Cuadrícula', S.rejilla, () => { S.rejilla = !S.rejilla; guarda(); UI.pinta(); }), S.tipo === 'plaza' && !borra ? null : llave(IC.sentido, 'Un sentido', S.sentido, () => { S.sentido = !S.sentido; guarda(); UI.pinta(); }), suelo)); enVista(T, x);
       fila.innerHTML = ''; const e = act(I.erase, 'Borrar', () => { borra = !borra; UI.pinta(); }), u = act(I.undo, 'Deshacer', atras); e.classList.toggle('on', borra); u.disabled = !undo.length; fila.append(e, u, listo()); const v = vista(); if (v) v.showGrid(S.rejilla || borra);
-      const k = TIPOS[S.tipo]; dice(borra ? 'Pasa el dedo por lo que quieras quitar.' : S.tipo === 'plaza' ? `${S.rejilla ? 'Arrastra de una esquina a la otra, o rodea las casillas.' : 'Rodea el sitio con el dedo, con la forma que quieras.'} ${coinsTxt(VIAS.plaza * 100)} cada 100 m².` : `${S.rejilla || plana() ? 'Traza con el dedo, ajustada a la cuadrícula.' : 'Dibújala con el dedo, recta o en curva.'} ${m2(k.f * 2)} m de ancho${k.acera ? ', con acera' : ''}: ${coinsTxt(porCasillas() ? byId[S.tipo].cost : VIAS[S.tipo] * 5)} ${porCasillas() ? 'por casilla' : 'cada 5 metros'}.`);
+      const k = TIPOS[S.tipo]; dice(elige ? `${k.n} ${FIRMES[firme()].en}. Cuesta lo mismo con cualquier suelo.` : borra ? 'Pasa el dedo por lo que quieras quitar.' : S.tipo === 'plaza' ? `${S.rejilla ? 'Arrastra de una esquina a la otra, o rodea las casillas.' : 'Rodea el sitio con el dedo, con la forma que quieras.'} ${coinsTxt(VIAS.plaza * 100)} cada 100 m².` : `${S.rejilla || plana() ? 'Traza con el dedo, ajustada a la cuadrícula.' : 'Dibújala con el dedo, recta o en curva.'} ${m2(k.f * 2)} m de ancho${k.acera ? ', con acera' : ''}: ${coinsTxt(porCasillas() ? byId[S.tipo].cost : VIAS[S.tipo] * 5)} ${porCasillas() ? 'por casilla' : 'cada 5 metros'}.`);
     };
     abre('paint', [cabeza('Calles y plazas', 'Con dos dedos te mueves', null, catalogo), cuerpo, status, fila]); UI.pinta(); const v = vista(); if (v) v.aparta(14);
   }
-  function atras() { const u = undo.pop(); if (!u) return; const t = town(); if (u.st) setStreets(t, u.st, u.rot || null); else deshaz(t); rehaz(); UI.pinta(); }
+  function atras() { const u = undo.pop(); if (!u) return; const t = town(); if (u.st) setStreets(t, u.st, u.rot || null, { sue: u.sue }); else deshaz(t); rehaz(); UI.pinta(); }
   const hecho = (u, para) => { undo.push(u); if (undo.length > 30) undo.shift(); rehaz({ anim: que === 'casas' }); UI.pinta(); const q = para === false ? null : mira(); if (q) toast(`Con esto, ${q} ya tiene lo que pedía. Pulsa «Listo» cuando acabes.`, 4000); return !!q; };
 
   // Calles por casillas, como siempre, y la goma, que quita de las dos clases
@@ -66,9 +73,9 @@ export function creaObra({ vista, plana, abre, cierra, cabeza, act, iconos: I, c
     },
     end(a, b) {
       const [t, q] = plan(a, b), L = tocadas(a, b), v = vista(); if (v) v.mark([]); pinta(null);
-      if (L.length) { const que1 = nombreDe(L[0]), suyo = L.length === 1 ? suNombre(L[0]) : ''; let n = 0; for (const id of L) { n += quitaCalle(t, id); undo.push({ libre: 1 }); } if (q.good.length) { undo.push({ st: t.st, rot: t.rotulos }); setStreets(t, q.st); } rehaz(); UI.pinta(); toast(quitada(que1, suyo, n)); return; }
+      if (L.length) { const que1 = nombreDe(L[0]), suyo = L.length === 1 ? suNombre(L[0]) : ''; let n = 0; for (const id of L) { n += quitaCalle(t, id); undo.push({ libre: 1 }); } if (q.good.length) { undo.push({ st: t.st, rot: t.rotulos, sue: t.suelos }); setStreets(t, q.st); } rehaz(); UI.pinta(); toast(quitada(que1, suyo, n)); return; }
       if (!q.good.length) { if (q.bad.length) toast(!borra && t.plata < byId[S.tipo].cost ? PORQUE.pobre : q.bad.every((i) => !terrain(t).mine(i % N, Math.floor(i / N))) ? PORQUE.fuera : 'Ahí hay algo construido.'); UI.pinta(); return; }
-      const antes = { st: t.st, rot: t.rotulos }; setStreets(t, q.st); hecho(antes);
+      const antes = { st: t.st, rot: t.rotulos, sue: t.suelos }; setStreets(t, q.st, undefined, { suelo: nuevo() }); hecho(antes);
     },
     cancel() { const v = vista(); if (v) v.mark([]); pinta(null); if (UI && UI.pinta) UI.pinta(); },
   };
@@ -110,7 +117,7 @@ export function creaObra({ vista, plana, abre, cierra, cabeza, act, iconos: I, c
         const r = d.r; if (!r || r.mal) { UI.pinta(); toast(PORQUE[(r && r.mal) || 'rodea'] || 'Ahí no se puede.'); return; } trazaCalle(t, r); efecto('obra'); const para = hecho({ libre: 1 }), n = r.quita.length, va = n ? ` Se ${n > 1 ? 'han' : 'ha'} quitado ${casas(n)} que ${n > 1 ? 'estaban' : 'estaba'} dentro.` : '';
         if (!para && (n || !get('puebloPlazaDicho', 0))) { toast(`Plaza hecha.${va}${get('puebloPlazaDicho', 0) ? '' : ' Tócala para cambiar el suelo, los árboles o lo del centro, y para ponerle nombre.'}`, 4600); set('puebloPlazaDicho', 1); } return;
       }
-      if (d.k === 'calle') { const r = d.r; if (!r || r.mal) { UI.pinta(); toast(PORQUE[!r ? 'corta' : r.mal] || 'Ahí no se puede.'); return; } trazaCalle(t, r); efecto('obra'); const para = hecho({ libre: 1 }); if (r.quita.length && !para) toast(`Calle hecha. ${r.quita.length === 1 ? 'Se ha quitado una casa que estaba' : `Se han quitado ${casas(r.quita.length)} que estaban`} en medio.`); else if (!para && !get('puebloCalleDicho', 0)) { set('puebloCalleDicho', 1); toast('Calle hecha. Tócala si quieres ponerle nombre.', 4200); } return; }
+      if (d.k === 'calle') { const r = d.r; if (!r || r.mal) { UI.pinta(); toast(PORQUE[!r ? 'corta' : r.mal] || 'Ahí no se puede.'); return; } trazaCalle(t, r); efecto('obra'); const para = hecho({ libre: 1 }); if (r.quita.length && !para) toast(`Calle hecha. ${r.quita.length === 1 ? 'Se ha quitado una casa que estaba' : `Se han quitado ${casas(r.quita.length)} que estaban`} en medio.`); else if (!para && !get('puebloCalleDicho', 0)) { set('puebloCalleDicho', 1); toast('Calle hecha. Tócala para ponerle nombre o cambiarle el suelo.', 4200); } return; }
       if (d.k === 'mover') { if (d.P && !d.P.ok) toast(d.P.why || porQue()); else if (d.P) { if (mueve.L.hog) ponHogar(t, d.P.q); else cambiaCasa(t, mueve.k, { poly: redondo(d.P.poly), x: d.P.x, z: d.P.z }); mueve.L = t.objs[mueve.k].L; rehaz(); } UI.pinta(); marcaMueve(); return; }
       if (toque && k >= 0) { ficha(k); return; }
       if (d.k === 'fila') { if (toque || !d.P.length) { UI.pinta(); toast(toque ? 'Arrastra a lo largo de la calle para levantar varias seguidas.' : porQue('Ahí no caben casas.')); return; } obra(d.P); return; }
@@ -120,7 +127,7 @@ export function creaObra({ vista, plana, abre, cierra, cabeza, act, iconos: I, c
   const porQue = (o = 'Ahí pisa una calle u otra casa.') => PORQUE[p && p.porque] || o, redondo = (P) => P.map((q) => q.map((v) => Math.round(v * 1000) / 1000));
   function prueba(w) {
     if (D.k === 'plaza') { const r = (D.r = pruebaPlaza(red(), D.dedo, S.rejilla)), n = r.nueva, mal = r.mal && r.mal !== 'rodea', q = r.quita || []; pinta({ ...(n && r.mal !== 'rodea' ? { calle: { p: n.p, t: 'plaza', mal } } : {}), dedo: S.rejilla ? null : D.dedo, quita: q }); dice(r.mal === 'pobre' ? `${Math.round(mide(n).area)} m²: ${coinsTxt(r.coste)}. ${PORQUE.pobre}` : mal ? PORQUE[r.mal] : r.mal ? (S.rejilla ? 'Sigue arrastrando.' : PORQUE.rodea) : `${Math.round(mide(n).area)} m² · ${r.coste < 0 ? `te devuelvo ${num(-r.coste)}` : coinsTxt(r.coste)}${q.length ? ` · se quita${q.length > 1 ? 'n' : ''} ${casas(q.length)}` : ''}`, mal); return; }
-    if (D.k === 'calle') { const r = (D.r = pruebaCalle(red(), D.dedo, S.tipo, S.rejilla, S.sentido)), n = r.nueva || (D.dedo.length > 1 ? { p: D.dedo, t: S.tipo } : null), mal = r.mal && r.mal !== 'corta'; pinta(n ? { calle: { p: n.p, t: n.t || S.tipo, mal }, quita: r.quita } : null); dice(mal ? PORQUE[r.mal] : r.mal ? 'Sigue arrastrando.' : `${Math.round(largo(eje(r.nueva)))} metros · ${r.coste < 0 ? `te devuelvo ${num(-r.coste)}` : coinsTxt(r.coste)}${r.quita.length ? ` · se quita${r.quita.length > 1 ? 'n' : ''} ${casas(r.quita.length)}` : ''}`, mal); return; }
+    if (D.k === 'calle') { const r = (D.r = pruebaCalle(red(), D.dedo, S.tipo, S.rejilla, S.sentido, nuevo())), n = r.nueva || (D.dedo.length > 1 ? { p: D.dedo, t: S.tipo } : null), mal = r.mal && r.mal !== 'corta'; pinta(n ? { calle: { p: n.p, t: n.t || S.tipo, mal }, quita: r.quita } : null); dice(mal ? PORQUE[r.mal] : r.mal ? 'Sigue arrastrando.' : `${Math.round(largo(eje(r.nueva)))} metros · ${r.coste < 0 ? `te devuelvo ${num(-r.coste)}` : coinsTxt(r.coste)}${r.quita.length ? ` · se quita${r.quita.length > 1 ? 'n' : ''} ${casas(r.quita.length)}` : ''}`, mal); return; }
     if (D.k === 'fila') { const r = red().hilera(D.a, w, { rejilla: S.rejilla, chaflan: chaf() }); D.P = r.P || []; if (!D.P.length) { pinta(null); dice('Sigue arrastrando a lo largo de la calle.'); return; } const c = presupuesta(D.P); dice(c.caben < D.P.length ? (c.caben ? `Te llega para ${casas(c.caben)} de las ${D.P.length}: ${coinsTxt(c.coste)}.` : PORQUE.pobre) : `${D.P.length === 1 ? 'Una casa' : casas(D.P.length)}: ${coinsTxt(c.coste)}.`, !c.caben); return; }
     if (D.k === 'una') { D.P = solar(w); if (!D.P) { pinta(null); dice('Acércate más a una calle con sitio libre.', true); return; } const mal = D.P.suelta && !D.P.ok, c = presupuesta([D.P], mal); dice(mal ? porQue() : c.caben ? `Una casa: ${coinsTxt(c.coste)}.` : PORQUE.pobre, mal || !c.caben); return; }
     if (D.k === 'mover') { const c = mueve.L; D.P = c.hog ? hogarEn(aj(w[0] + D.dx), aj(w[1] + D.dz)) : red().suelta(aj(w[0] + D.dx), aj(w[1] + D.dz), c.g, c.w, c.dd, red().casa(c.id)); pinta({ casas: [{ poly: D.P.poly, mal: !D.P.ok, alto: altura(c) }] }); dice(D.P.ok ? 'Suéltala donde la quieras.' : D.P.why || porQue(), !D.P.ok); }
@@ -184,9 +191,25 @@ export function creaObra({ vista, plana, abre, cierra, cabeza, act, iconos: I, c
   const suNombre = (id) => { const c = (town().calles || []).find((q) => q.id === id); return c && !c.tr ? c.n || '' : ''; }, quitada = (que1, n, k) => (n ? `Has quitado «${n}»${k ? `, con ${casas(k)}` : ''}.` : `${que1} quitada${k ? `, con ${casas(k)}` : ''}.`);
   // p: dónde se ha tocado, en metros; una calle que da la vuelta a la esquina puede llamarse de otra manera en cada tramo
   function calle(id, p0) {
-    const t = town(), c = (t.calles || []).find((q) => q.id === id), v = vista(); if (!c) return; if (esPlaza(c)) { plaza(c); return; } que = null; UI = null; const T = TIPOS[c.t], n = nombreDeCalle(t, { id, p: p0 }), otras = [...new Set(nombresDe(c))].filter((q) => q && q !== n), cambia = (q) => { cambiaCalle(town(), id, q); rehaz(); calle(id, p0); }; let seguro = false;
+    const t = town(), c = (t.calles || []).find((q) => q.id === id), v = vista(); if (!c) return; if (esPlaza(c)) { plaza(c); return; } const f = firmeDe({ id, p: p0 }); que = null; UI = null; const T = TIPOS[c.t], n = nombreDeCalle(t, { id, p: p0 }), otras = [...new Set(nombresDe(c))].filter((q) => q && q !== n), cambia = (q) => { cambiaCalle(town(), id, q); rehaz(); calle(id, p0); }; let seguro = false;
     const rm = act(I.remove, 'Quitar', () => { if (!seguro) { seguro = true; rm.classList.add('pv-confirm'); rm.querySelector('span').textContent = `Sí, quitar (+${costeVia(c)})`; return; } const y = town(), suyo = suNombre(id), k = quitaCalle(y, id); rehaz({ anim: true }); cierra(); toast(quitada('Calle', suyo, k)); }, 'pv-rm');
-    abre('info', [cabeza(n || T.n, `${n ? `${T.n} · ` : ''}${m2(T.f * 2)} m de ancho${T.acera ? ', con acera' : ''}${c.s ? ' · de un solo sentido' : ''}${otras.length ? ` · unida a ${otras.map((q) => `«${esc(q)}»`).join(' y ')}` : ''}`, imagen('via:' + c.t)), h('div', { class: 'pv-acts' + (plana() && !c.s ? '' : ' cinco') }, c.s ? null : act(I.draw, 'Trazar más', () => calles(c.t)), act(IC.sentido, c.s ? 'Dos sentidos' : 'Un sentido', () => cambia({ s: c.s ? 0 : 1 })), c.s ? act(IC.vuelta, 'Al revés', () => cambia(alReves(c))) : null, act(I.pen, 'Nombre', () => llamala({ id, p: p0 }, () => calle(id, p0))), plana() ? null : act(I.build, 'Casas aquí', () => lasCasas()), rm)]); if (v) v.marca({ via: c });
+    abre('info', [cabeza(n || T.n, `${n ? `${T.n} · ` : ''}${m2(T.f * 2)} m de ancho${T.acera ? ', con acera' : ''}${f !== SUYO[c.t] ? ` · ${FIRMES[f].en}` : ''}${c.s ? ' · de un solo sentido' : ''}${otras.length ? ` · unida a ${otras.map((q) => `«${esc(q)}»`).join(' y ')}` : ''}`, imagen(via(c.t, f))), h('div', { class: 'pv-acts' + (plana() ? ' cinco' : ' seis') }, c.s ? null : act(I.draw, 'Trazar más', () => { conFirme(c.t, f); calles(c.t); }), act(IC.sentido, c.s ? 'Dos sentidos' : 'Un sentido', () => cambia({ s: c.s ? 0 : 1 })), c.s ? act(IC.vuelta, 'Al revés', () => cambia(alReves(c))) : null, act(IC.suelo, 'Suelo', () => enlosa({ id, p: p0 }, () => calle(id, p0))), act(I.pen, 'Nombre', () => llamala({ id, p: p0 }, () => calle(id, p0))), plana() ? null : act(I.build, 'Casas aquí', () => lasCasas()), rm)]); if (v) v.marca({ via: c });
+  }
+  const firmeDe = (q) => { const t = town(), r = calleDe(t, q); return r ? firmeEn(t, r.P, q) : 'empedrado'; };
+  // Para seguir trazando calles como una que ya está: con su mismo suelo
+  const conFirme = (tipo, k) => { S.firme = { ...S.firme, [tipo]: k }; guarda(); };
+  // Cambiarle el suelo a una calle, a un tramo o a todas las de su tipo. Se ve al momento y se puede deshacer
+  let hasta = 'toda'; function enlosa(q, vuelve) {
+    const t0 = town(), r0 = calleDe(t0, q), v = vista(); if (!r0) return; que = null; UI = null; const { P, toda } = r0, tipo = P.t, quienes = (t) => { const r = calleDe(t, q); return !r ? [] : hasta === 'tipo' ? todasDe(t, tipo) : hasta === 'toda' ? r.toda : [r.P]; }, L = [...(toda.length > 1 ? [['tramo', 'Este tramo']] : []), ['toda', 'La calle'], ['tipo', 'Todas']]; let hechos = 0;
+    if (hasta === 'tipo' || !L.some((x) => x[0] === hasta)) hasta = 'toda'; // cambiar todas se elige cada vez
+    const cuerpo = h('div', {}), seg = h('div', { class: 'pv-seg', role: 'group', 'aria-label': 'Qué parte cambia' }), nota = h('p', { class: 'pv-small' }), senala = () => { if (v) v.marca({ vias: (hasta === 'tipo' ? [] : quienes(town())).map((x) => x.e) }); };
+    const atras1 = act(I.undo, 'Deshacer', () => { if (!hechos) return; hechos--; deshaz(town()); rehaz(); pinta4(); }), fuera = h('button', { class: 'btn pv-buildbtn', type: 'button' }, 'Listo'); tap(fuera, () => { if (v) v.marca(null); vuelve(); });
+    const pinta4 = () => {
+      const x = cuerpo.firstChild ? cuerpo.firstChild.scrollLeft : 0, T = tira(losSuelos(), firmeDe(q), (k) => { const t = town(); sueloCalle(t, quienes(t), k); hechos++; rehaz(); if (v) v.marca(null); pinta4(); }, 'suelos'); cuerpo.innerHTML = ''; cuerpo.append(T); enVista(T, x);
+      seg.innerHTML = ''; for (const [k, n] of L) { const b = h('button', { type: 'button', class: k === hasta ? 'on' : '', 'aria-pressed': k === hasta ? 'true' : 'false' }, n); tap(b, () => { hasta = k; senala(); pinta4(); }, 120); seg.append(b); }
+      nota.textContent = hasta === 'tipo' ? `Se cambian ${TODAS[tipo]} del pueblo.` : hasta === 'toda' ? 'Se cambia esta calle, de punta a punta.' : 'Se cambia solo el trozo que has tocado.'; atras1.disabled = !hechos;
+    };
+    abre('info', [cabeza(`Suelo: ${TIPOS[tipo].n.toLowerCase()}`, 'No cuesta nada', null, () => { if (v) v.marca(null); vuelve(); }), cuerpo, seg, nota, h('div', { class: 'pv-place pv-dejar' }, atras1, fuera)]); pinta4(); senala();
   }
   // Ponerle nombre a una calle. q: la que se ha tocado (js/pueblo-calles.js); vuelve: a su ficha
   function llamala(q, vuelve) {
@@ -219,5 +242,5 @@ export function creaObra({ vista, plana, abre, cierra, cabeza, act, iconos: I, c
   }
   // La calle o la plaza libre que hay en un punto, en metros
   const calleEn = (w) => { const t = town(); if (!w || !t.calles) return null; const c = trazado(t).red.calleEn(w[0], w[1]); return c ? c.id : null; };
-  return { iconos: IC, llave: (texto, fn) => llave(IC.rejilla, texto, false, fn), calles, casas: lasCasas, miCasa: laMia, ficha, calle, llamala, calleEn, paint, libre, lleva, suelta() { que = null; p = null; D = null; UI = null; mueve = null; undo = []; const v = vista(); if (v) { v.marca(null); v.frente(null); } }, get que() { return que; } };
+  return { iconos: IC, llave: (texto, fn) => llave(IC.rejilla, texto, false, fn), calles, casas: lasCasas, miCasa: laMia, ficha, calle, llamala, enlosa, conFirme, firmeDe, calleEn, paint, libre, lleva, suelta() { que = null; p = null; D = null; UI = null; mueve = null; undo = []; const v = vista(); if (v) { v.marca(null); v.frente(null); } }, get que() { return que; } };
 }

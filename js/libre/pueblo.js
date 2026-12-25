@@ -25,9 +25,9 @@ export class Pueblo {
 
   // ---- Calles ----
   // dedo: por dónde ha pasado el dedo, en metros. Devuelve cómo quedaría: { calles, nueva, quita } o { mal }
-  prueba(dedo, t, rejilla, sentido = 0) {
+  prueba(dedo, t, rejilla, sentido = 0, suelo = '') {
     const p = trazo(dedo, { t, rejilla }); if (!p) return { mal: 'corta' }; if (!this.mundo.calle && p.some((q) => Math.abs(q[0]) > LADO || Math.abs(q[1]) > LADO)) return { mal: 'fuera' };
-    const r = anade(this.d.calles, p, t, { rejilla, sentido, id: this.d.n, viejas: this.mundo.viejas, dura: (q) => this.d.casas.some((c) => !c.suelta && dist(centroDe(c.poly), q) < 22) }); if (r.mal) return r; const no = this.mundo.calle && this.mundo.calle(r.nueva); if (no) return { ...no, nueva: r.nueva }; const red = crearRed(r.calles, this.mundo.viejas); return { ...r, red, quita: this.d.casas.filter((c) => pisa(red, c.poly, this.red)) };
+    const r = anade(this.d.calles, p, t, { rejilla, sentido, suelo, id: this.d.n, viejas: this.mundo.viejas, dura: (q) => this.d.casas.some((c) => !c.suelta && dist(centroDe(c.poly), q) < 22) }); if (r.mal) return r; const no = this.mundo.calle && this.mundo.calle(r.nueva); if (no) return { ...no, nueva: r.nueva }; const red = crearRed(r.calles, this.mundo.viejas); return { ...r, red, quita: this.d.casas.filter((c) => pisa(red, c.poly, this.red)) };
   }
   traza(r) { this.apunta(); this.d.calles = copia(r.calles); this.d.n++; if (r.quita.length) this.d.casas = this.d.casas.filter((c) => !r.quita.some((q) => q.id === c.id)); this.rehace(); return this.d.calles[this.d.calles.length - 1]; }
   quitaCalle(id) { // las casas que daban a ella se quedan sin calle: se van también

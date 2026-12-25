@@ -27,12 +27,13 @@ import { baremo } from './baremo.js';
 import { creaObra } from './pueblo-obra.js';
 import { crearAccesos, metros } from './pueblo-accesos.js';
 import { claveDe } from './pueblo-favoritos.js';
-import { esPlaza, eje } from './libre/trazado.js';
+import { esPlaza, eje, TIPOS } from './libre/trazado.js';
 import { dentroDe } from './libre/solares.js';
 import { mide } from './libre/plazas.js';
 import { crearFichas } from './temas/ficha.js';
 import { trazado, cabeSuelto, arrima, huecoSuelto } from './pueblo-libre.js';
 import { nombreDeCalle } from './pueblo-calles.js';
+import { FIRMES, SUYO } from './libre/firmes.js';
 
 export { population, townTitle };
 const rv = () => Math.floor(Math.random() * 1000);
@@ -624,9 +625,9 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     const t = town(), i = y * N + x, kind = STREETS.find((k) => (t.st[k] || []).includes(i)); if (!kind) return;
     clearMarks(); if (view) view.select({ x, y, w: 1, d: 1 });
     spot = [x, y];
-    const n = nombreDeCalle(t, { i }), que = terrain(t).wet[i] ? 'Puente' : byId[kind].name;
-    openTray('info', [head(n || que, n ? que : kind === 'carretera' ? 'Por aquí circulan los coches' : 'Por aquí pasean los vecinos', thumbNow(kind)),
-      h('div', { class: 'pv-acts' }, act(I.draw, 'Trazar más', () => startPaint(kind)), act(I.erase, 'Borrar calles', () => obra.calles(kind, true)), act(I.pen, 'Nombre', () => obra.llamala({ i }, () => openStreet(x, y))), act(I.build, 'Construir al lado', () => openCatalog([x, y])))]);
+    const n = nombreDeCalle(t, { i }), f = obra.firmeDe({ i }), suyo = f === SUYO[kind], que = terrain(t).wet[i] ? 'Puente' : suyo ? byId[kind].name : `${TIPOS[kind].n} ${FIRMES[f].en}`;
+    openTray('info', [head(n || que, n ? que : kind === 'carretera' ? 'Por aquí circulan los coches' : 'Por aquí pasean los vecinos', thumbNow(suyo ? kind : `via:${kind}:${f}`)),
+      h('div', { class: 'pv-acts cinco' }, act(I.draw, 'Trazar más', () => { obra.conFirme(kind, f); startPaint(kind); }), act(I.erase, 'Borrar calles', () => obra.calles(kind, true)), act(obra.iconos.suelo, 'Suelo', () => obra.enlosa({ i }, () => openStreet(x, y))), act(I.pen, 'Nombre', () => obra.llamala({ i }, () => openStreet(x, y))), act(I.build, 'Construir al lado', () => openCatalog([x, y])))]);
   }
 
   // ---------- la ermita, en el campo ----------
@@ -753,7 +754,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
         h('p', {}, h('b', {}, 'Accesos directos: '), 'abajo están tu casa, tus favoritos y los sitios principales. En «Ver todos» salen los demás. Con la estrella marcas los favoritos.'),
         h('p', {}, h('b', {}, 'En primera persona: '), 'ves el pueblo como una vecina más. Arrastra para mirar, y toca el suelo o usa la palanca para andar. Si vas andando, otro toque te detiene. Con «Ir a un sitio» eliges adónde ir y vas sola, y con «Vista desde arriba» sigues el camino mirando el pueblo.'),
         h('p', {}, h('b', {}, 'Construir: '), 'elige en el catálogo, o toca un sitio libre, elige y arrastra el edificio hasta donde lo quieras. Toca uno ya hecho para girarlo, moverlo o quitarlo. A las iglesias, la ermita, las plazas, las tiendas y muchos más puedes ponerles nombre, al construirlos o después.'),
-        h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y trázala con el dedo, recta o en curva y hacia donde quieras. Con «Cuadrícula» se ajusta a las casillas, y con «Un solo sentido» los coches van solo en la dirección en que la dibujas. Toca una calle ya hecha para ponerle nombre, cambiarla o quitarla. El nombre se lee desde arriba y, al pasear, en un rótulo de azulejo en las esquinas.'),
+        h('p', {}, h('b', {}, 'Calles: '), 'elige un tipo y trázala con el dedo, recta o en curva y hacia donde quieras. Con «Cuadrícula» se ajusta a las casillas, y con «Un sentido» los coches van solo en la dirección en que la dibujas. En «Suelo» eliges si es de empedrado, de adoquines, de alquitrán, de losas o de tierra. Toca una calle ya hecha para ponerle nombre, cambiarle el suelo o quitarla. El nombre se lee desde arriba y, al pasear, en un rótulo de azulejo en las esquinas.'),
         h('p', {}, h('b', {}, 'Plazas: '), 'están con las calles. Rodea el sitio con el dedo y la plaza sale con esa forma, pegada a las calles y a las casas que tenga alrededor. Tócala después para cambiarle el suelo, los árboles o lo que va en medio, o para ponerle nombre. Dentro puedes poner quioscos, bancos y otras cosas pequeñas.'),
         h('p', {}, h('b', {}, 'Casas a medida: '), 'están en «Construir», «Casas». Arrastra a lo largo de una calle y salen casas pegadas, sin huecos, también en las curvas y en las esquinas. Toca una para entrar o para cambiarle el tejado, los colores, la puerta, las ventanas, los balcones, el patio o las plantas.'),
         h('p', {}, h('b', {}, 'Terreno: '), 'construyendo, toca el campo de alrededor para ampliar el pueblo hacia donde quieras. En «Terreno» también puedes hacer cerros y ríos. Las calles cruzan el agua con puentes.'),

@@ -5,9 +5,11 @@
 import * as THREE from './lib/three.min.js';
 
 let S = 256; // lado de cada textura, en puntos
-export const CAPAS = ['nada', 'cal', 'teja', 'madera', 'sillar', 'losa', 'hoja', 'hierba', 'tierra', 'empedrado', 'asfalto', 'mamposteria', 'paseo'];
+export const CAPAS = ['nada', 'cal', 'teja', 'madera', 'sillar', 'losa', 'hoja', 'hierba', 'tierra', 'empedrado', 'asfalto', 'mamposteria', 'paseo', 'adoquin', 'espiga', 'remiendos'];
 export const CAPA = Object.fromEntries(CAPAS.map((k, i) => [k, i]));
-const LADO = [1.7, 0.45, 0.176, 0.105, 0.26, 0.2, 0.16, 0.2, 0.32, 0.15, 0.22, 0.2, 0.3]; // lo que mide cada textura, en unidades del pueblo (0,1 = 1 m)
+const LADO = [1.7, 0.45, 0.176, 0.105, 0.26, 0.2, 0.16, 0.2, 0.32, 0.15, 0.22, 0.2, 0.3, 0.16, 0.16, 0.45]; // lo que mide cada textura, en unidades del pueblo (0,1 = 1 m)
+// Los adoquines van atravesados a la calle, así que su capa lleva también hacia dónde va ella: 64 direcciones en media vuelta, de la 16 en adelante
+export const girada = (capa, dx, dz) => 16 + (capa - CAPA.adoquin) * 64 + (((Math.round((Math.PI / (capa === CAPA.espiga ? 4 : 2) - Math.atan2(-dz, dx)) / Math.PI * 64) % 64) + 64) % 64);
 export const uPie = { value: 0 }, uDet = { value: null }, uLejosDet = { value: new THREE.Vector2(5, 13) }; // entre qué distancias se va el relieve
 { const t = new THREE.DataArrayTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; uDet.value = t; }
 
@@ -29,7 +31,12 @@ const mod = (a, n) => ((a % n) + n) % n, sm = (t) => t * t * (3 - 2 * t), cl = (
 function ruido(n, s) { const G = new Float32Array(n * n); for (let i = 0; i < n * n; i++) G[i] = H1(i % n, (i / n) | 0, s); return (u, v) => { const x = mod(u, 1) * n, y = mod(v, 1) * n, i = Math.floor(x), j = Math.floor(y), a = sm(x - i), b = sm(y - j), i1 = (i + 1) % n, j1 = (j + 1) % n; return (G[(j % n) * n + (i % n)] * (1 - a) + G[(j % n) * n + i1] * a) * (1 - b) + (G[j1 * n + (i % n)] * (1 - a) + G[j1 * n + i1] * a) * b; }; }
 function nubes(n, oct, s) { const L = []; for (let i = 0; i < oct; i++) L.push(ruido(n << i, s + i)); return (u, v) => { let a = 0.5, t = 0, w = 0; for (const f of L) { t += f(u, v) * a; w += a; a *= 0.5; } return t / w; }; }
 // Piedras sueltas: distancia al centro de la más cercana, a la junta, y un número por piedra
-function piedras(nx, ny, jit, s) { return (u, v) => { const x = mod(u, 1) * nx, y = mod(v, 1) * ny, i0 = Math.floor(x), j0 = Math.floor(y); let a = 9, b = 9, id = 0; for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const p = mod(i, nx), q = mod(j, ny), dx = i + 0.5 + (H1(p, q, s) - 0.5) * jit - x, dy = j + 0.5 + (H1(p, q, s + 1) - 0.5) * jit - y, d = Math.hypot(dx, dy); if (d < a) { b = a; a = d; id = H1(p, q, s + 2); } else if (d < b) b = d; } return [a, b - a, id]; }; }
+function piedras(nx, ny, jit, s) {
+  const X = new Float64Array(nx * ny), Y = new Float64Array(nx * ny), I = new Float64Array(nx * ny); for (let q = 0; q < ny; q++) for (let p = 0; p < nx; p++) { const k = q * nx + p; X[k] = 0.5 + (H1(p, q, s) - 0.5) * jit; Y[k] = 0.5 + (H1(p, q, s + 1) - 0.5) * jit; I[k] = H1(p, q, s + 2); }
+  return (u, v) => { const x = mod(u, 1) * nx, y = mod(v, 1) * ny, i0 = Math.floor(x), j0 = Math.floor(y); let a = 81, b = 81, id = 0; for (let j = j0 - 1; j <= j0 + 1; j++) { const q = (j < 0 ? j + ny : j >= ny ? j - ny : j) * nx; for (let i = i0 - 1; i <= i0 + 1; i++) { const k = q + (i < 0 ? i + nx : i >= nx ? i - nx : i), dx = i + X[k] - x, dy = j + Y[k] - y, d = dx * dx + dy * dy; if (d < a) { b = a; a = d; id = I[k]; } else if (d < b) b = d; } } a = Math.sqrt(a); return [a, Math.sqrt(b) - a, id]; };
+}
+// Un adoquín visto desde arriba: x, y dentro de él, lo que mide, su número y dos ruidos. Devuelve altura y tono
+const bloque = (x, y, w, h, id, n, g) => { const c = 0.2, dx = Math.max(0, c - x, x - w + c), dy = Math.max(0, c - y, y - h + c), k = 1 - paso(0.1, 0.19, Math.hypot(dx, dy)); return [k * 1.9 + n * 0.9 * k + g * 0.3, 0.5 + k * 0.42 + (id - 0.5) * 0.26 * k + (n - 0.5) * 0.22 + (g - 0.5) * 0.1]; };
 const DIB = {
   nada() { const f = nubes(3, 6, 3); return (u, v) => { const n = f(u, v); return [0, n * 2]; }; },
   cal() { const a = nubes(4, 5, 11), b = ruido(128, 17), c = nubes(12, 3, 21); return (u, v) => { const n = a(u, v), g = b(u, v), k = c(u, v * 0.5); return [n * 1.6 + k * 0.9 + g * 0.22, 0.93 + n * 0.1 + (g - 0.5) * 0.035 + (k - 0.5) * 0.04]; }; },
@@ -43,6 +50,12 @@ const DIB = {
   empedrado() { const a = piedras(12, 12, 0.72, 101), b = nubes(16, 3, 103), g = nubes(3, 3, 105); return (u, v) => { const [d, e, id] = a(u, v), k = paso(0.04, 0.24, e), n = b(u, v); return [k * 2.6 * (1.15 - d * 0.7) + n * 0.5, 0.58 + k * 0.4 + (id - 0.5) * 0.3 * k + (n - 0.5) * 0.16 + (g(u, v) - 0.5) * 0.16]; }; },
   asfalto() { const a = ruido(128, 111), b = nubes(4, 4, 113), c = ruido(200, 117); return (u, v) => { const r = a(u, v) * 0.6 + c(u, v) * 0.4; return [r * 0.9, 0.86 + (r - 0.5) * 0.4 + (b(u, v) - 0.5) * 0.24 + 0.08]; }; },
   paseo() { const a = nubes(8, 5, 65), b = ruido(120, 67); return (u, v) => { const y = v * 6, j = Math.floor(y), x = mod(u + H1(j, 4, 9), 1) * 4, i = Math.floor(x), fx = (x - i) / 4, fy = (y - j) / 6, d = Math.min(fx, 0.25 - fx, fy, 1 / 6 - fy), k = paso(0.0015, 0.006, d), t = a(u, v); return [k * 1.1 + t * 0.7 + b(u, v) * 0.2, 0.7 + k * 0.24 + (H1(i, j, 8) - 0.5) * 0.16 + (t - 0.5) * 0.24]; }; },
+  // Adoquines en hileras, a matajunta: ocho por hilera, de unos 20 × 10 cm, cada uno con su canto gastado
+  adoquin() { const a = nubes(8, 4, 131), b = ruido(128, 133), c = ruido(24, 137); return (u, v) => { const y = v * 16, j = Math.floor(y), x = mod(u + (j % 2) / 16 + (H1(j, 0, 21) - 0.5) * 0.03, 1) * 8, i = Math.floor(x), w = (c(u, v) - 0.5) * 0.05; return bloque((x - i) * 2 + w, y - j + w, 2, 1, H1(i, j, 23), a(u, v), b(u, v)); }; },
+  // Los mismos, en espiga: uno tumbado y otro de pie, en escalera
+  espiga() { const a = nubes(8, 4, 141), b = ruido(128, 143); return (u, v) => { const x = u * 16, y = v * 16, i = Math.floor(x), j = Math.floor(y), m = mod(i - j, 4), fx = x - i, fy = y - j; return m < 2 ? bloque(fx + m, fy, 2, 1, H1(mod(i - m, 16), j, 27), a(u, v), b(u, v)) : bloque(fy + 3 - m, fx, 2, 1, H1(i, mod(j - 3 + m, 16), 29), a(u, v), b(u, v)); }; },
+  // Alquitrán con años: grietas finas, algún remiendo y el árido a la vista
+  remiendos() { const a = ruido(128, 151), c = ruido(200, 153), b = nubes(3, 4, 155), g = piedras(5, 5, 1, 157), h = piedras(3, 3, 1, 161), o = nubes(10, 3, 159), P = [[0.12, 0.16, 0.2, 0.13], [0.62, 0.55, 0.16, 0.24]]; return (u, v) => { const r = a(u, v) * 0.6 + c(u, v) * 0.4, d = (o(u, v) - 0.5) * 0.1, e = (o(v, u) - 0.5) * 0.1, q = g(u + d, v + e)[1], s = h(u + e, v + d)[1], k = Math.min(paso(0.004, 0.045, q + (b(u, v) - 0.5) * 0.12), paso(0.004, 0.03, s)); let p = 0, l = 1; for (const [x, y, w, z] of P) { const t = Math.min(u - x, x + w - u, v - y, y + z - v) + d * 0.05; if (t > 0) p = 1; l = Math.min(l, paso(0, 0.006, Math.abs(t))); } if (p) { return [r * 0.5 + l * 0.5 + 0.4, 0.68 + (r - 0.5) * 0.22 + l * 0.05]; } return [r * 0.9 + k * 1.3 + l * 0.3, 0.6 + k * 0.32 + l * 0.05 + (r - 0.5) * 0.42 + (b(u, v) - 0.5) * 0.2]; }; },
   mamposteria() { const a = piedras(6, 9, 0.8, 121), b = nubes(12, 4, 123); return (u, v) => { const [d, e, id] = a(u, v), k = paso(0.05, 0.2, e), n = b(u, v); return [k * 2.4 * (1.1 - d * 0.4) + n * 1.2, 0.72 + k * 0.2 + (id - 0.5) * 0.34 * k + (n - 0.5) * 0.36]; }; },
 };
 let hecha = 0, haciendo = 0;
@@ -64,6 +77,12 @@ export function preparaDetalle(anis = 4, lado = 256, alAcabar = null) {
   if (hecha >= lado || haciendo >= lado) return; const pon = (D, l) => { const t = new THREE.DataArrayTexture(D, l, l, CAPAS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.needsUpdate = true; const v = uDet.value; uDet.value = t; v.dispose(); hecha = l; if (alAcabar) alAcabar(); };
   if (!hecha) { const g = capas(256); let r; do r = g.next(); while (!r.done); pon(r.value, 256); if (lado <= 256) return; } const g = capas(lado);
   haciendo = lado; (async () => { let r = { done: false }; while (!r.done) { const t = performance.now(); do r = g.next(); while (!r.done && performance.now() - t < 6); if (!r.done) await hueco(); } haciendo = 0; if (hecha < lado) pon(r.value, lado); })();
+}
+// Un retal de suelo visto desde arriba, para elegirlo por su dibujo. c: su color · w × h, en puntos
+export function retal(capa, c, w = 120, h = 72) {
+  const f = DIB[CAPAS[capa]](), k = 0.75 / w, g = document.createElement('canvas'); g.width = w; g.height = h; const x = g.getContext('2d'), I = x.createImageData(w, h), A = [], c0 = new THREE.Color(c), q = new THREE.Color(), n = w + 1; for (let j = 0; j <= h; j++) for (let i = 0; i < n; i++) A.push(f((i + 0.5) * k + 0.03, (j + 0.5) * k + 0.03));
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = A[j * n + i], d = (a[0] - A[j * n + i + 1][0] + a[0] - A[(j + 1) * n + i][0]) * 0.17, o = (j * w + i) * 4; q.copy(c0).multiplyScalar(cl(a[1] * (1 + cl(d, -0.4, 0.5)), 0, 1.6)); q.getRGB(q, THREE.SRGBColorSpace); I.data[o] = cl(q.r) * 255; I.data[o + 1] = cl(q.g) * 255; I.data[o + 2] = cl(q.b) * 255; I.data[o + 3] = 255; }
+  x.putImageData(I, 0, 0); return g.toDataURL('image/png');
 }
 export const detalleListo = () => hecha > 0 && !haciendo;
 
@@ -131,19 +150,19 @@ const VERT_B = `#include <begin_vertex>
 const FRAG_A = `#include <common>
 varying vec3 vPw, vNw; varying float vAlt; uniform float uPie; uniform vec2 uLejosDet; uniform mediump sampler2DArray uDet;
 const float LADO[ ${LADO.length} ] = float[ ${LADO.length} ]( ${LADO.map((v) => (1 / v).toFixed(4)).join(', ')} );
-vec3 relieve = vec3( 0.0 );
+vec3 relieve = vec3( 0.0 ); mat2 giro = mat2( 1.0 ); // giro: cuánto va torcida la textura, en los adoquines
 // Desde qué inclinación se pone la textura en planta: en el suelo, casi siempre, para que no haga remolinos en las lomas
 const float TUMBADA = __TUMBADA__;
 // El detalle de una capa sobre la cara: devuelve el tono y deja apuntada la inclinación. «alto» es la altura desde el suelo del edificio
 float deCerca( float capa, float alto, float fuerza ) {
 	vec3 n = normalize( vNw ); bool llano = n.y > TUMBADA; vec3 T = llano || n.y < - 0.985 ? vec3( 1.0, 0.0, 0.0 ) : normalize( vec3( n.z, 0.0, - n.x ) ), B = llano ? vec3( 0.0, 0.0, - 1.0 ) : cross( n, T ), p = vec3( vPw.x, alto, vPw.z );
-	int c = int( capa + 0.5 ); vec2 q = vec2( dot( p, T ), dot( p, B ) ) * LADO[ c ]; vec4 d = texture( uDet, vec3( q, float( c ) ) ); float lej = distance( vPw, cameraPosition );
+	int c = int( capa + 0.5 ); vec2 q = giro * vec2( dot( p, T ), dot( p, B ) ) * LADO[ c ]; vec4 d = texture( uDet, vec3( q, float( c ) ) ); float lej = distance( vPw, cameraPosition );
 	#ifdef FINO
 	if ( llano && ( c == 7 || c == 8 ) ) d = mix( d, texture( uDet, vec3( mat2( 0.8, 0.6, - 0.6, 0.8 ) * q * 0.37, float( c ) ) ), 0.5 ); // dos tamaños a la vez: así no se nota que se repite
 	#endif
 
 	float lejos = 1.0 - smoothstep( uLejosDet.x, uLejosDet.y, lej ), m = ( texture( uDet, vec3( q / LADO[ c ] * 0.55, 0.0 ) ).b * 2.0 - 1.0 ) * ( 1.0 - smoothstep( uLejosDet.y, uLejosDet.y * 3.0, lej ) );
-	relieve += ( viewMatrix * vec4( T * ( d.x - 0.5 ) + B * ( d.y - 0.5 ), 0.0 ) ).xyz * 2.2 * lejos * fuerza;
+	vec2 inc = ( d.xy - 0.5 ) * giro; relieve += ( viewMatrix * vec4( T * inc.x + B * inc.y, 0.0 ) ).xyz * 2.2 * lejos * fuerza;
 	return mix( 1.0, d.b * 2.0, 0.35 + 0.65 * lejos ) * ( 1.0 + m * 0.22 );
 }`;
 const FRAG_N = '#include <normal_fragment_maps>\n\tif ( uPie > 0.5 ) normal = normalize( normal + relieve );';
@@ -157,7 +176,8 @@ const LIN = (h) => new THREE.Color(h).toArray().map((v) => v.toFixed(4)).join(',
 // Edificios, árboles y mobiliario: la capa viene en el alfa del color. La cal, un poco gastada junto al suelo
 export const CERCA_PUEBLO = `		float capa = floor( vCapa + 0.5 ); if ( capa > 0.5 ) { diffuseColor.rgb *= deCerca( capa, vAlt, capa == 1.0 ? 0.45 : 1.0 ); if ( capa == 1.0 ) diffuseColor.rgb *= mix( vec3( 0.86, 0.82, 0.76 ), vec3( 1.0 ), smoothstep( 0.0, 0.07, vAlt + ( texture( uDet, vec3( vPw.xz * 1.3 + vPw.y, 0.0 ) ).b - 0.5 ) * 0.09 ) ); }`;
 // Suelo: donde no hay capa puesta, hierba o tierra según lo verde que sea
-export const CERCA_SUELO = `		float capa = floor( vCapa + 0.5 ); if ( capa > 0.5 ) {
+export const CERCA_SUELO = `		float capa = floor( vCapa + 0.5 ); if ( capa > 15.5 ) { float n = capa - 16.0, g = mod( n, 64.0 ) * 0.04908739; capa = 13.0 + floor( n / 64.0 ); giro = mat2( cos( g ), sin( g ), - sin( g ), cos( g ) ); }
+		if ( capa > 0.5 ) {
 			vec3 liso = capa == 9.0 ? vec3( ${LIN(0xC3B493)} ) : capa == 8.0 ? vec3( ${LIN(0xD4C198)} ) : capa == 12.0 ? vec3( ${LIN(0xE3D5B8)} ) : diffuseColor.rgb; // sin el ajedrezado con el que se ven desde arriba
 			float mx = max( diffuseColor.r, diffuseColor.g ), viv = smoothstep( 0.6, 0.72, 1.0 - diffuseColor.b / max( mx, 0.001 ) ) * step( 0.45, mx ); liso = mix( liso, diffuseColor.rgb, viv ); // el ladrillo y el albero de las plazas conservan su color
 			diffuseColor.rgb = mix( diffuseColor.rgb, liso, 0.8 ) * deCerca( capa, vPw.y, 1.0 );

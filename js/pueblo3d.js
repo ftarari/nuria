@@ -24,7 +24,7 @@ import { fuera } from './libre/casa-fuera.js';
 import { aGeo } from './libre/malla.js';
 import { crearRed } from './libre/trazado.js';
 import { cajaDe, pisadas } from './libre/casillas.js';
-import { sueloCalles } from './libre/suelos.js';
+import { sueloCalles, muestraDe } from './libre/suelos.js';
 import { HALF, PS, NP, K, cellX, toCell, hash2, smooth } from './pueblo-terreno.js';
 import { crearPaseo, camino } from './andar.js';
 import { calzada } from './pueblo-pie.js';
@@ -1013,12 +1013,12 @@ export function createView(host, opts = {}) {
   const solar0 = (x, w, f) => [[x, 0], [x + w, 0], [x + w, -f], [x, -f]];
   // La de una casa ya hecha: girada para que se le vea la fachada
   function thumbCasa(c) { const a = c.poly[0], b = c.poly[1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / l, uz = (b[1] - a[1]) / l; return fotoCasas([{ ...c, id: -1, suelta: 1, poly: c.poly.map((p) => { const x = p[0] - a[0], z = p[1] - a[1]; return [x * ux + z * uz, -x * uz + z * ux]; }) }]); }
-  function fotoCalle(t) { if (t === 'plaza') { const n = plazaDeMuestra(calleMat, cityMat), u = retrata(n.grupo, n.w, n.d, n.alto, 0.72); for (const m of n.grupo.children) m.geometry.dispose(); return u; } const L = [{ id: 1, p: [[-11, 0], [11, 0]], t }], red = crearRed(L), { malla } = sueloCalles(L, red, red.contornos('f'), calleMat); const u = retrata(malla, 2.1, 2.1, 0, 0.62); malla.geometry.dispose(); return u; }
+  function fotoCalle(t, k = '') { if (t === 'plaza') { const n = plazaDeMuestra(calleMat, cityMat), u = retrata(n.grupo, n.w, n.d, n.alto, 0.72); for (const m of n.grupo.children) m.geometry.dispose(); return u; } const L = [{ id: 1, p: [[-11, 0], [11, 0]], t, ...(k ? { k } : {}) }], red = crearRed(L), { malla } = sueloCalles(L, red, red.contornos('f'), calleMat); const u = retrata(malla, 2.1, 2.1, 0, 0.62); malla.geometry.dispose(); return u; }
   // La casa propia: como está en el pueblo o, si aún no está, como quedaría
   function thumbHogar() { const o = T.objs.find((q) => q.L && q.L.hog), c = (T.hogar && hayPlano(T.hogar.c) && T.hogar.c) || 'casita', { w, d } = solarDe(c); return thumbCasa(o ? o.L : { ...aspecto(c), hog: c, id: -1, nf: 1, suelta: 1, poly: solar0(0, w, d) }); }
   function thumb(id, v = 0, mini = false) {
     if (id === 'hogar') return thumbHogar();
-    const de = id.split(':'); if (de[0] === 'via' || de[0] === 'modelo' || id === 'casas') { if (!thumbCache.has(id)) thumbCache.set(id, de[0] === 'via' ? fotoCalle(de[1]) : fotoCasas(id === 'casas' ? [[-9, 6, 1], [-3, 6.6, 0], [3.6, 5.8, 2]].map(([x, w, m], i) => ({ ...MODELOS[m].o, id: -2 - i, sem: 5 + i * 7, poly: solar0(x, w, 9), nf: 1, ...(i === 1 ? { cal: 2 } : {}) })) : [{ ...MODELOS[+de[1]].o, id: -1, sem: 9, poly: solar0(0, 8, 9), nf: 1, suelta: 1 }])); return thumbCache.get(id); }
+    const de = id.split(':'); if (de[0] === 'suelo') { if (!thumbCache.has(id)) thumbCache.set(id, muestraDe(de[1])); return thumbCache.get(id); } if (de[0] === 'via' || de[0] === 'modelo' || id === 'casas') { if (!thumbCache.has(id)) thumbCache.set(id, de[0] === 'via' ? fotoCalle(de[1], de[2]) : fotoCasas(id === 'casas' ? [[-9, 6, 1], [-3, 6.6, 0], [3.6, 5.8, 2]].map(([x, w, m], i) => ({ ...MODELOS[m].o, id: -2 - i, sem: 5 + i * 7, poly: solar0(x, w, 9), nf: 1, ...(i === 1 ? { cal: 2 } : {}) })) : [{ ...MODELOS[+de[1]].o, id: -1, sem: 9, poly: solar0(0, 8, 9), nf: 1, suelta: 1 }])); return thumbCache.get(id); }
     const key = id + (byId[id].caras && v >= 1000 ? `:${Math.floor(v / 1000)}` : '') + (mini ? ':m' : ''); if (thumbCache.has(key)) return thumbCache.get(key);
     const b = byId[id]; let g, w, d, hgt;
     if (b.street) { // un trocito de calle en ángulo

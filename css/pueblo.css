@@ -80,7 +80,7 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .btn.pv-act.pv-grow{border-color:var(--gold);color:var(--gold-ink,var(--gold))}
 .pv-acts{grid-template-columns:repeat(auto-fit,minmax(66px,1fr))}
 .pv-tray input+.pv-seg,.pv-tray input+.btn+.pv-seg{margin-top:10px}
-.pv-acts.cinco{grid-template-columns:repeat(6,1fr)}.pv-acts.cinco>*{grid-column:span 2}.pv-acts.cinco>:nth-child(n+4){grid-column:span 3}
+.pv-acts.seis{grid-template-columns:repeat(3,1fr)}.pv-acts.cinco{grid-template-columns:repeat(6,1fr)}.pv-acts.cinco>*{grid-column:span 2}.pv-acts.cinco>:nth-child(n+4){grid-column:span 3}
 .pv-act span{line-height:1.15}
 .pv-kinds{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
 .pv-kind{display:flex;flex-direction:column;align-items:center;gap:1px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);padding:4px 2px 7px;font-size:.84rem;font-weight:700;line-height:1.15}
@@ -104,6 +104,8 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .pv-llave{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px 0 11px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--ink);font-size:.92rem;font-weight:650}
 .pv-llave svg{width:20px;height:20px;color:var(--muted)}
 .pv-llave.on{background:var(--green-soft);border-color:var(--green);color:var(--green)}.pv-llave.on svg{color:inherit}
+.pv-llaves.tres{gap:6px}.pv-llaves.tres .pv-llave{padding:0 12px 0 9px;gap:5px}@media (max-width:429px){.pv-llaves.tres{flex-wrap:nowrap;gap:5px}.pv-llaves.tres .pv-llave{padding:0 10px 0 8px;white-space:nowrap}}@media (max-width:379px){.pv-llaves.tres .pv-llave{padding:0 8px 0 6px;font-size:.88rem;gap:4px}}
+.pv-tira.suelos{margin-bottom:10px}.pv-tira.suelos .pv-kind{width:84px;padding:4px 4px 7px;gap:5px;line-height:1.12}.pv-tira.suelos .pv-kind img{width:100%;height:44px;border-radius:10px;object-fit:cover}
 .pv-llaves.una{flex-wrap:nowrap}.pv-llaves.una .pv-llave{padding:0 11px 0 9px;gap:5px;flex:none}.pv-llaves.una .pv-seg button{padding:0 6px}
 .pv-seg{display:flex;flex:1 1 auto;gap:2px;background:var(--track);border-radius:14px;padding:3px}
 .pv-seg button{flex:1 1 auto;min-height:38px;padding:0 9px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:.92rem;font-weight:650;white-space:nowrap}
@@ -126,6 +128,7 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 @media (min-width:700px){.pv-tira .pv-kind{width:75px}}
 @media (max-height:760px){.pv-tray.m-paint{max-height:min(66dvh,520px)}}
 @media (min-width:700px){.pv-tira,.pv-fichas{flex-wrap:wrap;overflow:visible}.pv-tray.m-fachada{max-height:min(52dvh,500px)}}
+@media (min-width:700px){.pv-tray .pv-tira.suelos{display:grid;grid-template-columns:repeat(8,1fr);overflow:visible}.pv-tira.suelos .pv-kind{width:auto;font-size:.8rem}}
 @media (min-width:700px) and (max-height:760px){.m-paint .pv-tira{flex-wrap:nowrap;overflow-x:auto}}
 
 /* ajustes del pueblo */

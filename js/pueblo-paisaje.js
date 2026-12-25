@@ -3,7 +3,8 @@
 // El mundo se dibuja por trozos de 24 × 24 casillas: al construir solo se rehace el trozo que cambia.
 import * as THREE from './lib/three.min.js';
 import { Builder, olive, oak, pine, bush, model } from './pueblo-modelos.js';
-import { cerca, cieloDeCerca, sombraDeHojas, CERCA_SUELO, CAPA, REFLEJO, uCielo, uSol, uSolCol } from './pueblo-cerca.js';
+import { firmesDe } from './libre/firmes.js';
+import { cerca, cieloDeCerca, sombraDeHojas, CERCA_SUELO, CAPA, girada, REFLEJO, uCielo, uSol, uSolCol } from './pueblo-cerca.js';
 import { menos } from './libre/casillas.js';
 import { N, CELL, HALF, PS, NP, K, WATER_Y, BED_Y, heightAt, cornerH, cellX, parcelOf, parcelXY, hash2, vnoise, fbm, smooth, terrain } from './pueblo-terreno.js';
 
@@ -90,20 +91,22 @@ export class Soup { // triángulos sueltos con color
 // ---------------- Calles ----------------
 // list: [[x, y, tipo]]; at(x, y) dice qué hay en una casilla (o null); h(x, z), la altura del suelo. lite: de lejos, un cuadro por casilla
 const ST = { camino: { de: 'tierra', y: 0.011, n: 2, c: [0xD9C79F, 0xD0BC90], j: 0.05 }, calle: { de: 'empedrado', y: 0.015, n: 3, c: [0xC9BB9C, 0xBDAC8A], j: 0.08, curb: 0xE4DDCF }, paseo: { de: 'paseo', y: 0.017, n: 2, c: [0xEADFC8, 0xDCCBA8], j: 0.03, curb: 0xBDA983 }, carretera: { de: 'asfalto', y: 0.015, n: 1, c: [0x66676A, 0x66676A], j: 0.05, curb: 0xBDB8AC } };
+// Lo mismo, con otro suelo (js/libre/firmes.js). gira: los adoquines van atravesados a la calle
+const ST2 = { tierra: { de: 'tierra', c: [0xD9C79F, 0xD0BC90], j: 0.05 }, empedrado: { de: 'empedrado', c: [0xC9BB9C, 0xBDAC8A], j: 0.08, n: 3 }, losas: { de: 'paseo', c: [0xEADFC8, 0xDCCBA8], j: 0.03 }, adoquin: { de: 'adoquin', c: [0xA3A29E, 0xA3A29E], j: 0.02, gira: 1 }, tostado: { de: 'adoquin', c: [0xB9A083, 0xB9A083], j: 0.02, gira: 1 }, espiga: { de: 'espiga', c: [0xB07F69, 0xB07F69], j: 0.02, gira: 1 }, alquitran: { de: 'asfalto', c: [0x66676A, 0x66676A], j: 0.05, raya: 1 }, gastado: { de: 'remiendos', c: [0x92908B, 0x92908B], j: 0.04, raya: 1 } };
 const zero = () => 0;
-export function streetMesh(list, at, mat, h = zero, lite = false) {
+export function streetMesh(list, at, mat, h = zero, lite = false, firme = null) { // firme(x, y): qué suelo lleva la casilla, si no es el de siempre
   const S = new Soup(), col = new THREE.Color();
   const q4 = (x0, z0, x1, z1, y, c, f = 1) => { col.set(c); const a = [x0, h(x0, z0) + y, z0], b = [x0, h(x0, z1) + y, z1], d = [x1, h(x1, z1) + y, z1], e = [x1, h(x1, z0) + y, z0]; S.tri(a, b, d, col, f); S.tri(a, d, e, col, f); };
   const wall = (ax, az, bx, bz, y, c) => { col.set(c); const p = h(ax, az), q = h(bx, bz); S.quad([ax, p + y, az], [ax, p, az], [bx, q, bz], [bx, q + y, bz], col, 0.86); };
   const box = (x0, z0, x1, z1, y, c) => { q4(x0, z0, x1, z1, y, c); wall(x0, z1, x1, z1, y, c); wall(x1, z0, x0, z0, y, c); wall(x1, z1, x1, z0, y, c); wall(x0, z0, x0, z1, y, c); };
   for (const [x, y, k] of list) {
-    const s = ST[k], x0 = cellX(x) - CELL / 2, z0 = cellX(y) - CELL / 2, x1 = x0 + CELL, z1 = z0 + CELL, W = 0.05, H = 0.032;
+    const f2 = firme && ST2[firme(x, y)], s = f2 ? { ...ST[k], n: 1, ...f2 } : ST[k], x0 = cellX(x) - CELL / 2, z0 = cellX(y) - CELL / 2, x1 = x0 + CELL, z1 = z0 + CELL, W = 0.05, H = 0.032;
     if (lite) { q4(x0, z0, x1, z1, s.y + 0.012, s.c[(x + y) % 2], 1 + (hash2(x, y, 12) - 0.5) * s.j); continue; }
     const n = at(x, y - 1), b = at(x, y + 1), e = at(x + 1, y), w = at(x - 1, y);
     const i0 = !s.curb && !w ? 0.05 : 0, i1 = !s.curb && !e ? 0.05 : 0, j0 = !s.curb && !n ? 0.05 : 0, j1 = !s.curb && !b ? 0.05 : 0;
-    S.capa = CAPA[s.de]; const xa = x0 + i0, xb = x1 - i1, za = z0 + j0, zb = z1 - j1, nn = Math.max(s.n, h === zero ? 1 : 1);
+    S.capa = CAPA[s.de]; if (s.gira) { const va = (a, b) => { let m = 0; for (const g of [-1, 1]) for (let q = 1; q < 6 && at(x + a * g * q, y + b * g * q); q++) m++; return m; }, ew = va(1, 0) > va(0, 1); S.capa = girada(S.capa, ew ? 1 : 0, ew ? 0 : 1); } const xa = x0 + i0, xb = x1 - i1, za = z0 + j0, zb = z1 - j1, nn = Math.max(s.n, h === zero ? 1 : 1);
     for (let a = 0; a < nn; a++) for (let c = 0; c < nn; c++) q4(lerp(xa, xb, a / nn), lerp(za, zb, c / nn), lerp(xa, xb, (a + 1) / nn), lerp(za, zb, (c + 1) / nn), s.y, s.c[(x * nn + a + y * nn + c) % 2], 1 + (hash2(x * 5 + a, y * 5 + c, 12) - 0.5) * 2 * s.j);
-    if (k === 'carretera') { const ns = n === k || b === k, ew = e === k || w === k, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (ns && !ew) q4(mx - 0.012, mz - 0.13, mx + 0.012, mz + 0.13, s.y + 0.004, 0xEDE9DF); else if (ew && !ns) q4(mx - 0.13, mz - 0.012, mx + 0.13, mz + 0.012, s.y + 0.004, 0xEDE9DF); }
+    if (k === 'carretera' && (!f2 || f2.raya)) { S.capa = CAPA.asfalto; const ns = n === k || b === k, ew = e === k || w === k, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2; if (ns && !ew) q4(mx - 0.012, mz - 0.13, mx + 0.012, mz + 0.13, s.y + 0.004, 0xEDE9DF); else if (ew && !ns) q4(mx - 0.13, mz - 0.012, mx + 0.13, mz + 0.012, s.y + 0.004, 0xEDE9DF); }
     if (!s.curb) continue; S.capa = CAPA.losa;
     if (!n) box(x0, z0, x1, z0 + W, H, s.curb); if (!b) box(x0, z1 - W, x1, z1, H, s.curb);
     if (!w) box(x0, z0, x0 + W, z1, H, s.curb); if (!e) box(x1 - W, z0, x1, z1, H, s.curb);
@@ -156,7 +159,7 @@ const GORDO = { olive: 0.035, oak: 0.03, pine: 0.025, alamo: 0.02, rock: 0.06, a
 export function createLandscape(scene, { cityMat, landMat }) {
   const group = new THREE.Group(); scene.add(group);
   const waterMat = makeWaterMat(), stoneMat = landMat, sombraHojas = sombraDeHojas(); let fino = 0; // fino: suelo suave (niveles altos de calidad)
-  let g = null, map = null, base = [], T = null, seed = 1, H = null, via = new Set();
+  let g = null, map = null, base = [], T = null, seed = 1, H = null, via = new Set(), firmes = new Map(); // firmes: las casillas de calle con otro suelo
   let exits = []; // por dónde siguen, fuera del mundo, el río y los caminos: { x, z, dx, dz, w, water }
 
   const inWorld = (x, z) => Math.abs(x) <= HALF && Math.abs(z) <= HALF;
@@ -340,13 +343,13 @@ export function createLandscape(scene, { cityMat, landMat }) {
     for (let y = y0; y < y0 + CH; y++) for (let x = x0; x < x0 + CH; x++) { const i = y * N + x, c = map[i], out = !c && via.has(i), k = c < 0 ? KINDS[-c - 1] : null; if (!k && !out) continue; if (k) list.push([x, y, k]); if (g.wet[i]) bridge(S, x, y, k || 'camino'); }
     if (!list.length) return [null, null, S.mesh(stoneMat)];
     const h = (x, z) => heightAt(H, x, z);
-    return [streetMesh(list, stAt, landMat, h), streetMesh(list, stAt, landMat, h, true), S.mesh(stoneMat)];
+    const f = firmes.size ? (x, y) => firmes.get(y * N + x) : null; return [streetMesh(list, stAt, landMat, h, false, f), streetMesh(list, stAt, landMat, h, true, f), S.mesh(stoneMat)];
   }
   // Firma de lo que se ve en un trozo (con una casilla de margen): si no cambia, no se rehace
   function signature(ch) {
     let a = 7, b = 11; const mix = (v) => { a = (Math.imul(a, 31) + v) | 0; b = (Math.imul(b ^ v, 16777619) + 3) | 0; };
     for (let y = Math.max(0, ch.cy * CH - 2); y < Math.min(N, ch.cy * CH + CH + 2); y++) for (let x = Math.max(0, ch.cx * CH - 2); x < Math.min(N, ch.cx * CH + CH + 2); x++) {
-      const i = y * N + x, c = map[i]; mix(c > 0 ? 1000 + Math.round(base[c - 1] * 1000) + (T.objs[c - 1].b === 'plaza' ? 7e5 : 0) + (T.objs[c - 1].x * 13 + T.objs[c - 1].y) * 1e4 : c); mix((g.wet[i] ? 1 : 0) + (g.mine(x, y) ? 2 : 0) + (via.has(i) ? 4 : 0) + (libre && libre.tapa && libre.tapa[i] ? 16 : 0) + (abierto && abierto(i) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => g.mine(x + p, y + q) !== g.mine(x, y)) ? 8 : 0));
+      const i = y * N + x, c = map[i]; if (firmes.has(i)) for (const v of firmes.get(i)) mix(v.charCodeAt(0)); mix(c > 0 ? 1000 + Math.round(base[c - 1] * 1000) + (T.objs[c - 1].b === 'plaza' ? 7e5 : 0) + (T.objs[c - 1].x * 13 + T.objs[c - 1].y) * 1e4 : c); mix((g.wet[i] ? 1 : 0) + (g.mine(x, y) ? 2 : 0) + (via.has(i) ? 4 : 0) + (libre && libre.tapa && libre.tapa[i] ? 16 : 0) + (abierto && abierto(i) && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([p, q]) => g.mine(x + p, y + q) !== g.mine(x, y)) ? 8 : 0));
       if (libre && libre.corte && libre.corte.has(i)) for (const q of libre.corte.get(i)) { if (q.o) mix(Math.round(q.y * 1000)); for (const p of q.poly) mix(Math.round(p[0] * 9 + p[1] * 131)); }
       if (!(x % 2) && !(y % 2)) mix(H[(y / 2) * K + x / 2] + 9);
     }
@@ -527,7 +530,7 @@ export function createLandscape(scene, { cityMat, landMat }) {
     // ¿Hay un tronco o una piedra a menos de r de (x, z)? Para no atravesarlos paseando
     tronco(x, z, r) { const a = Math.floor((x + FAR_TREES) / TILE), b = Math.floor((z + FAR_TREES) / TILE), tl = a >= 0 && b >= 0 && a < NT ? tiles[b * NT + a] : null; if (!tl || !tl.L) return false; for (const k in GORDO) { const L = tl.L[k]; if (L) for (let i = 0; i < L.length; i += 16) if (Math.abs(L[i + 12] - x) < 0.12 && Math.abs(L[i + 14] - z) < 0.12 && Math.hypot(L[i + 12] - x, L[i + 14] - z) < r + GORDO[k]) return true; } return false; },
     // t: pueblo · m: mapa de casillas · b: altura de cada edificio. Rehace solo lo que cambia; true si ha cambiado algo
-    update(t, m, b, l = null) { T = t; libre = l; map = m; base = b; g = terrain(t); H = g.H; seed = (t.campo && t.campo.s) | 0; via = new Set(t.via || []); updateFar(); updateVia(); const n = updateChunks(); extra = null; return updateTiles() + n > 0; },
+    update(t, m, b, l = null) { T = t; libre = l; map = m; base = b; g = terrain(t); H = g.H; seed = (t.campo && t.campo.s) | 0; via = new Set(t.via || []); firmes = firmesDe(t); updateFar(); updateVia(); const n = updateChunks(); extra = null; return updateTiles() + n > 0; },
     // Alturas y agua de prueba mientras se da forma al terreno (sin guardar)
     // f(i): casillas en las que hay algo de una fiesta · abre(i): aquellas en las que, además, se abre la tapia
     tapa(f, abre = null) { tapado = f; const era = abierto; abierto = abre; return updateTiles() + (abre || era ? updateChunks() : 0) > 0; },

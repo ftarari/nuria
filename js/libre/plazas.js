@@ -6,7 +6,7 @@ import { areaDe, dentroDe } from './solares.js';
 import { callesViejas, casillaDe, centroCas, cajaDe } from './casillas.js';
 import { N } from '../pueblo-terreno.js';
 
-export const SUELOS = [['Losas', 'losa'], ['Empedrado', 'empedrado'], ['Albero', 'albero'], ['Ladrillo', 'ladrillo']];
+export const SUELOS = [['Losas', 'losa'], ['Empedrado', 'empedrado'], ['Albero', 'albero'], ['Ladrillo', 'ladrillo'], ['Adoquín gris', 'adoquin'], ['Adoquín tostado', 'tostado'], ['Adoquín en espiga', 'espiga']];
 export const ARBOLES = [['Naranjos', 'naranjo'], ['Cipreses', 'cipres'], ['Encinas', 'encina'], ['Sin árboles', 'no']];
 export const CENTROS = [['Un árbol grande', 'arbol'], ['Una fuente', 'fuente'], ['Un templete', 'templete'], ['Una estatua', 'estatua'], ['Nada', 'no']];
 const MENOR = 55, MAYOR = 9000; // lo que puede medir, en metros cuadrados

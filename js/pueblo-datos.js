@@ -7,6 +7,7 @@ import { suyas, pisadas, deCalle, rozaCalle, cajaDe, casillaDe } from './libre/c
 import { TIPOS, largo, eje, esPlaza } from './libre/trazado.js';
 import { areaDe, dentroDe, convexo, solape } from './libre/solares.js';
 import { mide, cabeCentro } from './libre/plazas.js';
+import { ORDEN, conLicencia } from './mision-datos.js';
 import { ERMITA, K_ERMITA, EW, ED, recinto, enErmita, susParcelas, cabeErmita, sitioErmita } from './pueblo-campo.js';
 import { lee as leeFavs, escribe as escribeFavs } from './pueblo-favoritos.js';
 
@@ -390,7 +391,7 @@ export function town() {
 }
 export function saveTown(t) {
   t.peak = Math.max(t.peak || 0, population(t));
-  for (const b of BUILD) if (b.need && b.need <= t.peak && !t.open.includes(b.id)) t.open.push(b.id);
+  for (const b of BUILD) if (b.need && b.need <= t.peak && !conLicencia(b.id) && !t.open.includes(b.id)) t.open.push(b.id); // las tiendas y los servicios se abren con la misión (mision.js)
   escribeFavs(t); set('pueblo', t);
 }
 
@@ -606,9 +607,19 @@ export function setField(t, kind) {
 }
 
 // ---------------- Construir, mover y quitar ----------------
+// Las tiendas y los servicios llegan con la misión del pueblo, uno al día (mision.js). En los ajustes del pueblo se pueden abrir todos
+export { conLicencia };
+export const todoAbierto = () => (get('settings', null) || {}).tiendas === 'todas';
+// Lo que falta por abrir, en el orden en que llega. Primero, lo que ya se ha anunciado en la misión de hoy; y si el pueblo no puede crecer por
+// falta de un servicio que está cerrado, ese pasa delante
+export function cola(t) {
+  if (todoAbierto()) return []; const l = ORDEN.filter((id) => !t.open.includes(id) && !(id === ERMITA ? t.ermita : t.objs.some((o) => o.b === id))), m = t.encargos && t.encargos.mis, dicho = m && !m.h && l.includes(m.abre) ? m.abre : null;
+  const g = dicho ? null : growth(t), pide = g && g.miss && capacity(t) >= g.cap && !g.miss.any.some((id) => !conLicencia(id) || t.open.includes(id)) ? l.find((id) => g.miss.any.includes(id)) : null, x = dicho || pide;
+  return x ? [x, ...l.filter((id) => id !== x)] : l;
+}
 export function statusOf(b, t) {
   const pop = population(t), have = b.street ? 0 : b.campo ? (t.ermita ? 1 : 0) : t.objs.filter((o) => o.b === b.id).length, p = price(b, t);
-  if (b.need > pop && !t.open.includes(b.id)) return { ok: false, lock: true, why: `Con ${b.need} vecinos`, long: `Se desbloquea cuando el pueblo tenga ${b.need} vecinos (ahora tiene ${pop}).` };
+  if (conLicencia(b.id)) { if (!t.open.includes(b.id) && !have && !todoAbierto()) { const n = cola(t).indexOf(b.id); return { ok: false, lock: true, why: !n ? 'Con la misión' : n < 10 ? `En ${n + 1} misiones` : 'Más adelante', long: `Llega con la misión del pueblo, que abre una tienda o un servicio al día. ${!n ? 'Es lo próximo que se abre.' : n < 10 ? `Antes ${n === 1 ? 'hay otra' : `hay otras ${n}`}.` : 'Todavía le queda bastante.'}` }; } } else if (b.need > pop && !t.open.includes(b.id)) return { ok: false, lock: true, why: `Con ${b.need} vecinos`, long: `Se desbloquea cuando el pueblo tenga ${b.need} vecinos (ahora tiene ${pop}).` };
   if (b.max && have >= b.max) return { ok: false, full: true, why: b.max === 1 ? 'Ya la tienes' : `Ya tienes ${b.max}`, long: b.max === 1 ? 'Solo puede haber uno en el pueblo, y ya está puesto.' : `Solo puede haber ${b.max} en el pueblo.` };
   if (!b.street && t.plata < p) return { ok: false, poor: true, why: String(p), long: `${p - t.plata === 1 ? 'Te falta 1 moneda' : `Te faltan ${p - t.plata} monedas`}. Juega un poco más y vuelve.` };
   return { ok: true };

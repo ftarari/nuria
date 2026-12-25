@@ -213,6 +213,7 @@ export async function separa() {
   const st = lo(); if (!st) return; if (corre) await corre;
   const x = lo() || st; set('unionAntes', { s: x.s, b: x.b, y: x.y, e: x.e }); del('union'); memoria = null; hay = false; que = '';
   try { const r = await caja.lee(x.s); if (r && !(mayor(r.c.v, VERSION))) await caja.pon(x.s, r.n + 1, { ...r.c, u: caja.marcaNueva(), a: aparato(), q: (r.c.q || []).filter((y) => y.a !== aparato()) }); } catch (e) { /* seguirá saliendo en la lista de los otros */ }
+  try { await (await import('./cosas.js')).sal(x.s); } catch (e) { console.warn('unión', e); } // y deja de pasar las fotos, la música y las partituras
   di();
 }
 export const copias = bd.copias;

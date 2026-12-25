@@ -10,10 +10,6 @@
 .games.many .gcard.cerrado .en-foto{width:28px;height:28px}
 .games.many .en-foto>i.can-c{width:17px;height:17px;right:-4px;bottom:-4px;border-width:1.5px}
 .games.many .en-foto>i.can-c svg{width:10px;height:10px}
-.sduo .gcard.cerrado .gtop{position:relative}
-.sduo .gcard.cerrado .en-foto{position:absolute;right:-8px;bottom:-8px;width:26px;height:26px}
-.sduo .en-foto>i.can-c{width:16px;height:16px;border-width:1.5px}
-.sduo .en-foto>i.can-c svg{width:9px;height:9px}
 .gplus.gnuevo{color:#fff;background:var(--fill,var(--green))}
 @media (max-height:675px){.games.many .gcard.cerrado .en-foto{width:25px;height:25px}}
 

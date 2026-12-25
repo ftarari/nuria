@@ -1,13 +1,14 @@
-// Los retales: lo que dan los juegos de mesa, los de cartas y Ferrocarriles del Sur. No sirven en el pueblo, que se construye con las
+// Los carretes: lo que dan los juegos de mesa, los de cartas y Ferrocarriles del Sur. No sirven en el pueblo, que se construye con las
 // monedas de los demás juegos: son para la ropa y los complementos de los personajes. Son de quien juega, no de cada pueblo.
+// Hasta la 9.1 se llamaban «retales»: así siguen en el código y en lo guardado, para que no se pierda lo ganado; en pantalla, siempre «carretes».
 //   lo que vale una partida = lo larga que es × el rival · de eso se gana una parte según el resultado
 import { get, set } from './store.js';
 import { LENGTHS, lengthFor, PER_LEVEL, RIVAL_LV, DUO_LV, num, fila } from './monedas.js';
 
 // La ropa se consigue en el editor de personajes (js/personajes.js; los precios, en js/personajes-datos.js)
 export const ARMARIO = true;
-export const RETAL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g transform="rotate(-9 12 12)"><path d="M3.5 5l1.7-1.6L6.9 5l1.7-1.6L10.3 5 12 3.4 13.7 5l1.7-1.6L17.1 5l1.7-1.6L20.5 5v14l-1.7 1.6L17.1 19l-1.7 1.6L13.7 19 12 20.6 10.3 19l-1.7 1.6L6.9 19l-1.7 1.6L3.5 19z" fill="#CC4B36"/><path d="M8 4.3h3.2v15.4H8zM14 4.3h3.2v15.4H14zM3.5 7.5h17v3.2h-17zM3.5 13.5h17v3.2h-17z" fill="#FFF1DC" fill-opacity=".36"/></g></svg>';
-export const retalesTxt = (n) => `${num(n)} ${n === 1 ? 'retal' : 'retales'}`;
+export const RETAL = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><g transform="rotate(-14 12 12)"><path d="M17 14.800c3.600.2 5 2.400 3.600 5.400" fill="none" stroke="#CC4B36" stroke-width="1.500" stroke-linecap="round"/><path d="M6.300 5.500h11.400v13H6.300z" fill="#CC4B36"/><path d="M6.300 9.700l11.400-1.900M6.300 12.900l11.400-1.900M6.300 16.100l11.400-1.900" stroke="#FFF1DC" stroke-opacity=".55" stroke-width="1.300"/><rect x="4" y="2" width="16" height="4.300" rx="1.700" fill="#B67B42"/><rect x="4" y="17.700" width="16" height="4.300" rx="1.700" fill="#B67B42"/></g></svg>';
+export const retalesTxt = (n) => `${num(n)} ${n === 1 ? 'carrete' : 'carretes'}`;
 export const PARA_QUE = ARMARIO ? 'Con ellos se consiguen ropa y complementos para tus personajes, en el pueblo.' : 'Se guardan para la ropa y los complementos de tus personajes, que llegarán en una versión próxima.';
 
 // ---------------- Los que hay ----------------
@@ -34,6 +35,6 @@ export function premioRetales({ secs, rival, name, mine, other }) {
   return { n, value, part, tiene: gana(n), duel: !rival ? 'Partida jugada' : mine > other ? 'Victoria' : mine === other ? 'Empate' : 'Derrota', what: rival ? `Partida contra ${name}` : 'Partida entre personas' };
 }
 export function cuadroRetales(r) {
-  if (!r.n) return `<div class="reward rw none"><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`)}</div><p>Esta vez sin retales: se ganan al vencer o al quedar cerca del rival.</p></div>`;
+  if (!r.n) return `<div class="reward rw none"><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`)}</div><p>Esta vez sin carretes: se ganan al vencer o al quedar cerca del rival.</p></div>`;
   return `<div class="reward rw"><div class="rw-top">${RETAL}<b>+${retalesTxt(r.n)}</b></div><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`, 'dim')}${fila(`${r.duel} (${r.part} %)`, num(r.n))}${fila('Tienes en total', num(r.tiene))}</div></div>`;
 }

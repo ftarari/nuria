@@ -7,6 +7,7 @@ import { NUBE } from './nube.js';
 let base = NUBE;
 export const usarNube = (dir) => { base = dir; }; // para las pruebas
 export const hayNube = () => !!base;
+export const direccion = (ruta) => `${base}/${ruta}.json`;
 
 const LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin las que se confunden: I, L, O, 0 y 1
 export const codigoNuevo = () => { let c = ''; while (c.length < 6) { const x = crypto.getRandomValues(new Uint8Array(1))[0]; if (x < 248) c += LETRAS[x % 31]; } return c; };

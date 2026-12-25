@@ -6,6 +6,7 @@ import { pop } from './anim.js';
 import { cerrado } from './candados.js';
 import * as S from './sonido.js';
 import * as mio from './mio.js';
+import { pasan } from './union/avisos.js';
 import { anade, para, cola, alCambiar, cuantas } from './mio-entrada.js';
 
 export const MIO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M12 16.2c-2.6-1.7-4.1-3.2-4.1-5a2.1 2.1 0 0 1 4.1-.8 2.1 2.1 0 0 1 4.1.8c0 1.8-1.5 3.3-4.1 5z"/></svg>';
@@ -78,26 +79,20 @@ alCambiar((c, fin) => {
 });
 
 // ---------- Borrar ----------
-// Lo que queda a medias con una foto borrada ya no se puede seguir
-function olvida(ids) {
-  for (const k of ['puzle', 'colorear']) { const g = get(k, null); if (g && ids.includes(g.pic)) set(k, null); }
-  const d = get('clasicos', null);
-  if (d && d.save) { let n = 0; for (const k of Object.keys(d.save)) { const t = JSON.stringify(d.save[k].opts || {}); if (ids.some((id) => t.includes(id))) { delete d.save[k]; n++; } } if (n) set('clasicos', d); }
-}
 function borra(ids, fotos, luego) {
   const n = ids.length, que = fotos ? (n === 1 ? 'esta foto' : `${n} fotos`) : (n === 1 ? 'esta canción' : `${n} canciones`);
   const si = boton('Borrar', async () => {
     try { await mio.quita(ids); } catch (e) { hideSheet(); toast('No se ha podido borrar. Prueba otra vez.'); return; }
-    olvida(ids); hideSheet(); toast(n === 1 ? 'Borrada.' : 'Borradas.', 1800); luego();
+    hideSheet(); toast(n === 1 ? 'Borrada.' : 'Borradas.', 1800); luego();
   }, ' danger');
-  openSheet(h('div', { class: 'in' }, h('h3', {}, `¿Borrar ${que}?`), h('p', { class: 'ex' }, `Se ${n === 1 ? 'quita' : 'quitan'} de NurIA. En ${fotos ? 'la galería' : 'el resto'} del móvil no se toca nada.`), si, cierra('Cancelar', ' ghost mt')));
+  openSheet(h('div', { class: 'in' }, h('h3', {}, `¿Borrar ${que}?`), h('p', { class: 'ex' }, `Se ${n === 1 ? 'quita' : 'quitan'} de NurIA${pasan() ? ', también en tus otros dispositivos' : ''}. En ${fotos ? 'la galería' : 'el resto'} del móvil no se toca nada.`), si, cierra('Cancelar', ' ghost mt')));
 }
 
 // ---------- La pantalla ----------
 export function mioScreen({ layout, appbar, pager, go, back, icon }) {
   const mas = h('button', { class: 'pillbtn mio-add', type: 'button', html: IC.mas + '<span>Añadir</span>' });
   tap(mas, () => (mio.disponible() ? hojaAnadir() : toast('Este navegador no deja guardar fotos ni canciones. Prueba con la app instalada.', 4500)));
-  const w = layout({ bar: appbar({ title: 'Lo mío', sub: 'Solo en este móvil', back, right: mas }), tab: 'juegos', cls: 'fill settings mio' });
+  const w = layout({ bar: appbar({ title: 'Lo mío', sub: pasan() ? 'En todos tus dispositivos' : 'Solo en este dispositivo', back, right: mas }), tab: 'juegos', cls: 'fill settings mio' });
   // Lo que se está añadiendo
   const txt = h('span', {}), raya = h('i'), parar = h('button', { class: 'mio-parar', type: 'button' }, 'Parar');
   const aviso = h('div', { class: 'prep mio-prep', hidden: true }, txt, parar, h('div', { class: 'track' }, raya));
@@ -144,7 +139,7 @@ export function mioScreen({ layout, appbar, pager, go, back, icon }) {
     casillas.clear();
     if (!l.length) {
       elegidas = null; rej = null;
-      pf.replaceChildren(vacio(IC.galeria, 'Juega con tus fotos', 'Añade las que quieras y saldrán en Parejas, Puzle, Colorear por números y los demás juegos de imágenes.', 'Se quedan en este móvil: no se suben a ningún sitio.'));
+      pf.replaceChildren(vacio(IC.galeria, 'Juega con tus fotos', 'Añade las que quieras y saldrán en Parejas, Puzle, Colorear por números y los demás juegos de imágenes.', pasan() ? 'Llegarán, cifradas, a tus otros dispositivos. Nadie más puede verlas.' : 'Se quedan en este dispositivo: no se suben a ningún sitio.'));
       return;
     }
     const faltan = MINIMO - mio.nDistintas(MINIMO);
@@ -239,8 +234,11 @@ export function mioScreen({ layout, appbar, pager, go, back, icon }) {
     if (b !== vistas[1] && !suena) canciones();
     vistas = [a, b]; chapas[0].textContent = String(a); chapas[1].textContent = String(b);
   });
+  // Si llegan o se quitan desde otro dispositivo, también, cuando no se esté mirando, eligiendo ni escuchando ninguna
+  let luego = 0; const rehaz = () => { luego = 0; if (!w.isConnected) return; if (elegidas || suena || cola.activa || !document.querySelector('#sheet').hidden) luego = setTimeout(rehaz, 1200); else todo(); };
+  const dejaMio = mio.alCambiar(() => { if (!luego) luego = setTimeout(rehaz, 700); });
   todo();
   if (!mio.lasFotos().length && mio.lasCanciones().length) p.show(1, false);
   enPantalla = true;
-  return () => { enPantalla = false; deja(); calla(); };
+  return () => { enPantalla = false; deja(); dejaMio(); clearTimeout(luego); calla(); };
 }

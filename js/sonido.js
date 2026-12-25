@@ -65,6 +65,11 @@ export const contexto = () => AC;
 export const mezcla = () => bus; // donde se conecta lo que no pasa por play() (js/solfeo/voces.js)
 export const now = () => (AC ? AC.currentTime : 0);
 export const running = () => !!AC && AC.state === 'running';
+// Si el aparato no da salida (auriculares a medio conectar, altavoz ocupado…), el reloj del audio no se mueve y lo que se programa no
+// llega a sonar. siNoAnda(fn): llama a fn si, unos segundos después de pedir que suene algo, sigue quieto. No se da antes por perdido:
+// unos auriculares sin cable tardan en despertar
+export const SIN_SONIDO = 'No sale sonido. Mira los auriculares o el altavoz.';
+export function siNoAnda(fn, seg = 4) { const t = now(); setTimeout(() => { if (AC && now() === t && !document.hidden) fn(); }, seg * 1000); }
 
 // Al salir de una pantalla con sonido: silencio y se libera el audio del móvil
 export function end() {

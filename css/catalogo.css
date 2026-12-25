@@ -1,0 +1,67 @@
+/* Juegos: las tres clases, con sus grupos, y «Todos», con los selectores (js/catalogo-pantalla.js). Lo de pantalla ancha, al final */
+.catalogo .cat-g+.cat-g{margin-top:16px}
+.catalogo .page>.gazar{margin-bottom:14px}
+.cat-h{display:flex;align-items:center;gap:10px;font-size:1.12rem;margin:0 2px 8px}
+.cat-h::after{content:"";flex:1;height:1px;background:var(--line2)}
+.catalogo .games.many{row-gap:11px} /* la etiqueta dorada asoma por debajo de la tarjeta */
+
+/* Las cuatro pestañas caben a la vez en un móvil */
+.segtab i{display:flex}.segtab i svg{width:17px;height:17px}
+@media (max-width:480px){.view.catalogo .segtabs{gap:5px}.view.catalogo .segtab{flex:1 0 auto;gap:5px;padding-inline:clamp(6px,2.300vw,13px);font-size:clamp(.82rem,3.700vw,.95rem)}}
+
+/* A la derecha del dibujo: el nivel y, debajo, las marcas */
+.gder{display:flex;flex-direction:column;align-items:flex-end;gap:4px;min-width:0}
+.gmk{display:inline-flex;align-items:center;gap:4px;min-height:17px}
+.gmk i{display:flex}
+.gmk svg{width:17px;height:17px}
+.gmk-v{color:var(--green)}.gmk-v svg{width:18px;height:18px}
+.games.many .gtop{align-items:center}
+.games.many .gder{gap:4px}
+.games.many .gmk{gap:3px;min-height:15px}.games.many .gmk svg{width:15px;height:15px}.games.many .gmk-v svg{width:16px;height:16px}
+.gcard.cerrado .gmk{opacity:.7}
+.gcard.cerrado .gder{gap:5px}
+.games.many .gcard.cerrado .en-foto{width:24px;height:24px}
+.games.many .gcard.cerrado .en-foto>i.can-c{width:16px;height:16px;right:-5px}
+.en-foto.can-solo{display:grid;place-items:center;background:var(--gold-soft);color:var(--ink)}
+.en-foto.can-solo svg{width:14px;height:14px}
+
+/* Los selectores */
+.cat-sel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cat-s{display:flex;align-items:center;gap:6px;min-height:50px;padding:5px 10px 6px 14px;border-radius:16px;border:1.500px solid var(--line2);background:var(--paper);text-align:left}
+.cat-s>span{flex:1;min-width:0}
+.cat-s :is(small,b){display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.200}
+.cat-s small{font-size:.8rem;font-weight:600;color:var(--muted)}
+.cat-s b{font-size:1rem}
+.cat-s i{flex:none;display:flex;color:var(--faint);transform:rotate(90deg)}.cat-s i svg{width:18px;height:18px}
+.cat-s.on{border-color:var(--green);background:var(--green-soft)}
+.cat-s.on :is(b,i){color:var(--green)}
+.cat-s:active{transform:scale(.98)}
+.cat-cuenta{display:flex;align-items:center;gap:8px;min-height:38px;margin:9px 2px 8px}
+.cat-cuenta>b{margin-right:auto;font-size:1.05rem;white-space:nowrap}
+:is(.cat-quita,.cat-fav){display:inline-flex;align-items:center;gap:5px;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line2);background:var(--paper);font-weight:700;font-size:.88rem;color:var(--ink)}
+.cat-quita{border-color:transparent;background:none;color:var(--green);padding-inline:6px}
+.cat-quita{white-space:nowrap}.cat-fav{justify-content:center;width:46px;min-height:40px;padding:0}
+.cat-fav svg{width:21px;height:21px;fill:none;stroke:var(--gold2);stroke-width:2;stroke-linejoin:round}
+.cat-fav[aria-pressed=true]{border-color:var(--gold2);background:var(--gold-soft);color:var(--gold-ink)}.cat-fav[aria-pressed=true] svg{fill:var(--gold2)}
+:is(.cat-quita,.cat-fav,.cat-nada)[hidden]{display:none}
+.cat-nada{margin:24px 12px;text-align:center;color:var(--muted)}
+.cat-pie:not(:empty){margin-top:16px}
+/* La hoja de cada uno: a la derecha, cuántos juegos quedarían */
+.cat-n{flex:none;min-width:30px;padding:2px 8px;border-radius:999px;background:var(--track);text-align:center;font-weight:800;font-size:.9rem;color:var(--muted)}
+.choice[aria-pressed=true] .cat-n{background:var(--fill);color:#fff}
+.choice:disabled{opacity:.45}
+.cat-op.dos{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cat-op.dos .choice{padding:7px 8px 7px 12px;gap:6px;min-height:58px}
+.cat-op.dos .choice b{font-size:1rem}.cat-op.dos .choice small{font-size:.8rem;line-height:1.200}
+.cat-op.dos .choice:first-child{grid-column:1/-1;min-height:46px}
+@media (max-height:740px){.cat-s{min-height:45px;padding-block:3px 4px}.cat-cuenta{margin:6px 2px 6px}.catalogo .cat-g+.cat-g{margin-top:12px}.cat-h{margin-bottom:6px}.cat-op .choice{min-height:50px;padding-block:6px}}
+
+/* Pantalla ancha: la misma condición que ancho.css */
+@media (min-width:760px) and (min-height:521px) and (min-aspect-ratio:1/1){
+  .catalogo .cat-g+.cat-g{margin-top:26px}.cat-h{font-size:1.35rem;margin-bottom:12px}
+  .cat-sel{grid-template-columns:repeat(4,minmax(0,250px));gap:12px}.cat-s{min-height:58px}
+  .cat-cuenta{margin:14px 2px 12px}
+  .games.many .gder{gap:8px}.games.many .gmk{gap:6px}.games.many .gmk svg{width:20px;height:20px}.games.many .gmk-v svg{width:22px;height:22px}
+  .games.many .gcard.cerrado .en-foto{width:36px;height:36px}.games.many .gcard.cerrado .en-foto>i.can-c{width:20px;height:20px}
+  .en-foto.can-solo svg{width:20px;height:20px}
+}

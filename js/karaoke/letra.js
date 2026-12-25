@@ -1,5 +1,6 @@
 // La letra de las canciones de Nuria: entenderla cuando la pega (un verso por renglón, o un archivo .lrc con sus tiempos), buscarla
 // dentro de la propia canción y guardarla. Va en una base aparte (nuria-karaoke), por el identificador que cada canción tiene en el piano bar.
+import { toca } from '../union/avisos.js';
 const BASE = 'nuria-karaoke'; let bd = null;
 const espera = (r) => new Promise((ok, mal) => { r.onsuccess = () => ok(r.result); r.onerror = () => mal(r.error); });
 function abre() {
@@ -10,10 +11,11 @@ function abre() {
   });
 }
 // Una letra guardada: { id, versos: [{ texto, estrofa, t (segundos, o null si falta marcarlo), sil }], ajuste (segundos), sin (si la canta sin letra) }
-export const todas = async () => { try { const b = await abre(); return await espera(b.transaction('letras').objectStore('letras').getAll()); } catch (e) { return []; } };
+export const leeTodas = async () => { const b = await abre(); return espera(b.transaction('letras').objectStore('letras').getAll()); }; // falla si no se puede leer
+export const todas = () => leeTodas().catch(() => []);
 export const letraDe = async (id) => { const b = await abre(); return espera(b.transaction('letras').objectStore('letras').get(id)); };
 const cambia = async (fn) => { const b = await abre(), t = b.transaction('letras', 'readwrite'); fn(t.objectStore('letras')); await new Promise((ok, mal) => { t.oncomplete = ok; t.onerror = t.onabort = () => mal(t.error || new Error('sin sitio')); }); };
-export const guardaLetra = (l) => cambia((s) => s.put(l));
+export const guardaLetra = async (l) => { await cambia((s) => s.put(l)); toca(); };
 export const quitaLetras = (ids) => cambia((s) => ids.forEach((id) => s.delete(id)));
 export const marcada = (l) => !!l && (l.sin || (l.versos.length > 0 && l.versos.every((v) => v.t != null)));
 

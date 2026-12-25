@@ -1,4 +1,4 @@
-// Juegos favoritos: se marcan con una estrella y salen en Inicio y en la primera pestaña de Juegos.
+// Juegos favoritos: se marcan con una estrella y salen en Inicio; en Juegos llevan la estrella y se pueden ver solos, en «Todos».
 // Se guardan en los ajustes (settings.fav, en el orden en que se han marcado), así que van en la copia de seguridad.
 import { h, tap, toast, iconBtn, ICON } from './ui.js';
 import { settings, saveSettings } from './store.js';
@@ -6,7 +6,7 @@ import { pop, burst } from './anim.js';
 
 const STAR = '<svg viewBox="0 0 24 24" class="star" aria-hidden="true"><path d="M12 3.4l2.65 5.5 6 .85-4.35 4.2 1.05 6L12 17.1l-5.35 2.85 1.05-6-4.35-4.2 6-.85z"/></svg>';
 
-// Piezas de main.js: sections() da los grupos de juegos que se ven ahora ([título, [[id, frase]…]]), name(id) e icon(id)
+// Piezas de main.js: sections() da las clases de juegos que se ven ahora ([pestaña, [[id, frase]…], los mismos por grupos]), name(id) e icon(id)
 let app = null;
 export const initFavoritos = (x) => { app = x; };
 
@@ -65,15 +65,16 @@ export function favScreen(back) {
   const sub = () => { const n = favs().length; return n ? `${n} ${n === 1 ? 'elegido' : 'elegidos'}. Salen en Inicio` : 'Toca los que más te gusten'; };
   const w = app.layout({ bar: app.appbar({ title: 'Favoritos', sub: sub(), back }), tab: 'juegos', cls: 'fill settings' });
   const say = w.closest('#app').querySelector('.appbar .bs');
-  app.pager(w, app.sections().map(([title, list]) => [app.tab(title), (page) => {
+  app.pager(w, app.sections().map(([title, list, grupos]) => [title, (page) => {
     if (!list.length) { page.append(h('p', { class: 'note lnote' }, 'Has quitado todos los juegos de este grupo en Ajustes.')); return; }
-    page.append(h('div', { class: 'list' }, ...list.map(([id]) => {
+    const fila = ([id]) => {
       const r = h('button', { class: 'lrow favrow', type: 'button', 'aria-pressed': String(isFav(id)) }, gic(id), h('span', { class: 'lt' }, h('b', {}, app.name(id))), h('span', { class: 'favst', html: STAR }));
       tap(r, () => {
         const on = !isFav(id); mark(id, on); r.setAttribute('aria-pressed', String(on)); say.textContent = sub();
         const st = r.querySelector('.favst'); pop(st, { to: 1.3, ms: 260 }); if (on) burst(st, { n: 8, spread: 28 });
       }, 150);
       return r;
-    })), h('p', { class: 'note lnote' }, 'Tus favoritos salen en Inicio y en la primera pestaña de Juegos, en el orden en que los marcas.'));
+    };
+    page.append(...grupos.flatMap(([t, l]) => [h('h3', { class: 'lhead' }, t), h('div', { class: 'list' }, ...l.map(fila))]), h('p', { class: 'note lnote' }, 'Tus favoritos salen en Inicio, en el orden en que los marcas. En Juegos llevan una estrella y, en «Todos», se pueden ver solo ellos.'));
   }]), 'fav');
 }

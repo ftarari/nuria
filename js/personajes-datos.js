@@ -5,6 +5,7 @@ import { gasta } from './retales.js';
 import { PELOS, ESTILOS, DIBUJOS } from './gente-fichas.js';
 import { RASGOS } from './gente-cuerpo.js';
 import { vecino } from './gente-vecinos.js';
+import { sanea, lee, presenta, ADULTO } from './parentesco.js';
 
 export const TOPE = 30, LARGO = 24; // personajes como mucho y letras del nombre
 const F = 1, H = 2, T = 3; // a quién le sirve cada cosa: mujeres y niñas, hombres y niños, todos
@@ -49,7 +50,7 @@ export const sitioDe = (g) => (g === 'vestidos' ? 'arriba' : g), nombreDe = (g) 
 // piezas: lista, o una para cada uno {F, H}. Cada pieza: nombre, o [nombre, qué color (1, 2 o fijo), segundo color, 'd' = con el dibujo elegido, brillo]
 // opciones: dos = nombre del segundo color aunque sea liso · dib = se le pueden poner dibujos · dibujo = con el que sale · entero = ocupa también la parte de abajo
 // mayor = no es de niñas · alto = va en lo alto de la cabeza y no cabe con un sombrero
-// p: cuántos retales cuesta (js/retales.js); lo que no lo lleva está desde el principio
+// p: cuántos carretes cuesta (js/retales.js); lo que no lo lleva está desde el principio
 export const PRENDAS = {
   camiseta: ['arriba', 'Camiseta', T, { F: 'camiseta_f', H: 'camiseta_m' }, [0xB8433A, 0xF1EEE6], { dib: 1 }],
   tirantes: ['arriba', 'De tirantes', F, 'tirantes', [0xE8C44A, 0xF1EEE6], { dib: 1 }],
@@ -214,7 +215,7 @@ export const piernas = (p) => { if (deLargo(p)) { if (op(p.r.arriba).entero) pon
 // Y los pendientes, si el pelo deja las orejas al aire
 export const tapaOrejas = (p) => (/^(larga|rayamedio|rayalado|ondas|flequillolargo|melena|recta|bobondas|bobrecto|garcon|trenza|rizos)$/.test(p.f.pelo[0]) ? 'Con este peinado, el pelo los tapa en parte.' : '');
 
-// ---------------- Lo que se consigue con retales ----------------
+// ---------------- Lo que se consigue con carretes ----------------
 // Lo de siempre está abierto desde el principio. Lo que tiene precio se consigue una vez y ya es de todos los personajes; lo que alguno lleve puesto no se pierde nunca
 export const precio = (id) => (get('armario', {})[id] ? 0 : PRENDAS[id][5].p || 0);
 export const precioTraje = (t) => Object.values(t[2]).reduce((a, x) => a + precio(x[0]), 0);
@@ -279,6 +280,25 @@ export const trajesDe = (f) => TRAJES.filter((t) => t[1] & quien(f) && Object.va
 const copia = (x) => JSON.parse(JSON.stringify(x));
 // Al ponerse un traje se quita todo lo demás, menos las gafas de ver y los pendientes
 export function ponTraje(p, t) { const g = p.r.gafas, e = p.r.pendientes, n = copia(t[2]); if (!n.gafas && g && g[0] !== 'sol') n.gafas = g; if (!n.pendientes && e) n.pendientes = e; if (!n.abajo) n.abajo = p.r.abajo; p.r = n; for (const s in n) n[s] = norma(n[s]); arregla(p); }
+// Qué traje hecho lleva, aunque le hayan cambiado los colores o la tela: el que tiene sus mismas prendas y, si hay varios, el de colores más parecidos. -1 si no es ninguno
+export function trajePuesto(p, T = trajesDe(p.f)) {
+  let b = -1, bv = -1; T.forEach((t, i) => {
+    const q = t[2]; if (Object.keys(q).some((s) => !p.r[s] || p.r[s][0] !== q[s][0]) || Object.keys(p.r).some((s) => !q[s] && !/^(gafas|pendientes)$/.test(s) && !(s === 'abajo' && op(p.r.arriba).entero))) return;
+    const v = Object.keys(q).reduce((n, s) => n + (q[s][1] === p.r[s][1]) + (q[s][2] == null || q[s][2] === p.r[s][2]) + ((q[s][3] || null) === (p.r[s][3] || null)), 0); if (v > bv) { bv = v; b = i; }
+  }); return b;
+}
+// Los colores de un traje: lo que sale del mismo color cambia a la vez (la falda y su rebeca, el lazo y las alpargatas); el dibujo de la tela, aparte. [{ n: de qué es, de: [[sitio, 1 o 2]], c: de qué color sale }]
+const CORTO = { vestido_noche: 'Vestido', novia: 'Vestido', pichi: 'Pichi', tunica: 'Túnica', manga_larga: 'Camiseta', cuello_alto: 'Jersey', tirantes: 'Camiseta', tirantes_finos: 'Camiseta', sin_mangas: 'Camiseta', blusa_corta: 'Blusa', remetida: 'Camisa', pantalon: 'Pantalón', corto: 'Pantalón', ancho: 'Pantalón', falda_tubo: 'Falda', falda_larga: 'Falda', falda_lapiz: 'Falda', falda_plisada: 'Falda', falda_rociera: 'Falda', falda_raso: 'Falda', falda_vuelo: 'Falda', acampanado: 'Vaqueros', americana: 'Chaqueta', chaquetilla: 'Chaquetilla', blazer: 'Americana', abrigo: 'Abrigo', zapato: 'Zapatos', mocasin: 'Zapatos', tacon_flamenco: 'Zapatos', sandalias_tacon: 'Sandalias', camperas: 'Botas', botas: 'Botas', mantilla: 'Mantilla', paja: 'Sombrero', gorro: 'Gorro', velo: 'Velo', sol: 'Gafas', gafas_grandes: 'Gafas', pen_largos: 'Pendientes', pen_flamenca: 'Pendientes', aros_grandes: 'Aros', flor: 'Flor', flor_peinas: 'Flor', diadema_perlas: 'Diadema', cinta_pelo: 'Cinta', lazo: 'Lazo', lazo_lado: 'Lazo', mantoncillo: 'Mantoncillo', cinturon: 'Cinturón', cesta: 'Cesta', bolso: 'Bolso' };
+const ORDEN = ['encima', 'arriba', 'abajo', 'cintura', 'cuello', 'cabeza', 'flor', 'medias', 'pies', 'mano', 'muneca', 'pendientes', 'collar', 'gafas'], enBajo = (t) => t[0].toLowerCase() + t.slice(1);
+export function coloresTraje(p, t, todo) { // todo: también lo que queda tapado
+  const L = [], en = p.r.encima && p.r.encima[0], entero = op(p.r.arriba).entero;
+  const mete = (s, k, n, donde) => { const c = t[2][s][k] == null ? PRENDAS[t[2][s][0]][4][k - 1] : t[2][s][k], g = L.find((x) => x.c === c && x.k === k); if (g) { g.de.push([s, k]); if (!g.N.includes(n)) g.N.push(n); } else { if (L.some((x) => x.N.includes(n))) n += ` (${enBajo(donde)})`; L.push({ c, k, de: [[s, k]], N: [n] }); } };
+  for (const s of ORDEN) {
+    const x = t[2][s], y = p.r[s]; if (!x || !y || (!todo && ((s === 'abajo' && entero) || (s === 'arriba' && !entero && /^(americana|chaquetilla)$/.test(en))))) continue; const o = op(y), n = CORTO[y[0]] || (o.entero ? (/^mono/.test(y[0]) ? 'Mono' : 'Vestido') : PRENDAS[y[0]][1]); // lo que no se ve no se ofrece
+    mete(s, 1, n, n); if (o.dos || y[3]) mete(s, 2, y[3] ? (ESTAMPADOS.find((e) => e[0] === y[3]) || ['', 'Dibujo'])[1].replace(' grandes', '') : o.dos === 'Caja' ? 'Caja del reloj' : o.dos, n);
+  }
+  return L.map(({ c, de, N }) => ({ c, de, n: N.length > 3 ? `${N[0]}, ${N.slice(1, 3).map(enBajo).join(', ')} y más` : N.map((n, i) => (i ? enBajo(n) : n)).join(', ').replace(/, ([^,]*)$/, ' y $1') }));
+}
 export function pon(p, sitio, id) {
   if (!id) { delete p.r[sitio]; return; } const d = PRENDAS[id], a = p.r[sitio]; const sigue = a && a[0] !== id && op(a).dib && d[5].dib && !op(a).entero === !d[5].entero; // al cambiar de prenda se conservan la tela y los colores, salvo entre un vestido y lo demás
   p.r[sitio] = [id, sigue ? a[1] : d[4][0], sigue ? a[2] : d[4][1] == null ? null : d[4][1], sigue ? a[3] : d[5].dibujo || null];
@@ -311,7 +331,9 @@ export function arregla(p) {
 }
 let cont = 0; const nuevoId = () => Date.now().toString(36) + (cont++).toString(36) + Math.floor(Math.random() * 1296).toString(36);
 export function personajes() { const g = get('personajes', null); return ((g && Array.isArray(g.lista) && g.lista) || []).slice(0, TOPE).map(limpia).filter(Boolean).sort((a, b) => (b.yo || 0) - (a.yo || 0)); }
-export const guarda = (lista) => set('personajes', { v: 1, lista });
+// Quién es qué de quién (js/parentesco.js). Va junto a la lista; quien ya no está se queda en él solo si une a otros
+export const arbol = (l = personajes()) => { const g = get('personajes', null); return sanea(g && g.arbol, l); };
+export function guarda(lista, A = arbol(lista)) { const a = sanea(A, lista); set('personajes', { v: 1, lista, ...(Object.keys(a).length ? { arbol: a } : {}) }); }
 
 // ---------------- Crear ----------------
 // Un vecino cualquiera (js/gente-vecinos.js) convertido en personaje editable
@@ -349,22 +371,33 @@ export function ficha(p) {
   }
   return { hombre: f.hombre, edad: f.edad, peso: f.peso, musculo: f.musculo, alto: f.alto, pecho: f.pecho, ovalo: f.ovalo, cara: f.cara, tono: PIELES[f.piel][1], ojos: f.ojos, cejas: f.cejas, pelo: f.pelo, barba: f.barba, labios: f.labios, ropa: L };
 }
-// Los que salen a la calle: su ficha y cómo se mueven, listos para js/gente.js
+// Los que salen a la calle: su ficha y cómo se mueven, listos para js/gente.js. es: qué es de quien juega («madre») · quien: la línea que lo presenta · corro: con quiénes va
 const vivo = (p) => ({ id: p.id, nombre: p.n, yo: p.yo, casa: p.donde === 'casa', edad: p.f.edad, hombre: p.f.hombre, f: ficha(p), anda: p.anda, quieta: p.quieta });
-export const enLaCalle = (l = personajes()) => l.filter((p) => p.donde !== 'no').map(vivo);
+function conFamilia(l, V) {
+  const A = arbol(l); if (!Object.keys(A).length) return V; const L = lee(A, l), yo = l.find((p) => p.yo), de = new Map(l.map((p) => [p.id, p])), hay = new Set(V.map((v) => v.id)), jefe = {};
+  // Las parejas van juntas, y los niños, con sus padres; si no los tienen, con otro mayor de la familia
+  for (const v of V) if (v.edad >= ADULTO) { const c = L.par(v.id).find((x) => hay.has(x)); jefe[v.id] = c && jefe[c] ? jefe[c] : v.id; }
+  for (const v of V) if (v.edad < ADULTO) { const x = [...L.sube(v.id), ...L.de(v.id).filter((k) => /^(uu|ud|uud)$/.test(k.r)).map((k) => k.p.id)].find((k) => hay.has(k) && jefe[k]); if (x) jefe[v.id] = jefe[x]; }
+  return V.map((v) => { const p = de.get(v.id); return p ? { ...v, quien: presenta(A, l, p, yo && yo.id), es: yo && yo !== p ? L.es(yo.id, p.id) : '', tuH: yo ? yo.f.hombre : 0, corro: jefe[v.id] || null } : v; });
+}
+export const enLaCalle = (l = personajes()) => conFamilia(l, l.filter((p) => p.donde !== 'no').map(vivo));
 // Los que se ven en el pueblo. Quien juega sale siempre, aunque todavía no se haya hecho su personaje (sinHacer)
 export const enElPueblo = (l = personajes()) => (l.some((p) => p.yo) ? enLaCalle(l) : [{ ...vivo(nuevo('mujer', 1)), id: 'yo', sinHacer: 1 }, ...enLaCalle(l)]);
 
 // ---------------- Visitas ----------------
 // Hoy: a quién se ha invitado a casa y a quién se ha despedido. No va en la copia de seguridad: mañana se empieza de nuevo
 const hoy = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; }, visitas = () => { const v = get('personajesVisita', null); return v && v.d === hoy() && Array.isArray(v.si) && Array.isArray(v.no) ? v : { d: hoy(), si: [], no: [] }; };
-export const invita = (id) => { const v = visitas(), ya = enCasa().filter((p) => p.visita && p.id !== id).map((p) => p.id); set('personajesVisita', { d: v.d, si: [...ya, id].slice(-6), no: v.no.filter((x) => x !== id) }); };
-export const despide = (id) => { const v = visitas(); set('personajesVisita', { d: v.d, si: v.si.filter((x) => x !== id), no: [...v.no.filter((x) => x !== id), id] }); };
+// Con quien se invita o se despide a alguien: su pareja y los niños de los dos; a un niño, con sus padres
+function losSuyos(id) { const l = personajes().filter((p) => p.donde === 'pueblo' && !p.yo), v = conFamilia(personajes(), l.map((p) => ({ id: p.id, edad: p.f.edad }))), c = (v.find((q) => q.id === id) || {}).corro; return c ? [id, ...v.filter((q) => q.corro === c && q.id !== id).map((q) => q.id)].slice(0, 6) : [id]; }
+export const invita = (id) => { const S = losSuyos(id), v = visitas(), ya = enCasa().filter((p) => p.visita && !S.includes(p.id)).map((p) => p.id); set('personajesVisita', { d: v.d, si: [...ya, ...S].slice(-6), no: v.no.filter((x) => !S.includes(x)) }); return S.length; };
+export const despide = (id) => { const S = losSuyos(id), v = visitas(); set('personajesVisita', { d: v.d, si: v.si.filter((x) => !S.includes(x)), no: [...v.no.filter((x) => !S.includes(x)), ...S] }); };
 export const invitado = (id) => visitas().si.includes(id);
 // Quién hay en casa: los que viven allí, los invitados y, si hoy no se ha invitado ni despedido a nadie, alguno del pueblo que se pasa a ver a Nuria (uno distinto cada dos horas). Como mucho, «tope»
 export function enCasa(l = personajes(), tope = 8) {
   const v = visitas(), n = Math.floor(new Date().getHours() / 2), d = new Date().getDate(), azar = (id) => { let h = n * 131 + d * 977; for (const c of id) h = (h * 33 + c.charCodeAt(0)) % 1000003; return h; };
-  const viven = l.filter((p) => p.donde === 'casa'), si = v.si.map((id) => l.find((p) => p.id === id && p.donde === 'pueblo')).filter(Boolean), solos = l.filter((p) => p.donde === 'pueblo' && !v.si.includes(p.id) && !v.no.includes(p.id)).sort((a, b) => azar(a.id) - azar(b.id)).slice(0, si.length || v.no.length ? 0 : 1);
+  const A = arbol(l), F = lee(A, l), viven = l.filter((p) => p.donde === 'casa'), si = v.si.map((id) => l.find((p) => p.id === id && p.donde === 'pueblo')).filter(Boolean), solos = l.filter((p) => p.donde === 'pueblo' && !v.si.includes(p.id) && !v.no.includes(p.id)).sort((a, b) => azar(a.id) - azar(b.id)).slice(0, si.length || v.no.length ? 0 : 1);
   const sueltas = (p) => { const { mano, ...r } = p.r; return { ...p, r }; }; // al entrar en casa se deja el bolso
-  return [...viven, ...si, ...solos].slice(0, tope).map((p) => { const v = vivo(sueltas(p)); return { ...v, f: { ...v.f, casa: 1 }, visita: p.donde !== 'casa' }; });
+  // Un niño no viene solo, ni sus padres sin él
+  for (const p of solos.slice()) { const mayor = p.f.edad < ADULTO ? l.find((q) => F.sube(p.id).includes(q.id)) : p, van = mayor ? [mayor, ...l.filter((q) => F.par(mayor.id).includes(q.id)), ...l.filter((q) => q.f.edad < ADULTO && F.baja(mayor.id).includes(q.id))] : []; for (const q of van) if (q.donde === 'pueblo' && !solos.includes(q) && !v.no.includes(q.id) && solos.length < 4) solos.push(q); }
+  return conFamilia(l, [...viven, ...si, ...solos].slice(0, tope).map((p) => { const v = vivo(sueltas(p)); return { ...v, f: { ...v.f, casa: 1 }, visita: p.donde !== 'casa' }; }));
 }

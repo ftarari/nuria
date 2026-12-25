@@ -30,7 +30,7 @@ function crea() {
   a.addEventListener('ended', () => { dice({ acaba: true }); if (E.una) { a.currentTime = 0; toca(); } else sigue(1); });
   a.addEventListener('timeupdate', () => { if (puesta !== E.id || a.paused) return; E.t = a.currentTime; guarda(); });
   for (const e of ['playing', 'pause', 'durationchange']) a.addEventListener(e, () => dice());
-  a.addEventListener('error', () => { if (a.getAttribute('src')) falla('Esta canción no se puede poner en este aparato.'); });
+  a.addEventListener('error', () => { if (a.getAttribute('src')) falla('Esta canción no se puede poner en este dispositivo.'); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!a.paused) a.pause(); guarda(true); } else toca(); });
 }
 const suelta = () => { if (url.startsWith('blob:')) { const u = url; setTimeout(() => URL.revokeObjectURL(u), 3000); } url = ''; };

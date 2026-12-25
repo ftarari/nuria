@@ -14,27 +14,40 @@ nunca hace falta saber nada de antemano.
 - Las instrucciones de cada juego salen antes de empezarlo, hasta que se pulsa «Ocultar en adelante». Después quedan en el botón «?», y en Ajustes → Cómo se juega se puede pedir que vuelvan a salir.
 - Sin cuentas atrás. El tiempo solo se ve si se activa: en Ajustes para la misión y los juegos al azar, y al entrar en cada juego suelto para ese juego (con su mejor tiempo por nivel). Nunca cambia el acierto ni el nivel.
 - Cada reto da monedas de plata según lo largo que es, el nivel, cómo ha salido y los logros, y al acabar se ve de dónde sale cada una. Terminar sin hacer nada no da ninguna. Los juegos que se eligen poco dan más, hasta el doble, para que compense variar; en la misión y al azar, donde no se elige, dan siempre un 25 % más. El baremo completo está en Juegos → Monedas, con lo que da ahora cada juego. Con ellas se construye un pueblo de la sierra en 3D, ambientado en Guadalcanal, y se pueden empezar tantos pueblos como se quiera: cada uno guarda sus monedas y su dificultad. Nada se pierde ni se estropea.
-- Los juegos de mesa, los de cartas y Ferrocarriles del Sur no dan monedas, para que no sustituyan a los que ejercitan la memoria, el lenguaje o la lógica. Dan **retales**, con los que se consigue parte de la ropa y de los complementos de los personajes. Son de quien juega, no de cada pueblo.
-- Los juegos favoritos se marcan con la estrella de su pantalla (o todos a la vez en Juegos → Favoritos): salen en Inicio, para entrar con un toque, y en la primera pestaña de Juegos.
+- Los juegos de mesa, los de cartas y Ferrocarriles del Sur no dan monedas, para que no sustituyan a los que ejercitan la memoria, el lenguaje o la lógica. Dan **carretes** de hilo, con los que se consigue parte de la ropa y de los complementos de los personajes. Son de quien juega, no de cada pueblo.
+- Los juegos favoritos se marcan con la estrella de su pantalla (o todos a la vez en Juegos → Favoritos): salen en Inicio, para entrar con un toque, y en Juegos llevan su estrella y se pueden ver solos.
 - Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
 - En Ajustes → Copia de seguridad se puede guardar todo el progreso en un archivo y recuperarlo en otro móvil.
-- En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas, que se juega con imágenes o con sonidos. Se guardan solo en ese móvil y, si se quiere, en la copia de seguridad: no se suben a ningún sitio ni están en este repositorio.
+- En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas, que se juega con imágenes o con sonidos. Se guardan en ese móvil, en la copia de seguridad si se quiere y, al unir varios dispositivos, cifradas en la nube para que lleguen a los demás. No están en este repositorio.
+- En Ajustes → Tus dispositivos se unen el móvil, la tableta y el ordenador con un código, y llevan lo mismo: el progreso, las fotos y canciones de «Lo mío», las partituras propias y la música del piano bar y del karaoke. Todo va cifrado en el dispositivo y la llave solo la tienen los que están unidos. No pasan las películas del cine ni los ajustes de cada uno (letra, sonido, animaciones, calidad).
 - Música tranquila de fondo (piano, guitarra y cuarteto) y efectos al jugar. En Ajustes → Sonido hay un interruptor para cada cosa y otro que lo quita todo. La música se calla sola en el pueblo, que tiene sus propios sonidos, y en los juegos de música, y cada pieza se descarga cuando le toca (unos 2 MB).
 - Karaoke, en la pestaña Música y en el piano bar del pueblo: dieciocho canciones de dominio público con la letra a compás, en el tono y a la velocidad que se quiera, y las canciones propias, a las que se pega la letra y se marca una vez cuándo empieza cada verso. Con el micrófono encendido se ve si la voz va afinada; no se graba ni sale del aparato. De dónde sale cada canción: `musica/karaoke/LICENCIAS.txt`.
-- Juegos con sonido (grupo «Música»). Si en Ajustes → Sonido se quita el sonido, no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
+- Juegos con sonido (pestaña «De música»). Si en Ajustes → Sonido se quita el sonido, no salen en la misión ni en los juegos al azar y se ocultan en Juegos. Si sale uno cuando no se puede oír, «Ahora no puedo oírlo» lo cambia por otro.
 - Botón «Salir» en la pantalla principal. En Android cierra la app, y el gesto «Atrás» vuelve a la pantalla anterior (durante un reto pregunta antes de parar). En iPhone, Apple no deja que una app web se cierre sola, así que el botón explica cómo salir.
 
 ## Juegos
 
-| Grupo | Juegos |
-| --- | --- |
-| Palabras | Palabra escondida, Tablero de palabras, Formar palabras, Crucigrama, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Letras desordenadas, Analogías |
-| Fichas y lógica | Fichas gemelas, Azulejos en hilera, Solitario, Escalera de letras, Sudoku, Mosaico escondido, Caminos de colores, Bloques que encajan, Problema lógico |
-| Con cuadros e imágenes | Las diferencias, Colorear por números, Cuadro deslizante, Puzle, Parejas, ¿Qué recuerdas? |
-| Música | Toca la melodía, La nota cambiada, Partitura revuelta, Eco de campanas, Campanas en orden, Palmas a compás |
+En Juegos hay una pestaña por clase, y cada juego está en una sola:
 
-Los de «Música» y Parejas con sonidos salen también en la Sala de música, en la pestaña «Jugar». Las melodías conocidas de «Toca la melodía», «La nota cambiada» y
+| Pestaña | Grupo | Juegos |
+| --- | --- | --- |
+| Mentales | Palabras | Palabra escondida, Tablero de palabras, Formar palabras, Crucigrama, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Letras desordenadas, Analogías |
+| | Memoria | ¿Qué recuerdas?, Parejas |
+| | Atención | Fichas gemelas, Azulejos en hilera, Las diferencias, Colorear por números |
+| | Lógica | Sudoku, Problema lógico, Mosaico escondido, Caminos de colores, Solitario, Escalera de letras |
+| | Visión espacial | Puzle, Bloques que encajan, Cuadro deslizante |
+| De mesa | Tablero, Cartas y Trenes | Los de «Juegos de mesa» y «Juegos de cartas», más abajo, y Ferrocarriles del Sur |
+| De música | Leer música | Toca la melodía, La nota cambiada, Partitura revuelta |
+| | De oído | Eco de campanas, Campanas en orden, Palmas a compás |
+| | Por gusto | Practicar y Karaoke, que llevan a la Sala de música y no dan monedas ni carretes |
+
+Cada tarjeta lleva dos marcas: qué da el juego (monedas o carretes) y si se puede jugar con más gente. La cuarta pestaña, «Todos», los junta
+con cuatro selectores que se suman: clase, de qué son (palabras, memoria, atención, lógica, visión espacial, estrategia, oído y ritmo, y
+suerte; un juego puede ser de varios), qué dan y para cuántas personas. **Todo esto sale de `js/catalogo.js`**: un juego nuevo necesita allí su
+sitio en `CLASES` y sus tipos en `DE`, o no aparece en Juegos (los de mesa entran solos en «Tablero» desde `fichas.js`, pero también necesitan sus tipos).
+
+Los de música y Parejas con sonidos salen también en la Sala de música, en la pestaña «Jugar». Las melodías conocidas de «Toca la melodía», «La nota cambiada» y
 «Partitura revuelta» están en `js/ex/lectura-melodias.js`, y las saca `tools/melodias.mjs` de `js/melodias.js`; las difíciles son frases de contralto de los corales de Bach.
 
 Las imágenes de «Las diferencias», «Colorear por números» y «Puzle» las reparte `js/laminas.js`: escenas dibujadas para NurIA
@@ -46,7 +59,7 @@ además que no sean oscuras ni grises. Los dibujos para colorear y los puzles a 
 Ocho de los juegos se pueden jugar también entre dos personas en el mismo móvil, por turnos, o contra el móvil, con cinco
 rivales de dificultad creciente: Tablero de palabras, Palabra escondida, Formar palabras, Sopa de letras,
 Azulejos en hilera, Parejas, Parejas de sonidos y Eco de campanas. Se elige en la pantalla previa de cada
-juego y están juntos en Juegos → Para dos. Estas partidas no cuentan para el nivel ni para Progreso; llevan su propio
+juego, con «Sola» o «Con más gente», y en Juegos llevan una marca con dos figuras. Estas partidas no cuentan para el nivel ni para Progreso; llevan su propio
 marcador, y si se dejan a medias se pueden seguir más tarde. Todo ocurre en el móvil: no hay servidor ni cuentas.
 
 Entre dos personas cada turno tiene un tiempo, distinto en cada juego (de 30 segundos a 2 minutos), que se cambia o se quita
@@ -145,17 +158,25 @@ paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) 
 
 ### Encargos
 
-Quien juega es la alcaldesa. Dieciséis vecinos fijos (Carmen, Paco, Lola…) le piden cosas: quien quiere algo lleva una señal encima, y al
+Quien juega es la alcaldesa. Treinta y dos vecinos fijos (Carmen, Paco, Lola…) le piden cosas: quien quiere algo lleva una señal encima, y al
 tocarlo lo cuenta. Unos encargos son de construir (un banco junto a la fuente) y otros de jugar (la receta en letras sueltas), y al
 cumplirlos el vecino da las gracias con monedas y, a veces, un detalle para la casa. Hay dos o tres a la vez y no más de seis nuevos al
 día; no caducan, no se pierde nada por no hacerlos y se pueden cambiar por otros. Los de jugar prefieren los juegos menos usados y no
-proponen los quitados en Ajustes. En el despacho (el botón «Encargos» o el Ayuntamiento) están los abiertos, los vecinos atendidos y el
-título de alcaldesa, que sube con los encargos y trae tres recuerdos para colgar en casa. Se guardan dentro de cada pueblo (`encargos`) y
+proponen los quitados en Ajustes. En la Agenda (el botón de arriba o el Ayuntamiento) están «Lo siguiente», que dice siempre qué toca ahora y
+lleva hasta allí, la misión de hoy del pueblo, los encargos abiertos, los vecinos y el título de alcaldesa, que sube con los encargos y trae tres recuerdos para colgar en casa. Se guardan dentro de cada pueblo (`encargos`) y
 van en la copia de seguridad. Un encargo nuevo es una línea en `js/encargos-datos.js`; si cambia la cara o la ropa de un vecino fijo, hay que rehacer
 `icons/vecinos.webp` con `tools/retratos.mjs`.
 
-Al principio hay 16 juegos abiertos y 32 cerrados, y los abren los vecinos: cada encargo que se hace abre uno de los que guarda quien lo pidió. Hay
-dieciséis vecinos con nombre y cada uno guarda dos, uno por vuelta: el segundo se abre cuando casi todos han abierto ya el primero. Los de
+A los vecinos hay que encontrarlos: cada uno está en su tienda o su servicio (o al aire libre, como Paco junto a la encina) y hasta que no se entra
+no se sabe cómo se llama ni qué quiere. Dónde está cada uno y lo que se cuenta de él antes, en `js/mision-datos.js`.
+
+La misión de hoy del pueblo pide un par de cosas (ganar monedas en dos juegos distintos y un encargo, una visita, dos adornos o una casa), da 100
+monedas y abre una tienda o un servicio: uno al día como mucho, por el orden de `ORDEN`, en `js/mision-datos.js`. Si un día no se juega, espera. Las casas,
+las calles, el campo, los jardines y lo pequeño siguen llegando con los vecinos que tenga el pueblo. Las reglas están en `js/mision.js`, y se guarda
+dentro de `encargos`, en cada pueblo: `enc` (a quién se conoce y desde cuándo) y `mis` (la misión). En los ajustes del pueblo, «Tiendas y servicios:
+Todas abiertas» quita la espera (`settings.tiendas`). Lo que un pueblo de antes ya podía construir se queda abierto.
+
+Al principio hay 16 juegos abiertos y 32 cerrados, y los abren los vecinos: cada uno guarda uno, y lo abre al hacerle su primer encargo. Los de
 música no se cierran nunca, ni los que enseña la visita guiada. Se ven en su sitio de siempre, con un candado y la cara de su vecino, y
 al tocarlos una hoja enseña de qué van, con una imagen (`icons/juegos/`, una captura de la app de 640 × 400), y lleva al encargo. Mientras
 un juego está cerrado no sale en la misión, ni al azar, ni en ningún encargo. Quién guarda cada uno está en `js/candados-datos.js`: es una
@@ -232,7 +253,7 @@ estatura, complexión, cara (forma, ojos, cejas, nariz, boca, piel), treinta pei
 y la forma de andar. Hay trajes completos, de calle, de fiesta, de novia, de otra época, de flamenca, de mantilla, de corto y de nazareno. Cada uno
 vive en el pueblo, en casa o en ninguno de los dos sitios.
 
-La cara, el cuerpo, el pelo y la ropa de diario son gratis. Las prendas más vistosas llevan un precio en retales: se pueden probar puestas antes
+La cara, el cuerpo, el pelo y la ropa de diario son gratis. Las prendas más vistosas llevan un precio en carretes: se pueden probar puestas antes
 de decidirse, y una vez conseguidas valen para todos los personajes. Lo que un personaje ya llevaba no se pierde nunca. Los precios están en
 `PRENDAS` (`js/personajes-datos.js`, `p`) y lo conseguido, en `nuria.armario`.
 
@@ -264,14 +285,15 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `css/ancho.css` | Pantallas anchas (ordenador y tableta tumbada): tablero a todo el alto con lo demás al lado, pestañas a la izquierda y pantallas en columnas. Ningún móvil cumple su condición, ni tumbado. La misma condición está en `ancha()` (`js/ui.js`) |
 | `js/anim.js` | Animaciones de fichas, palabras y tableros |
 | `js/articulos.js`, `css/articulos.css` | El artículo del día: tarjeta del inicio, lectura, preguntas y artículos anteriores |
-| `js/favoritos.js` | Juegos favoritos: la estrella, la fila de Inicio, la primera pestaña de Juegos y la pantalla para elegirlos. Se guardan en los ajustes (`settings.fav`) |
+| `js/favoritos.js` | Juegos favoritos: la estrella, la fila de Inicio y la pantalla para elegirlos. Se guardan en los ajustes (`settings.fav`) |
 | `js/instalar.js` | «Instalar NurIA»: el aviso al abrir el enlace en el navegador del móvil, los pasos para el iPhone y el botón de Ajustes |
 | `js/visita.js`, `js/visita-datos.js`, `css/visita.css` | Las visitas guiadas: la de la app, que sale al abrirla mientras no se desactive, y la del pueblo, la primera vez que se entra. Qué se enseña está solo en `visita-datos.js` (una línea por parada; arriba explica el formato). Al cambiar una pantalla, conviene mirar si alguna parada la enseña |
 | `js/actualizar.js`, `js/version.js` | El aviso de versión nueva y el cambio a ella; el número de versión |
 | `js/novedades-datos.js`, `js/novedades.js`, `css/novedades.css` | Las novedades: la hoja que se abre sola la primera vez que se entra tras actualizar, y en Ajustes → Acerca de NurIA. Lo que cuenta está solo en `novedades-datos.js`: cada versión nueva lleva allí su línea, arriba del todo |
 | `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
+| `js/union/`, `css/union.css` | «Tus dispositivos»: cómo se juntan dos progresos (`mezcla.js`), la caja cifrada de la nube (`caja.js`), las vueltas (`union.js`) y la pantalla (`pantalla.js`). Para fotos, música y partituras: qué hay en cada uno (`indice.js`), de dónde sale y dónde entra cada clase (`estantes.js`), el paso de los trozos (`trozos.js`, `trozos-obrero.js`) y las vueltas (`cosas.js`). Quien guarde algo de una de esas clases tiene que decirlo con `avisos.js` |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
-| `js/clasicos/`, `css/clasicos.css` | Los juegos de mesa: `nucleo.js` (quién se sienta, turnos, tiempo, retales y final), `fichas.js` (la lista), un archivo de reglas y otro de pantalla por juego, y lo que comparten: dados (`dado.js`), fichas que saltan de casilla en casilla (`salta.js`), manos tapadas y consejos de la partida guiada (`mano.js`), la baraja (`baraja.js`) y lo de los juegos de cartas (`cartas.js`), tableros de dos bandos (`tablero.js`) y el rival que calcula jugadas (`busca.js`) |
+| `js/clasicos/`, `css/clasicos.css` | Los juegos de mesa: `nucleo.js` (quién se sienta, turnos, tiempo, carretes y final), `fichas.js` (la lista), un archivo de reglas y otro de pantalla por juego, y lo que comparten: dados (`dado.js`), fichas que saltan de casilla en casilla (`salta.js`), manos tapadas y consejos de la partida guiada (`mano.js`), la baraja (`baraja.js`) y lo de los juegos de cartas (`cartas.js`), tableros de dos bandos (`tablero.js`) y el rival que calcula jugadas (`busca.js`) |
 | `js/juntos/`, `css/juntos.css` | Llevar una partida por jugadas (`partida.js`, `azar.js`) y jugarla desde varios aparatos con un código (`red.js`, `pantalla.js`, `reglas.json`). Apagado mientras `nube.js` esté vacío |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
 | `js/ex/*-banco.js` | Lo que se escribe a mano para los juegos de palabras, una línea por cosa y con el formato explicado arriba: grupos de «Palabra intrusa» (`intrusa-banco`), palabras con sus sinónimos y contrarios (`sinonimos-banco`), analogías (`analogias-banco`) y palabras largas de «Letras desordenadas» (`letras-banco`), que usa además las del crucigrama |
@@ -284,7 +306,8 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `musica/` | Las nueve piezas de fondo, ya preparadas (19 MB en total; cada una se descarga solo cuando suena y ya no se vuelve a pedir). Se hacen con `tools/musica/`. Si se rehace una, hay que darle otro nombre de archivo |
 | `js/iconos.js` | El icono de cada juego, dibujado en SVG a varios colores. Los colores salen de `tools/make_temas.py` |
 | `js/monedas.js`, `js/baremo.js` | Cuántas monedas da cada reto, la misión y el artículo (duración de cada juego, nivel, resultado, variar y logros) y la pantalla «Las monedas» con el baremo. Los números están solo en el primero; un apartado nuevo se añade en `APARTADOS`, en el segundo |
-| `js/retales.js` | Los retales: cuántos da cada partida de mesa o de cartas, cuántos hay, y `gana()` y `gasta()`. `ARMARIO` pasa a `true` cuando se puedan gastar |
+| `js/catalogo.js`, `js/catalogo-pantalla.js`, `css/catalogo.css` | La lista de Juegos: en qué pestaña y grupo está cada juego, de qué tipos es, qué da y para cuántos (el primero, solo datos), y las marcas de las tarjetas y los selectores de «Todos» (el segundo) |
+| `js/retales.js` | Los carretes (hasta la 9.1 se llamaban retales, y el código y los datos guardados conservan ese nombre): cuántos da cada partida de mesa o de cartas, cuántos hay, y `gana()` y `gasta()`. `ARMARIO` pasa a `true` cuando se puedan gastar |
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js`, `js/pueblo-modelos5.js`, `js/pueblo-modelos6.js`, `js/dulces.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/libre/`, `js/pueblo-libre.js`, `js/pueblo-suelto.js`, `js/pueblo-obra.js`, `js/pueblo-plazas.js` | El pueblo sin cuadrícula: `js/libre/` tiene las reglas y las formas, en metros (`trazado.js`, calles; `solares.js`, el sitio de cada casa; `planos.js`, sus habitaciones; `casa-fuera.js` y `casa-dentro.js`, su dibujo; `hogar.js`, «Mi casa»; `plazas.js`); `pueblo-libre.js` dice qué se puede hacer, qué cuesta y cómo se guarda (`calles` y, en `objs`, las casas con `L`); `pueblo-suelto.js` lo dibuja y `pueblo-obra.js` es la pantalla |
 | `js/pueblo-accesos.js`, `js/pueblo-favoritos.js` | Los accesos directos del modo «Pasear»: la fila de abajo, la lista de todos los sitios, las estrellas y cómo se guardan los favoritos con cada pueblo |

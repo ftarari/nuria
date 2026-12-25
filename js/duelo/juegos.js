@@ -7,7 +7,7 @@
 //              se manda al crearla cabe en unos 5.500 caracteres). El azar de después sale de azar(), como en todas las reglas
 //   tengo      (opts, C) → true si en este aparato está todo lo que hace falta para esa partida, o una frase con lo que falta
 //   alAgotar   ({ opts }) → lo que pasa al acabarse el tiempo, en una o dos frases
-// Dan monedas, no retales, y no cuentan en Progreso.
+// Dan monedas, no carretes, y no cuentan en Progreso.
 import { tablero } from './tablero.js';
 import { escondida } from './escondida.js';
 import { formar } from './formar.js';

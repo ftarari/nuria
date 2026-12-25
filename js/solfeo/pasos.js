@@ -177,7 +177,7 @@ export function pasosNuevos(K) {
     if (!O.puede()) return null; const b = h('button', { class: 'sol-mic', type: 'button', role: 'switch' }), st = () => { b.setAttribute('aria-checked', conMic()); b.replaceChildren(h('i'), h('span', {}, conMic() ? 'Te escucho mientras cantas' : 'Que me escuche y me diga cómo voy')); }; st();
     return tap(b, async () => {
       if (conMic()) { pon({ mic: 0 }); O.cierra(); st(); al('Micrófono apagado.', true); return; }
-      try { await O.abre(); pon({ mic: 1 }); st(); al('Te escucho solo mientras cantas. No se graba nada ni sale de este aparato.', true); } catch (e) { al(e && e.name === 'NotAllowedError' ? 'No tengo permiso para usar el micrófono. Se da en los ajustes del navegador; sin él también se puede cantar.' : 'No consigo usar el micrófono. Sin él también se puede cantar.', false); }
+      try { await O.abre(); pon({ mic: 1 }); st(); al('Te escucho solo mientras cantas. No se graba nada ni sale de este dispositivo.', true); } catch (e) { al(e && e.name === 'NotAllowedError' ? 'No tengo permiso para usar el micrófono. Se da en los ajustes del navegador; sin él también se puede cantar.' : 'No consigo usar el micrófono. Sin él también se puede cantar.', false); }
     }, 300);
   }
   const dice = (r, l) => {

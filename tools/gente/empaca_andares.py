@@ -42,4 +42,4 @@ def u(v): return (v/np.linalg.norm(v)).round(4).tolist()
 H['ejes']={} # ejes sobre los que se cierra la mano (giro positivo = cerrar)
 for l in 'lr':
     n=A_['palma_'+l]; a,b1=A_['dedos1_'+l]; c,d1=A_['pulgar_'+l]; f=b1-a; H['ejes'][l]=dict(dedos=u(np.cross(f,n)),pulgar=u(np.cross(d1-c,n)))
-h=json.dumps(H,separators=(',',':')).encode(); raw=struct.pack('<I',len(h))+h+b''.join(K_.b); g=gzip.compress(raw,9,mtime=0); from rutas import GENTE; open(GENTE+'andares.bin','wb').write(g); print(len(h),len(raw),len(g))
+h=json.dumps(H,separators=(',',':')).encode(); raw=struct.pack('<I',len(h))+h+b''.join(K_.b); g=gzip.compress(raw,9,mtime=0); from rutas import AQUI; open(AQUI+'andares-crudo.bin','wb').write(g); print(len(h),len(raw),len(g)) # crudo: lo afina pisa.mjs, que es quien escribe gente/andares.bin

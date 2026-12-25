@@ -6,6 +6,7 @@ import { normaliza, vista, musica, pulso, NOMBRES } from './obra.js';
 import { lo, pon } from './almacen.js';
 import { eligeInstrumento, SIN_RED } from './instrumentos.js';
 import * as V from './voces.js';
+import { siNoAnda, SIN_SONIDO } from '../sonido.js';
 
 const dib = (d, r = 2.1) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${r}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC = {
@@ -194,7 +195,7 @@ export function atril({ layout, appbar, volver, ficha, xml, huecos = [], dudas =
     elige(0);
     V.screen(true); monta();
     if (listo !== V.dePartituras()) { bPlay.classList.add('espera'); try { await prepara(V.dePartituras()); } catch (e) { toast(SIN_RED, 4200); return; } finally { bPlay.classList.remove('espera'); } if (!vivo) return; }
-    const ac = V.begin(); if (ac.state !== 'running') await ac.resume().catch(() => {});
+    const ac = V.begin(); siNoAnda(() => { if (vivo) toast(SIN_SONIDO, 6000); }); if (ac.state !== 'running') await ac.resume().catch(() => {});
     if (!vivo || suena) return;
     const [a, z] = lim(); if (desde != null) pos = desde; if (pos < a - 1e-4 || pos >= z - 0.05) pos = a;
     pos = compasEn(pos).a < a ? a : compasEn(pos).a; hecho = pos; suena = true; niveles(); empieza(); pinta();

@@ -33,6 +33,7 @@ import { preparaDetalle, detalleListo, preparaHojas, sombraDeHojas, crearHierba,
 import { regulador, cronometra, puntos, seCayo, ensaya, ensayado } from './calidad.js';
 import { crearAcabado, admiteAcabado } from './acabado.js';
 import { creaGente } from './gente.js';
+import { vecino } from './gente-vecinos.js';
 import { crearNombres } from './gente-tarjeta.js';
 import { crearSenales, ruta as guiar } from './pueblo-guia.js';
 import { crearAnimales, CLASES } from './pueblo-animales.js';
@@ -134,7 +135,7 @@ export function createView(host, opts = {}) {
   const town = new THREE.Group(); scene.add(town);
   const suelto = crearSuelto({ grupo: town, calleMat, cityMat, piedraMat: landMat, fiesta: opts.fiesta || '' }); // calles y casas sin cuadrícula
   const fx = new THREE.Group(); scene.add(fx);
-  const casa = crearEntradas({ grupo: town, mat: cityMat, renderer, lote: suelto.lote, quieto: reduce, calidad: () => ({ fino: !!Q.fino, interior: Q.niv.interior ?? Q.niv.edificios, gente: Q.niv.gente }), cambia: () => { esconde(); shadowsDirty = binDirty = dirty = true; if (pie) applyProjection(); } }); // la casa o el edificio en el que se entra paseando
+  const casa = crearEntradas({ grupo: town, mat: cityMat, renderer, lote: suelto.lote, quieto: reduce, quien: opts.titular, calidad: () => ({ fino: !!Q.fino, interior: Q.niv.interior ?? Q.niv.edificios, gente: Q.niv.gente }), cambia: () => { esconde(); shadowsDirty = binDirty = dirty = true; if (pie) applyProjection(); } }); // la casa o el edificio en el que se entra paseando
   gente = creaGente({ grupo: scene, quieto: reduce, ropa: /^(navidad|reyes)/.test(opts.fiesta || '') ? 'abrigo' : (opts.fiesta || '').split(':')[0] || null, avisa: () => { dirty = true; }, donde: opts.donde }); gente.propios(opts.propios ? opts.propios() : []); if (opts.avisos) gente.avisos(opts.avisos());
   const placas = crearNombres(host, reduce, 'sitios'), nombres = crearNombres(host, reduce), rotula = () => nombres.pon((!pie && (gridOn || ghost)) || enCasa() ? [] : gente.rotulos(camera, size.w, size.h, (x, z) => edificioEn(x, z) > 0, { x0: 64, x1: size.w - 128, y0: 178, y1: size.h - (insetGoal ? insetGoal + 34 : 168) })); let sigue = null; // sigue: el personaje al que acompaña la cámara
 
@@ -219,7 +220,7 @@ export function createView(host, opts = {}) {
   const sitioDe = (e) => (temas.campo.estado(e.x, e.z) ? { b: 'futbol', k: 'futbol', dentro: true, sala: null, puerta: 99, gente: [], donde: () => null } : casa.sitio(e.x, e.z));
   const enCasa = () => !!pie && !!casa.abierta && casa.es(pie.paseo.e.x, pie.paseo.e.z);
   // Lo que hay en un sitio que se visita: alguien, un asiento o algo que se usa
-  function toca2(q) { if (q.persona) { casa.llama(q.persona); if (pie.cb.vecino) pie.cb.vecino({ nombre: q.persona.nombre, quien: q.persona, dice: casa.frase(q.persona) }); } else if (q.hace) { tragaClic(); q.hace(); } else pie.paseo.sienta(q.asiento); }
+  function toca2(q) { if (q.persona) { casa.llama(q.persona); if (pie.cb.vecino) pie.cb.vecino({ nombre: q.persona.nombre, n: q.persona.n, quien: q.persona, dice: casa.frase(q.persona) }); } else if (q.hace) { tragaClic(); q.hace(); } else pie.paseo.sienta(q.asiento); }
   // El clic que manda el móvil detrás del toque: si lo tocado abre una pantalla, caería en lo que haya debajo del dedo
   function tragaClic() { const f = (e) => { e.stopPropagation(); e.preventDefault(); fuera(); }, t = setTimeout(() => fuera(), 350), fuera = () => { clearTimeout(t); window.removeEventListener('click', f, true); }; window.addEventListener('click', f, true); }
   // Tocar a pie: el edificio, el vecino o el suelo que haya bajo el dedo
@@ -567,6 +568,8 @@ export function createView(host, opts = {}) {
   const KINDS = CLASES.map((cl) => ({ cl, car: cl === 'coche' ? 1 : 0, sp: cl === 'coche' ? 0.55 : cl === 'perro' ? 0.13 : 0.085, ciclo: cl === 'perro' ? 0.72 : 1.35, e: cl === 'coche' ? 0.92 : 1 })), corral = new THREE.Group(); corral.scale.setScalar(0.1); fx.add(corral); animales = crearAnimales(corral);
   let agents = [], walk = [], road = [], walkSet = new Uint8Array(N * N), red = null; // red: por dónde se anda (js/pueblo-red.js); walkSet: qué puntos, 1 solo a pie, 2 y 3 calles de coches (3: sin salida)
   const plazaLibre = (i) => { const o = T.objs[map[i] - 1]; if (!o || o.b !== 'plaza') return false; if (o.g != null) { if (o.m) return true; const X = (i % N) * 5 + 2.5 - HALF * 10 - o.X, Z = Math.floor(i / N) * 5 + 2.5 - HALF * 10 - o.Z, c = Math.cos(o.g), s = Math.sin(o.g), [w, d] = dims(byId.plaza, 0); return Math.min(w * 2.5 - Math.abs(X * c - Z * s), d * 2.5 - Math.abs(X * s + Z * c)) < 5; } const [w, d] = dims(byId.plaza, o.r, !!o.m), a = (i % N) - o.x, e = Math.floor(i / N) - o.y; return !!o.m || a === 0 || e === 0 || a === w - 1 || e === d - 1; };
+  // Los vecinos con nombre que tienen su sitio al aire libre, junto a la encina, el quiosco… (mision.js)
+  const alAire = () => (opts.alAire ? opts.alAire() : []).flatMap(({ q, k }) => { const r = recs.find((x) => x.k === k); if (!r || !r.o || r.libre) return []; const [w, d] = dims(byId[r.o.b], 0, !!r.o.m), u = w * CELL * 0.3, v = (d * CELL) / 2 + 0.05, c = Math.cos(r.a), s = Math.sin(r.a); return [{ k: `v${q}`, n: q, v: vecino(q), x: r.x + u * c + v * s, z: r.z - u * s + v * c, a: r.a, sitio: 1 }]; });
   function rebuildWalkers() {
     walkSet = new Uint8Array(red.total); walk = []; road = [];
     const near = new Uint8Array(N * N), acera = (i) => i >= N * N && red.via(i).T.acera;
@@ -582,7 +585,7 @@ export function createView(host, opts = {}) {
     let gentes = 0; for (let i = 0; i < ppl; i++) if (i % 9 === 7) kinds.push(0); else if (i % 19 === 12) kinds.push(1); else gentes++;
     if (desfile) { for (const i of walk) if (pasa(i)) walkSet[i] = 2; } else if (!reduce) { road = road.filter((i) => walkSet[i] === 2); for (let i = 0; i < Math.min(7, Math.floor(road.length / 9)); i++) kinds.push(2 + (i % 3)); }
     if (reduce) gentes = Math.min(20, Math.ceil(pop / 8), Math.ceil((foot.length + aceras.length) / 3)); // quietos, pero están
-    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: deTemas.length ? [...deFiesta, ...deTemas] : deFiesta, cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
+    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...alAire()], cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
     const prev = agents; agents = [];
     const cnt = {};
     for (const k of kinds) {

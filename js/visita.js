@@ -13,7 +13,7 @@ import { anim } from './anim.js';
 import { VISITAS } from './visita-datos.js';
 
 // Avisos de la primera vez, con el valor que tienen cuando ya se han visto (null: solo se deja como estaba)
-const VISTOS = { nivelVisto: 1, plusVisto: 1, candadoVisto: 1, puebloVisto: 3, puebloOido: 1, puebloGuia: 2, encargosVisto: 1, casaVista: 1, musicaDicho: 1, puebloFiestaVista: null };
+const VISTOS = { nivelVisto: 1, marcasVisto: 1, plusVisto: 1, candadoVisto: 1, puebloVisto: 3, puebloOido: 1, puebloGuia: 2, encargosVisto: 1, casaVista: 1, musicaDicho: 1, puebloFiestaVista: null };
 const CERRAR = '.pv-tray:not([hidden]) :is(.pv-x[aria-label="Cerrar"],.pj-listo)';
 const M = 12, SEP = 16; // margen de la tarjeta con el borde y con lo iluminado
 
@@ -144,7 +144,7 @@ export function creaVisitas({ go, ruta, cambio = () => {} }) {
   function termina(no = true) { nota(id, { cap: null, n: 0, hechas: {}, no: no === false ? 0 : 1 }); const r = V.final || 'inicio'; cierra(); go(r); }
 
   // ---------- Paradas ----------
-  const pestana = (t) => [...app().querySelectorAll('.segtabs>.segtab')].find((x) => x.firstElementChild.textContent === t);
+  const pestana = (t) => [...app().querySelectorAll('.segtabs>.segtab')].find((x) => x.querySelector('span').textContent === t);
   const antes = (p) => { const b = p.antes && busca(p.antes)[0]; if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); }; // lo que tiene que estar puesto, si no lo está
   const viva = (p) => { if (ruta() === p.ruta && !cargando()) antes(p); return ruta() !== p.ruta || ((!p.pestana || pestana(p.pestana)) && (cargando() || ((!p.opcional || busca(p.foco).length) && (!p.bandeja || app().querySelector(p.bandeja[1]) || busca(p.bandeja[0]).length)))); }; // un grupo de juegos sin ninguno puesto no tiene pestaña; sin 3D, faltan botones
   // La parada que toca hacia delante (d = 1) o hacia atrás (-1), sin las que ahora no se pueden ver. Una bandeja que se cierra tarda un poco en dejar ver lo de detrás

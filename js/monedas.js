@@ -164,7 +164,7 @@ export function earnMission(results, days) {
     days > 1 && [`${days} días seguidos jugando`, DAY_COINS * Math.min(days, DAY_MAX)],
   ]), what: `Misión de ${n} retos` };
 }
-// Partidas entre varios de los juegos de siempre (los de mesa y de cartas dan retales: retales.js). Valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra los
+// Partidas entre varios de los juegos de siempre (los de mesa y de cartas dan carretes: retales.js). Valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra los
 // vecinos, ganar da el total y perder por poco también da algo; con más personas, lo mismo gane quien gane. No cuentan para los logros,
 // pero sí para el plus por variar: también es un juego que se ha elegido.
 export const RIVAL_LV = [2, 4, 6, 8, 10], DUO_LV = 5; // a qué nivel de los juegos equivale cada rival

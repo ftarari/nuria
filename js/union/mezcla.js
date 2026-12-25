@@ -12,6 +12,8 @@
 // La regla es la misma en todo: lo que solo ha cambiado uno, vale como lo tiene él (también si ha borrado algo). Solo cuando han
 // cambiado los dos hay que juntar: lo que se cuenta (monedas, retos, partidas), se suma; los récords, el mejor; las listas, todo lo de
 // las dos; y lo que no se puede partir (lo construido en un pueblo, un personaje), se guarda dos veces.
+import { sanea } from '../parentesco.js'; // tampoco toca nada: datos y nada más
+
 const obj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 // Igual por dentro, sin mirar el orden de las claves ni lo que no está puesto
 export function igual(a, b) {
@@ -78,7 +80,7 @@ function hoy(b, m, s) {
   return { ...x, top: Math.max(m.top || 0, s.top || 0), free: cuenta(true).una(B ? B.free || 0 : undefined, m.free || 0, s.free || 0) };
 }
 
-// ---------------- Logros, retales, artículos, solfeo ----------------
+// ---------------- Logros, carretes, artículos, solfeo ----------------
 const logros = (b, m, s) => claves(b, m, s, (x, y, z, k) => {
   if (k === 'nv' || k === 'rec') return claves(x, y, z, mayor);
   // los días en que cada juego ha dado monedas: los de los dos, sin contar dos veces los que ya estaban
@@ -117,9 +119,16 @@ function personajes(b, m, s) {
     if (v) out.push(v);
   }
   // Solo una es quien juega. Si cada aparato tenía la suya, la otra se queda guardada, sin salir a la calle
-  const yo = out.filter((p) => p.yo); if (yo.length > 1) { const q = yo.find((p) => M.has(p.id) && M.get(p.id).yo) || yo[0]; for (const p of yo) if (p !== q) { const i = out.indexOf(p); out[i] = { ...p, yo: 0, donde: 'no' }; } }
+  const yo = out.filter((p) => p.yo), pasa = {}; if (yo.length > 1) { const q = yo.find((p) => M.has(p.id) && M.get(p.id).yo) || yo[0]; for (const p of yo) if (p !== q) { pasa[p.id] = q.id; const i = out.indexOf(p); out[i] = { ...p, yo: 0, donde: 'no' }; } }
   for (const p of aparte) if (out.length < TOPE) out.push({ ...p, id: (p.id + 'b').slice(-20), yo: 0, donde: 'no' });
-  return { v: 1, ...s, ...m, lista: out };
+  const { arbol: _, ...resto } = { ...s, ...m }, A = parentescos(b && b.arbol, m && m.arbol, s && s.arbol, pasa, out); return { v: 1, ...resto, lista: out, ...(Object.keys(A).length ? { arbol: A } : {}) };
+}
+// Las familias (parentesco.js): de cada uno, quiénes son sus padres y su pareja. Si han cambiado los dos, los padres de las dos, hasta que haya
+// dos, y la pareja de aquí. pasa: quien juega era otra en el otro aparato, y su familia es ahora la de quien se queda
+function parentescos(b, m, s, pasa, lista) {
+  const id = (x) => pasa[x] || x, de = (t) => { const o = {}; for (const [k, n] of Object.entries(obj(t) ? t : {})) if (obj(n) && Array.isArray(n.p)) { const y = id(k), q = { ...n, p: n.p.map(id) }; if (n.c) q.c = id(n.c); o[y] = o[y] ? dos(null, o[y], q) : q; } return o; };
+  const dos = (x, y, z) => (!y || !z ? y || z : claves(x, y, z, (p, q, r, k) => (k === 'p' && q && r ? [...new Set([...q, ...r])].slice(0, 2) : mia(p, q, r))));
+  return sanea(claves(de(b), de(m), de(s), dos), lista);
 }
 
 // ---------------- Juegos de mesa y entre varios ----------------
@@ -144,10 +153,16 @@ function juntos(b, m, s) {
 // Lo que no es de la obra. Todo lo demás, también lo que se añada más adelante, va junto: si ha cambiado en los dos, hay dos pueblos
 const SUELTO = ['id', 'name', 'n', 'dif', 'plata', 'total', 'peak', 'harvest', 'hoy', 'open', 'encargos', 'hogar', 'favs', 'v'];
 const obra = (t) => { const o = {}; for (const k in t) if (!SUELTO.includes(k)) o[k] = t[k]; return o; };
+// La misión de hoy del pueblo (js/mision.js): sigue la que va más adelantada. Si es la misma en los dos, la que está cumplida; y si no lo está, con lo hecho en los dos
+const mision = (y, z) => {
+  if (!y || !z || !Array.isArray(y.l) || !Array.isArray(z.l)) return y || z; if ((y.n || 0) !== (z.n || 0)) return (y.n || 0) > (z.n || 0) ? y : z; if (y.h || z.h) return y.h && z.h ? { ...y, v: Math.max(y.v || 0, z.v || 0) } : y.h ? y : z;
+  return { ...y, l: y.l.map((c) => { const o = z.l.find((d) => d.k === c.k && d.q === c.q); return !o ? c : c.k === 'gana' ? { ...c, js: lista(null, c.js, o.js).slice(0, c.n) } : c.v == null && o.v == null ? c : { ...c, v: Math.max(c.v || 0, o.v || 0) }; }) };
+};
 const encargos = (b, m, s, suma) => {
   if (!m || !s) return m || s;
   const { una } = cuenta(suma), B = b || {};
-  return { ...m, hechos: una(b && (B.hechos || 0), m.hechos || 0, s.hechos || 0), por: claves(B.por, m.por, s.por, (x, y, z) => una(b && (x || 0), y || 0, z || 0)), reg: lista(B.reg, m.reg, s.reg), vistos: lista(B.vistos, m.vistos, s.vistos) };
+  return { ...m, hechos: una(b && (B.hechos || 0), m.hechos || 0, s.hechos || 0), por: claves(B.por, m.por, s.por, (x, y, z) => una(b && (x || 0), y || 0, z || 0)), reg: lista(B.reg, m.reg, s.reg), vistos: lista(B.vistos, m.vistos, s.vistos),
+    ...(m.enc || s.enc ? { enc: claves(null, m.enc, s.enc, (x, y, z) => (!y || !z ? y || z : y < z ? y : z)) } : {}), ...(m.mis || s.mis ? { mis: mision(m.mis, s.mis) } : {}) }; // enc: los vecinos que ya se conocen
 };
 const ganado = (b, m, s, suma) => (b ? cuenta(true).una(b.total || 0, m.total || 0, s.total || 0) : suma ? (m.total || 0) + (s.total || 0) : Math.max(m.total || 0, s.total || 0));
 // Solo con mirar la casa se apunta en qué edificio está (ed) y qué balcones tiene (bal): eso no es haberla cambiado. Y la casa como
@@ -199,7 +214,7 @@ function pueblos(b, m, s, { suma, llega, nombra, ids }) {
     if ((!suma && igual(y, z)) || (x && igual(x, z))) { out.set(id, y); continue; }
     if (x && igual(x, y)) { out.set(id, z); continue; }
     const [t, otro] = pueblo(x, y, z, suma); out.set(id, t);
-    if (otro) { const nuevo = { ...otro, id: ids(), n: Math.max(0, ...[...M.values(), ...S.values()].map((q) => q.n || 0)) + 1 + dobles.length }; nuevo.name = nombra(otro, [...M.values(), ...S.values()].map((q) => q.name).concat(usados)); usados.push(nuevo.name); delete nuevo.encargos; out.set(nuevo.id, nuevo); dobles.push({ id: nuevo.id, de: id, nombre: nuevo.name }); }
+    if (otro) { const nuevo = { ...otro, id: ids(), n: Math.max(0, ...[...M.values(), ...S.values()].map((q) => q.n || 0)) + 1 + dobles.length }; nuevo.name = nombra(otro, [...M.values(), ...S.values()].map((q) => q.name).concat(usados)); usados.push(nuevo.name); const E = nuevo.encargos; if (E && E.enc) nuevo.encargos = { v: 1, l: [], enc: E.enc, ...(E.mis ? { mis: E.mis } : {}) }; else delete nuevo.encargos; out.set(nuevo.id, nuevo); dobles.push({ id: nuevo.id, de: id, nombre: nuevo.name }); }
   }
   // Al unirse, el pueblo que se hizo solo en el aparato nuevo sobra; lo que tuviera ganado pasa al otro
   if (!b) for (const [de0, a] of [[M, S], [S, M]]) for (const [id, t] of de0) if (!a.has(id) && out.has(id) && out.size > 1 && sinEstrenar(t)) {

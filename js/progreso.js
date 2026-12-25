@@ -138,7 +138,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
   // ---------- Pantalla principal ----------
   function main() {
     const days = all(), best = get('best', {}), today = dayKey(), st = streak();
-    const w = layout({ bar: appbar({ title: 'Tu progreso', sub: 'Solo se guarda en este móvil', back: () => go('inicio') }), tab: 'inicio', cls: 'fill progress' });
+    const w = layout({ bar: appbar({ title: 'Tu progreso', sub: 'Solo lo ves tú', back: () => go('inicio') }), tab: 'inicio', cls: 'fill progress' });
     const pages = [];
     const redraw = () => pages.forEach((f) => f());
     // Las páginas con selector de días se rehacen juntas al cambiarlo

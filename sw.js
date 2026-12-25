@@ -1,12 +1,12 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v9.1-49e7e6a122';
+const VERSION = 'v10.0-c809e5f387';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
 // descargar si cambia esta marca, también escrita por tools/sellar.py
-const GENTE = 'nuria-gente-9650f7791b';
+const GENTE = 'nuria-gente-312058debf';
 // Los sonidos del pueblo y las voces de los vecinos, 4 MB, igual: en su caja y con su marca
 const AMBIENTE = 'nuria-ambiente-74d9ab8a5e';
 const AUDIO = 'nuria-audio'; // no cambia con la versión. Si se rehace un fragmento, hay que darle otro nombre de archivo
@@ -14,8 +14,8 @@ const MUSICA = 'nuria-musica'; // la música de fondo (musica/), igual: cada pie
 const TEMAS = 'nuria-temas'; // las películas (pelis/), las óperas y zarzuelas (funciones/) y la música del piano bar (pianobar/), igual: cada una se guarda la primera vez que se ve
 const SITIOS = 'nuria-sitios'; // a qué suena cada edificio por dentro (sonidos/), igual: cada sonido se guarda la primera vez que se entra donde suena
 const FILES = [
-  './', 'index.html', 'manifest.webmanifest', 'manifest-tableta.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css', 'css/juegos.css', 'css/mio.css', 'css/ancho.css',
-  'js/main.js', 'js/iconos.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/tema.js', 'js/anim.js', 'js/progreso.js', 'js/reloj.js', 'js/content.js', 'js/engine.js', 'js/ayuda.js', 'js/zoom.js', 'js/botones.js', 'js/pueblo.js', 'js/monedas.js', 'js/retales.js', 'js/baremo.js', 'js/favoritos.js', 'js/instalar.js', 'css/visita.css', 'js/visita.js', 'js/visita-datos.js', 'js/actualizar.js', 'js/version.js', 'css/novedades.css', 'js/novedades.js', 'js/novedades-datos.js', 'js/pueblo-datos.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/pueblo-modelos2.js', 'js/pueblo-modelos3.js', 'js/pueblo-modelos4.js', 'js/lib/three.min.js', 'js/articulos.js',
+  './', 'index.html', 'manifest.webmanifest', 'manifest-tableta.webmanifest', 'css/app.css', 'css/temas.css', 'css/progreso.css', 'css/pueblo.css', 'css/articulos.css', 'css/duelo.css', 'css/juegos.css', 'css/catalogo.css', 'css/mio.css', 'css/ancho.css',
+  'js/main.js', 'js/iconos.js', 'js/ui.js', 'js/util.js', 'js/store.js', 'js/tema.js', 'js/anim.js', 'js/progreso.js', 'js/reloj.js', 'js/content.js', 'js/engine.js', 'js/ayuda.js', 'js/zoom.js', 'js/botones.js', 'js/pueblo.js', 'js/monedas.js', 'js/retales.js', 'js/catalogo.js', 'js/catalogo-pantalla.js', 'js/baremo.js', 'js/favoritos.js', 'js/instalar.js', 'css/visita.css', 'js/visita.js', 'js/visita-datos.js', 'js/actualizar.js', 'js/version.js', 'css/novedades.css', 'js/novedades.js', 'js/novedades-datos.js', 'js/pueblo-datos.js', 'js/pueblo3d.js', 'js/pueblo-modelos.js', 'js/pueblo-modelos2.js', 'js/pueblo-modelos3.js', 'js/pueblo-modelos4.js', 'js/lib/three.min.js', 'js/articulos.js',
   'js/ex/common.js', 'js/ex/intrusa.js', 'js/ex/intrusa-banco.js', 'js/ex/sinonimos.js', 'js/ex/sinonimos-banco.js', 'js/ex/anagrama.js', 'js/ex/letras-banco.js', 'js/ex/letras.js', 'js/ex/analogias.js', 'js/ex/analogias-banco.js', 'js/ex/mem.js', 'js/ex/logica.js', 'js/ex/logica-motor.js', 'js/ex/logica-datos.js',
   'js/ex/palabras.js', 'js/ex/crucigrama.js', 'js/ex/crucigrama-motor.js', 'js/ex/crucigrama-rejillas.js', 'js/ex/crucigrama-temas.js', 'js/ex/crucigrama-banco.js', 'js/ex/vocab.js', 'js/ex/tablero.js', 'js/ex/caminos.js', 'js/ex/gemelas.js', 'js/ex/sudoku.js', 'js/ex/nonograma.js', 'js/ex/mosaico-banco.js', 'js/ex/bloques.js', 'js/ex/bloques-formas.js', 'js/ex/solitario.js', 'js/ex/hilera.js', 'js/ex/hilera-motor.js', 'js/motivos.js', 'js/ex/imagen.js', 'js/ex/mesa.js', 'js/ex/musica.js', 'css/lectura.css', 'js/ex/lectura.js', 'js/ex/lectura-melodias.js', 'js/ex/lectura-escenas.js', 'js/ex/lectura-dibujos.js', 'js/ex/campanas.js', 'js/ex/parejas.js',
   'js/mio.js', 'js/mio-entrada.js', 'js/mio-sonido.js', 'js/mio-musica.js', 'js/mio-pantalla.js', 'js/zip.js', 'js/laminas.js', 'js/zonas.js', 'js/zonas-taller.js', 'js/ex/diferencias.js', 'js/ex/colorear.js', 'js/ex/puzle.js',
@@ -23,12 +23,13 @@ const FILES = [
   'js/pueblo-terreno.js', 'js/pueblo-paisaje.js', 'js/fiestas.js', 'js/pueblo-fiestas.js', 'js/pueblo-navidad.js', 'js/pueblo-luces.js', 'js/pueblo-reyes.js', 'js/pueblo-ruta.js', 'js/semana-santa.js', 'js/pueblo-semana.js', 'js/pueblo-pasos.js', 'js/pueblo-colgaduras.js', 'js/pueblo-caballos.js', 'js/pueblo-feria.js', 'js/pueblo-ferial.js', 'js/pueblo-ermita.js', 'js/pueblo-campo.js', 'js/pueblo-romeria.js', 'js/gente-fiestas.js',
   'css/casa.css', 'js/casa.js', 'js/casa-datos.js', 'js/casa-dibujos.js', 'js/casa-luz.js', 'js/casa-medidas.js', 'js/casa-muebles.js', 'js/casa-muebles2.js', 'js/casa-muebles3.js', 'js/casa-muebles4.js', 'js/casa-reformas.js', 'js/casa-solera.js', 'js/casa-taller.js', 'js/casa-texturas.js', 'js/casa3d.js', 'js/andar.js', 'js/pueblo-pie.js', 'js/pueblo-cerca.js', 'js/paseo.js',
   'css/union.css', 'js/union/mezcla.js', 'js/union/caja.js', 'js/union/bd.js', 'js/union/union.js', 'js/union/pantalla.js',
+  'js/union/avisos.js', 'js/union/indice.js', 'js/union/cosas.js', 'js/union/estantes.js', 'js/union/trozos.js', 'js/union/trozos-obrero.js',
   'js/calidad.js', 'js/graficos.js', 'js/acabado.js',
   'js/ambiente.js', 'js/ambiente-banda.js', 'js/ambiente-lista.js', 'js/ambiente-mezcla.js', 'js/ambiente-volumen.js',
   'js/ambiente-sitios.js', 'js/ambiente-sitios-lista.js',
   'js/altavoz.js', 'js/efectos.js', 'js/musica-fondo.js', 'js/musica-lista.js', 'js/ajustes-sonido.js',
   'js/pueblo-modelos5.js', 'js/dulces.js',
-  'css/personajes.css', 'css/encargos.css', 'css/candados.css', 'js/candados.js', 'js/candados-datos.js', 'js/candados-pantalla.js', 'js/encargos.js', 'js/encargos-datos.js', 'js/encargos-pantalla.js', 'js/personajes.js', 'js/personajes3d.js', 'js/personajes-datos.js', 'js/gente.js', 'js/gente-andares.js', 'js/gente-casa.js', 'js/gente-cuerpo.js', 'js/gente-dibujo.js', 'js/gente-fichas.js', 'js/gente-lejos.js', 'js/gente-obrero.js', 'js/gente-taller.js', 'js/gente-tarjeta.js', 'js/gente-vecinos.js', 'js/gente-vida.js', 'js/pueblo-animales.js',
+  'css/personajes.css', 'css/encargos.css', 'css/candados.css', 'js/candados.js', 'js/candados-datos.js', 'js/candados-pantalla.js', 'js/encargos.js', 'js/encargos-datos.js', 'js/mision-datos.js', 'js/mision.js', 'js/encargos-pantalla.js', 'js/personajes.js', 'js/personajes3d.js', 'js/personajes-datos.js', 'js/parentesco.js', 'js/familias.js', 'js/gente-familia.js', 'js/gente.js', 'js/gente-andares.js', 'js/gente-casa.js', 'js/gente-cuerpo.js', 'js/gente-dibujo.js', 'js/gente-fichas.js', 'js/gente-lejos.js', 'js/gente-obrero.js', 'js/gente-taller.js', 'js/gente-tarjeta.js', 'js/gente-vecinos.js', 'js/gente-vida.js', 'js/pueblo-animales.js',
   'js/escenas/indice.js', 'js/escenas/base.js', 'js/escenas/guadalcanal.js', 'js/escenas/semanasanta.js', 'js/escenas/betis.js', 'js/escenas/pintura.js', 'js/escenas/cine.js', 'js/escenas/musica.js',
   'js/duelo/juegos.js', 'js/duelo/comun.js', 'js/duelo/mesa-motor.js', 'js/duelo/tablero.js', 'js/duelo/escondida.js', 'js/duelo/formar.js',
   'js/duelo/sopa.js', 'js/duelo/hilera.js', 'js/duelo/parejas.js', 'js/duelo/eco.js',

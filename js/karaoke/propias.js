@@ -14,7 +14,7 @@ export function propia(blob, { dur = 0, vol = 0.5, voz = 0.9, tono = 0, vel = 1,
     get largo() { return (Number.isFinite(a.duration) && a.duration) || dur || 1; }, conFiltro: () => typeof AudioWorkletNode === 'function',
     async carga() {
       ac = begin(); if (!ac) throw new Error('sin sonido'); if (gan) return;
-      if (a.readyState < 1) await new Promise((ok, mal) => { a.onloadedmetadata = ok; a.onerror = () => mal(Object.assign(new Error('audio'), { dice: 'Este aparato no sabe leer esa canción.' })); a.load(); });
+      if (a.readyState < 1) await new Promise((ok, mal) => { a.onloadedmetadata = ok; a.onerror = () => mal(Object.assign(new Error('audio'), { dice: 'Este dispositivo no sabe leer esa canción.' })); a.load(); });
       const s = ac.createMediaElementSource(a); gan = ac.createGain(); gan.gain.value = Math.min(1, vol * 1.25); gan.connect(ac.destination);
       try { await ac.audioWorklet.addModule('js/karaoke/filtro.js'); nodo = new AudioWorkletNode(ac, 'nuria-voz', { outputChannelCount: [2], channelCount: 2, channelCountMode: 'explicit' }); nodo.port.onmessage = (m) => { if (m.data.mono !== mudo) { mudo = m.data.mono; manda(); if (mudo && alMono) alMono(); } }; s.connect(nodo); nodo.connect(gan); manda(); } catch (e) { console.warn('karaoke sin filtro', e); nodo = null; s.connect(gan); }
     },

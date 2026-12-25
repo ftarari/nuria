@@ -106,7 +106,7 @@ export const tablero = {
     ...(opts.th || opts.tema ? [`Las palabras ${THEME_WORD[opts.th || opts.tema]} valen <b>el doble</b>.`] : []),
     'En vez de jugar puedes <b>cambiar</b> fichas o <b>pasar</b>. Las dos cosas gastan el turno.',
     ...(opts.t ? [] : ['La partida acaba cuando no quedan fichas o nadie puede seguir. A cada uno se le resta el valor de las fichas que le sobren.']),
-    ...(solo ? [`Tienes <b>${PISTAS} pistas</b> por partida.`] : opts.f === 'tapadas' ? ['Si jugáis varios en el mismo aparato, tus fichas salen tapadas: destápalas cuando lo tengas tú.'] : []),
+    ...(solo ? [`Tienes <b>${PISTAS} pistas</b> por partida.`] : opts.f === 'tapadas' ? ['Si jugáis varios en el mismo dispositivo, tus fichas salen tapadas: destápalas cuando lo tengas tú.'] : []),
   ],
   segundos: ({ opts, juegan }) => dura({ 5: 360, 8: 600, 0: 900 }[opts.t], juegan),
   tiempo: [60, 120, 180],

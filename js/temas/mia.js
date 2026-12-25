@@ -17,7 +17,7 @@ const pide = () => new Promise((ok) => {
   i.addEventListener('change', () => ya(i.files[0])); i.addEventListener('cancel', () => ya(null)); document.body.append(i); i.click();
 });
 const espera = (v, bien, seg) => new Promise((ok) => { let t = 0; const fin = (r) => { clearTimeout(t); v.removeEventListener(bien, si); v.removeEventListener('error', no); ok(r); }, si = () => fin('bien'), no = () => fin('mal'); v.addEventListener(bien, si); v.addEventListener('error', no); t = setTimeout(() => fin('tarde'), seg * 1000); });
-const MAL = 'Este aparato no sabe abrir ese vídeo. Prueba con uno en formato MP4, que es el de los vídeos del móvil.', TARDE = 'Ese vídeo tarda demasiado en abrirse. Si está en la nube, descárgalo antes en este aparato.', CANCION = 'Eso es una canción o una grabación, no un vídeo.';
+const MAL = 'Este dispositivo no sabe abrir ese vídeo. Prueba con uno en formato MP4, que es el de los vídeos del móvil.', TARDE = 'Ese vídeo tarda demasiado en abrirse. Si está en la nube, descárgalo antes en este dispositivo.', CANCION = 'Eso es una canción o una grabación, no un vídeo.';
 
 // Abre el selector y comprueba que el vídeo se ve, no solo que su archivo se entiende. Devuelve null si no se elige nada, { mal: por qué no se puede } o { peli }
 export async function eligeMia() {
@@ -55,7 +55,7 @@ export function vaPor(p, t) { p.t = t; if (Math.abs(t - dicho) < 5 && t) return;
 
 // ---------- Mientras se ve ----------
 // Hay vídeos que se ven y no se oyen, porque su sonido va en un formato que el navegador no abre: mejor decirlo
-export function escucha(p, v) { if (p.oido || v.muted || v.paused || v.currentTime - (p.desde ?? (p.desde = v.currentTime)) < 4) return; p.oido = true; if (v.webkitAudioDecodedByteCount === 0 || v.mozHasAudio === false) toast('No se oye: la película no trae sonido, o este aparato no sabe abrirlo.', 7000); }
+export function escucha(p, v) { if (p.oido || v.muted || v.paused || v.currentTime - (p.desde ?? (p.desde = v.currentTime)) < 4) return; p.oido = true; if (v.webkitAudioDecodedByteCount === 0 || v.mozHasAudio === false) toast('No se oye: la película no trae sonido, o este dispositivo no sabe abrirlo.', 7000); }
 // Que la pantalla no se apague a mitad de la película
 let L = null, quiere = false, pidiendo = false;
 export function enVela(si) { quiere = si; if (!si) { if (L) L.release().catch(() => {}); L = null; return; } if (L || pidiendo || !navigator.wakeLock || document.hidden) return; pidiendo = true; navigator.wakeLock.request('screen').then((x) => { pidiendo = false; if (!quiere) return void x.release(); L = x; x.addEventListener('release', () => { if (L === x) L = null; }); }).catch(() => { setTimeout(() => { pidiendo = false; }, 20000); }); }

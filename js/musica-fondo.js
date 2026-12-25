@@ -142,9 +142,19 @@ export function agacha(seg) {
 export const queSuena = () => ({ suena: suena && !!pieza, pieza, motivo: motivos.size ? [...motivos][0] : null, sinRed: falla > 0 });
 // f se llama cuando cambia algo. Devuelve cómo dejar de avisar
 export function alCambiar(f) { oyentes.add(f); return () => oyentes.delete(f); }
-// La primera vez que suena se dice dónde se quita, pero no en mitad de un juego
-let di = null;
-function anuncia() { if (di && !get('musicaDicho', 0) && !/^#(juego|mision|libre|duelo)/.test(location.hash)) { set('musicaDicho', 1); setTimeout(() => di('Suena una música tranquila de fondo. Se cambia o se quita en Ajustes, en «Sonido».', 6000), 900); } }
+// La primera vez que suena se dice dónde se quita, pero no en mitad de un juego: ahí espera a que se salga. El aviso tarda un
+// momento en salir, y si para entonces ya no suena (se ha entrado en el pueblo o en la Sala de música) se deja para cuando vuelva a sonar
+let di = null, porDecir = 0, alSalir = false;
+const sinAviso = () => /^#(juego|mision|libre|duelo|pueblo)/.test(location.hash);
+function anuncia() {
+  if (!di || porDecir || !suena || get('musicaDicho', 0)) return;
+  if (sinAviso()) { if (!alSalir) { alSalir = true; addEventListener('hashchange', () => { alSalir = false; anuncia(); }, { once: true }); } return; }
+  porDecir = setTimeout(() => {
+    porDecir = 0; if (!suena) return;
+    if (sinAviso()) { anuncia(); return; }
+    set('musicaDicho', 1); di('Suena una música tranquila de fondo. Se cambia o se quita en Ajustes, en «Sonido».', 6000);
+  }, 900);
+}
 export function empieza(toast) {
   di = toast;
   const toque = () => { tocado = true; if (!suena && !cuenta && falla < 4 && quiere()) revisa(); else if (suena && altavoz() && altavoz().state !== 'running') enciende(); };

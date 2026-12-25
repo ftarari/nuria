@@ -1,7 +1,8 @@
 // Las canciones de Nuria: son las que carga en el piano bar (js/piano/almacen.js); aquí se les pone la letra y se marca cuándo empieza
-// cada verso, una sola vez. Nada sale del aparato.
+// cada verso, una sola vez. Si hay otros dispositivos unidos, pasan a ellos con su letra (js/union/cosas.js).
 import { h, tap, openSheet, hideSheet, toast, iconBtn } from '../ui.js';
 import { screen, end } from '../sonido.js';
+import { pasan } from '../union/avisos.js';
 import { canta, mando, prefs, recuerda, deCancion, recuerdaDe } from './canta.js';
 import { propia } from './propias.js';
 import { todas, letraDe, guardaLetra, quitaLetras, marcada, deTexto, paraCantar, incrustada } from './letra.js';
@@ -20,11 +21,11 @@ export function lista(x, { go }) {
     const letras = new Map((await todas()).map((y) => [y.id, y])); if (!vivo) return;
     // Las letras de canciones que ya no están se borran
     if (l.length) { const sobran = [...letras.keys()].filter((id) => !l.some((c) => c.id === id)); if (sobran.length) quitaLetras(sobran).catch(() => {}); }
-    const anade = async () => { const r = await P.elige().catch(() => null); if (!r || !vivo) return; if (r.malas.length) toast(r.malas.length === 1 ? `«${r.malas[0][0]}» no se ha podido añadir: ${r.malas[0][1]}.` : `${r.malas.length} canciones no se han podido añadir.`, 4500); if (r.llena) toast('No queda sitio en este aparato para más canciones.', 4500); if (r.nuevas.length === 1) go('karaoke/m/' + r.nuevas[0]); };
+    const anade = async () => { const r = await P.elige().catch(() => null); if (!r || !vivo) return; if (r.malas.length) toast(r.malas.length === 1 ? `«${r.malas[0][0]}» no se ha podido añadir: ${r.malas[0][1]}.` : `${r.malas.length} canciones no se han podido añadir.`, 4500); if (r.llena) toast('No queda sitio en este dispositivo para más canciones.', 4500); if (r.nuevas.length === 1) go('karaoke/m/' + r.nuevas[0]); };
     const estado = (c) => { const y = letras.get(c.id); return marcada(y) ? c.autor || (c.dur ? minutos(c.dur) : 'Lista para cantar') : y ? 'Falta marcar los versos' : 'Falta ponerle la letra'; };
     const fila = (c) => tap(h('button', { class: 'kl-c', type: 'button', 'data-g': 'mias' }, h('span', { class: 'kl-d', html: marcada(letras.get(c.id)) ? NOTA : LAPIZ }), h('span', { class: 'kl-t' }, h('b', {}, c.titulo), h('small', {}, estado(c)))), () => go('karaoke/m/' + c.id));
-    if (!l.length) x.replaceChildren(h('div', { class: 'kl-vacio', html: NOTA }, h('h2', {}, 'Canta tus canciones'), h('p', {}, 'Carga una canción, pega su letra y toca la pantalla al empezar cada verso. Solo la primera vez: después la letra ya sale a tiempo.'), boton('Añadir canciones', anade)), h('p', { class: 'kl-nota' }, 'Se guardan solo en este aparato, y son las mismas que suenan en el piano bar.'));
-    else x.replaceChildren(h('div', { class: 'kl-l' }, ...l.map(fila)), boton('Añadir canciones', anade, 'mt'), h('p', { class: 'kl-nota' }, 'Son las mismas del piano bar. Se guardan solo en este aparato.'));
+    if (!l.length) x.replaceChildren(h('div', { class: 'kl-vacio', html: NOTA }, h('h2', {}, 'Canta tus canciones'), h('p', {}, 'Carga una canción, pega su letra y toca la pantalla al empezar cada verso. Solo la primera vez: después la letra ya sale a tiempo.'), boton('Añadir canciones', anade)), h('p', { class: 'kl-nota' }, (pasan() ? 'Pasan también a tus otros dispositivos' : 'Se guardan solo en este dispositivo') + ', y son las mismas que suenan en el piano bar.'));
+    else x.replaceChildren(h('div', { class: 'kl-l' }, ...l.map(fila)), boton('Añadir canciones', anade, 'mt'), h('p', { class: 'kl-nota' }, `Son las mismas del piano bar. ${pasan() ? 'Pasan también a tus otros dispositivos, con su letra.' : 'Se guardan solo en este dispositivo.'}`));
   }
   pinta(); hay().then(() => { if (vivo) deja = P.alCambiar((q) => { if (q.quitadas) quitaLetras(q.quitadas).catch(() => {}); if (!q.cola && !q.listas) pinta(); }); });
   return () => { vivo = false; if (deja) deja(); };
@@ -45,7 +46,7 @@ export function mia(id, ctx) {
 
   // Quitarla de las suyas: también deja de estar en el piano bar, así que se pregunta antes
   function quita() {
-    openSheet(h('div', { class: 'in' }, h('h3', {}, `¿Quitar «${c.titulo}»?`), h('p', {}, 'Se quita de este aparato con su letra, y deja de sonar en el piano bar. La canción original no se borra.'),
+    openSheet(h('div', { class: 'in' }, h('h3', {}, `¿Quitar «${c.titulo}»?`), h('p', {}, `Se quita de ${pasan() ? 'todos tus dispositivos' : 'este dispositivo'} con su letra, y deja de sonar en el piano bar. La canción original no se borra.`),
       boton('Quitar', async () => { hideSheet(); try { await P.quita([id]); await quitaLetras([id]); } catch (e) { toast('No se ha podido quitar.', 3500); return; } if (vivo) volver(); }), tap(h('button', { class: 'btn sec', type: 'button', 'data-back': true }, 'Dejarla'), hideSheet)));
   }
 

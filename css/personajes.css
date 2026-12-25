@@ -37,6 +37,14 @@
 .pj-chapas .pv-tab{min-height:42px;padding:0 14px}
 .pj-tinte .pj-chapas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px 8px;padding:0 14px}
 .pj-tinte .pj-chapas::-webkit-scrollbar{display:none}
+.pj-cuerpo .pj-fijo{position:sticky;top:38px;z-index:1;background:var(--paper);margin:-8px -14px 10px;padding:11px 14px 4px}
+.pj-fijo .pj-chapas[hidden]{display:none}
+.pj-fijo .pj-chapas{margin-bottom:5px}
+.pj-chapas .pj-parte{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;padding:0 13px 0 9px}
+.pj-chapas .pj-parte.sola{padding:0 14px}
+.pj-parte i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgb(0 0 0 / .16)}
+.pj-parte svg{width:18px;height:18px}
+.pj-parte.on i{box-shadow:0 0 0 2px rgb(255 255 255 / .85)}
 .pj-cartas{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .pj-cartas .pv-card,.pj-tipos .pv-card{min-height:0;padding:5px 4px 8px;gap:4px;background:var(--paper);overflow:hidden}
 .pj-cartas .cs-mini,.pj-tipos .cs-mini{width:100%;height:auto;aspect-ratio:1;border-radius:11px;background:color-mix(in srgb,var(--bg) 70%,transparent)}
@@ -47,9 +55,33 @@
 .pj-tipos{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
 .m-crear .cs-pie .btn{display:flex;align-items:center;justify-content:center;gap:9px}
 .m-crear .cs-pie svg{width:22px;height:22px}
+.pj .pv-tray.m-fam,.pj .pv-tray.m-nueva,.pj .pv-tray.m-recien,.pj .pv-tray.m-quien{max-height:min(54dvh,520px)}
+.pj-juntos .pv-tools>:first-child{display:none}
+.gt-nombres.pj-nombres{z-index:1}
+@media (max-width:380px){.pj .m-nueva .pj-chapas .pv-tab{padding:0 9px;font-size:.87rem}.pj-pie .btn{padding-left:8px;padding-right:8px;font-size:.95rem}.pj .pv-bar button{font-size:.88rem}}
+.pj-parientes{margin:0 -14px 4px;padding:4px 14px 2px;max-width:none}
+.pj-parientes .pj-quien{gap:3px}
+.pj-parientes .pj-quien span{padding:2px 6px;background:none}
+.pj-parientes .pj-quien.on span{background:var(--deep,var(--night))}
+.pj-parientes small{font:600 .82rem/1.1 var(--sans);color:var(--muted);white-space:nowrap}
+.m-fam .pv-scroll h4,.m-nueva .pv-scroll h4{margin:12px 0 7px}
+.m-fam .pj-chapas,.m-nueva .pj-chapas{margin-bottom:4px;gap:6px}
+.m-fam .pj-chapas .pv-tab,.m-nueva .pj-chapas .pv-tab{padding:0 12px;font-size:.92rem}
+.pj-cuentas{display:grid;gap:2px;margin:8px 0 2px}
+.pj-cuenta{display:flex;align-items:center;gap:6px;min-height:50px;font-weight:700}
+.pj-cuenta+.pj-cuenta{border-top:1px solid var(--line)}
+.pj-cuenta span{flex:1}
+.pj-cuenta b{min-width:30px;text-align:center;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.pj-cuenta button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line2,var(--line));background:var(--paper);color:var(--ink);font:700 1.4rem/1 var(--sans)}
+.pj-cuenta button:disabled{opacity:.35}
+.pj-pie{display:flex;gap:8px}
+.pj-pie .btn{flex:1 1 0;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;padding-left:8px;padding-right:8px}
+.pj-pie svg{width:22px;height:22px;flex:none}
+.pj-otro{display:grid;place-items:center;color:var(--green)}
+.pj-otro svg{width:34px;height:34px}
 .pj-nota{margin:2px 0 10px;font-size:.92rem;line-height:1.35;color:var(--muted)}
 .pj-nota.re-nota i{display:flex}
-/* lo que se consigue con retales */
+/* lo que se consigue con carretes */
 .pj-precio{display:flex;align-items:center;gap:4px;margin-top:-2px;font:700 .86rem/1.2 var(--sans);color:var(--muted)}
 .pj-precio svg{width:18px;height:18px}
 .pj-cartas .pv-card.cerrada b{min-height:0}

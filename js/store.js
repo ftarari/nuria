@@ -1,4 +1,4 @@
-// Almacenamiento local (solo en el móvil). Nada sale del dispositivo.
+// Almacenamiento local. Solo sale del dispositivo, cifrado, si se unen varios (js/union/)
 import { dayKey, addDays } from './util.js';
 import { CANDADOS, PIDEN } from './candados-datos.js';
 

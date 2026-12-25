@@ -5,6 +5,7 @@ import { h, tap, toast, ICON, openSheet, hideSheet } from '../ui.js';
 import { calla as callaMusica } from '../musica-fondo.js';
 import { dejaOir, seOye } from '../ambiente-volumen.js';
 import { CASA } from './casa.js';
+import { pasan } from '../union/avisos.js';
 import * as A from './almacen.js';
 import * as M from './musica.js';
 
@@ -58,16 +59,16 @@ export function abreMusica({ alCerrar = () => {} } = {}) {
   let acaba = ''; // lo que se cuenta después de añadir
   async function anade() {
     const r = await A.elige(); if (!r || !vivo) return; const n = r.nuevas.length, y = r.repetidas.length, mal = r.malas;
-    acaba = [n ? `${Mayus(n === 1 ? 'una canción añadida' : `${n} canciones añadidas`)}.` : 'No hay ninguna nueva.', y ? (y === 1 ? 'Una ya estaba.' : `${y} ya estaban.`) : '', mal.length ? `${mal.length === 1 ? 'Una no se ha podido añadir' : `${mal.length} no se han podido añadir`}: ${mal.slice(0, 3).map(([q, por]) => `${q} (${por})`).join(', ')}${mal.length > 3 ? '…' : ''}.` : '', r.llena ? 'En este aparato no queda sitio para más.' : ''].filter(Boolean).join(' ');
+    acaba = [n ? `${Mayus(n === 1 ? 'una canción añadida' : `${n} canciones añadidas`)}.` : 'No hay ninguna nueva.', y ? (y === 1 ? 'Una ya estaba.' : `${y} ya estaban.`) : '', mal.length ? `${mal.length === 1 ? 'Una no se ha podido añadir' : `${mal.length} no se han podido añadir`}: ${mal.slice(0, 3).map(([q, por]) => `${q} (${por})`).join(', ')}${mal.length > 3 ? '…' : ''}.` : '', r.llena ? 'En este dispositivo no queda sitio para más.' : ''].filter(Boolean).join(' ');
     if (vista !== mias) toast(acaba, 4200); else muestra(); return r.nuevas;
   }
   const progreso = () => (A.cola.activa ? h('p', { class: 'pb-cargando', role: 'status' }, `Guardando ${Math.min(A.cola.hechas + 1, A.cola.total)} de ${A.cola.total}…`, h('i', { style: { '--p': `${(100 * A.cola.hechas) / (A.cola.total || 1)}%` } })) : null);
   const mias = { raiz: 'mias', n: (c) => {
     const l = A.canciones(), b = texto('pb-b pb-oro', 'Añadir canciones', anade, G.mas); b.disabled = A.cola.activa;
-    if (!A.disponible()) { c.append(nota('Este aparato no deja guardar canciones. Suele pasar en las ventanas privadas del navegador.')); return; }
+    if (!A.disponible()) { c.append(nota('Este dispositivo no deja guardar canciones. Suele pasar en las ventanas privadas del navegador.')); return; }
     c.append(...[h('div', { class: 'pb-botones' }, b, l.length > 1 ? texto('pb-b', 'Ponerlas todas', () => M.ponEntera('mias'), G.play) : null), progreso(), acaba && !A.cola.activa ? h('p', { class: 'pb-nota pb-hecho', role: 'status' }, acaba) : null].filter(Boolean));
-    if (l.length) c.append(lista(...l.map((p) => fila(p, 'mias', puntos(p, 'mias')))), nota(`${Mayus(cuantas(l.length))}, ${largo(suman(l.map((p) => p.id)))}. Ocupan ${Math.max(1, Math.round(A.pesa() / 1e6))} MB. Se quedan en este aparato: no se mandan a ningún sitio, y tampoco van en la copia de seguridad.`));
-    else c.append(h('div', { class: 'pb-vacio' }, h('i', { html: G.nota }), h('p', {}, 'Aquí van las canciones que quieras oír en el piano bar.'), nota('Elige las que tengas en el aparato o en Google Drive; se pueden marcar varias a la vez. Se quedan guardadas aquí y no se mandan a ningún sitio.')));
+    if (l.length) c.append(lista(...l.map((p) => fila(p, 'mias', puntos(p, 'mias')))), nota(`${Mayus(cuantas(l.length))}, ${largo(suman(l.map((p) => p.id)))}. Ocupan ${Math.max(1, Math.round(A.pesa() / 1e6))} MB. ${pasan() ? 'Pasan a tus otros dispositivos, cifradas; en la copia de seguridad no van.' : 'Se quedan en este dispositivo: no se mandan a ningún sitio, y tampoco van en la copia de seguridad.'}`));
+    else c.append(h('div', { class: 'pb-vacio' }, h('i', { html: G.nota }), h('p', {}, 'Aquí van las canciones que quieras oír en el piano bar.'), nota('Elige las que tengas en el dispositivo o en Google Drive; se pueden marcar varias a la vez. ' + (pasan() ? 'Pasarán también a tus otros dispositivos, cifradas.' : 'Se quedan guardadas aquí y no se mandan a ningún sitio.'))));
   } };
 
   // Las listas
@@ -85,7 +86,7 @@ export function abreMusica({ alCerrar = () => {} } = {}) {
       if (!ordena) c.append(h('div', { class: 'pb-pie' }, ids.length > 1 ? texto('pb-enlace', 'Cambiar el orden', () => { ordena = true; muestra(); }) : null, texto('pb-enlace', 'Cambiar el nombre', () => nombra(A.lista(id).nombre, 'Nombre de la lista', (n) => A.guardaLista({ id, nombre: n }))), texto('pb-enlace', 'Quitar la lista', () => quieres('Quitar la lista', `Se quita «${A.lista(id).nombre}». Las canciones no se borran.`, () => { camino.pop(); A.quitaLista(id).then(vuelve, no); }))));
     } }; return v;
   }
-  const no = () => toast('No se ha podido guardar en este aparato.', 3200);
+  const no = () => toast('No se ha podido guardar en este dispositivo.', 3200);
   // Marcar canciones para una lista nueva (id: null) o para una que ya está. dentro: las que vienen marcadas
   function escoge(id, dentro = []) {
     const hay = new Set(id ? M.idsDe(id) : dentro), cuenta = h('span', {}), ok = texto('pb-b pb-oro', 'Guardar la lista', async () => { if (!hay.size) return void toast('Marca al menos una canción.'); try { if (id) { await A.guardaLista({ id, ids: [...hay] }); vuelve(); } else nombra(`Lista ${A.listas().length + 1}`, 'Nombre de la lista', async (n) => { const k = await A.guardaLista({ nombre: n, ids: [...hay] }); camino.length = 0; vista = null; muestra(listas); ve(unaLista(k)); return true; }); } catch (e) { no(); } });
@@ -106,7 +107,7 @@ export function abreMusica({ alCerrar = () => {} } = {}) {
       ...l.map((q) => op(`Añadir a «${q.nombre}»`, Mayus(cuantas(q.ids.length)), G.lista, async () => { try { await A.guardaLista({ id: q.id, ids: [...q.ids, p.id] }); toast(`Ya está en «${q.nombre}».`); vuelve(); } catch (e) { no(); } })), op('Hacer una lista con esta', '', G.mas, () => escoge(null, [p.id])),
       enLista ? op('Quitar de la lista', 'La canción no se borra', ICON.close, async () => { try { await A.guardaLista({ id: de, ids: M.idsDe(de).filter((k) => k !== p.id) }); vuelve(); } catch (e) { no(); } }) : null,
       mia ? op('Cambiar el nombre', p.autor ? `De ${p.autor}` : 'Y poner de quién es', G.nota, () => nombra(p.titulo, 'Nombre de la canción', async (n, au) => { await A.nombra(p.id, { titulo: n, autor: au }); camino.pop(); }, { et: 'De quién es, si quieres', antes: p.autor || '' })) : null,
-      mia ? op('Borrar esta canción', 'Solo del piano bar: el archivo sigue donde lo tengas', ICON.close, () => quieres('Borrar la canción', `Se borra «${p.titulo}» del piano bar y de las listas en las que esté.`, () => { camino.pop(); A.quita([p.id]).then(vuelve, no); })) : null].filter(Boolean))].filter(Boolean)) });
+      mia ? op('Borrar esta canción', 'Solo del piano bar: el archivo sigue donde lo tengas', ICON.close, () => quieres('Borrar la canción', `Se borra «${p.titulo}» del piano bar y de las listas en las que esté${pasan() ? ', también en tus otros dispositivos' : ''}.`, () => { camino.pop(); A.quita([p.id]).then(vuelve, no); })) : null].filter(Boolean))].filter(Boolean)) });
   }
 
   // ---------- el panel ----------

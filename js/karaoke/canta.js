@@ -2,7 +2,7 @@
 // serie (js/karaoke/banda.js) y para las de Nuria (js/karaoke/propias.js): las dos dan una «fuente» que sabe tocar y por dónde va.
 import { h, tap, openSheet, hideSheet, toast, ICON } from '../ui.js';
 import { get, set } from '../store.js';
-import { screen, end, contexto, mezcla } from '../sonido.js';
+import { screen, end, contexto, mezcla, siNoAnda, SIN_SONIDO } from '../sonido.js';
 import { render } from '../sintes.js';
 import { MICRO, PLAY, INICIO, MANDOS, MAS, MENOS } from './dibujos.js';
 
@@ -80,7 +80,7 @@ export function canta(ctx, { id, titulo, de, idioma, marca, versos, golpe, fuent
   async function toca() {
     if (cargando) return; quitaFinal();
     if (!listo.ya) { cargando = true; play.classList.add('carga'); try { await listo(); listo.ya = true; } catch (e) { console.warn('karaoke', e); if (vivo) toast(e.dice || 'La primera vez hace falta conexión para traer los instrumentos.', 4200); } cargando = false; play.classList.remove('carga'); if (!vivo || !listo.ya) return; }
-    fuente.toca(); enVela(true); estado();
+    fuente.toca(); enVela(true); estado(); siNoAnda(() => { if (vivo && fuente.suena()) toast(SIN_SONIDO, 6000); });
   }
   function pausa() { fuente.para(); enVela(false); estado(); }
   function estado() { const s = fuente.suena(); play.innerHTML = s ? ICON.pause : PLAY; play.setAttribute('aria-label', s ? 'Pausa' : 'Cantar'); luz.classList.toggle('va', s); }

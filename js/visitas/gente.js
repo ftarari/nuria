@@ -5,7 +5,8 @@ import { crearPersona, corto } from '../gente-vida.js';
 import { altoCadera } from '../gente-andares.js';
 import { crearTaller, finura } from '../gente-taller.js';
 import { crearManchas } from '../gente-lejos.js';
-import { vecino } from '../gente-vecinos.js';
+import { vecino, FIJOS } from '../gente-vecinos.js';
+import { SITIO } from '../mision-datos.js';
 import { brazo } from '../pueblo-ferial.js';
 import { flamenca, deCorto, deFeria, PALMA, BAILE, TOCA } from '../gente-fiestas.js';
 import { camino } from '../andar.js';
@@ -31,7 +32,7 @@ export const OFICIOS = {
 };
 const azar = (s) => { let k = Math.floor(s) % 2147483646 + 1; return () => { k = (k * 48271) % 2147483647; return k / 2147483647; }; };
 // Un vecino que encaje, siempre el mismo para la misma semilla
-function busca(sem, q) { const r = azar(sem); for (let i = 0; i < 60; i++) { const n = 15 + (Math.floor(r() * 4000) || 4000), v = vecino(n), e = v.f.edad; if (q.h != null && v.f.hombre !== q.h) continue; if (q.nino ? e > 0.25 : e < 0.9) continue; if (q.mayor && e < 1.7) continue; if (q.joven && e > 1.5) continue; if (q.ropa && e > 1.85) continue; return { n, v }; } return { n: 16, v: vecino(16) }; }
+function busca(sem, q) { const r = azar(sem); for (let i = 0; i < 60; i++) { const c = 15 + Math.floor(r() * 4000), n = c < FIJOS.length ? c + 4000 : c, v = vecino(n), e = v.f.edad; if (q.h != null && v.f.hombre !== q.h) continue; if (q.nino ? e > 0.25 : e < 0.9) continue; if (q.mayor && e < 1.7) continue; if (q.joven && e > 1.5) continue; if (q.ropa && e > 1.85) continue; return { n, v }; } return { n: 4000, v: vecino(4000) }; }
 function viste(sem, papel) {
   const q = OFICIOS[papel] || OFICIOS.vecino, { n, v } = busca(sem, q), f = { ...v.f }; if (q.ropa) { f.ropa = q.ropa; if (papel === 'cura') f.edad = 1.7; if (q.pelo === 'mono') f.pelo = ['mono', f.pelo[1]]; } if (q.rasgos) Object.assign(f, q.rasgos);
   if (q.feria) { const w = q.feria(v, sem); return { ...v, ...w, f: { ...w.f }, n }; }
@@ -40,12 +41,14 @@ function viste(sem, papel) {
 
 // En la ficha de alguien, guia(p, dt) lo mueve a mano en cada paso (los cantantes del teatro); con solo, no hace caso a quien pasa
 // V: lo que devuelve monta() · grupo: donde se cuelgan · nivel: el de los personajes (js/calidad.js) · semilla: la del edificio · avisa(): hay que volver a dibujar
-export function crearConcurrencia({ V, grupo, nivel = 3, semilla = 1, quieto = false, avisa = () => {} }) {
+export function crearConcurrencia({ V, grupo, nivel = 3, semilla = 1, quieto = false, titular = -1, avisa = () => {} }) {
+  // titular: el vecino con nombre que está en este sitio (mision.js). Ocupa el puesto de quien atiende o, si va de visita, el de otro cualquiera
+  const elegibles = titular < 0 ? [] : [...V.gente.keys()].filter((i) => !/^(cura|monja|nino)$/.test(V.gente[i].papel || '') && !['baila', 'palmas', 'guitarra'].includes(V.gente[i].hace)), suyo = elegibles.find((i) => (V.gente[i].hace === 'atiende') !== !!SITIO[titular].va) ?? elegibles[0] ?? -1;
   const taller = crearTaller({ nivel, donde: 'pueblo' }), mat = taller.deCasa(luzGente, 'visita'), manchas = crearManchas(24); grupo.add(manchas.malla); let L = [], vivo = true, yo = null, cola = Promise.resolve();
   const mundo = { paso: 0.12, libre: (x, z) => V.libre(x, z), suelo: (x, z) => V.alto(x, z), salto: 0.35, tope: () => 0.35, coste: () => 1 }, asiento = (s) => V.asientos[Array.isArray(s) ? Math.round(s[1]) * 8 + Math.floor(s[0] * 8) : s];
   const choca = (x, z, r = 0.18) => V.bultos.some((b) => b.que && dentroM(b.P, x, z, r)), otro = (x, z, p, r = 0.6) => L.some((o) => o !== p && Math.hypot(o.x - x, o.z - z) < r) || (yo && Math.hypot(yo.x - x, yo.z - z) < 0.7);
   V.gente.forEach((g, i) => {
-    const s = g.sienta != null ? asiento(g.sienta) : null; if (g.sienta != null && !s) return; const v = viste(semilla * 31 + i * 977 + 7, g.papel), a = s || g, p = Object.assign(crearPersona(v.f, { anda: v.anda, quieta: v.quieta, ritmo: al(0.92, 1.04), semilla: ((semilla * 13 + i * 71) % 997) / 997 }), { ficha0: g, nombre: v.nombre, n: v.n, edad: v.f.edad, silla: s, base: [a.x, a.z, a.giro], x: a.x, z: a.z, rumbo: a.giro, quiere: a.giro, para: al(4, 14), pts: null, atento: 0, visto: al(0, 2), saludado: 0, papel: g.papel, dice: g.dice || (g.papel === 'cura' ? 'iglesia' : null), interior: 1 });
+    const s = g.sienta != null ? asiento(g.sienta) : null; if (g.sienta != null && !s) return; const v = i === suyo ? { ...vecino(titular), n: titular } : viste(semilla * 31 + i * 977 + 7, g.papel), a = s || g, p = Object.assign(crearPersona(v.f, { anda: v.anda, quieta: v.quieta, ritmo: al(0.92, 1.04), semilla: ((semilla * 13 + i * 71) % 997) / 997 }), { ficha0: g, nombre: v.nombre, n: v.n, edad: v.f.edad, silla: s, base: [a.x, a.z, a.giro], x: a.x, z: a.z, rumbo: a.giro, quiere: a.giro, para: al(4, 14), pts: null, atento: 0, visto: al(0, 2), saludado: 0, papel: g.papel, dice: g.dice || (g.papel === 'cura' ? 'iglesia' : null), interior: 1 });
     p.alza = g.sube || 0; p.y = V.alto(a.x, a.z) + p.alza; if (s) p.postura(una(SENTADAS), true); else if (g.hace === 'atiende') p.postura('neutra', true); L.push(p);
     if (g.hace === 'baila') { p.fuerza = BAILE(); p.postura('orgullosa', true); } else if (g.hace === 'palmas') { p.fuerza = PALMA(); p.postura('neutra', true); } else if (g.hace === 'guitarra') { p.fuerza = TOCA.map((q) => [...q]); p.postura('sentada_b', true); }
   });
@@ -87,6 +90,8 @@ export function crearConcurrencia({ V, grupo, nivel = 3, semilla = 1, quieto = f
     },
     // El que hay bajo el dedo. o, d: rayo en metros y en el edificio
     toca(o, d, tope = 9) { let v = null, vt = tope; for (const p of L) for (const h of p.silla ? [0.3, 0.55, 0.75] : [0.35, 0.65, 0.92]) { const x = p.x - o.x, y = p.y + p.alto * h - o.y, z = p.z - o.z, t = x * d.x + y * d.y + z * d.z; if (t > 0.3 && t < vt && Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) < 0.28 + t * 0.01) { vt = t; v = p; } } return v && { p: v, t: vt }; },
+    // El vecino con nombre, si está
+    get suyo() { return titular < 0 ? null : L.find((p) => p.n === titular) || null; },
     // Dónde se baila, si se baila
     get baile() { const p = L.find((q) => q.ficha0.hace === 'baila'); return p ? [p.ficha0.x, p.ficha0.z] : null; },
     llama(p) { if (!yo || FIESTA.test(p.ficha0.hace)) return; p.atento = 5; p.visto = 7; p.ve = [yo.x, yo.y, yo.z]; if (!p.silla && p.ficha0.hace !== 'atiende') { p.pts = null; p.pide = 0; p.para = Math.max(p.para, 5); p.quiere = Math.atan2(yo.x - p.x, yo.z - p.z); } p.saluda(); },

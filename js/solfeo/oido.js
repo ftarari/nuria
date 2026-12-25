@@ -11,7 +11,7 @@ export async function abre() {
   try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch (e) { /* solo en iPhone */ }
   // Sin los arreglos de las llamadas: quitan notas largas creyendo que son ruido
   flujo = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  if (ac.state !== 'running') await ac.resume().catch(() => {});
+  if (ac.state !== 'running') ac.resume().catch(() => {}); // sin esperar: al ir a sonar algo ya se espera, y se avisa si no arranca
   fuente = ac.createMediaStreamSource(flujo); filtro = ac.createBiquadFilter(); filtro.type = 'highpass'; filtro.frequency.value = 70;
   an = ac.createAnalyser(); an.fftSize = 4096; buf = new Float32Array(4096); fuente.connect(filtro); filtro.connect(an);
   return true;

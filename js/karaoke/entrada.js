@@ -2,7 +2,8 @@
 // Está cerrado hasta que haya un piano bar en el pueblo: el botón se ve igual, con su candado, y al tocarlo dice cómo se abre.
 import { h, tap, openSheet, hideSheet, ICON } from '../ui.js';
 import { get, settings } from '../store.js';
-import { byId, town, population } from '../pueblo-datos.js';
+import { byId, town, statusOf, cola } from '../pueblo-datos.js';
+import { cuando } from '../mision.js';
 import { CANDADO } from '../candados-pantalla.js';
 import { MICRO } from './dibujos.js';
 
@@ -14,13 +15,13 @@ export const hayPianoBar = () => { const l = get('pueblos', null); return [get('
 export const karaokeAbierto = () => !!settings().todos || hayPianoBar();
 // La hoja que lo enseña cerrado y dice cómo se abre. Es como la de los juegos que guardan los vecinos (js/candados-pantalla.js, css/candados.css)
 export function hojaKaraoke(go) {
-  const t = town(), b = byId[BAR], pop = population(t), falta = b.need > pop && !t.open.includes(BAR);
+  const t = town(), falta = statusOf(byId[BAR], t).lock, n = cola(t).indexOf(BAR);
   const ir = tap(h('button', { class: 'btn', type: 'button' }, 'Ir al pueblo'), () => { hideSheet(); go('pueblo'); }), no = tap(h('button', { class: 'iconbtn close', type: 'button', 'aria-label': 'Cerrar', 'data-back': true, html: ICON.close }), hideSheet);
   const muestra = h('img', { class: 'can-muestra', src: 'icons/juegos/karaoke.webp', alt: '', width: 640, height: 400, decoding: 'async' }); muestra.onerror = () => muestra.remove();
   openSheet(h('div', { class: 'in can-hoja', role: 'dialog', 'aria-label': 'Karaoke, cerrado' },
     h('div', { class: 'can-cab' }, h('span', { class: 'gic kar-ic', html: MICRO }), h('div', {}, h('h3', {}, 'Karaoke'), h('p', {}, 'Canta con la letra a compás')), no),
     muestra,
-    h('div', { class: 'can-quien' }, h('span', { class: 'en-foto g kar-ic', html: PIANO }, h('i', { class: 'can-c', html: CANDADO })), h('div', {}, h('b', {}, 'Hay que poner el piano bar en el pueblo'), h('p', {}, falta ? `Se puede construir cuando haya ${b.need} vecinos. Ahora hay ${pop}.` : 'Está en «Construir», en «Plazas y ocio». Al ponerlo, se abre el karaoke.'))),
+    h('div', { class: 'can-quien' }, h('span', { class: 'en-foto g kar-ic', html: PIANO }, h('i', { class: 'can-c', html: CANDADO })), h('div', {}, h('b', {}, 'Hay que poner el piano bar en el pueblo'), h('p', {}, falta ? `Se abre con la misión de hoy del pueblo${n ? `, ${cuando(n)}` : ': es lo próximo'}.` : 'Está en «Construir», en «Plazas y ocio». Al ponerlo, se abre el karaoke.'))),
     ir));
 }
 

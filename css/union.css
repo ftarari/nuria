@@ -12,6 +12,13 @@
 .un-dos li{padding:10px 14px;border-radius:14px;background:var(--green-soft);line-height:1.4}
 .un-dos li+li{margin-top:8px}
 .un-dos b{display:block;color:var(--green)}
+/* Fotos, música y partituras */
+.un-cosas{padding:12px 14px 14px;border-top:1px solid var(--line)}
+.un-cosas .un-est{margin:0;font-size:.94rem;line-height:1.4}
+.un-cosas .pbar{margin:10px 0 0}
+.un-cosas .btn{margin-top:12px}
+.un-cuantas .lrow{border-top:1px solid var(--line)}
+.un-no .lrow small{white-space:normal}
 /* Mientras llega lo último, antes de abrir el pueblo: si es un momento, no se ve */
 .un-boot p{color:var(--muted);font-weight:600;opacity:0;animation:un-sale .3s .5s forwards}
 @keyframes un-sale{to{opacity:1}}

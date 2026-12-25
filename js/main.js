@@ -12,6 +12,8 @@ import { LEVELS as TOWN_LEVELS, level as townLevel, setDif, town, towns } from '
 import { earn, earnMission, rewardBox, rain, upTo, allPlus, plusTxt, coinsTxt, num, COIN, PLUS_AZAR } from './monedas.js';
 import { baremoScreen, plusTag } from './baremo.js';
 import { retales, RETAL } from './retales.js';
+import { CLASES, POR_GUSTO, JUEGOS, EXTRAS, fraseDe, esExtra, nombreExtra } from './catalogo.js';
+import { paginaTodos, paraVarias, marcas, marcasTxt, FILTROS } from './catalogo-pantalla.js';
 import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen } from './articulos.js';
 import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
 import { begin as audioBegin, screen as audioScreen, end as audioEnd, stopAll as audioStop } from './sonido.js';
@@ -23,12 +25,12 @@ import { progressScreens } from './progreso.js';
 import { offerInstall, installButton } from './instalar.js';
 import { creaVisitas } from './visita.js';
 import { cerrado, cerrados, abreJuego, sinEstrenar, estrena, porAbrir } from './candados.js';
-import { tarjetaCerrada, hojaCerrada } from './candados-pantalla.js';
+import { tarjetaCerrada, hojaCerrada, CANDADO } from './candados-pantalla.js';
 import { initFavoritos, isFav, favs, starBtn, favRow, favButton, favScreen } from './favoritos.js';
 import { preparaMesa, abreMesa, reglasMesa, valeMesa, creaLejos, sabeMesa, MESA_HELP } from './clasicos/nucleo.js';
 import { hayNube, abre as abreSala, hojaEntrar, lista as listaLejos, aviso as avisoLejos, deFallo } from './juntos/pantalla.js';
-import { CLASICO, CLASICOS, DE_CARTAS } from './clasicos/fichas.js';
-import { DUELO, DUELOS, VARIOS } from './duelo/juegos.js';
+import { CLASICO } from './clasicos/fichas.js';
+import { DUELO } from './duelo/juegos.js';
 import * as mio from './mio.js';
 import { mioScreen, MIO } from './mio-pantalla.js';
 import { cuantas } from './mio-entrada.js';
@@ -131,8 +133,8 @@ function onBackGesture() {
 const visitas = creaVisitas({ go, ruta: curRoute, cambio: armBack });
 const ofreceVisita = () => { if (curRoute() === 'inicio' && $('#sheet').hidden) visitas.ofrece('general'); };
 // Aparatos unidos (js/union/): lo que se hace en uno sale en los demás. Solo se carga si se ha unido alguno
-let union = null, sinUnion = false, enEspera = false, dobles = [];
-const TRANQUILAS = /^(inicio|juegos|solfeo|estadisticas|ajustes|ajustes\/aparatos)$/, CON_PUEBLO = /^(pueblo|casa|paseo|personajes)$/;
+let union = null, cosas = null, sinUnion = false, enEspera = false, dobles = [];
+const TRANQUILAS = /^(inicio|juegos|solfeo|estadisticas|ajustes|ajustes\/aparatos)$/, CON_PUEBLO = /^(pueblo|casa|paseo|personajes)$/, CON_JUEGO = /^(pueblo|casa|paseo|personajes|juego|mision|libre|karaoke)(\/|$)/;
 // Han llegado cosas de otro aparato: se vuelve a pintar la pantalla, sin moverla de donde estaba
 function alLlegar(claves) {
   applyTheme(settings()); if (enEspera || !calm() || curRoute() === 'ajustes/aparatos' || (curRoute() === 'solfeo' && claves && !claves.includes('solfeo'))) return;
@@ -140,7 +142,7 @@ function alLlegar(claves) {
 }
 async function avisaDobles(seguir) { const l = dobles; dobles = []; const { hojaDobles } = await import('./union/pantalla.js'); hojaDobles(l, seguir); }
 async function empiezaUnion() {
-  if (union) return;
+  if (union) { if (cosas) cosas.ponAlDia(); return; }
   const u = await import('./union/union.js'); if (union) return; union = u;
   u.inicia({
     calma: () => enEspera || (TRANQUILAS.test(curRoute()) && calm() && !visitas.activa()), refresca: alLlegar,
@@ -148,6 +150,11 @@ async function empiezaUnion() {
     vuelve: () => { if (/^(pueblo|casa|paseo)$/.test(curRoute())) route(); },
     otra: () => { if (CON_PUEBLO.test(curRoute())) { history.replaceState(null, '', '#inicio'); location.reload(); } else if (TRANQUILAS.test(curRoute())) alLlegar(); },
   });
+  // Y las fotos, la música y las partituras. Si falla, el progreso sigue pasando igual
+  import('./union/cosas.js').then((c) => { cosas = c; c.inicia({
+    calma: () => TRANQUILAS.test(curRoute()) && calm() && !visitas.activa(), suave: () => CON_JUEGO.test(curRoute()),
+    refresca: (k) => { if (curRoute() === 'solfeo' && k.has('p')) alLlegar(['solfeo']); },
+  }); }).catch((e) => console.warn('dispositivos', e));
 }
 // Antes de abrir el pueblo se espera un momento, si hace falta, a tener lo último: construir sobre lo de ayer dejaría dos pueblos
 async function esperaUnion(r) {
@@ -187,12 +194,12 @@ function route(dir = 'fade') {
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
     else if (CON_PUEBLO.test(r) && unido() && hayNube() && !sinUnion && (!union || union.falta())) esperaUnion(r);
-    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, karaoke: () => alKaraoke('pueblo'), visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
+    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { juegos: () => go('juegos'), casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, karaoke: () => alKaraoke('pueblo'), visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
     app.dataset.ruta = curRoute();
     armBack(); visitas.llega(curRoute());
     if (contentWaiting()) setTimeout(putContent, 600);
     if (abierta && hayNovedades()) setTimeout(novedades, 600);
-    if (union && dir !== 'quieto') setTimeout(union.llega, 400);
+    if (union && dir !== 'quieto') setTimeout(union.llega, 400); if (cosas && dir !== 'quieto') setTimeout(cosas.llega, 600);
   };
   if (dir === 'quieto' || !document.startViewTransition || reduced() || visitas.activa() || document.visibilityState === 'hidden') { render(); return; }
   try { if (vt) vt.skipTransition(); } catch (e) {}
@@ -253,8 +260,8 @@ function pager(w, tabs, key) {
   const strip = h('div', { class: 'segtabs', role: 'tablist' });
   const track = h('div', { class: 'pager' });
   let cur = clamp(+(sessionStorage.getItem('nuria.tab.' + key) || 0), 0, tabs.length - 1);
-  const btns = tabs.map(([lab, , badge], i) => {
-    const b = h('button', { class: 'segtab', role: 'tab', type: 'button' }, h('span', {}, lab), badge != null ? h('small', {}, String(badge)) : null);
+  const btns = tabs.map(([lab, , badge, svg], i) => { // svg: un dibujo delante del nombre
+    const b = h('button', { class: 'segtab', role: 'tab', type: 'button' }, svg ? h('i', { html: svg }) : null, h('span', {}, lab), badge != null ? h('small', {}, String(badge)) : null);
     tap(b, () => show(i, true), 80);
     strip.append(b); return b;
   });
@@ -703,7 +710,7 @@ function play(mode, gameId) {
     audioStop(); quita(); drop(); unwatch(); clearFx();
     screenBack = null;
     const ex = exercise(gameId), themes = gameThemes(gameId);
-    const desc = (GAME_SECTIONS.flatMap(([, l]) => l).find(([id]) => id === juego) || [])[1], duelo = DUELO[dueloDe(gameId)] ? dueloDe(gameId) : null;
+    const desc = fraseDe(juego), duelo = DUELO[dueloDe(gameId)] ? dueloDe(gameId) : null;
     let lv = clamp(Math.round(nivelJuego(gameId).level), 1, 10);
     const lv0 = lv;
     if (!themes.includes(pinned)) pinned = null;
@@ -732,7 +739,7 @@ function play(mode, gameId) {
     // Las dos opciones de «Parejas»: cada una con su nivel, y vale también entre varios. Sin sonido solo queda una
     const opciones = opcionesDe(juego).filter((e) => s.sound !== false || !e.sound);
     if (opciones.length > 1) w.append(h('div', { class: 'gs-how' }, seg(opciones.map((e) => [e.clave, e.rotulo]), gameId, (v) => { if (v === gameId) return; gameId = v; mio.elige(null); pinned = null; entreVarios = !!elegido; gameStart(); })));
-    if (duelo) w.append(h('div', { class: 'gs-how' }, seg([[false, 'En solitario'], [true, 'Entre varios']], varios0, setHow)));
+    if (duelo) w.append(h('div', { class: 'gs-how' }, seg([[false, 'Sola'], [true, 'Con más gente']], varios0, setHow)));
     const pedido = bandaJuego(gameId); if (pedido) w.append(pedido);
     w.append(solo, grupo);
     // Con una foto elegida en «Lo mío» no hay temática que elegir, salvo que se quite
@@ -821,48 +828,44 @@ function mesaClasica(id) {
 }
 
 // ---------------- Juegos ----------------
-// [título, juegos]. Aquí están todos los ejercicios de la app: uno nuevo necesita su línea, su icono (iconos.js) y sus textos en ayuda.js
-const GAME_SECTIONS = [
-  ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['formar', 'Con fichas o uniendo letras'], ['crucigrama', 'Con todas las letras cruzadas'], ['sopa', 'Busca las palabras escondidas'],
-    ['intrusa', '¿Cuál no encaja, y por qué?'], ['sinonimos', 'Junta iguales y contrarias'], ['anagrama', 'Ordena varias y sale otra'], ['analogias', 'Completa las comparaciones']]],
-  ['Fichas y lógica', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir'], ['sudoku', 'Con números o con dibujos'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['bloques', 'Arrastra y gira las piezas'],
-    ['logica', 'Averigua qué le toca a cada persona']]],
-  ['Juegos de mesa', CLASICOS.filter((id) => !DE_CARTAS.includes(id)).map((id) => [id, CLASICO[id].desc])],
-  ['Juegos de cartas', DE_CARTAS.map((id) => [id, CLASICO[id].desc])],
-  ['Con cuadros e imágenes', [['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números'], ['deslizante', 'Ordena el cuadro moviendo piezas'], ['puzle', 'Recompón una imagen'], ['parejas', 'Con imágenes o con sonidos'],
-    ['memoria', 'Fíjate bien y responde']]],
-  ['Música', [['tocar', 'Lee las notas en un teclado'], ['cambiada', 'Alguien canta lo que no está escrito'], ['revuelta', 'Pon los compases en su orden'], ['eco', 'Repite de memoria el toque'], ['escalera', 'Ordénalas de grave a aguda'], ['palmas', 'Repite el ritmo con palmas']]],
-];
-// Los que se ven y se pueden jugar. Con «Sin sonido» el grupo de música se oculta
-const gameSections = () => {
-  const s = settings(), cerr = cerrados(s);
-  return GAME_SECTIONS.filter(([t]) => s.sound !== false || t !== 'Música').map(([t, l]) => [t, l.filter(([id]) => !s.off[id] && !cerr.has(id))]);
+// Qué juegos hay, en qué clase y en qué grupo: js/catalogo.js
+// Los que se ven y se pueden jugar, por clases: [pestaña, juegos, los mismos por grupos]. Con «Sin sonido» no hay de música
+const gameSections = (todos = false) => {
+  const s = settings(), cerr = cerrados(s), va = ([id]) => todos || (!s.off[id] && !cerr.has(id));
+  return CLASES.filter((c) => todos || s.sound !== false || c.id !== 'musica').map((c) => { const g = c.grupos.map(([t, l]) => [t, l.filter(va)]).filter(([, l]) => l.length); return [c.n, g.flatMap(([, l]) => l), g]; });
 };
 // Los que aún guardan los vecinos (candados.js) no se abren, salvo que alguien haya invitado a una partida: entonces se quedan abiertos
 function puedeJugar(id) { if (remota) abreJuego(id); if (cerrado(id)) return false; estrena(id); return true; }
-const verCerrado = (id, desc = GAME_SECTIONS.flatMap(([, l]) => l).find(([x]) => x === id)[1]) => hojaCerrada(id, desc, go);
-const ALL_GAMES = GAME_SECTIONS.flatMap(([, l]) => l.map(([id]) => id)).filter((id) => !CLASICO[id]);
-// La pestaña de los juegos de mesa, con la de favoritos delante si la hay
-const DE_MESA = () => GAME_SECTIONS.findIndex(([t]) => t === 'Juegos de mesa') + (favs().length ? 1 : 0);
-const verDeMesa = () => { try { sessionStorage.setItem('nuria.tab.' + (favs().length ? 'juegos-fav' : 'juegos'), String(DE_MESA())); } catch (e) {} };
-const SECTION_TAB = { 'Palabras': 'Palabras', 'Fichas y lógica': 'Fichas', 'Juegos de mesa': 'De mesa', 'Juegos de cartas': 'Cartas', 'Con cuadros e imágenes': 'Cuadros', 'Música': 'Música' };
+const verCerrado = (id, desc = fraseDe(id)) => hojaCerrada(id, desc, go);
+const ALL_GAMES = JUEGOS.map((j) => j.id).filter((id) => !CLASICO[id]);
+// Deja puesta la pestaña de los juegos de mesa, que es donde están las partidas a distancia
+const verDeMesa = () => { try { sessionStorage.setItem('nuria.tab.juegos', String(CLASES.findIndex((c) => c.id === 'mesa'))); } catch (e) {} };
 // Botón de la cabecera de Juegos
 const mioButton = () => { const b = h('button', { class: 'pillbtn favbtn', type: 'button', 'aria-label': 'Lo mío: tus fotos y canciones', html: MIO + '<span>Lo mío</span>' }); tap(b, () => go('lomio')); return b; };
-// Las tarjetas con las que se abre un juego, en Juegos y en la Sala de música. clave: si el juego se abre por una de sus opciones
+// Las tarjetas con las que se abre un juego, en Juegos y en la Sala de música. A la derecha del dibujo, el nivel (o cuántos juegan, en
+// los de mesa) y las dos marcas. clave: si el juego se abre por una de sus opciones · gente: si se abre para jugar con más gente
 function tarjetas() {
   const pl = allPlus(), plus = (id) => (CLASICO[id] ? 0 : pl(id)), nuevos = sinEstrenar();
   const gcard = (id, desc, badge, label, open) => {
-    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${exercise(id).name}. ${desc}. ${label}${nuevos.has(id) ? '. Nuevo' : ''}${isFav(id) ? '. Favorito' : ''}${plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
-      h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), badge),
-      h('b', {}, exercise(id).name), h('small', {}, desc), nuevos.has(id) ? h('span', { class: 'gplus gnuevo' }, 'Nuevo') : plusTag(plus(id)));
+    const nombre = esExtra(id) ? nombreExtra(id) : exercise(id).name;
+    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${nombre}. ${desc}. ${label ? label + '. ' : ''}${marcasTxt(id)}${nuevos.has(id) ? '. Nuevo' : ''}${isFav(id) ? '. Favorito' : ''}${!esExtra(id) && plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
+      h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), h('span', { class: 'gder' }, badge, marcas(id))),
+      h('b', {}, nombre), h('small', {}, desc), nuevos.has(id) ? h('span', { class: 'gplus gnuevo' }, 'Nuevo') : esExtra(id) ? null : plusTag(plus(id)));
     tap(b, open); return b;
   };
-  const levelCard = (id, desc, clave = null) => {
-    if (CLASICO[id]) { const n = CLASICO[id].juego.sitios; return gcard(id, desc, h('span', { class: 'glv gjug' }, h('span', { class: 'gduo', html: VARIOS }), n.nombres.length > n.min ? `${n.min} a ${n.nombres.length}` : String(n.min)), 'Juego de mesa', () => go('juego/' + id)); }
-    const lv = clamp(Math.round(nivelJuego(clave || ultima(id)).level), 1, 10), duo = DUELO[id] ? h('span', { class: 'gduo', html: VARIOS }) : null;
-    return gcard(id, desc, h('span', { class: 'glv' }, h('span', { class: 'glt' }, h('i', {}, 'Tu nivel'), `${lv} de 10`), duo), `Tu nivel: ${lv} de 10${duo ? '. También entre varios' : ''}`, () => { set('nivelVisto', 1); if (clave) origin = 'solfeo'; go('juego/' + (clave || id)); });
+  const levelCard = (id, desc, clave = null, gente = false) => {
+    if (CLASICO[id]) { const n = CLASICO[id].juego.sitios, t = n.nombres.length > n.min ? `${n.min} a ${n.nombres.length}` : String(n.min); return gcard(id, desc, h('span', { class: 'glv' }, t), `Para ${t}`, () => go('juego/' + id)); }
+    const lv = clamp(Math.round(nivelJuego(clave || ultima(id)).level), 1, 10);
+    return gcard(id, desc, h('span', { class: 'glv' }, `Nivel ${lv}`), `Tu nivel: ${lv} de 10`, () => { set('nivelVisto', 1); if (clave) origin = 'solfeo'; if (gente && DUELO[id]) entreVarios = true; go('juego/' + (clave || id)); });
   };
-  return { gcard, levelCard };
+  // Lo que se hace por gusto, sin monedas ni nivel. El karaoke está cerrado hasta que haya un piano bar
+  const extraCard = (id, desc) => {
+    if (id === 'practicar') return gcard(id, desc, null, '', () => { try { sessionStorage.setItem('nuria.tab.solfeo', '1'); } catch (e) {} go('solfeo'); });
+    const si = karaokeAbierto(), b = gcard(id, desc, null, si ? '' : 'Cerrado: se abre al poner el piano bar en el pueblo', () => (si ? alKaraoke('juegos') : hojaKaraoke(go)));
+    if (!si) { b.classList.add('cerrado'); b.querySelector('.gder').prepend(h('span', { class: 'en-foto can-solo', html: CANDADO })); }
+    return b;
+  };
+  return { gcard, levelCard, extraCard };
 }
 // Con «Sin sonido» no hay juegos de música: se dice, y se puede activar ahí mismo. ruta: la pantalla que se vuelve a abrir
 function sinSonido(ruta) {
@@ -870,11 +873,11 @@ function sinSonido(ruta) {
   tap(on, () => { upd((x) => { x.sound = true; }); go(ruta); });
   return h('div', { class: 'card' }, h('div', { class: 'mu-off' }, h('span', { class: 'mu-volic', html: '<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>' }), h('p', { class: 'muted', style: { margin: 0 } }, 'Estos juegos suenan, pero ahora está elegido «Sin sonido» en Ajustes.')), on);
 }
-// La pestaña «Jugar» de la Sala de música: los juegos del grupo Música y las parejas de sonidos. Al salir de ellos se vuelve allí
+// La pestaña «Jugar» de la Sala de música: los juegos de música y las parejas de sonidos. Al salir de ellos se vuelve allí
 function juegosDeMusica(page) {
   if (settings().sound === false) { page.append(sinSonido('solfeo')); return; }
   const { levelCard } = tarjetas(), off = settings().off;
-  const l = [...GAME_SECTIONS.find(([t]) => t === 'Música')[1].map(([id, d]) => [id, d, id]), ['parejas', 'Cartas que suenan igual', 'parejas:sonidos']].filter(([id]) => !off[id]);
+  const l = [...gameSections(true).find(([t]) => t === 'De música')[1].map(([id, d]) => [id, d, id]), ['parejas', 'Cartas que suenan igual', 'parejas:sonidos']].filter(([id]) => !off[id]);
   if (!l.length) { page.append(sinJuegos()); return; }
   page.append(h('div', { class: 'games' + (l.length <= 4 ? ' few' : '') }, ...l.map((x) => levelCard(...x))));
 }
@@ -883,47 +886,36 @@ function sinJuegos() {
   const el = h('button', { class: 'btn sec small mt', type: 'button' }, 'Elegir juegos'); tap(el, () => go('ajustes/juegos'));
   return h('div', { class: 'card' }, h('p', { class: 'muted', style: { margin: 0 } }, 'Has quitado todos los juegos de este grupo. Puedes volver a ponerlos cuando quieras.'), el);
 }
-// Juegos: una pestaña por grupo, como en las apps. Con más de ocho juegos la cuadrícula va más junta, para que quepa en una pantalla
-const MANY = 8;
+// Juegos: una pestaña por clase, con sus grupos uno debajo de otro, y al final «Todos», con los selectores
 function games() {
   // El subtítulo lleva al baremo: en la cabecera no cabe otro botón
   const mon = h('button', { class: 'monlink', type: 'button', 'aria-label': 'Las monedas: cuánto da cada juego', html: `${COIN}<span>Monedas</span>${ICON.chev}` });
   tap(mon, () => { set('plusVisto', 1); verMonedas('juegos'); });
-  const w = layout({ bar: appbar({ title: 'Juegos', sub: mon, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill' });
-  const off = settings().off, cerr = cerrados(), fav = favs(), { gcard, levelCard } = tarjetas();
-  // Los de los otros grupos que también se juegan entre varios, juntos en su propia pestaña
-  const deVarios = DUELOS.filter((id) => exercise(id).clave !== 'parejas:sonidos' && !off[id] && !(settings().sound === false && exercise(id).sound));
-  const variosPage = (page) => {
-    if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
-    page.append(h('p', { class: 'gnote' }, 'De dos a cuatro, con personas o con vecinos del pueblo. Dan monedas.'),
-      h('div', { class: 'games sduo' }, ...deVarios.map((id) => (cerr.has(id) ? tarjetaCerrada(id, DUELO[id].desc, () => verCerrado(id)) : gcard(id, DUELO[id].desc, null, 'Entre varios', () => { entreVarios = true; go('juego/' + id); })))));
-  };
-  // Un modo aparte, encima de las pestañas: no es de ningún grupo
+  const w = layout({ bar: appbar({ title: 'Juegos', sub: mon, right: [mioButton(), favButton()] }), tab: 'juegos', cls: 'fill catalogo' });
+  const { off, sound } = settings(), cerr = cerrados(), { levelCard, extraCard } = tarjetas();
+  const tarjeta = (id, desc, gente = false) => (esExtra(id) ? extraCard(id, desc) : cerr.has(id) ? tarjetaCerrada(id, desc, verCerrado, marcas(id), marcasTxt(id)) : levelCard(id, desc, null, gente));
+  // Un modo aparte, el primero: no es de ningún grupo
   const azar = h('button', { class: 'gazar', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('span', { class: 'gazar-t' }, h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro, sin tener que elegir')), h('span', { class: 'chev', html: ICON.chev }));
-  tap(azar, () => alAzar('juegos')); w.append(azar);
-  // Los favoritos, los primeros. Sin favoritos no hay pestaña
-  const favPage = (page) => {
-    const grid = h('div', { class: 'games favg' + (fav.length > MANY ? ' many' : fav.length <= 4 ? ' few' : '') });
-    for (const { id, desc } of fav) { grid.append(levelCard(id, desc)); }
-    page.append(grid);
+  tap(azar, () => alAzar('juegos'));
+  const lejos = (page) => { if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo())); };
+  const pagina = ({ id, grupos }) => (page) => {
+    if (id === 'mentales') page.append(azar);
+    if (id === 'musica' && sound === false) { page.append(sinSonido('juegos')); return; }
+    if (id === 'mesa') { lejos(page); page.append(h('p', { class: 'gnote re-nota', html: `${RETAL}<span>Dan carretes, no monedas. Tienes <b>${num(retales())}</b>.</span>` })); }
+    const ver = (id === 'musica' ? [...grupos, POR_GUSTO] : grupos).map(([t, l]) => [t, l.filter(([x]) => !off[x])]).filter(([, l]) => l.length);
+    if (!ver.some(([, l]) => l.some(([x]) => !esExtra(x)))) page.append(sinJuegos());
+    for (const [t, l] of ver) page.append(h('section', { class: 'cat-g' }, h('h2', { class: 'cat-h' }, t), h('div', { class: 'games many' }, ...l.map(([x, desc]) => tarjeta(x, desc)))));
   };
-  pager(w, (fav.length ? [['Favoritos', favPage]] : []).concat(GAME_SECTIONS.map(([title, list], si) => [SECTION_TAB[title], (page) => {
-    if (title === 'Música' && settings().sound === false) { page.append(sinSonido('juegos')); return; }
-    if (title === 'Juegos de mesa' || title === 'Juegos de cartas') {
-      if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo()));
-      page.append(h('p', { class: 'gnote re-nota', html: `${RETAL}<span>Dan retales, no monedas. Tienes <b>${num(retales())}</b>.</span>` }));
-    }
-    const shown = list.filter(([id]) => !off[id]);
-    if (!shown.length) { page.append(sinJuegos()); return; }
-    const grid = h('div', { class: 'games s' + si + (shown.length > MANY ? ' many' : shown.length <= 4 ? ' few' : '') });
-    for (const [id, desc] of shown) {
-      if (exercise(id)) grid.append(cerr.has(id) ? tarjetaCerrada(id, desc, verCerrado) : levelCard(id, desc));
-    }
-    page.append(grid);
-  }])).concat(deVarios.length ? [['Entre varios', variosPage]] : []), fav.length ? 'juegos-fav' : 'juegos');
+  // En «Todos», los abiertos primero
+  const todos = (page) => {
+    const l = JUEGOS.filter((j) => !off[j.id] && (sound !== false || (j.clase !== 'musica' && !exercise(j.id).sound))), si = (j) => cerr.has(j.id);
+    paginaTodos(page, { juegos: [...l.filter((j) => !si(j)), ...l.filter(si)], extras: sound === false ? [] : EXTRAS, fav: isFav, tarjeta: (j) => tarjeta(j.id, j.desc, paraVarias()), detras: (caja) => { if (paraVarias()) lejos(caja); } });
+  };
+  pager(w, [...CLASES.map((c) => [c.n, pagina(c)]), ['Todos', todos, null, FILTROS]], 'juegos');
   // La primera vez se explica qué es el nivel; después, por qué hay juegos cerrados y por qué unos dan más monedas. Va por encima de las tarjetas, para no quitarles sitio
   const explica = () => {
-    const [k, ...txt] = !get('nivelVisto', 0) ? ['nivelVisto', h('b', {}, 'Tu nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.']
+    const [k, ...txt] = !get('nivelVisto', 0) ? ['nivelVisto', h('b', {}, 'El nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.']
+      : !get('marcasVisto', 0) ? ['marcasVisto', 'La moneda o el carrete dicen ', h('b', {}, 'qué da cada juego'), ', y las dos figuras, que se puede jugar con más gente.']
       : cerr.size && !get('candadoVisto', 0) ? ['candadoVisto', 'Los juegos con candado los guardan ', h('b', {}, 'los vecinos del pueblo'), ', que te los abren cuando les haces un encargo. Toca uno para ver de qué va.']
       : !get('plusVisto', 0) ? ['plusVisto', 'Los juegos que eliges poco dan más monedas: lo dice ', h('b', {}, 'la etiqueta dorada'), '. Arriba, en «Monedas», está todo.'] : [];
     if (!k) return;
@@ -935,7 +927,7 @@ function games() {
 }
 // «Las monedas»: el baremo completo y lo que da ahora cada juego
 function monedasScreen() {
-  baremoScreen({ layout, appbar, pager, lrow }, { back: () => go(monDe), tab: monDe, secs: gameSections().map(([t, l]) => [SECTION_TAB[t], l.map(([id]) => id)]).filter(([, l]) => l.length), name: (id) => exercise(id).name, levelOf: gameNow, clasico: (id) => CLASICO[id] && valeMesa(id),
+  baremoScreen({ layout, appbar, pager, lrow }, { back: () => go(monDe), tab: monDe, secs: gameSections().map(([t, l]) => [t, l.map(([id]) => id)]).filter(([, l]) => l.length), name: (id) => exercise(id).name, levelOf: gameNow, clasico: (id) => CLASICO[id] && valeMesa(id),
     icon: (id) => GAME_ICONS[id] || '', open: (id) => { origin = 'monedas'; go('juego/' + id); } });
 }
 const kpi = (v, l) => h('div', { class: 'kpi' }, h('b', {}, String(v)), h('span', {}, l));
@@ -1026,7 +1018,7 @@ function settingsScreen() {
     ...group('Qué sale',
       lrow({ icon: 'temas', tone: 'gold', title: 'Temas', value: `${temas().filter((k) => s.themes[k] > 0).length} de ${temas().length}`, onTap: () => go('ajustes/temas') }),
       lrow({ icon: 'ejercicios', title: 'Tipos de ejercicio', value: `${nOn(s.fams)} de ${Object.keys(FAMS).length}`, onTap: () => go('ajustes/ejercicios') }),
-      lrow({ icon: 'juegos', tone: 'plum', title: 'Juegos', value: `${[...ALL_GAMES, ...CLASICOS].filter((id) => !s.off[id]).length} de ${ALL_GAMES.length + CLASICOS.length}`, onTap: () => go('ajustes/juegos') })),
+      lrow({ icon: 'juegos', tone: 'plum', title: 'Juegos', value: ((l) => `${l.filter((id) => !s.off[id]).length} de ${l.length}`)(JUEGOS.map((j) => j.id)), onTap: () => go('ajustes/juegos') })),
     ...group('Tus datos',
       hayNube() ? lrow({ icon: 'aparatos', title: 'Tus dispositivos', sub: 'Lo mismo en el móvil y en la tableta', value: aparatosUnidos(), onTap: () => go('ajustes/aparatos') }) : null,
       lrow({ icon: 'copia', tone: 'night', title: 'Copia de seguridad', value: last ? fechaCorta(new Date(last)) : 'Ninguna', onTap: () => go('ajustes/copia') }),
@@ -1084,8 +1076,8 @@ const SUBSETTINGS = {
     const w = layout({ bar: appbar({ title: 'Juegos', sub: 'Elige los que quieres ver', back: () => go('ajustes') }), tab: 'ajustes', cls: 'fill settings' });
     const off = settings().off;
     if (porAbrir().length || !hayPianoBar()) w.append(h('div', { class: 'list can-todos' }, lrow({ title: 'Abrir todos los juegos', sub: hayPianoBar() ? 'Sin esperar a los vecinos' : 'Y el karaoke, sin esperar más', toggle: { on: settings().todos, change: (v) => { upd((x) => { x.todos = v; }); if (!v) abreLoJugado(); } } })));
-    pager(w, GAME_SECTIONS.map(([title, list]) => [SECTION_TAB[title], (page) => page.append(
-      h('div', { class: 'list' }, ...list.filter(([id]) => exercise(id)).map(([id]) => lrow({ svg: GAME_ICONS[id] || '', title: exercise(id).name, toggle: { on: !off[id], change: (v) => upd((x) => { if (v) delete x.off[id]; else x.off[id] = 1; }) } }))),
+    pager(w, gameSections(true).map(([title, , grupos]) => [title, (page) => page.append(
+      ...grupos.flatMap(([t, l]) => group(t, ...l.map(([id]) => lrow({ svg: GAME_ICONS[id] || '', title: exercise(id).name, toggle: { on: !off[id], change: (v) => upd((x) => { if (v) delete x.off[id]; else x.off[id] = 1; }) } })))),
       h('p', { class: 'note lnote' }, 'Los que quites no salen en «Juegos», ni al azar ni en la misión. Si los vuelves a poner, siguen en el nivel que tenían.'))]), 'quitar');
   },
   temas() {
@@ -1194,7 +1186,7 @@ function lookScreen() {
       p.append(...[
         radios('lk-mov', MOVIMIENTOS, motion(s), ([, name, sub]) => [h('span', { class: 'ct' }, h('b', {}, name), h('small', {}, sub)), h('span', { class: 'ck', html: ICON.check })], (v) => { upd((x) => { x.motion = v; x.reduceMotion = v === 'poco'; }); pop(); if (v === 'vivo') setTimeout(() => burst(tiles.children[2]), 380); }),
         again,
-        systemReduced() ? h('p', { class: 'note lnote' }, 'Tu móvil tiene activado «Reducir animaciones», así que al principio NurIA viene sin movimiento. Si aquí eliges otra cosa, manda lo que elijas.') : null].filter(Boolean));
+        systemReduced() ? h('p', { class: 'note lnote' }, 'Tu dispositivo tiene activado «Reducir animaciones», así que al principio NurIA viene sin movimiento. Si aquí eliges otra cosa, manda lo que elijas.') : null].filter(Boolean));
     }],
     ['Detalles', (p) => {
       const pat = radios('lk-pat', DIBUJOS, s.pattern, ([k, name]) => [h('i', { 'data-dibujo': k }), h('b', {}, name)], (v) => change((x) => (x.pattern = v)));
@@ -1211,11 +1203,11 @@ function resetSheet() {
   tap(ok, () => { resetAll(); toast('El progreso empieza de cero'); go('inicio'); });
   openSheet(h('div', { class: 'in reset' }, h('h3', {}, '¿Poner el progreso a cero?'),
     h('div', { class: 'rs-col del' }, h('b', {}, 'Se borra'), h('ul', {}, li('Todo lo que enseña la pantalla «Progreso»: días jugados, racha, aciertos, tiempos y máximos'), li('La misión de hoy, que empieza otra vez'), unido() ? li('Lo mismo en los dispositivos que tienes unidos') : null)),
-    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Tus personajes y los retales'), li('Los artículos que has leído'), li('El nivel de cada juego y los que ya están abiertos'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
+    h('div', { class: 'rs-col keep' }, h('b', {}, 'Se queda como está'), h('ul', {}, li('Tus pueblos y sus monedas'), li('Tus personajes y los carretes'), li('Los artículos que has leído'), li('El nivel de cada juego y los que ya están abiertos'), li(mio.lasFotos().length + mio.lasCanciones().length ? 'Los ajustes, y tus fotos y canciones' : 'Los ajustes'))),
     h('p', { class: 'note' }, 'No se puede deshacer, salvo que tengas guardada una copia de seguridad.'), ok, no));
 }
 
-// Copia de seguridad: guardar el progreso en un archivo y recuperarlo en otro móvil. Con fotos y canciones de «Lo mío» el
+// Copia de seguridad: guardar el progreso en un archivo y recuperarlo en otro dispositivo. Con fotos y canciones de «Lo mío» el
 // archivo es un .zip (copia.json y una carpeta mio); sin ellas, el .json de siempre
 function backupCard() {
   const last = get('lastBackup', null), nf = mio.lasFotos().length, nc = mio.lasCanciones().length;
@@ -1290,11 +1282,11 @@ function backupCard() {
     });
     const tt = $('#toast'); if (tt) tt.hidden = true;
     openSheet(h('div', { class: 'in town-sheet' }, h('h3', {}, 'Recuperar la copia'),
-      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este móvil: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}${unido() ? ' Además, este dispositivo dejará de estar unido a los otros, que no cambian. Después puedes volver a unirlo.' : ''}`),
+      h('p', { class: 'ex' }, `Copia${fecha ? ' del ' + fechaCopia(fecha) : ''}. Sustituirá lo que haya en este dispositivo: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes.${pueblos}${unido() ? ' Además, este dispositivo dejará de estar unido a los otros, que no cambian. Después puedes volver a unirlo.' : ''}`),
       cosas.length ? h('p', { class: 'ex' }, `Trae ${cuantas(cf, cosas.length - cf)}, que se suman a las que ya tengas.`) : null, ok, no));
   });
   draw();
-  return h('div', { class: 'card' }, h('p', {}, 'Guarda en un archivo todo lo que llevas: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes. Si cambias de móvil, abre NurIA en el nuevo y recupera ese archivo.'), suyo, sb, sn, db, rb, input, lastTxt);
+  return h('div', { class: 'card' }, h('p', {}, 'Guarda en un archivo todo lo que llevas: estadísticas, artículos leídos, pueblos, nivel de cada juego y ajustes. Si cambias de dispositivo, abre NurIA en el nuevo y recupera ese archivo.'), suyo, sb, sn, db, rb, input, lastTxt);
 }
 
 // ---------------- Créditos ----------------
@@ -1329,7 +1321,7 @@ async function credits() {
     ...PIEZAS.map(([, t, a, , quien, lic, url]) => h('details', {}, h('summary', {}, `${t}, de ${a}`), h('p', { class: 'note' }, `${quien}. Licencia: `, cc(lic), '. ', enlace(url, 'Página original'), '.')))));
   const { CASA } = await import('./piano/casa.js');
   w.append(h('div', { class: 'card cred-gr' }, h('b', {}, 'Música del piano bar'),
-    h('p', { class: 'note' }, 'La música de la casa. Las piezas van enteras, igualadas de volumen y pasadas a MP3, y cada una conserva la licencia de su original. Las canciones que añada Nuria no salen de su aparato.'),
+    h('p', { class: 'note' }, 'La música de la casa. Las piezas van enteras, igualadas de volumen y pasadas a MP3, y cada una conserva la licencia de su original. Las canciones que añada Nuria se quedan en sus dispositivos.'),
     ...CASA.map((p) => h('details', {}, h('summary', {}, `${p.titulo}, de ${p.autor}`), h('p', { class: 'note' }, p.toca ? `Grabación de ${p.toca}. ` : '', 'Licencia: ', cc(p.lic), '. ', enlace(p.web, 'Página original'), '.')))));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Personajes'),
     h('p', { class: 'note' }, 'Los cuerpos, las caras, el pelo y parte de la ropa parten de los modelos de ', enlace('https://github.com/makehumancommunity/makehuman', 'MakeHuman'), ' (', cc('CC0'), '). Los trajes de flamenca y de nazareno, la mantilla y otras prendas son propias de NurIA.'),
@@ -1383,7 +1375,7 @@ async function boot() {
   await Promise.race([mio.carga(), new Promise((ok) => setTimeout(ok, 1500))]);
   // Como en una app: sin menú de «guardar imagen» al dejar el dedo pulsado
   document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea,a[href],.art-body')) e.preventDefault(); });
-  initFavoritos({ layout, appbar, pager, sections: () => gameSections().map(([t, l]) => [t, l.filter(([id]) => exercise(id))]), tab: (t) => SECTION_TAB[t], name: (id) => exercise(id).name, icon: (id) => GAME_ICONS[id] || '',
+  initFavoritos({ layout, appbar, pager, sections: gameSections, name: (id) => exercise(id).name, icon: (id) => GAME_ICONS[id] || '',
     open: (r) => { origin = curRoute() === 'inicio' ? 'inicio' : 'juegos'; go(r); } });
   initArticulos({ go, layout, appbar, onBack: (f) => { screenBack = f; } });
   empiezaMusica(toast);

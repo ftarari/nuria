@@ -76,7 +76,7 @@ export function planoLlano(stage, opts) {
   // Una casilla puede ser de dos casas sin cuadrícula: vale la que de verdad está debajo del dedo
   const dentro = (P, x, z) => { let d = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if (P[i][1] > z !== P[j][1] > z && x < ((P[j][0] - P[i][0]) * (z - P[i][1])) / (P[j][1] - P[i][1]) + P[i][0]) d = !d; return d; };
   function enPlanta(x, z, k) { const j = t.objs.findIndex((o) => { const P = plantaDe(o); return P && dentro(P, x, z); }); return j >= 0 ? j : k >= 0 && plantaDe(t.objs[k]) ? -1 : k; }
-  stage.append(h('p', { class: 'pv-flat-note' }, 'Este aparato no puede mostrar el pueblo en 3D. Aquí lo tienes en plano.'), wrap);
+  stage.append(h('p', { class: 'pv-flat-note' }, 'Este dispositivo no puede mostrar el pueblo en 3D. Aquí lo tienes en plano.'), wrap);
   const none = () => {}, focus = (q) => { wrap.scrollLeft = q.x * S - wrap.clientWidth / 2; wrap.scrollTop = q.y * S - wrap.clientHeight / 3; };
   const inside = (x, y) => { if (terrain(t).mine(x, y)) return [x, y]; const [p] = Object.keys(t.land).map(Number).sort((a, b) => { const d = (q) => { const [c, e] = parcelXY(q); return Math.hypot(c + PS / 2 - x, e + PS / 2 - y); }; return d(a) - d(b); }); const [c, e] = parcelXY(p); return [c + PS / 2, e + PS / 2]; };
   return {

@@ -101,6 +101,9 @@ const DIBUJOS = {
   revuelta: ['morado', P('M4 14Q24 5 44 14V17H4z', 'y') + R(6, 17, 36, 18, 2, 'w') + L('M9.5 21.5H38.5M9.5 26H38.5M9.5 30.5H38.5', 'g', 1.3) + G(16, 24.5, 0, NOTA, .92) + G(30, 22.5, 0, NOTA, .92) + C(14, 38, 5.2, 'k') + C(34, 38, 5.2, 'k') + C(14, 38, 2.2, 'y') + C(34, 38, 2.2, 'y')],
   palmas: ['teja', G(28.5, 27, 22, mano('y')) + G(20.5, 27.5, -12, mano('w')) + L('M36.5 9.5L38.5 6.5M41 14.5L43.5 13', 'w', 2.8)],
   escalera: ['azul', L('M6.5 12H41.5', 'w', 3.2) + [[14.8, .92, 'y'], [29, .65, 'c'], [38.6, .45, 'm']].map(([x, k, c]) => G(x, 13.4 + 10.2 * k, 0, C(0, 9.8, 3.2, 'w') + P(CAMPANA, c), k)).join('')],
+  // Los de la Sala de música que salen en Juegos sin dar nada (POR_GUSTO, en catalogo.js)
+  practicar: ['verde', P('M19 6H29L38 38H10z', 'w') + L('M24 32L35.500 9.500', 'r', 3) + C(31.400, 17.500, 3.800, 'o') + R(7.500, 32, 33, 9.500, 3, 'y') + C(24, 36.700, 2.600, 'k')],
+  karaoke: ['morado', G(21, 26, 38, R(-4.600, -3, 9.200, 20, 4, 'k') + C(0, -8.500, 9, 'y') + L('M-7.800 -4.500Q0 -1.500 7.800 -4.500', 'o', 2.600) + R(-2, 3, 4, 5, 2, 'c')) + G(12, 13, -8, P(ESTRELLA, 'w'), .8) + G(37, 34, 12, P(ESTRELLA, 'p'), .95)],
   parejas_son: ['morado', G(15.5, 24.5, -7, R(-9, -13, 18, 26, 3.2, 'w') + NOTA) + G(33, 24, 7, R(-9, -13, 18, 26, 3.2, 'y') + NOTA)],
 };
 const icono = (id) => { const d = DIBUJOS[id]; return d ? `<svg class="gi gi-${d[0]}" viewBox="0 0 48 48" aria-hidden="true">${d[1]}</svg>` : ''; };

@@ -1,12 +1,13 @@
 /* Los encargos de los vecinos: señales, tarjetas, el botón de arriba y el despacho de la alcaldesa (js/encargos-pantalla.js) */
-.en-foto{position:relative;display:block;flex:none;width:44px;height:44px;border-radius:50%;background:var(--green-soft,#dfe8dc) url(../icons/vecinos.webp) 0 0/400% 400% no-repeat}
+.en-foto{position:relative;display:block;flex:none;width:44px;height:44px;border-radius:50%;background:var(--green-soft,#dfe8dc) url(../icons/vecinos.webp) 0 0/400% 800% no-repeat}
 .en-foto.g{width:74px;height:74px}
 .en-foto.en-med{background:var(--gold-soft);color:var(--gold-ink,var(--gold));display:grid;place-items:center}
 .en-med svg{width:42px;height:42px}
 .en-foto>i{position:absolute;right:-4px;top:-3px;width:19px;height:19px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--paper)}
 .en-foto>i svg{width:12px;height:12px}
 /* los tres estados: sin leer, en marcha y para dar las gracias */
-i.nuevo,.pide.nuevo i,.en-senal{background:#F2B632;color:#3A2A06}
+i.nuevo,.pide.nuevo i,.en-senal,i.busca,.pide.busca i{background:#F2B632;color:#3A2A06}
+i.busca,.pide.busca i,.en-senal.busca{background:#fff;color:#8A6410;border-color:#F2B632}
 i.sigue,.pide.sigue i{background:#FFF6DE;color:#8A6410}
 i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 
@@ -17,7 +18,7 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 .gt-nombres span.pide.on{opacity:1}
 .gt-nombres span.pide.on.tras{opacity:.55}
 .gt-nombres span.pide.punto{width:34px;height:34px;padding:0;border:0;gap:0;font-size:0;background:none;box-shadow:none}
-.gt-nombres span.pide.nuevo i{animation:en-late 2.6s ease-in-out infinite}
+.gt-nombres span.pide.nuevo i,.gt-nombres span.pide.busca i{animation:en-late 2.6s ease-in-out infinite}
 .rm .gt-nombres span.pide i{animation:none}
 @keyframes en-late{0%,72%,100%{transform:none}80%{transform:translateY(-4px) scale(1.08)}88%{transform:none}94%{transform:translateY(-2px)}}
 
@@ -28,9 +29,23 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 .en-caras{display:flex}
 .en-caras .en-foto{width:36px;height:36px;box-shadow:0 0 0 2px var(--paper)}
 .en-caras .en-foto+.en-foto{margin-left:4px}
+@media (max-width:379px){.en-caras .en-foto:nth-child(n+4){display:none}}
 .en-chip .en-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--gold-soft);color:var(--gold-ink,var(--gold))}
 .en-chip .en-ic svg{width:22px;height:22px}
 .con-en .pv-goal{top:calc(184px + var(--safe-t,0px))}
+
+/* lo siguiente, debajo de la Agenda: siempre a la vista paseando desde arriba */
+.en-sig{position:absolute;left:12px;top:calc(184px + var(--safe-t,0px));z-index:1;max-width:min(300px,calc(100% - 92px));padding:8px 15px 9px;border:1px solid var(--line);border-left:4px solid #F2B632;border-radius:14px;background:var(--panel);color:var(--ink);text-align:left;box-shadow:var(--shadow)}
+.en-sig[hidden],.pv-pie .en-sig,.pv:not(.pv-paseando) .en-sig,.pv:has(.en-t) .en-sig{display:none}
+.en-sig small{display:block;font-size:.76rem;font-weight:700;color:var(--muted)}
+.en-sig b{display:block;margin-top:1px;font-size:.96rem;line-height:1.22}
+.en-sig:active{transform:scale(.98)}
+.en-nadie{background:rgb(var(--ink-rgb,30 40 60)/.08);color:rgb(var(--ink-rgb,30 40 60)/.32)}
+.en-nadie>span{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
+.en-nadie svg{display:block;width:100%;height:100%}
+.en-nadie>i svg{width:12px;height:12px}
+.en-mini{display:block;width:100%;height:100%;object-fit:contain}
+.en-foto.en-edi{background:var(--gold-soft);border-radius:18px;overflow:hidden}
 
 /* tarjeta: abajo, para que se vea al vecino que habla */
 .pv .gt-tarjeta.en-t,.pv:not(.pv-pie):not(.cs) .gt-tarjeta.en-t{top:auto;right:12px;bottom:calc(12px + var(--safe-b,0px));max-width:460px;grid-template-columns:auto 1fr;column-gap:14px;padding:14px 14px 14px;animation-name:en-sube}
@@ -52,7 +67,26 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 .en-senal{display:grid;place-items:center;width:34px;height:34px;margin:9px 0 7px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 7px rgba(20,28,50,.32)}
 .en-senal svg{width:20px;height:20px}
 
-/* despacho */
+/* la Agenda */
+.en-ya{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 13px;padding:13px 14px;border-radius:18px;background:var(--gold-soft)}
+.en-ya>.en-foto,.en-ya>.en-mini{width:56px;height:56px}
+.en-ya>.en-med svg{width:30px;height:30px}
+.en-ya small{display:block;font-size:.8rem;font-weight:700}
+.en-ya b{display:block;font-size:1.12rem;line-height:1.22}
+.en-ya>span>span{display:block;margin-top:2px;font-size:.92rem;line-height:1.35}
+.en-ya .btn{grid-column:1/-1;margin-top:9px}
+.en-mis{list-style:none;margin:0;padding:0}
+.en-mis li{display:flex;align-items:center;gap:11px;padding:6px 0;font-size:1rem;line-height:1.3}
+.en-mis li>i{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--line2)}
+.en-mis li>span{flex:1}
+.en-mis li>small{color:var(--muted);white-space:nowrap}
+.en-mis li.ok>i{border:0;background:var(--fill,var(--green));color:#fff}
+.en-mis li>i svg{width:17px;height:17px}
+.en-mis li.ok>span{color:var(--muted)}
+.en-abrira{display:flex;align-items:center;gap:13px;margin-top:6px;padding:9px 13px 9px 9px;border:1px solid var(--line);border-radius:16px;background:var(--paper)}
+.en-abrira .en-mini{flex:none;width:58px;height:58px}
+.en-abrira b{display:block;line-height:1.25}
+.en-abrira small{display:block;margin-top:2px;font-size:.9rem;line-height:1.35;color:var(--muted)}
 .pv-tray.m-despacho{max-height:min(74dvh,640px)}
 
 .m-despacho .pv-scroll{margin-top:10px}
@@ -81,10 +115,12 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 .en-vecinos button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0;border:0;border-radius:14px;background:none;color:var(--ink);font:600 .8rem/1.15 var(--sans)}
 .en-vecinos button.on{background:var(--gold-soft)}
 .en-vecinos .en-foto{width:52px;height:52px}
-.en-vecinos .sin .en-foto{filter:grayscale(1);opacity:.55}
-.en-vecinos .falta .en-foto{background:none;border:2px dashed var(--line2)}
+.en-vecinos .falta .en-foto{opacity:.62}
 .en-vecinos em{position:absolute;right:-3px;bottom:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;border:2px solid var(--paper);background:var(--fill,var(--green));color:#fff;font:700 .72rem/16px var(--sans);text-align:center}
-.en-quien{margin:10px 0 2px;min-height:2.7em;font-size:.95rem;line-height:1.4;color:var(--muted)}
+.en-quien{position:sticky;bottom:0;margin:10px 0 14px;padding:10px 2px 8px;border-top:1px solid var(--line);background:var(--panel);font-size:.95rem;line-height:1.4;color:var(--muted)}
+.en-quien p{margin:0}
+.en-quien small{display:block;margin-top:3px;font-size:.88rem}
+.en-quien .btn{margin-top:8px}
 .en-quien b{color:var(--ink)}
 @media (min-width:700px){.en-vecinos{grid-template-columns:repeat(8,1fr)}}
 

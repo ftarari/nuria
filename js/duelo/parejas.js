@@ -131,7 +131,7 @@ export const parejas = {
   reglas: { ...reglas, piensa }, sitios: SITIOS, tema: true, calma: 1.5, rival: RIVAL, como: COMO('cartas'),
   segundos: ({ opts, juegan }) => dura(11 * opts.n, juegan), tiempo: [15, 30, 60], alAgotar,
   opciones: [{ key: 'n', titulo: 'Partida', def: 10, valores: [[8, 'Corta', '16 cartas'], [10, 'Normal', '20 cartas'], [12, 'Larga', '24 cartas']] }],
-  tengo: (opts, C) => (opts.s.ids.every((id) => C.byId(id)) ? true : 'A NurIA le faltan en este aparato imágenes de esa partida. Ábrela con conexión, espera un momento y vuelve a entrar.'),
+  tengo: (opts, C) => (opts.s.ids.every((id) => C.byId(id)) ? true : 'A NurIA le faltan en este dispositivo imágenes de esa partida. Ábrela con conexión, espera un momento y vuelve a entrar.'),
   prepara({ theme, C, opts, recent }) {
     let pool = C.img(theme), n = opts.n;
     if (theme === 'mio') { pool = distintas(shuffle(pool)); n = Math.min(n, pool.length); } // si tiene pocas, una partida más corta
@@ -149,7 +149,7 @@ export const parejasSon = {
   como: ({ opts, juegan }) => [COMO('cartas para escucharlas')({ juegan })[0], 'Si suena la misma música, es <b>1 punto</b> y se sigue jugando. Si no, se vuelven a tapar y pasa el turno.', `${(opts.th || opts.tema) === 'mio' ? 'Son trozos de tus canciones' : 'Son grabaciones de ópera y zarzuela'}. No hay que esperar a que acaben.`, 'Gana quien tenga más parejas cuando no quede ninguna.'],
   segundos: ({ opts, juegan }) => dura(20 * opts.n, juegan), tiempo: [30, 45, 90], alAgotar,
   opciones: [{ key: 'n', titulo: 'Partida', def: 6, valores: [[6, 'Corta', '12 cartas'], [8, 'Larga', '16 cartas']] }],
-  tengo: () => (S.soundOn() ? true : 'Este juego es de escuchar, y en este aparato NurIA está sin sonido. Actívalo en «Ajustes».'),
+  tengo: () => (S.soundOn() ? true : 'Este juego es de escuchar, y en este dispositivo NurIA está sin sonido. Actívalo en «Ajustes».'),
   prepara({ opts, theme, lejos }) {
     const niv = [opts.n, 3, 4], toks = lejos ? elegirMusica(niv) : reparte(niv, theme, elegirMusica);
     return toks && { toks, cards: shuffle([...toks.keys(), ...toks.keys()]) };

@@ -32,6 +32,25 @@ Después, `python3 tools/sellar.py` escribe en `sw.js` la marca de `gente/`; si 
 | `peinados.py`, `piezas4.py`, `piezas5.py`, `adornos.py` | Los peinados, la ropa, el calzado y los complementos de la 7.x, todos hechos aquí |
 | `mapas.py`, `texturas.py`, `texturas3.py`, `texturas4.py` | Las texturas |
 | `andares.py`, `ciclos.py`, `posturas.py`, `empaca_andares.py` | De los movimientos grabados a un paso que se repite sin salto, y las posturas |
+| `pisa.mjs` | Afina los andares: deja quieto el pie que apoya y rebaja lo exagerado. Lee `andares-crudo.bin` y escribe `gente/andares.bin` |
 | `empaqueta.py` | Lo junta todo en `cuerpos.bin` |
+
+## Los andares, en dos pasos
+
+`empaca_andares.py` deja `andares-crudo.bin` aquí, en `tools/gente/`: el movimiento tal como sale de las grabaciones. `pisa.mjs` lo
+convierte en `gente/andares.bin`, que es el que usa la app, y no necesita las grabaciones: para cambiar un retoque basta con
+
+    node pisa.mjs andares-crudo.bin ../../gente/andares.bin
+
+Qué hace, por este orden, con cada forma de andar:
+
+1. Los retoques de `RETOQUES` (brazos del natural, «Con prisa», «Orgulloso», «Garboso», «A zancadas» y «Despreocupado»): ahí se cambia el estilo.
+2. Ajusta la zancada (`L`) a lo que avanzan de verdad las piernas del personaje; con la de la grabación el suelo corría entre un 1 y un 6 % de más.
+3. Mientras un pie apoya, recoloca el tobillo para que el punto que toca el suelo no se mueva, y muslo y pantorrilla lo siguen.
+   Se hace con ocho cuerpos (`CUERPOS`: mujer, hombre, altos, bajos y niños) y se guarda la media, porque el archivo es uno para todos.
+4. Lo guarda con 12 armónicos en vez de 8. La app no cambia: `js/gente-andares.js` saca el número del archivo.
+
+Usa las medidas de `gente/cuerpos.bin`, así que `todo.sh` lo ejecuta al final y lo repite si cambian los cuerpos. Un archivo ya
+afinado lleva la marca `pisa` en la cabecera y no se puede volver a pasar: siempre se parte del crudo.
 
 Una prenda nueva necesita además su ficha en `js/personajes-datos.js` (editor) y, si lleva varias piezas, en `js/gente-fichas.js`.

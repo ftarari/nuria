@@ -6,7 +6,7 @@
 //   abre(ficha) → sala, para dársela a partida() (partida.js) o a porEstados() (estados.js)
 //   apunta(ficha, { t, d, … }) cada vez que cambia la partida, para que la lista esté al día sin preguntar a la nube
 // Ficha: lo que se recuerda en este aparato de cada partida { codigo, juego, nombre, el, sv, puestos, mios, t, d, hora } y, de los
-// juegos de mesa, visto (jugadas ya vistas aquí), cola (las que no se han podido mandar), cobrada (retales ya dados) y rev (piden revancha)
+// juegos de mesa, visto (jugadas ya vistas aquí), cola (las que no se han podido mandar), cobrada (carretes ya dados) y rev (piden revancha)
 import { h, tap, toast, openSheet, hideSheet, ICON } from '../ui.js';
 import { get, set } from '../store.js';
 import { listaY } from '../util.js';
@@ -121,10 +121,10 @@ function hojaQuien(sala, alEntrar) {
   const { cab } = sala, l = h('div', { class: 'choices' }), no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar');
   const personas = gente(cab.puestos), libres = personas.filter((i) => !sala.sitios[i]), n = cab.puestos.filter(Boolean).length;
   const elige = async (i) => {
-    try { const f = await sienta(sala, i); if (!f) { toast(`${cab.puestos[i].nombre} ya ha entrado desde otro aparato.`); hojaQuien(sala, alEntrar); return; } hideSheet(); alEntrar(f, sala); } catch (e) { toast(deFallo(e), 3600); }
+    try { const f = await sienta(sala, i); if (!f) { toast(`${cab.puestos[i].nombre} ya ha entrado desde otro dispositivo.`); hojaQuien(sala, alEntrar); return; } hideSheet(); alEntrar(f, sala); } catch (e) { toast(deFallo(e), 3600); }
   };
   for (const i of [...libres, ...personas.filter((x) => sala.sitios[x])]) {
-    const b = h('button', { class: 'choice', type: 'button' }, h('span', { class: 'ct' }, h('b', {}, cab.puestos[i].nombre), h('small', {}, sala.sitios[i] ? 'Ya está jugando. Elígelo si eres tú, en otro aparato' : 'Sitio libre')));
+    const b = h('button', { class: 'choice', type: 'button' }, h('span', { class: 'ct' }, h('b', {}, cab.puestos[i].nombre), h('small', {}, sala.sitios[i] ? 'Ya está jugando. Elígelo si eres tú, en otro dispositivo' : 'Sitio libre')));
     tap(b, () => elige(i)); l.append(b);
   }
   tap(no, hideSheet);
@@ -191,14 +191,14 @@ export function lista(alAbrir, alEntrar) {
     const pinta = () => { if (el.isConnected) { const n = lista(alAbrir, alEntrar); el.replaceWith(n); } };
     el.replaceChildren(...(l.length ? [h('div', { class: 'jn-cab' }, h('h3', { class: 'lhead' }, 'Partidas a distancia'), quita)] : []),
       h('div', { class: 'list' }, ...l.map((f) => fila(meToca(f) ? 'jn-toca' : '', `${f.nombre}, con ${con(f)}`, detalle(f), estado(f), () => alAbrir(f))),
-        fila('', 'Tengo un código', l.length ? '' : 'Para jugar con quien está en otro aparato', '', alEntrar)));
+        fila('', 'Tengo un código', l.length ? '' : 'Para jugar con quien está en otro dispositivo', '', alEntrar)));
   });
 }
 // Quitar una partida de la lista de este aparato (los demás la siguen teniendo)
 function hojaQuitar(hecho) {
   const l = h('div', { class: 'choices' }), no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar'); tap(no, hideSheet);
   for (const f of fichas()) { const b = h('button', { class: 'choice', type: 'button' }, h('span', { class: 'ct' }, h('b', {}, `${f.nombre}, con ${con(f)}`), h('small', {}, `${estado(f)}. Código ${separa(f.codigo)}`))); tap(b, () => { olvida(f.codigo); hideSheet(); hecho(); }); l.append(b); }
-  openSheet(h('div', { class: 'in jn', role: 'dialog', 'aria-label': 'Quitar una partida' }, h('h3', {}, '¿Cuál quieres quitar?'), h('p', { class: 'ex' }, 'Desaparece de este aparato, pero los demás la siguen teniendo. Con su código puedes volver a entrar.'), l, no));
+  openSheet(h('div', { class: 'in jn', role: 'dialog', 'aria-label': 'Quitar una partida' }, h('h3', {}, '¿Cuál quieres quitar?'), h('p', { class: 'ex' }, 'Desaparece de este dispositivo, pero los demás la siguen teniendo. Con su código puedes volver a entrar.'), l, no));
 }
 
 // ---------------- Mientras se juega ----------------

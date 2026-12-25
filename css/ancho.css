@@ -188,9 +188,8 @@ body:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .toast{top:68px
 .gic,.games.many .gic{width:64px;height:64px}
 .games .gtop,.games.many .gtop{align-items:flex-start;margin-bottom:10px}
 .gcard b,.games.many .gcard b{font-size:1.1rem;min-height:0;display:block;hyphens:manual}
-.gcard small,.games.many small{display:block;font-size:.9rem}.games.many .gduo{display:inline-flex}
+.gcard small,.games.many small{display:block;font-size:.9rem}
 .games.many .glv,.gcard .glv{font-size:.84rem;padding:4px 10px 5px;border-radius:12px}
-.games.sduo{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}.games.sduo .gcard{column-gap:16px;padding:16px}
 .gcard .gplus,.games.many .gplus{font-size:.8rem;padding:3px 9px}
 .gnote{font-size:1.02rem;margin-bottom:14px}
 .lvtip{left:auto;right:28px;bottom:24px;width:460px}

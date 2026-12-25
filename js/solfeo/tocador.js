@@ -1,5 +1,6 @@
 // Toca las frases de las lecciones e ilumina cada nota al sonar: una voz o varias, con sus ligaduras, sus matices y el compás marcado
-import { play } from '../sonido.js';
+import { play, siNoAnda, SIN_SONIDO } from '../sonido.js';
+import { toast } from '../ui.js';
 import { midi } from './pauta.js';
 import { dura, esNota, golpeDe, largoDe } from './grabado.js';
 import * as V from './voces.js';
@@ -41,7 +42,10 @@ export function tocador(cartel) {
   // Mientras no haya llegado al aparato, suena el piano de siempre, que no necesita descargar nada
   const suena = (m, t, d, vol = 0.6, { cuerda = 'contralto', acorde = false, timbre = null } = {}) => { if (V.hay(timbre || undefined)) V.nota(m, { t, d, vol, cuerda, acorde, timbre }); else play('piano', m, { at: t, dur: d, vel: vol * 1.2 }); };
   async function listo(notas, timbre) {
-    const ac = V.begin(); if (!ac) return null; if (ac.state !== 'running') await ac.resume().catch(() => {});
+    const ac = V.begin(), mio = turno; if (!ac) return null;
+    siNoAnda(() => { if (mio === turno && !muerto) toast(SIN_SONIDO, 6000); });
+    // Si el audio no arranca, se queda aquí hasta que vuelva, hasta que se pare o hasta que se pida otra cosa
+    if (ac.state !== 'running') await new Promise((ok) => { const ya = () => { if (corta === ya) corta = null; ok(); }; corta = ya; ac.resume().then(ya, ya); });
     await Promise.race([pidelo(notas, timbre), espera(1.2)]);
     return ac;
   }

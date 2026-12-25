@@ -13,46 +13,58 @@ export const secretoNuevo = () => a64(azar(32));
 export const marcaNueva = () => hexa(azar(8)); // la de cada vez que se guarda
 
 const hechas = new Map(); // la misma llave se usa muchas veces
-export function llaves(secreto) {
-  if (!hechas.has(secreto)) {
-    hechas.set(secreto, (async () => {
+// que: de qué caja. De la misma llave salen varias, y nadie puede saber que van juntas: 'caja', la del progreso; 'indice', la lista de
+// fotos, música y partituras (indice.js); y una por cada trozo de lo que contienen (sitio)
+export function llaves(secreto, que = 'caja') {
+  const cual = que + ' ' + secreto;
+  if (!hechas.has(cual)) {
+    hechas.set(cual, (async () => {
       const k = await crypto.subtle.importKey('raw', de64(secreto), 'HKDF', false, ['deriveBits']);
-      const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('nuria-union-1'), info: enc.encode('caja') }, k, 384));
+      const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('nuria-union-1'), info: enc.encode(que) }, k, 384));
       return { id: hexa(b.slice(0, 16)), clave: await crypto.subtle.importKey('raw', b.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
     })());
   }
-  return hechas.get(secreto);
+  return hechas.get(cual);
+}
+// Dónde va en la nube un trozo de una foto o una canción, y con qué clave
+const maestras = new Map();
+export async function sitio(secreto, v, i) {
+  if (!maestras.has(secreto)) maestras.set(secreto, crypto.subtle.importKey('raw', de64(secreto), 'HKDF', false, ['deriveBits']));
+  const sello = `${v}/${i}`, b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: enc.encode('nuria-union-1'), info: enc.encode('trozo ' + sello) }, await maestras.get(secreto), 128));
+  return { ruta: 'd/' + hexa(b), sello, clave: (await llaves(secreto, 'trozos')).clave };
 }
 
 // ---------------- Guardar y leer ----------------
 const pasa = async (b, por) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(por)).arrayBuffer());
 // Comprimido ocupa unas diez veces menos. El primer byte dice si lo está
-async function cierra(clave, x) {
+async function cierra(clave, x, que) {
   const t = enc.encode(JSON.stringify(x)), z = typeof CompressionStream === 'function' ? await pasa(t, new CompressionStream('gzip')) : t;
   const c = new Uint8Array(1 + z.length); c[0] = z === t ? 0 : 1; c.set(z, 1);
-  const iv = azar(12), s = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode('caja') }, clave, c)), o = new Uint8Array(12 + s.length);
+  const iv = azar(12), s = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(que) }, clave, c)), o = new Uint8Array(12 + s.length);
   o.set(iv); o.set(s, 12); return a64(o);
 }
-async function abre(clave, s) {
-  const b = de64(s), c = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc.encode('caja') }, clave, b.slice(12)));
+async function abre(clave, s, que) {
+  const b = de64(s), c = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: enc.encode(que) }, clave, b.slice(12)));
   return JSON.parse(dec.decode(c[0] ? await pasa(c.slice(1), new DecompressionStream('gzip')) : c.slice(1)));
 }
 const LENTO = 60000; // con mala cobertura, lo que pesa puede tardar
 export const TOPE = 3000000; // letras que admiten las normas de la base (reglas.json)
 // Por qué número va; 0 si no hay caja
-export const numero = async (secreto) => (await pide(`d/${(await llaves(secreto)).id}/n`)) || 0;
+export const numero = async (secreto, que) => (await pide(`d/${(await llaves(secreto, que)).id}/n`)) || 0;
 // { n, c: lo guardado }, o null si no hay caja
-export async function lee(secreto) {
-  const { id, clave } = await llaves(secreto), x = await pide('d/' + id, {}, '', LENTO);
+export async function lee(secreto, que = 'caja') {
+  const { id, clave } = await llaves(secreto, que), x = await pide('d/' + id, {}, '', LENTO);
   if (!x || !x.b) return null;
-  return { n: x.n, c: await abre(clave, x.b) };
+  return { n: x.n, c: await abre(clave, x.b, que) };
 }
 // Guarda con el número n, que tiene que ser el siguiente al que hay. rapido: la app se está cerrando, y el navegador lo manda igual si no pesa mucho
-export async function pon(secreto, n, x, rapido = false) {
-  const { id, clave } = await llaves(secreto), b = await cierra(clave, x);
+export async function pon(secreto, n, x, rapido = false, que = 'caja') {
+  const { id, clave } = await llaves(secreto, que), b = await cierra(clave, x, que);
   if (b.length > TOPE) throw new Fallo('grande', String(b.length));
   await pide('d/' + id, { method: 'PUT', keepalive: rapido && b.length < 60000, body: JSON.stringify({ n, u: { '.sv': 'timestamp' }, b }) }, '?print=silent', LENTO);
 }
+
+export const borra = async (secreto, que) => pide('d/' + (await llaves(secreto, que)).id, { method: 'DELETE' });
 
 // ---------------- Pasar la llave a otro aparato ----------------
 // Con un código de seis letras, como el de las partidas. El código solo sirve para encontrarse: la llave viaja cifrada con una clave

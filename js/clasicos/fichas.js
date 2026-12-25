@@ -1,4 +1,4 @@
-// Los juegos de mesa clásicos, en el orden en que salen en Juegos. Uno nuevo necesita su línea aquí, su icono en js/iconos.js y su
+// Los juegos de mesa clásicos, para el orden y el grupo en que salen en Juegos, js/catalogo.js. Uno nuevo necesita su línea aquí y allí, su icono en js/iconos.js y su
 // archivo en la lista de sw.js. Qué tiene que dar cada juego se explica al principio de nucleo.js.
 // el: el nombre con su artículo, para las frases. name y desc: como en los demás juegos de la app. No están en EXERCISES (js/engine.js): no salen en la misión ni en Juegos al azar,
 // porque una partida es larga, ni tienen nivel ni estadísticas propias.
@@ -43,5 +43,5 @@ const L = [
 ];
 export const CLASICO = Object.fromEntries(L.map(([id, name, el, desc, juego]) => [id, { id, name, el, desc, juego, fam: 'razon', clasico: true }]));
 export const CLASICOS = L.map(([id]) => id);
-// Los de cartas van en su propia pestaña
+// Los de cartas van en su propio grupo
 export const DE_CARTAS = ['cinquillo', 'escoba', 'brisca'];

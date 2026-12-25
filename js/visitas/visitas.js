@@ -23,7 +23,7 @@ const E = 0.1, lim = (v, a, b) => (v < a ? a : v > b ? b : v), respira = () => n
 export const visitable = (o) => !!o && !o.L && !o.m && !!SITIOS[o.b];
 const EL = { iglesia: 'En la iglesia', bar: 'En el bar', tienda: 'En los ultramarinos', abastos: 'En la plaza de abastos' };
 
-function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto }) {
+function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto, quien }) {
   let A = null, turno = 0, haciendo = null, lamp = 0; const sol = [0.4, 0.8, 0.5]; // hacia dónde está
   function alumbra() { fuerzaSol(1 - lamp); if (A) A.V.sol([sol[0] * A.c0 - sol[2] * A.s0, sol[1], sol[0] * A.s0 + sol[2] * A.c0]); }
   const de = (x, z) => { const r = A.rec, a = (x - r.x) / E, b = (z - r.z) / E; return [a * A.c0 - b * A.s0, a * A.s0 + b * A.c0]; }, aW = (u, v) => [A.rec.x + (u * A.c0 + v * A.s0) * E, A.rec.z + (v * A.c0 - u * A.s0) * E];
@@ -35,7 +35,7 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto }) {
       for (;;) { const t = performance.now(); let r; do r = it.next(); while (!r.done && performance.now() - t < 7); if (r.done) { V = r.value; if (n !== turno) { V.suelta(); return null; } break; } await respira(); if (n !== turno) { it.return(); return null; } }
       cierra(false); turno = n; const r = c.rec, g = V.grupo; g.scale.setScalar(E); g.position.set(r.x, r.y, r.z); g.rotation.y = r.a; V.ciudad.position.copy(g.position); V.ciudad.rotation.y = r.a;
       A = { c, f: null, rec: r, V, c0: Math.cos(r.a), s0: Math.sin(r.a), r: { q: [r.x / E, r.z / E], R: r.rad / E, y: r.y / E } }; V.pinta(); LUZ.uLampara.value = lamp; alumbra(); grupo.add(g, V.ciudad); r.hide = true;
-      A.gente = crearConcurrencia({ V, grupo: g, nivel: q.gente, semilla: Math.abs(Math.round((r.x * 31 + r.z * 17) * 10)) + 1, quieto, avisa: cambia }); cambia(); return A;
+      A.gente = crearConcurrencia({ V, grupo: g, nivel: q.gente, semilla: Math.abs(Math.round((r.x * 31 + r.z * 17) * 10)) + 1, quieto, titular: quien(r.k), avisa: cambia }); cambia(); return A;
     }; const p = hace().finally(() => { if (haciendo && haciendo.p === p) haciendo = null; }); haciendo = { id: c.id, p }; return p;
   }
   function cierra(avisa = true) { turno++; haciendo = null; if (!A) return; const a = A; A = null; a.gente.suelta(); grupo.remove(a.V.grupo, a.V.ciudad); a.V.suelta(); sueltaLuz(); a.rec.hide = false; if (avisa) cambia(); }
@@ -56,8 +56,8 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto }) {
   const puerta = (x, z) => { const P = A.V.puertas; if (x == null || P.length < 2) return P[0]; const [u, v] = de(x, z); if (A.V.dentro(u, v)) return A.por || P[0]; return P.reduce((m, h) => (Math.hypot(h.o[0] - u, h.o[2] - v) < Math.hypot(m.o[0] - u, m.o[2] - v) - 2 ? h : m)); };
   function zaguan(x, z) { const h = puerta(x, z), V = A.V; for (let d = V.llega; d > 0.5; d -= 0.1) for (const u of [0, 0.15, -0.15, 0.3, -0.3, 0.5, -0.5]) { const a = h.o[0] + h.d[0] * u - h.n[0] * (h.g + d), b = h.o[2] + h.d[1] * u - h.n[1] * (h.g + d); if (V.libre(a, b)) return aW(a, b); } return null; }
   function calle(x, z) { const h = puerta(x, z), p = aW(h.o[0] + h.n[0] * 1.15, h.o[2] + h.n[1] * 1.15), d = h.g + 0.5; return { x: p[0], z: p[1], giro: Math.atan2(-h.n[0], -h.n[1]) + A.rec.a, antes: A.V.libre(h.o[0] - h.n[0] * d, h.o[2] - h.n[1] * d) ? aW(h.o[0] - h.n[0] * d, h.o[2] - h.n[1] * d) : null }; } // mirando hacia fuera. antes: el punto de dentro, enfrente de la puerta, por el que pasar para no rozar la jamba
-  // Hacia dónde mirar al llegar a un punto de dentro: a lo que más merece la pena
-  function mirando(x, z) { const f = A.V.foco; if (!f) return null; const [u, v] = de(x, z); return Math.atan2(u - f[0], v - f[1]) + A.rec.a; }
+  // Hacia dónde mirar al llegar a un punto de dentro: al vecino que está ahí, si se le ve desde la puerta, o a lo que más merece la pena
+  function mirando(x, z) { const [u, v] = de(x, z), q = A.gente && A.gente.suyo, f = q && A.V.salaEn(u, v) === A.V.salaEn(q.x, q.z) ? [q.x, q.z] : A.V.foco; if (!f) return null; return Math.atan2(u - f[0], v - f[1]) + A.rec.a; }
   function estado(x, z) { if (!A) return null; const [u, v] = de(x, z), s = A.V.salaEn(u, v), o = A.rec.o; return { id: A.c.id, dentro: A.V.dentro(u, v), k: 0, tope: 0, azotea: false, sala: s ? s.id : null, titulo: o.n || (s && s.titulo) || A.V.titulo || EL[o.b] || byId[o.b].name, mando: A.V.mando }; } // mando: lo que se puede hacer ahí, con su botón: { svg, texto, hace }
   // Lo que hay bajo el dedo: alguien, un asiento o algo del sitio. P, d: rayo, en unidades del pueblo. Devuelve { t, persona | asiento | hace } o null
   function toca(P, d) {
@@ -75,8 +75,8 @@ function crearVisita({ grupo, mat, renderer, cambia, calidad, quieto }) {
 }
 
 // Las dos maneras de entrar, detrás de la misma puerta. calidad(): { fino, interior, gente } · quieto: sin animaciones
-export function crearEntradas({ grupo, mat, renderer, lote, cambia, calidad, quieto }) {
-  const casas = crearInterior({ grupo, mat, renderer, lote, cambia }), sitios = crearVisita({ grupo, mat, renderer, cambia, calidad, quieto }), T = () => (sitios.abierta ? sitios : casas);
+export function crearEntradas({ grupo, mat, renderer, lote, cambia, calidad, quieto, quien = () => -1 }) { // quien(k): el vecino con nombre que está en ese edificio, o -1
+  const casas = crearInterior({ grupo, mat, renderer, lote, cambia }), sitios = crearVisita({ grupo, mat, renderer, cambia, calidad, quieto, quien }), T = () => (sitios.abierta ? sitios : casas);
   return {
     // c: la casa a medida, o { id, rec } si es un edificio de siempre
     abre(c) { if (c.rec) { casas.cierra(false); return sitios.abre(c); } sitios.cierra(false); return casas.abre(c); }, cierra(a = true) { const hay = T().abierta; sitios.cierra(false); casas.cierra(false); if (hay && a) cambia(); },

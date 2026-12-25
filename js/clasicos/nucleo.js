@@ -1,5 +1,5 @@
 // Juegos de mesa clásicos: lo que es común a todos. Quién se sienta en cada sitio, los turnos, el tiempo, la partida a medias,
-// el modo «en la mesa» (la tableta plana en el centro, con lo de cada jugador girado hacia su lado), los retales y el final.
+// el modo «en la mesa» (la tableta plana en el centro, con lo de cada jugador girado hacia su lado), los carretes y el final.
 // Cada juego pone solo sus reglas, su tablero y cómo juegan los rivales. La lista de juegos está en fichas.js.
 // En cada sitio, de uno a cuatro, hay una persona o un vecino del pueblo, que lo mueve el móvil. Nada de esto toca las estadísticas ni
 // los niveles: se guarda aparte, en «clasicos». Por aquí van también los juegos de siempre cuando se juegan entre varios (js/duelo/).
@@ -30,7 +30,7 @@
 //    opciones   [{ key, titulo, def, valores: [[valor, 'Nombre', 'explicación']], si: ({ juegan, varios }) → si se ofrece (opcional) }]
 //               varios: si hay más de una persona ante esta pantalla. fila: un dibujo, si va en una línea que abre las opciones, para no alargar la hoja
 //    como       ({ opts, juegan, solo }) → lista de textos (con <b>) para «Cómo se juega»
-//    segundos   ({ opts, juegan, personas }) → lo que dura una partida, para los retales
+//    segundos   ({ opts, juegan, personas }) → lo que dura una partida, para los carretes
 //    tiempo     [corto, normal, largo] en segundos por turno, o nada si no lo admite. Si se agota, el móvil hace la jugada
 //    aparte     true si los rivales calculan mucho y tienen que pensar en otro hilo (obrero.js); el id de las reglas es el de su archivo (opcional)
 //    cambiaColor true si empieza siempre el sitio 0 (las blancas): en la revancha se cambian los sitios (opcional)
@@ -113,7 +113,7 @@ function optsDe(D, id, sitios) {
   o.tt = !D.tiempo ? 0 : t === 0 || D.tiempo.includes(t) ? t : varios ? D.tiempo[1] : 0;
   return o;
 }
-// El nivel que cuenta para los retales: en lo que es pura suerte, el más bajo
+// El nivel que cuenta para los carretes: en lo que es pura suerte, el más bajo
 const nivelDe = (D, opts, lv) => (D.sinNivel && D.sinNivel({ opts }) ? 1 : lv);
 const alFin = (D, opts) => (D.alAgotar ? D.alAgotar({ opts }) : 'Si se acaba, el móvil hace esa jugada por quien tenía el turno.');
 const dura = (s) => { const m = Math.floor(s / 60); return !m ? `${s} segundos` : V(m, 'minuto', 'minutos') + (s % 60 ? ' y medio' : ''); };
@@ -129,7 +129,7 @@ const cuentaDe = (id, sitios) => {
 export const cabeEnMesa = () => Math.min(innerWidth, innerHeight) >= 560;
 
 // ---------------- Lo que se gana ----------------
-// Los de mesa y de cartas dan retales; los de siempre entre varios, monedas, como en solitario
+// Los de mesa y de cartas dan carretes; los de siempre entre varios, monedas, como en solitario
 const conMonedas = (id) => !!DUELO[id];
 const loQueVale = (id, s, rival) => (conMonedas(id) ? (rival ? `Hasta ${coinsTxt(duelWorth(id, s, rival))}${plusTxt(id)}` : `${coinsTxt(duelWorth(id, s, null))}, gane quien gane${plusTxt(id).replace(' por variar', '')}`)
   : rival ? `Hasta ${retalesTxt(hastaRetales(s, rival))}` : `${retalesTxt(hastaRetales(s, null))}, gane quien gane`);
@@ -221,7 +221,7 @@ export function preparaMesa(caja, id, ui, empieza) {
       const s = sitios[i];
       const b = h('button', { class: 'me-sitio' + (s ? '' : ' libre'), type: 'button', 'aria-label': `${rotulo(i)}: ${s ? s.nombre + (esPersona(s) ? '' : ', un vecino') : 'libre'}. Cambiar` },
         s ? cara(s) : h('span', { class: 'me-cara me-mas', html: MAS }),
-        h('span', { class: 'lt' }, h('b', {}, s ? s.nombre : 'Libre'), h('small', {}, s ? (!esPersona(s) ? 'Juega el móvil' : !fuera ? 'Persona' : i === miSitio() ? 'En este aparato' : 'En el suyo') : 'Añadir')));
+        h('span', { class: 'lt' }, h('b', {}, s ? s.nombre : 'Libre'), h('small', {}, s ? (!esPersona(s) ? 'Juega el móvil' : !fuera ? 'Persona' : i === miSitio() ? 'En este dispositivo' : 'En el suyo') : 'Añadir')));
       tap(tinta(b, D, i), () => hojaSitio(i));
       grid.append(b);
     }
@@ -237,8 +237,8 @@ export function preparaMesa(caja, id, ui, empieza) {
     for (const o of D.opciones || []) if (!o.fila && (!o.si || o.si({ juegan: J, varios: P.length > 1 && !fuera }))) parte(o.titulo, elige('du-opt', o.valores, opts[o.key], (v) => { opts[o.key] = v; cambia((x) => { x.opts[id] = { ...(x.opts[id] || {}), [o.key]: v }; }); if (D.sinNivel) pinta(); }));
     const filas = [];
     if (hayNube()) {
-      filas.push(ui.lrow({ svg: LEJOS, tone: 'green', title: 'Cada uno en su aparato', sub: fuera ? 'Al empezar sale un código para los demás' : 'Por turnos, sin tener que coincidir', toggle: { on: fuera, change: (v) => { if (v && P.length < 2) { pinta(); hojaSitio(J.length === 2 || !sitios.includes(null) ? J.find((i) => !esPersona(sitios[i])) : (S.orden || S.nombres.map((_, k) => k)).find((i) => !sitios[i]), true); return; } aLejos(v); pinta(); } } }));
-      if (fuera) filas.push(ui.lrow({ title: 'Tú eres', value: sitios[miSitio()].nombre, onTap: () => ui.choiceSheet('Tú eres', 'En este aparato solo se mueve lo tuyo.', P.map((i) => [i, sitios[i].nombre, rotulo(i)]), miSitio(), (i) => { yo = sitios[i].nombre; pinta(); }) }));
+      filas.push(ui.lrow({ svg: LEJOS, tone: 'green', title: 'Cada uno en su dispositivo', sub: fuera ? 'Al empezar sale un código para los demás' : 'Por turnos, sin tener que coincidir', toggle: { on: fuera, change: (v) => { if (v && P.length < 2) { pinta(); hojaSitio(J.length === 2 || !sitios.includes(null) ? J.find((i) => !esPersona(sitios[i])) : (S.orden || S.nombres.map((_, k) => k)).find((i) => !sitios[i]), true); return; } aLejos(v); pinta(); } } }));
+      if (fuera) filas.push(ui.lrow({ title: 'Tú eres', value: sitios[miSitio()].nombre, onTap: () => ui.choiceSheet('Tú eres', 'En este dispositivo solo se mueve lo tuyo.', P.map((i) => [i, sitios[i].nombre, rotulo(i)]), miSitio(), (i) => { yo = sitios[i].nombre; pinta(); }) }));
     }
     if (D.tiempo && !fuera) {
       const lab = () => (opts.tt ? corto(opts.tt) : 'Sin límite');
@@ -281,7 +281,7 @@ export function preparaMesa(caja, id, ui, empieza) {
     if (quita) tap(quita, () => cierra(null));
     const no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar'); tap(no, hideSheet);
     openSheet(tinta(h('div', { class: 'in me-quien' }, h('h3', {}, deLejos ? '¿Con quién vas a jugar?' : rotulo(i)),
-      deLejos ? h('p', { class: 'ex' }, 'Jugará desde su aparato, con el código que salga al empezar.') : h('h4', {}, 'Una persona'), h('div', { class: 'me-nombre' }, campo, ok), rapidos.length ? h('div', { class: 'me-rapidos' }, ...rapidos) : null,
+      deLejos ? h('p', { class: 'ex' }, 'Jugará desde su dispositivo, con el código que salga al empezar.') : h('h4', {}, 'Una persona'), h('div', { class: 'me-nombre' }, campo, ok), rapidos.length ? h('div', { class: 'me-rapidos' }, ...rapidos) : null,
       ...(deLejos ? [] : ultima ? [h('p', { class: 'du-note' }, 'Tiene que jugar al menos una persona.')] : [h('h4', {}, 'Un vecino, que lo mueve el móvil'), vec]), quita, no), D, i));
   }
   pinta();
@@ -310,7 +310,7 @@ export const creaLejos = async (id, conf) => ({ ...await crea(paraNube(id, conf)
 export function sabeMesa(id, sv, opts = {}) {
   const x = JUEGO(id), aqui = x && x.juego.reglas.sv;
   if (!x || aqui < sv) return 'Para esta partida hace falta la última versión de NurIA. Actualízala en «Ajustes», «Acerca de NurIA».';
-  if (aqui !== sv) return 'Esa partida se creó con una versión anterior de NurIA. Hay que actualizarla en el otro aparato y empezar otra.';
+  if (aqui !== sv) return 'Esa partida se creó con una versión anterior de NurIA. Hay que actualizarla en el otro dispositivo y empezar otra.';
   return x.juego.tengo ? x.juego.tengo(opts, C) : true;
 }
 
@@ -348,7 +348,7 @@ function mesaDe(ui, id, conf, otra) {
     const sigue = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando'), luego = h('button', { class: 'btn sec mt', type: 'button' }, 'Salir y seguirla otro día'), ya = h('button', { class: 'btn ghost mt', type: 'button' }, 'Terminar ahora');
     tap(sigue, hideSheet); tap(luego, () => { hideSheet(); ui.back(); });
     tap(ya, () => { hideSheet(); fin = cortada = true; cambia((x) => { delete x.save[id]; }); ui.back(); });
-    openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, 'Al salir, la partida queda guardada tal como está. Si la terminas ahora, se pierde y no cuenta ni da ' + (conMonedas(id) ? 'monedas.' : 'retales.')), sigue, luego, ya));
+    openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, 'Al salir, la partida queda guardada tal como está. Si la terminas ahora, se pierde y no cuenta ni da ' + (conMonedas(id) ? 'monedas.' : 'carretes.')), sigue, luego, ya));
   };
   const ayuda = h('button', { class: 'iconbtn helpbtn', type: 'button', 'aria-label': 'Cómo se juega' }, '?');
   tap(ayuda, () => reglasMesa(ui, id, { opts, sitios }));
@@ -439,7 +439,7 @@ function mesaDe(ui, id, conf, otra) {
       const c = x.cuenta[id] || (x.cuenta[id] = {});
       for (const i of P) { const r = c[norm(sitios[i].nombre)] || (c[norm(sitios[i].nombre)] = [0, 0]); r[0]++; if (L.length > 1 && ganan.includes(i)) r[1]++; }
     });
-    // Retales: contra los vecinos, según lo cerca que se haya quedado del mejor de ellos; con más personas, gane quien gane
+    // Carretes: contra los vecinos, según lo cerca que se haya quedado del mejor de ellos; con más personas, gane quien gane
     const rivales = juegan.filter((i) => i !== solo && !(parejas && (i + solo) % 2 === 0));
     const gana = solo != null && L.length > 1 && ganan.includes(solo), empata = solo != null && (L.length === 1 || ganan.some((i) => rivales.includes(i))) && ganan.includes(solo);
     const otro = solo == null ? 0 : Math.max(.001, ...rivales.map(de)), yo = solo == null ? 0 : empata ? otro : gana ? otro + .01 : Math.min(de(solo), otro * .99);

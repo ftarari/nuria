@@ -1,8 +1,11 @@
-// «Lo mío»: fotos y canciones que añade Nuria desde su móvil. Se guardan en el propio móvil (IndexedDB) y no salen de él,
-// salvo en el archivo de la copia de seguridad, si ella quiere. Aquí solo está el almacén; cómo se preparan los archivos al
-// añadirlos está en mio-entrada.js, y las pantallas, en mio-pantalla.js.
+// «Lo mío»: fotos y canciones que añade Nuria desde su móvil. Se guardan en el propio móvil (IndexedDB) y solo salen de él en el
+// archivo de la copia de seguridad, si ella quiere, y cifradas, para llegar a sus otros dispositivos, si los ha unido
+// (union/cosas.js). Aquí solo está el almacén; cómo se preparan los archivos al añadirlos está en mio-entrada.js, y las pantallas,
+// en mio-pantalla.js.
 //   cosas: una ficha por foto o canción, con su miniatura   { id, tipo: 'foto' | 'cancion', nombre, t, huella, … }
 //   datos: lo que pesa: la foto (con el id de la ficha) y los fragmentos de cada canción (id-0, id-1, id-2)
+import { get, set } from './store.js';
+import { toca, apuntaQuitadas } from './union/avisos.js';
 const BASE = 'nuria-lomio';
 let bd = null;                // base abierta
 const fichas = new Map();     // id -> ficha, en el orden en que se han añadido
@@ -34,11 +37,17 @@ export function carga() {
   })());
 }
 export const disponible = () => !falla && typeof indexedDB !== 'undefined';
+// Quien las enseña se entera de las que llegan de otro dispositivo o se quitan en él
+const oyen = new Set(), avisa = () => { for (const f of [...oyen]) f(); };
+export const alCambiar = (f) => { oyen.add(f); return () => { oyen.delete(f); }; };
+const enOrden = () => { const l = [...fichas.values()].sort((x, y) => x.t - y.t || (x.id < y.id ? -1 : 1)); fichas.clear(); l.forEach((f) => fichas.set(f.id, f)); };
 
 const de = (tipo) => [...fichas.values()].filter((f) => f.tipo === tipo);
 export const lasFotos = () => de('foto');
 export const lasCanciones = () => de('cancion');
-export const ficha = (id) => fichas.get(id);
+// Una foto que estaba repetida en dos dispositivos se queda con un solo nombre: los cuadros de la casa pueden tener aún el otro
+const buena = (id) => { if (fichas.has(id)) return id; const o = get('mioOtras', {})[id]; return o && fichas.has(o) ? o : id; };
+export const ficha = (id) => fichas.get(buena(id));
 export const huellas = () => new Set([...fichas.values()].map((f) => f.huella));
 export const pesa = () => [...fichas.values()].reduce((a, f) => a + (f.peso || 0), 0);
 
@@ -48,7 +57,7 @@ const dir = (clave, blob) => { let u = urls.get(clave); if (!u && blob) urls.set
 export const miniatura = (f) => dir('mini-' + f.id, f.mini);
 const comoItem = (f) => ({ id: f.id, theme: 'mio', kind: 'foto', label: f.nombre || SIN, sinNombre: !f.nombre, luz: f.luz, ve: f.ve, img: dir(f.id, fotos.get(f.id)) });
 export const items = () => lasFotos().filter((f) => fotos.has(f.id)).map(comoItem);
-export const item = (id) => (fichas.has(id) && fichas.get(id).tipo === 'foto' ? comoItem(fichas.get(id)) : undefined);
+export const item = (id) => { const f = String(id).startsWith('mio-f-') && ficha(id); return f ? comoItem(f) : undefined; };
 // Quita las que son casi iguales a otra de la lista (las de una ráfaga): juntas en una partida no se distinguirían
 const unos = (v) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
 export function distintas(l, n = Infinity) {
@@ -89,14 +98,16 @@ export async function guarda(f, datos) {
   await fin(t);
   fichas.set(f.id, f);
   if (f.tipo === 'foto') fotos.set(f.id, datos[0][1]);
+  toca();
 }
 export async function nombra(id, cambios) {
   const f = fichas.get(id); if (!f) return;
   Object.assign(f, cambios);
   const b = await abre(), t = b.transaction('cosas', 'readwrite');
-  t.objectStore('cosas').put(f); await fin(t);
+  t.objectStore('cosas').put(f); await fin(t); toca();
 }
-export async function quita(ids) {
+// deFuera: se ha quitado en otro dispositivo
+export async function quita(ids, deFuera = false) {
   const b = await abre(), t = b.transaction(['cosas', 'datos'], 'readwrite');
   for (const id of ids) {
     const f = fichas.get(id); if (!f) continue;
@@ -108,6 +119,37 @@ export async function quita(ids) {
     fichas.delete(id); fotos.delete(id);
     for (const k of [id, 'mini-' + id]) if (urls.has(k)) { URL.revokeObjectURL(urls.get(k)); urls.delete(k); }
   }
+  olvida(ids); if (deFuera) avisa(); else apuntaQuitadas(ids);
+}
+// Lo que queda a medias con una foto borrada ya no se puede seguir
+function olvida(ids) {
+  for (const k of ['puzle', 'colorear']) { const g = get(k, null); if (g && ids.includes(g.pic)) set(k, null); }
+  const d = get('clasicos', null);
+  if (d && d.save) { let n = 0; for (const k of Object.keys(d.save)) { const t = JSON.stringify(d.save[k].opts || {}); if (ids.some((id) => t.includes(id))) { delete d.save[k]; n++; } } if (n) set('clasicos', d); }
+}
+
+// ---- De un dispositivo a otro (union/estantes.js) ----
+// Lo que contiene, en orden: la miniatura y la foto, o los trozos de la canción
+export async function contenido(id) {
+  const f = fichas.get(id); if (f.tipo === 'foto') return [f.mini, fotos.get(id)];
+  const s = (await abre()).transaction('datos').objectStore('datos'); return Promise.all(f.frag.map((_, i) => espera(s.get(`${id}-${i}`))));
+}
+export async function mete(id, f, partes) {
+  await guarda(f.tipo === 'foto' ? { id, ...f, mini: partes[0] } : { id, ...f }, f.tipo === 'foto' ? [[id, partes[1]]] : partes.map((x, i) => [`${id}-${i}`, x]));
+  enOrden(); avisa();
+}
+export async function cambiaFicha(id, f) { await nombra(id, f); avisa(); }
+export const enteras = (tipo) => de(tipo).filter((f) => tipo !== 'foto' || fotos.has(f.id));
+export const otroNombre = (id, por) => set('mioOtras', { ...get('mioOtras', {}), [id]: por });
+// Si en otra ventana de la app se ha añadido o quitado algo, se pone al día
+export async function repasa() {
+  await carga(); if (falla) return;
+  const b = await abre(), hay = await espera(b.transaction('cosas').objectStore('cosas').getAllKeys()), faltan = hay.filter((id) => !fichas.has(id)), son = new Set(hay), sobran = [...fichas.keys()].filter((id) => !son.has(id));
+  if (!faltan.length && !sobran.length) return;
+  for (const id of sobran) { fichas.delete(id); fotos.delete(id); }
+  const t = b.transaction(['cosas', 'datos']);
+  await Promise.all(faltan.map(async (id) => { const [f, x] = await Promise.all([espera(t.objectStore('cosas').get(id)), espera(t.objectStore('datos').get(id))]); if (f) fichas.set(id, f); if (x) fotos.set(id, x); }));
+  enOrden(); avisa();
 }
 let serie = 0;
 export const nuevoId = (tipo) => `mio-${tipo === 'foto' ? 'f' : 'c'}-${Date.now().toString(36)}${(serie++ % 1296).toString(36).padStart(2, '0')}${Math.floor(Math.random() * 1296).toString(36).padStart(2, '0')}`;

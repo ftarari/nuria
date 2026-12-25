@@ -12,6 +12,13 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '10.0', cosas: [
+    ['pueblo', 'La misión de hoy del pueblo', 'Al cumplirla se abre una tienda o un servicio. Cada día, algo nuevo.'],
+    ['gente', 'Treinta y dos vecinos', 'Hay que dar con ellos. Cada uno pide algo y, a cambio, abre un juego.'],
+    ['casa', 'Familias de personajes', 'Se parecen y pasean juntos. Y los conjuntos, del color que quieras.'],
+    ['logica', 'Los juegos, mejor ordenados', 'Mentales, de mesa y de música, con selectores para encontrarlos.'],
+    ['nuria', 'Fotos y música, en todos', 'Lo que añades en un dispositivo llega a los demás que tengas unidos.'],
+  ] },
   { v: '9.1', cosas: [
     ['pueblo', 'Los vecinos guardan juegos', 'Muchos llevan candado: se abren al hacer encargos en el pueblo.'],
     ['ajedrez', 'Toca uno para ver de qué va', 'Sale cómo es, quién lo guarda y qué encargo lo abre.'],
@@ -36,7 +43,7 @@ export const NOVEDADES = [
     ['musica', 'Sala de música', 'Aprende a leer partituras desde cero y ensaya cada obra con tu voz.'],
     ['gente', 'Más pelo, ropa y complementos', 'Peinados, vestidos, abrigos y trajes de flamenca para los personajes.'],
     ['calle', 'Ir paseando', 'Elige un sitio en el mapa y ve a pie hasta él, o míralo desde arriba.'],
-    ['fiesta', 'Tu película, en el cine', 'Toca el cine, «Poner una mía», y elige un vídeo de tu aparato.'],
+    ['fiesta', 'Tu película, en el cine', 'Toca el cine, «Poner una mía», y elige un vídeo de tu dispositivo.'],
     ['mueble', 'Máquina de coser antigua', 'Con su mesa y su pedal de hierro, en los muebles de «Mi casa».'],
   ] },
   { v: '7.3', cosas: [

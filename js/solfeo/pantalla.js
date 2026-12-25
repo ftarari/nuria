@@ -1,6 +1,7 @@
 // «Sala de música»: el curso y las partituras. Las lecciones y la práctica, en curso.js; cada partitura, en atril.js
 import { h, tap, openSheet, hideSheet, toast, ICON } from '../ui.js';
 import { karaokeBoton } from '../karaoke/entrada.js';
+import { pasan } from '../union/avisos.js';
 import { aprender, practicar, deClase, suelta } from './curso.js';
 import { atril } from './atril.js';
 import { normaliza } from './obra.js';
@@ -48,7 +49,7 @@ function portada(ctx) {
       h('section', { class: 'card sol-sube' }, h('b', {}, 'Ensaya con tus partituras'), h('p', {}, 'Oirás tu voz por encima de las demás y verás qué nota suena.'), queSirve(), boton('Añadir una partitura', elige), enlace('¿Cómo sé si me sirve?', explica), entra),
       ...(mias.length ? [h('h3', { class: 'lhead' }, 'Tus partituras'), h('div', { class: 'list' }, ...mias.map((f) => fila(f, true)))] : []),
       h('h3', { class: 'lhead' }, 'Para empezar'), h('div', { class: 'list' }, ...OBRAS.map((f) => fila(f, false))),
-      h('p', { class: 'sol-nota' }, 'Las que añades se guardan solo en este aparato: no se envían a ningún sitio y no van en la copia de seguridad.'));
+      h('p', { class: 'sol-nota' }, pasan() ? 'Las que añades pasan, cifradas, a tus otros dispositivos. No van en la copia de seguridad.' : 'Las que añades se guardan solo en este dispositivo: no se envían a ningún sitio y no van en la copia de seguridad.'));
   }
   setTimeout(guardaTodo, 1500);
   return () => { vivo = false; };
@@ -145,5 +146,5 @@ function deObra(id, ctx) {
 }
 function pregunta(ficha, volver) {
   const no = tap(h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Dejarla'), hideSheet);
-  openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Borrar esta partitura?'), h('p', { class: 'ex' }, `«${ficha.titulo}» se borrará de este aparato. El archivo original no se toca.`), boton('Borrarla', async () => { hideSheet(); await quita(ficha.id).catch(() => {}); volver(); }), no));
+  openSheet(h('div', { class: 'in' }, h('h3', {}, '¿Borrar esta partitura?'), h('p', { class: 'ex' }, `«${ficha.titulo}» se borrará de ${pasan() ? 'todos tus dispositivos' : 'este dispositivo'}. El archivo original no se toca.`), boton('Borrarla', async () => { hideSheet(); await quita(ficha.id).catch(() => {}); volver(); }), no));
 }

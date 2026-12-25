@@ -43,7 +43,7 @@ const VER = 'Para ver mejor las imágenes, amplíalas con dos dedos.';
 
 const COMO = {
   // Palabras
-  escondida: ['Hay que adivinar una palabra. Escribe una que tenga las mismas letras y pulsa «Enviar».',
+  escondida: ['Hay que adivinar una palabra. Escribe una con el mismo número de letras y pulsa «Enviar».',
     'Los colores dicen cómo has ido. Verde: la letra está en su sitio. Ocre: está en la palabra, pero en otro sitio. Gris: no está.',
     'Antes de enviarla puedes corregir una sola letra: toca su casilla y escribe la nueva.',
     'Puedes probar con cualquier palabra del diccionario o de las temáticas. Si eliges una temática, la escondida es de ella.'],
@@ -99,7 +99,7 @@ const NIVEL = {
   crucigrama: (l) => [`cuadro de ${tier(l, ['5 × 5', '6 × 5', '8 × 7', '8 × 8', '9 × 8', '10 × 8', '10 × 9', '10 × 9', '10 × 10', '11 × 10'])}`, `unas ${tier(l, [10, 12, 22, 26, 28, 32, 35, 35, 40, 41])} palabras`, `definiciones ${l <= 2 ? 'directas' : l <= 5 ? 'casi todas directas' : l <= 7 ? 'directas y rebuscadas' : 'casi todas rebuscadas'}`],
   sopa: (l) => [`${cuadro(tier(l, [8, 8, 9, 9, 10, 10, 10, 11, 11, 11]))} letras`, `${tier(l, [5, 6, 6, 7, 8, 8, 9, 10, 11, 12])} palabras`, l < 2 ? 'en horizontal y vertical' : l < 5 ? 'también en diagonal' : 'en diagonal y al revés'],
   gemelas: (l) => [`${gemelasN(l)} azulejos`, l <= 6 ? 'los que no están libres salen más oscuros' : 'sin marcar los que están libres'],
-  hilera: (l) => { const e = encargo(l); return [`${e.tipos} dibujos distintos`, `reunir ${e.de}${e.cuantos > 1 ? ` de cada uno de ${e.cuantos}` : ' iguales'}${e.cal ? ' o limpiar la cal' : ''}`]; },
+  hilera: (l) => { const e = encargo(l); return [`${e.tipos} dibujos distintos`, `reunir ${e.de}${e.cuantos > 1 ? ` azulejos de cada uno de ${e.cuantos} dibujos` : ' iguales'}${e.cal ? ' o limpiar la cal' : ''}`]; },
   solitario: (l) => { const n = nivelSol(l); return [n.draw === 1 ? 'el mazo da una carta' : 'el mazo da tres cartas', n.max >= 0.9 ? 'partidas fáciles' : n.max >= 0.5 ? 'partidas normales' : 'partidas difíciles']; },
   combinar: (l) => [`hay que llegar a la ${LET[tier(l, [5, 6, 6, 6, 7, 7, 7, 8, 8, 9]) - 1]}`],
   sudoku: (l) => { const n = nivelSdk(l); return [`cuadro de ${cuadro(n.n)}`, `${n.dados} números ya puestos`, n.tec === 1 ? 'deducciones sencillas' : 'deducciones difíciles']; },

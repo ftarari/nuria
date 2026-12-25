@@ -86,7 +86,7 @@ export const eco = {
     { key: 'meta', titulo: 'Partida', def: 3, valores: [[2, 'Corta', 'a 2 puntos'], [3, 'Normal', 'a 3 puntos'], [5, 'Larga', 'a 5 puntos']] },
     { key: 'n', titulo: 'Campanas', def: 4, fila: CAMPANA, valores: [[4, '4'], [5, '5'], [6, '6']] },
   ],
-  tengo: () => (S.soundOn() ? true : 'Este juego es de escuchar, y en este aparato NurIA está sin sonido. Actívalo en «Ajustes».'),
+  tengo: () => (S.soundOn() ? true : 'Este juego es de escuchar, y en este dispositivo NurIA está sin sonido. Actívalo en «Ajustes».'),
   prepara: ({ opts }) => ({ mels: opts.toque === 'mel' ? melodias(opts.n).slice(0, 10) : null }),
   monta(el, e0, g) {
     S.begin(); S.screen(true);

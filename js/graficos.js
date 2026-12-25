@@ -7,8 +7,8 @@ const SITIOS = [['pueblo', 'Pueblo'], ['pie', 'Paseo'], ['casa', 'Casa']];
 const DONDE = { pueblo: 'desde arriba', pie: 'en el paseo', casa: 'en casa' };
 const PORQUE = {
   mejor: 'Es la mejor que hay.',
-  justo: 'Con la siguiente, este aparato no va suelto.',
-  ritmo: 'Este aparato limita las imágenes por segundo, así que subir o bajar no cambia nada.',
+  justo: 'Con la siguiente, este dispositivo no va suelto.',
+  ritmo: 'Este dispositivo limita las imágenes por segundo, así que subir o bajar no cambia nada.',
   tope: 'Sola no pasa de aquí, para no calentar el móvil ni gastar batería. Si quieres más, elígela tú.',
   sube: 'Si ve que sobra, subirá sola cuando la imagen esté quieta un momento.',
   fijo: 'La has elegido tú.',
@@ -32,12 +32,12 @@ export function panelGraficos({ reg = () => null, alCambiar = () => {} } = {}) {
     const R = reg(); ahora.innerHTML = '';
     if (R) {
       ahora.append(h('div', { class: 'gr-l' }, h('b', {}, `Ahora, ${DONDE[R.lugar]}`), h('span', {}, `${NOMBRES[R.n]} · ${deTantas(R.n)}`)), rayas(R.n, R.porque === 'fijo'),
-        h('small', {}, R.midiendo ? PORQUE.midiendo : (R.porque === 'tope' && R.tope !== 4 ? 'En este aparato, sola no pasa de aquí. Si quieres más, elígela tú.' : PORQUE[R.porque]) + (R.va ? ` En movimiento va a ${Math.round(R.va)} imágenes por segundo.` : ''))); return;
+        h('small', {}, R.midiendo ? PORQUE.midiendo : (R.porque === 'tope' && R.tope !== 4 ? 'En este dispositivo, sola no pasa de aquí. Si quieres más, elígela tú.' : PORQUE[R.porque]) + (R.va ? ` En movimiento va a ${Math.round(R.va)} imágenes por segundo.` : ''))); return;
     }
     const L = SITIOS.map(([k, n]) => [n, ultimo(k)]).filter(([, r]) => r);
-    if (!L.length) { ahora.append(h('small', {}, 'Cuando entres en el pueblo o en la casa, NurIA medirá lo que da de sí este aparato y aquí verás con qué calidad se ven.')); return; }
+    if (!L.length) { ahora.append(h('small', {}, 'Cuando entres en el pueblo o en la casa, NurIA medirá lo que da de sí este dispositivo y aquí verás con qué calidad se ven.')); return; }
     for (const [n, r] of L) ahora.append(h('div', { class: 'gr-l' }, h('b', {}, n), rayas(r.n, r.porque === 'fijo'), h('span', {}, `${NOMBRES[r.n]} · ${deTantas(r.n)}`)));
-    ahora.append(h('small', {}, 'Es lo de la última vez. NurIA mide cada sitio por separado y elige la mejor con la que este aparato va suelto.'));
+    ahora.append(h('small', {}, 'Es lo de la última vez. NurIA mide cada sitio por separado y elige la mejor con la que este dispositivo va suelto.'));
   }
   // Al nivel de una parte en automático se llega por lo que se ve ahora o, en Ajustes, por lo último que se vio
   function deUna(k, f) { if (k in f) return f[k]; const R = reg(); if (R && (k === 'gente' || (k === 'interior') === (R.lugar === 'casa'))) return R.n; const r = ultimo(k === 'interior' ? 'casa' : 'pueblo') || (k === 'gente' && ultimo('casa')); return r ? r.n : null; }
@@ -52,7 +52,7 @@ export function panelGraficos({ reg = () => null, alCambiar = () => {} } = {}) {
   }
   // Lo que se sabe del aparato y lo que costó cada nivel, por si hay que mirar por qué se queda en uno. Y empezar de cero
   function datos() {
-    const abre = abierta === 'datos', b = h('button', { class: 'gr-fila', type: 'button', 'aria-expanded': String(abre) }, h('span', { class: 'gr-t' }, h('b', {}, 'Este aparato'), h('small', {}, 'Lo que ha medido NurIA, y volver a medir')), h('span', { class: 'chev', html: ICON.chev }));
+    const abre = abierta === 'datos', b = h('button', { class: 'gr-fila', type: 'button', 'aria-expanded': String(abre) }, h('span', { class: 'gr-t' }, h('b', {}, 'Este dispositivo'), h('small', {}, 'Lo que ha medido NurIA, y volver a medir')), h('span', { class: 'chev', html: ICON.chev }));
     tap(b, () => { abierta = abre ? null : 'datos'; pinta(); if (!abre) { const d = lista.querySelector('.gr-abre'); if (d) d.scrollIntoView({ block: 'nearest' }); } }, 120);
     const caja = h('div', { class: 'gr-parte' + (abre ? ' gr-abre' : '') }, b); if (!abre) return caja;
     const R = reg(), g = nombreGrafica(), T = h('div', { class: 'gr-datos' }, h('p', {}, `${APARATO[aparato().id]}, pantalla de ${screen.width} × ${screen.height}${devicePixelRatio === 1 ? '' : ` a ${coma(devicePixelRatio)} puntos`}${g ? `. ${g}` : ''}.`)); let cabe = null;

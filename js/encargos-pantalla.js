@@ -1,9 +1,10 @@
-// Los encargos en pantalla: el botón «Encargos», la tarjeta de cada vecino, las gracias y el despacho de la alcaldesa.
-// Las reglas y lo que se guarda están en encargos.js; las señales sobre los vecinos las pone gente-tarjeta.js.
+// Los encargos en pantalla: el botón «Agenda» y lo que hay detrás (lo siguiente, la misión de hoy del pueblo, los encargos y los vecinos), la
+// tarjeta de cada vecino al encontrarlo y al pedir, y las gracias.
+// Las reglas y lo que se guarda están en encargos.js y mision.js; las señales sobre los vecinos las pone gente-tarjeta.js.
 import { h, tap, toast, ICON } from './ui.js';
 import { get, set, settings } from './store.js';
-import { esc } from './util.js';
-import { town, byId, population } from './pueblo-datos.js';
+import { esc, dayKey } from './util.js';
+import { town, byId, population, cola } from './pueblo-datos.js';
 import { COIN, num, coinsTxt } from './monedas.js';
 import { mueble } from './casa-datos.js';
 import { SENAL } from './gente-tarjeta.js';
@@ -12,17 +13,22 @@ import { efecto } from './efectos.js';
 import { exercise } from './engine.js';
 import { VECINOS, sitioFoto } from './encargos-datos.js';
 import { GAME_ICONS } from './iconos.js';
-import { guardian, leQuedan, paraLuego } from './candados.js';
+import { guardian, leQuedan } from './candados.js';
+import { SITIO, RUMOR, deQuien } from './mision-datos.js';
+import { conoce, conocidos, dondeEsta, alAire, porVer, tarea, cuando, el, al, PACO } from './mision.js';
 import * as E from './encargos.js';
 
 const trazo = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = {
   baston: trazo('<path d="M7 21 15.600 6.200"/><circle cx="16.700" cy="4.500" r="2"/><path d="M13.600 9.600c2 .5 3.200 1.800 3 3.900M16.600 13.500v3"/>'),
   jugar: trazo('<path d="M8 5.500v13l10.500-6.500z"/>'), obra: trazo('<path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M12 12v5M9.500 14.500h5"/>'),
+  ir: trazo('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.400"/>'), hecho: trazo('<path d="M5 12.500l4.500 4.500L19 7.500"/>'), agenda: trazo('<path d="M6 4h11a1.500 1.500 0 0 1 1.500 1.500v13A1.500 1.500 0 0 1 17 20H6z"/><path d="M6 4v16M4 8h3M4 12h3M4 16h3M10 9h5M10 13h3"/>'),
   otro: trazo('<path d="M4 12a8 8 0 0 1 13.700-5.600L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.600L4 15.500M4 20v-4.500h4.500"/>'), casa: trazo('<path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M10 19v-5h4v5"/>'),
   medalla: trazo('<path d="M8.500 3 12 9.500 15.500 3"/><circle cx="12" cy="15" r="5.500"/><path d="m12 12.200.9 1.800 2 .3-1.500 1.400.4 2-1.800-1-1.800 1 .4-2-1.500-1.400 2-.3z"/>'),
 };
-// Retrato de un vecino
+const SOMBRA = '<svg viewBox="0 0 44 44" fill="currentColor"><circle cx="22" cy="17" r="8.500"/><path d="M5.500 42c0-9.500 7-15 16.500-15s16.500 5.500 16.500 15z"/></svg>';
+// Retrato de un vecino, y la silueta de quien aún no se conoce
+export const nadie = (cls = '', ...dentro) => h('span', { class: 'en-foto en-nadie' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' }, h('span', { html: SOMBRA }), ...dentro);
 export const foto = (q, cls = '', ...dentro) => { const f = h('span', { class: 'en-foto' + (cls ? ' ' + cls : ''), 'aria-hidden': 'true' }, ...dentro); f.setAttribute('style', sitioFoto(q)); return f; };
 // Lo que da: monedas, a veces un detalle para la casa y, si a quien lo pide le queda alguno, un juego que se abre
 const abreUno = (id) => (id ? h('span', { class: 'en-abre' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), h('b', {}, `Abre «${exercise(id).name}»`)) : null);
@@ -32,26 +38,32 @@ const uno = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 // ---------------- Al jugar ----------------
 // Desde dónde se ha ido a jugar un encargo, para volver al mismo sitio: { i, pie: { x, z, giro } o null }
 let vuelta = null;
-// El encargo que se ha ido a ver desde la hoja de un juego cerrado: se abre su tarjeta al entrar en el pueblo
+// Lo que se ha ido a ver desde la hoja de un juego cerrado: { i }, un encargo, o { q }, un vecino al que hay que encontrar. Se va a ello al entrar en el pueblo
 let cita = null;
-export const citaCon = (i) => { cita = i; };
+export const citaCon = (c) => { cita = c; };
 export const olvidaVuelta = () => { vuelta = null; cita = null; };
 const banda = (q, tit, sub) => h('div', { class: 'en-banda' }, foto(q), h('span', {}, h('b', {}, tit), h('small', {}, sub)));
 // Antes de empezar un juego que ha pedido alguien
 export function bandaJuego(id) { const e = E.pedido(id); return e ? banda(E.deQue(e).q, `Encargo de ${E.vecinoDe(e).n}`, E.texto(e, 't')) : null; }
-// En el resultado: si con esta partida se ha cumplido, o si todavía no. Devuelve { hecho, html } o null
+// En el resultado: si con esta partida se ha cumplido el encargo de alguien o si todavía no, y cómo va la misión del pueblo. gana: si ha dado monedas.
+// Devuelve { hecho, html } o null
 export function resultadoJuego(id, gana) {
-  const e = gana ? E.jugado(id) : E.pedido(id); if (!e) return null; const n = E.vecinoDe(e).n, nuevo = E.ensena(e);
-  return { hecho: gana, html: banda(E.deQue(e).q, gana ? `Encargo de ${n}: ¡hecho!` : `El encargo de ${n} sigue en pie`, gana ? (nuevo ? `Te espera en el pueblo para abrirte «${exercise(nuevo).name}».` : 'Te espera en el pueblo para darte las gracias.') : 'No hay prisa. Prueba otra vez cuando quieras.').outerHTML };
+  const r = gana ? E.jugado(id) : { e: E.pedido(id) }, e = r.e, m = E.estado(town()).mis, L = [];
+  if (e) { const n = E.vecinoDe(e).n, nuevo = E.ensena(e); L.push(banda(E.deQue(e).q, gana ? `Encargo de ${n}: ¡hecho!` : `El encargo de ${n} sigue en pie`, gana ? (nuevo ? `Te espera en el pueblo para abrirte «${exercise(nuevo).name}».` : 'Te espera en el pueblo para darte las gracias.') : 'No hay prisa. Prueba otra vez cuando quieras.')); }
+  if (r.hecha || r.mision) L.push(h('div', { class: 'en-banda' }, h('span', { class: 'en-foto en-med', html: r.hecha ? I.hecho : I.agenda }), h('span', {}, h('b', {}, r.hecha ? 'Misión de hoy del pueblo: ¡cumplida!' : `Misión de hoy del pueblo: ${r.mision.v} de ${r.mision.n} juegos`), h('small', {}, r.hecha ? (m.abre ? `Ya puedes construir ${el(m.abre)}.` : 'Mañana saldrá otra.') : r.mision.ok ? 'Los juegos ya están. Mira en la Agenda lo que falta.' : 'Otro juego distinto y esta parte está hecha.'))));
+  return L.length ? { hecho: (gana && !!e) || !!r.hecha, html: L.map((x) => x.outerHTML).join('') } : null;
 }
 // Para la tarjeta del pueblo en Inicio
-export function resumen(t) { const s = t.encargos, l = s && Array.isArray(s.l) ? s.l : [], g = l.filter((e) => e.e === 2).length, n = l.length - g; return g ? '¡Gracias, alcaldesa!' : n ? uno(n, 'encargo', 'encargos') : ''; }
+export function resumen(t) {
+  const s = t.encargos || {}, l = Array.isArray(s.l) ? s.l : [], m = s.mis; if (l.some((e) => e.e === 2)) return '¡Gracias, alcaldesa!';
+  return !m || !m.h || m.h < dayKey() ? 'Misión de hoy' : l.length ? uno(l.length, 'encargo', 'encargos') : '';
+}
 
 // ---------------- En el pueblo ----------------
 // pv: lo que presta la pantalla del pueblo: { root, tarjeta, abre: openTray, cierra: closeTray, cabeza: head, boton: act, coloca(id, sitio), calles(tipo), terreno(), catalogo(cat), pasea(en), deja(): deja el paseo,
-//   cabecera(pulso), juega(id), vista(), modo(), fondo(): lo que tapan por abajo los botones del pueblo, aPie(): { x, z, giro } o null }
+//   cabecera(pulso), juega(id), juegos(): a la lista de juegos, ir(q): que el personaje vaya a un sitio, entrar(k): si se puede entrar ahí, mini(id): la foto de un edificio, vista(), modo(), fondo(): lo que tapan por abajo los botones del pueblo, aPie(): { x, z, giro } o null }
 export function crearDespacho(pv) {
-  const { root, tarjeta } = pv, chip = h('button', { class: 'en-chip', type: 'button', hidden: true }); root.append(chip); tap(chip, () => abreDespacho(), 200);
+  const { root, tarjeta } = pv, chip = h('button', { class: 'en-chip', type: 'button', hidden: true }), sig = h('button', { class: 'en-sig', type: 'button', hidden: true }); root.append(chip, sig); tap(chip, () => abreDespacho(), 200); tap(sig, () => { const p = E.siguiente(E.alDia()); if (p.k === 'manana') abreDespacho(); else hace(p); }, 300);
   let cerrado = false, espera = 0, sube = null, estreno = null, dibujado = '';
   const ve = (fn) => { const v = pv.vista(); return v && fn(v); }, suelta = (q) => ve((v) => v.retiene && v.retiene(q, 0));
   // Una tarjeta abajo, con quien habla. Desde arriba, la vista sube para que no lo tape
@@ -64,14 +76,63 @@ export function crearDespacho(pv) {
 
   // El botón de arriba y las señales sobre los vecinos, según lo que haya ahora
   function refresca(fuerza = false) {
-    const t = E.alDia(), l = E.estado(t).l, clave = t.id + l.map((e) => e.i + e.e).join(); chip.hidden = !!pv.modo() || !E.llegados(t); root.classList.toggle('con-en', !chip.hidden);
+    const t = E.alDia(), l = E.estado(t).l, p = pasos(t, E.siguiente(t)), clave = t.id + l.map((e) => e.i + e.e).join() + p.tit + p.sub + porVer(t).join(); chip.hidden = sig.hidden = !!pv.modo(); root.classList.toggle('con-en', !chip.hidden);
     if (clave !== dibujado || fuerza) {
       const nuevo = dibujado && l.some((e) => e.e === 0 && !dibujado.includes(e.i)); dibujado = clave;
-      chip.replaceChildren(l.length ? h('span', { class: 'en-caras' }, ...[...l].sort((a, b) => (b.e === 2) - (a.e === 2)).slice(0, 4).map((e) => foto(E.deQue(e).q, '', h('i', { class: ['nuevo', 'sigue', 'gracias'][e.e], html: SENAL[['nuevo', 'sigue', 'gracias'][e.e]] })))) : h('i', { class: 'en-ic', html: I.baston }), h('b', {}, l.length ? 'Encargos' : 'Despacho'));
-      chip.setAttribute('aria-label', `Despacho de la alcaldesa. ${l.length ? uno(l.length, 'encargo', 'encargos') : 'Sin encargos ahora'}`);
+      chip.replaceChildren(l.length ? h('span', { class: 'en-caras' }, ...[...l].sort((a, b) => (b.e === 2) - (a.e === 2)).slice(0, 4).map((e) => foto(E.deQue(e).q, '', h('i', { class: ['nuevo', 'sigue', 'gracias'][e.e], html: SENAL[['nuevo', 'sigue', 'gracias'][e.e]] })))) : h('i', { class: 'en-ic', html: I.agenda }), h('b', {}, 'Agenda'));
+      chip.setAttribute('aria-label', `Agenda de la alcaldesa. ${l.length ? uno(l.length, 'encargo', 'encargos') : 'Sin encargos ahora'}`);
+      sig.replaceChildren(h('small', {}, p.k === 'manana' ? 'Hasta mañana' : 'Lo siguiente'), h('b', {}, p.tit)); sig.setAttribute('aria-label', `Lo siguiente: ${p.tit}. ${p.sub}`);
       ve((v) => v.avisos && v.avisos(E.avisos(t))); if (nuevo && !chip.hidden) pop(chip, { to: 1.08, ms: 380 });
     }
     return t;
+  }
+
+  // ---------- la guía ----------
+  const min = (x) => x[0].toLowerCase() + x.slice(1), aQuien = (q) => min(SITIO[q].u); // «una panadera»
+  const sitioDe = (t, q) => { const k = dondeEsta(t, q); return k < 0 ? SITIO[q].en[0] : t.objs[k].b; };
+  // Lo que se pide en la misión de hoy, en una frase
+  const pideTarea = (t, x) => (x.k === 'busca' ? `Encuentra a ${aQuien(x.q)}` : x.k === 'gana' ? 'Gana monedas en dos juegos distintos' : x.k === 'encargo' ? 'Haz un encargo a un vecino' : x.k === 'planta' ? 'Pon dos adornos de «Jardines»' : x.k === 'casa' ? 'Construye una casa' : `Pásate por ${el(sitioDe(t, x.q))} a ver a ${VECINOS[x.q].n}`);
+  // Un paso de la guía, con palabras: qué hay que hacer, por qué, y lo que dice el botón
+  function pasos(t, p) {
+    const de = (tit, sub, boton, cara) => ({ ...p, tit, sub, boton, cara });
+    if (p.k === 'gracias') { const v = E.vecinoDe(p.e), j = E.ensena(p.e); return de(`${v.n} te espera`, j ? `Te va a abrir «${exercise(j).name}»` : 'Quiere darte las gracias', 'Ir', () => foto(E.deQue(p.e).q)); }
+    if (p.k === 'pon') return de(`Construye ${el(p.id)}`, p.faltan ? `Te faltan ${coinsTxt(p.faltan)}. Se ganan jugando` : 'Ya se puede construir, y tienes las monedas', p.faltan ? 'Ir a los juegos' : 'Elegir el sitio', () => pv.mini(p.id));
+    if (p.k === 'busca') { const k = dondeEsta(t, p.q), a = alAire(t, p.q); return de(k < 0 ? 'Busca a un pastor por las calles' : a ? `Acércate ${al(t.objs[k].b)}` : `Entra en ${el(t.objs[k].b)}`, `Hay ${aQuien(p.q)} a quien no conoces`, 'Ir', () => nadie('', h('i', { class: 'busca', html: SENAL.busca }))); }
+    if (p.k === 'encargo') { const v = E.vecinoDe(p.e), j = E.ensena(p.e); return de(`Haz el encargo de ${v.n}`, `«${E.texto(p.e, 't')}»${j ? `. Te abrirá «${exercise(j).name}»` : ''}`, 'Ver el encargo', () => foto(E.deQue(p.e).q)); }
+    if (p.k === 'mision') { const w = tarea(t, p.x); return de(pideTarea(t, p.x), `Es de la misión de hoy${w.n > 1 && w.v ? `. Llevas ${w.v} de ${w.n}` : ''}`, p.x.k === 'gana' ? 'Ir a los juegos' : p.x.k === 'visita' ? 'Ir' : 'Elegir', null); }
+    return de('Por hoy está todo', p.id ? `Con la misión de mañana se abre ${el(p.id)}` : 'Mañana habrá otra misión', '', null);
+  }
+  function hace(p) {
+    if (pv.modo()) pv.cierra();
+    if (p.k === 'gracias' || p.k === 'encargo') visita(p.e); else if (p.k === 'busca') vaA(p.q);
+    else if (p.k === 'pon') { if (p.faltan) pv.juegos(); else { pv.deja(); pv.coloca(p.id); } }
+    else if (p.k === 'mision') { const x = p.x; if (x.k === 'gana') pv.juegos(); else if (x.k === 'visita') vaA(x.q); else if (x.k === 'busca') vaA(x.q); else { pv.deja(); pv.catalogo(x.k === 'casa' ? 'casas' : 'jardin'); } }
+  }
+  // Hasta donde está un vecino. Si es dentro de un edificio, su personaje va andando y allí se entra; al aire libre, la cámara lo enseña y hay que tocarlo
+  function vaA(q) {
+    const t = town(), k = dondeEsta(t, q);
+    if (alAire(t, q) || k < 0) { const ahi = ve((v) => v.sigue && v.sigue('#' + q)); if (ahi === false || ve((v) => !v.andar)) luego(() => presenta(q), 300); else toast('Es quien lleva la señal. Tócalo para hablar.', 3200); return; }
+    if (pv.entrar(k)) pv.ir({ k }); else luego(() => llega(k), 300);
+  }
+  // Se ha dado con alguien: se presenta y, de paso, dice lo que necesita
+  function presenta(q) {
+    if (!get('encargosVisto', 0)) { bienvenida(q); return true; } // sin la visita guiada, lo primero que se toca suele ser a quien espera: antes se le ofrece el cargo
+    const r = E.encuentra(q); if (!r) return false; const v = VECINOS[q], sigue = () => { suelta(q); siguiente(450); }; efecto('bien'); pv.cabecera(false); refresca(true); ve((w) => w.retiene && w.retiene(q, 600));
+    const j = r.e && E.ensena(r.e), n = conocidos(town()).size;
+    muestra({ nombre: `${v.n} · ${v.de}`, texto: SITIO[q].hola, foto: foto(q, 'g'), mas: h('div', {}, j ? h('p', { class: 'en-premio' }, h('span', { class: 'en-abre' }, h('span', { class: 'gic', html: GAME_ICONS[j] || '' }), h('b', {}, `Guarda «${exercise(j).name}»`))) : null, h('small', {}, `Ya conoces a ${uno(n, 'vecino', 'vecinos')} de ${VECINOS.length}.`)), fin: sigue,
+      acciones: r.e ? [[I.baston, '¿Qué necesitas?', () => { const e = E.delVecino(town(), q); if (e) abre(e); else sigue(); }, 1], ['', 'Luego hablamos', sigue]] : [[I.baston, '¡Encantada!', sigue, 1]] });
+    return true;
+  }
+  // Se ha entrado en un edificio (o, sin 3D, se ha llamado a su puerta)
+  function llega(k) { const q = E.entra(k); if (q < 0) return; if (!conoce(town(), q)) luego(() => presenta(q), 700); else { refresca(); siguiente(900); } }
+  // La misión de hoy, cumplida: qué se abre
+  function cumple() {
+    const m = E.celebra(); if (!m) return false; const t = town(), id = m.abre, c = id ? Math.max(0, E.precio(t, id) - t.plata) : 0, sigue = () => siguiente(450); efecto('final'); pv.cabecera(true); refresca(true);
+    const p = h('p', { class: 'en-premio' }, h('span', { html: `${COIN}<b>+${coinsTxt(m.m)}</b>` }));
+    muestra({ nombre: 'Misión de hoy, cumplida', texto: id ? `Ya puedes construir ${el(id)}.` : 'El pueblo entero te da las gracias.', foto: id ? h('span', { class: 'en-foto g en-edi' }, pv.mini(id)) : h('span', { class: 'en-foto g en-med', html: I.medalla }), cls: 'gracias',
+      mas: h('div', {}, p, h('small', {}, !id ? 'Mañana saldrá otra.' : c ? `Cuesta ${coinsTxt(E.precio(t, id))}: te faltan ${num(c)}, y se ganan jugando. No hay prisa.` : 'Mañana saldrá otra misión, y se abrirá algo más.')), fin: sigue,
+      acciones: id && !c ? [[I.obra, 'Elegir el sitio', () => { pv.deja(); pv.coloca(id); }, 1], ['', 'Más tarde', sigue]] : [[I.hecho, '¡Bien!', sigue, 1]] });
+    coinRain(p, 3); return true;
   }
 
   // ---------- la tarjeta de un encargo ----------
@@ -113,14 +174,11 @@ export function crearDespacho(pv) {
     muestra({ nombre: r.name, texto: `Con ${r.desde} encargos atendidos, así te llaman ya en el pueblo.`, foto: h('span', { class: 'en-foto g en-med', html: I.medalla }), cls: 'gracias', mas: d ? h('div', {}, h('p', { class: 'en-premio' }, h('span', { html: `${I.casa}<b>${esc(d.n)}</b>` })), h('small', {}, 'Un regalo de todos. Lo tienes en el trastero de tu casa, para colgarlo donde quieras.')) : null, fin: () => siguiente(450), acciones: [[I.medalla, '¡Qué honor!', () => siguiente(450), 1]] });
   }
   // Lo que esté pendiente: un juego que se abre, un nombramiento u otro vecino que quiera dar las gracias. Espera a que no haya nada abierto
-  function siguiente(ms = 500) { luego(() => { if (pv.modo() || tarjeta.abierta) return; if (estreno) { estrena(estreno); return; } if (sube) { asciende(sube); return; } const e = E.cumplidos(town())[0]; if (e) gracias(e); else if (!root.querySelector('.pv-hint:not([hidden])')) bienvenida(); }, ms); }
+  function siguiente(ms = 500) { luego(() => { if (pv.modo() || tarjeta.abierta) return; if (estreno) { estrena(estreno); return; } if (sube) { asciende(sube); return; } const e = E.cumplidos(town())[0]; if (e) { gracias(e); return; } if (!cumple() && !root.querySelector('.pv-hint:not([hidden])')) bienvenida(); }, ms); }
 
   // ---------- el despacho ----------
-  // Los juegos que le quedan a un vecino por abrir, para decirlo
-  const guarda = (q) => {
-    if (settings().todos) return ''; const l = leQuedan(q).map((id) => `«${exercise(id).name}»`), lg = paraLuego(q).l.map((id) => `«${exercise(id).name}»`);
-    return l.length > 1 ? ` Guarda ${l.join(' y ')}: te abrirá uno con su encargo y el otro, más adelante.` : l.length ? ` Te abrirá ${l[0]} cuando le hagas un encargo.` : lg.length ? ` Más adelante te abrirá ${lg.join(' y ')}.` : '';
-  };
+  // El juego que guarda un vecino, para decirlo
+  const guarda = (q) => { const l = settings().todos ? [] : leQuedan(q).map((id) => `«${exercise(id).name}»`); return l.length ? ` Te abrirá ${l[0]} cuando le hagas un encargo.` : ''; };
   function fila(t, e) {
     const x = E.deQue(e), v = VECINOS[x.q], b = h('button', { class: 'en-fila' + (e.e === 2 ? ' lista' : ''), type: 'button' }, foto(x.q, '', h('i', { class: ['nuevo', 'sigue', 'gracias'][e.e], html: SENAL[['nuevo', 'sigue', 'gracias'][e.e]] })), h('span', {}, h('b', {}, E.texto(e, 't')), h('small', {}, `${v.n} · ${e.e === 2 ? 'quiere darte las gracias' : detalle(t, e)}`), premio(e)));
     tap(b, () => { pv.cierra(); visita(e); }, 250); if (e.e === 2 || !E.quedanHoy(t)) return h('div', { class: 'en-row' }, b);
@@ -132,34 +190,50 @@ export function crearDespacho(pv) {
   // Si se viene de la hoja de un juego cerrado, la tarjeta de quien lo guarda. Espera a que acabe la visita guiada del pueblo, y la primera vez se presentan antes
   function aLaCita() {
     if (cita == null) return; if (pv.modo()) { cita = null; return; } if (tarjeta.abierta || document.documentElement.classList.contains('vs-on')) { luego(aLaCita, 600); return; }
-    if (!get('encargosVisto', 0)) { bienvenida(); return; } const e = porCita(); if (e) visita(e);
+    if (!get('encargosVisto', 0)) { bienvenida(); return; } acude();
   }
-  const porCita = () => { const e = cita && E.estado(town()).l.find((x) => x.i === cita); cita = null; return e; };
+  const acude = () => { const c = cita; cita = null; if (!c) return false; if (c.q != null) { vaA(c.q); return true; } const e = E.estado(town()).l.find((x) => x.i === c.i); if (e) visita(e); return !!e; };
   function abreDespacho() {
-    const t = E.alDia(), s = E.estado(t), r = E.rango(s.hechos), cuantos = E.llegados(t), quien = h('p', { class: 'en-quien', 'aria-live': 'polite' }, 'Toca a un vecino para saber quién es.'), caras = h('div', { class: 'en-vecinos' });
+    const t = E.alDia(), s = E.estado(t), r = E.rango(s.hechos), m = s.mis, p = pasos(t, E.siguiente(t)), van = conocidos(t), ver = new Set(porVer(t)), quien = h('div', { class: 'en-quien', 'aria-live': 'polite' }, h('p', {}, 'Toca a uno para saber de él.')), caras = h('div', { class: 'en-vecinos' });
+    const ir = (txt, fn) => { const b = h('button', { class: 'btn sec small', type: 'button' }, txt); tap(b, () => { pv.cierra(); fn(); }, 250); return b; };
+    // De cada vecino: quién es y qué quiere, si se le conoce; dónde está, si ya ha llegado; y si no, lo que se cuenta de él
+    const cuenta = (q) => {
+      const v = VECINOS[q], S = SITIO[q], n = s.por[q] || 0, e = E.delVecino(t, q), k = dondeEsta(t, q), lugar = k < 0 ? '' : alAire(t, q) ? `Está junto ${al(t.objs[k].b)}.` : `Está en ${el(t.objs[k].b)}.`;
+      if (van.has(q)) return [h('p', {}, h('b', {}, `${v.n}, ${min(v.de)}. `), v.s + (lugar ? ' ' + lugar : '') + (n ? ` Le has ayudado ${uno(n, 'vez', 'veces')}.` : '') + (e ? '' : guarda(q))), e ? ir(e.e === 2 ? 'Quiere darte las gracias' : 'Ver su encargo', () => visita(e)) : null];
+      if (ver.has(q)) return [h('p', {}, h('b', {}, `${S.u}. `), `${lugar || 'Anda por las calles.'} Todavía no os conocéis.`), ir('Ir a conocerse', () => vaA(q))];
+      const f = cola(t).indexOf(S.en[0]); return [h('p', {}, h('b', {}, `${S.u}. `), S.pista, h('small', {}, f < 0 ? `Vendrá cuando construyas ${el(S.en[0])}.` : f ? `Vendrá con ${el(S.en[0])}, ${cuando(f)}.` : `Vendrá con ${el(S.en[0])}, que se abre con la próxima misión.`))];
+    };
     VECINOS.forEach((v, q) => {
-      const n = s.por[q] || 0, aqui = q < cuantos, b = h('button', { type: 'button', class: !aqui ? 'falta' : n ? '' : 'sin', 'aria-label': aqui ? `${v.n}, ${v.de}` : 'Un vecino que aún no ha llegado' }, foto(q, '', n ? h('em', {}, String(n)) : null), h('span', {}, aqui ? v.n : ''));
-      tap(b, () => { for (const o of caras.children) o.classList.toggle('on', o === b); quien.replaceChildren(...(aqui ? [h('b', {}, `${v.n}, ${v.de.toLowerCase()}. `), v.s + (n ? ` Le has ayudado ${uno(n, 'vez', 'veces')}.` : '') + guarda(q)] : ['Aún no ha llegado. Vendrá cuando el pueblo tenga más vecinos.'])); }, 80); caras.append(b);
+      const n = s.por[q] || 0, si = van.has(q), b = h('button', { type: 'button', class: si ? '' : ver.has(q) ? 'cerca' : 'falta', 'aria-label': si ? `${v.n}, ${v.de}` : SITIO[q].u }, si ? foto(q, '', n ? h('em', {}, String(n)) : null) : nadie('', ver.has(q) ? h('i', { class: 'busca', html: SENAL.busca }) : null), h('span', {}, si ? v.n : ''));
+      tap(b, () => { for (const o of caras.children) o.classList.toggle('on', o === b); quien.replaceChildren(...cuenta(q).filter(Boolean)); }, 80); caras.append(b);
     });
-    pv.abre('despacho', [pv.cabeza('Despacho de la alcaldesa', esc(r.name)), h('div', { class: 'pv-scroll' },
-      h('div', { class: 'en-rango' }, h('i', { html: I.medalla }), h('span', {}, h('b', {}, `${uno(s.hechos, 'encargo atendido', 'encargos atendidos')}`), h('span', { class: 'en-barra' }, h('i', { style: { width: `${r.hasta ? Math.round(((s.hechos - r.desde) / (r.hasta - r.desde)) * 100) : 100}%` } })), r.faltan ? h('small', {}, `Con ${r.faltan} más: «${r.sig}»`) : null)),
-      h('h4', {}, 'Encargos'), ...(s.l.length ? s.l.map((e) => fila(t, e)) : [h('p', { class: 'pv-small' }, E.quedanHoy(t) ? 'Ahora mismo nadie necesita nada.' : 'Por hoy está todo atendido. Mañana habrá más encargos.')]),
-      s.l.length ? h('p', { class: 'pv-small' }, 'No hay prisa: los encargos esperan lo que haga falta.' + (VECINOS.some((v, q) => guarda(q)) ? ' Cada vecino guarda dos juegos: te abre uno al hacerle un encargo y el otro, más adelante.' : '')) : null, h('h4', {}, 'Tus vecinos'), caras, quien)]);
+    const sigue = h('div', { class: 'en-ya' }, p.cara ? p.cara() : h('span', { class: 'en-foto en-med', html: p.k === 'manana' ? I.hecho : I.agenda }), h('span', {}, h('small', {}, p.k === 'manana' ? 'Hasta mañana' : 'Lo siguiente'), h('b', {}, p.tit), h('span', {}, p.sub))); if (p.boton) { const b = h('button', { class: 'btn', type: 'button' }, p.boton); tap(b, () => hace(p), 250); sigue.append(b); }
+    const abre1 = m.abre && h('div', { class: 'en-abrira' }, pv.mini(m.abre), h('span', {}, h('b', {}, m.h ? `Se ha abierto ${el(m.abre)}` : `Al cumplirla se abre ${el(m.abre)}`), h('small', {}, m.h ? 'Mañana saldrá otra misión.' : deQuien(m.abre) >= 0 ? SITIO[deQuien(m.abre)].pista : RUMOR[m.abre] || '')));
+    pv.abre('despacho', [pv.cabeza('Agenda de la alcaldesa', esc(r.name)), h('div', { class: 'pv-scroll' }, sigue,
+      h('h4', {}, 'Misión de hoy del pueblo'), h('ul', { class: 'en-mis' }, ...m.l.map((x) => { const w = m.h ? { ok: true, n: 1 } : tarea(t, x); return h('li', { class: w.ok ? 'ok' : '' }, h('i', { html: w.ok ? I.hecho : '' }), h('span', {}, pideTarea(t, x)), w.n > 1 && !w.ok ? h('small', {}, `${w.v} de ${w.n}`) : null); })), abre1 || h('p', { class: 'pv-small' }, m.h ? 'Cumplida. Mañana saldrá otra.' : `Al cumplirla, ${coinsTxt(m.m)}.`),
+      h('h4', {}, 'Encargos'), ...(s.l.length ? s.l.map((e) => fila(t, e)) : [h('p', { class: 'pv-small' }, !van.size ? 'Aún no conoces a nadie que te pida nada.' : E.quedanHoy(t) ? 'Ahora mismo nadie necesita nada.' : 'Por hoy está todo atendido. Mañana habrá más encargos.')]),
+      h('h4', {}, `Tus vecinos: conoces a ${van.size} de ${VECINOS.length}`), h('div', {}, caras, quien),
+      h('div', { class: 'en-rango' }, h('i', { html: I.medalla }), h('span', {}, h('b', {}, `${uno(s.hechos, 'encargo atendido', 'encargos atendidos')}`), h('span', { class: 'en-barra' }, h('i', { style: { width: `${r.hasta ? Math.round(((s.hechos - r.desde) / (r.hasta - r.desde)) * 100) : 100}%` } })), r.faltan ? h('small', {}, `Con ${r.faltan} más: «${r.sig}»`) : null)))]);
   }
 
   // ---------- la primera vez ----------
-  function bienvenida() {
-    if (get('encargosVisto', 0) || !E.llegados(town())) return;
+  // q: el vecino al que se acaba de tocar sin haberla visto. Sale entonces al momento y, al aceptar, él se presenta
+  function bienvenida(q = null) {
+    if (get('encargosVisto', 0)) return;
     // El primer toque suele abrir otra cosa (adónde va su personaje, el catálogo…): espera a que se cierre
-    if (pv.modo() || pv.aPie() || tarjeta.abierta || document.documentElement.classList.contains('vs-on')) { luego(bienvenida, 1200); return; }
-    set('encargosVisto', 1); const v = VECINOS[0];
-    muestra({ nombre: `${v.n} · ${v.de}`, texto: 'Lo hemos hablado entre los vecinos y queremos que seas tú la alcaldesa. Cuando alguien necesite algo, verás esta señal sobre su cabeza:', foto: foto(0, 'g'), mas: h('div', {}, h('span', { class: 'en-senal', html: SENAL.nuevo }), h('small', {}, VECINOS.some((x, q) => guarda(q)) ? 'Tócalo y te lo cuenta, sin prisa. A cambio de tu ayuda, además de monedas, te abrirá uno de los juegos que guarda.' : 'Tócalo y te lo cuenta. Sin prisa: lo que no se haga hoy, se hace otro día.')), acciones: [[I.baston, 'Acepto el cargo', () => { const e = porCita() || E.abiertos(town()).find((x) => x.e === 0); refresca(true); if (e) visita(e); }, 1]] });
+    if (q == null && (pv.modo() || pv.aPie() || tarjeta.abierta || document.documentElement.classList.contains('vs-on'))) { luego(bienvenida, 1200); return; }
+    set('encargosVisto', 1); const t = town(), nadieAun = q == null && !conocidos(t).size;
+    muestra({ nombre: 'El pueblo busca alcaldesa', texto: `Y todos están de acuerdo en que seas tú.${nadieAun && dondeEsta(t, PACO) >= 0 ? ` Para empezar, alguien te espera junto ${al(t.objs[dondeEsta(t, PACO)].b)}.` : ''}`, foto: h('span', { class: 'en-foto g en-med', html: I.medalla }), mas: h('div', {}, h('span', { class: 'en-senal busca', html: SENAL.busca }), h('small', {}, 'Es la señal de quien aún no conoces. Y si alguna vez no sabes qué hacer, míralo en «Agenda», arriba a la izquierda.')),
+      acciones: [[I.baston, 'Acepto el cargo', () => { refresca(true); if (q != null) { presenta(q); return; } if (!acude()) { const p = E.siguiente(E.alDia()); if (p.k === 'busca') vaA(p.q); } }, 1]] });
   }
 
   return {
-    refresca, abre: abreDespacho, siguiente,
+    refresca, abre: abreDespacho, siguiente, llega, porConocer: (k) => { const t = town(), q = E.quien(t, k); return q >= 0 && !conoce(t, q); },
     // Han tocado a ese vecino. true si tenía algo que decir
-    toca(q) { const e = E.delVecino(town(), q); if (!e) return false; if (pv.modo()) pv.cierra(); luego(() => abre(E.delVecino(town(), q) || e), 0); return true; },
+    toca(q) {
+      if (!VECINOS[q]) return false; const t = town(), e = E.delVecino(t, q); if (!conoce(t, q)) { const r = ve((v) => v.casa && v.casa.visita); if (!alAire(t, q) && !(r && r.k === dondeEsta(t, q))) return false; if (pv.modo()) pv.cierra(); luego(() => presenta(q), 0); return true; }
+      if (!e) return false; if (pv.modo()) pv.cierra(); luego(() => abre(E.delVecino(town(), q) || e), 0); return true;
+    },
     // Se ha construido algo: ¿alguien tiene ya lo que pedía?
     mira() { const antes = E.cumplidos(town()).length, t = refresca(), l = E.cumplidos(t); return l.length > antes ? E.vecinoDe(l[l.length - 1]).n : ''; },
     // Al entrar en la pantalla: si se vuelve de jugar, al mismo sitio y con quien lo pidió delante
@@ -167,6 +241,7 @@ export function crearDespacho(pv) {
       const t = refresca(true), v = vuelta; vuelta = null; const e = E.cumplidos(t)[0], q = v && v.i ? E.deQue(v).q : null;
       if (cita != null) { luego(aLaCita, 1100); return true; } // más de lo que tarda en ofrecerse la visita guiada (visita.js)
       if (v && v.pie) { pv.pasea(v.pie); if (q == null) { siguiente(1500); return true; } luego(() => { ve((w) => w.trae && w.trae(q)); luego(() => { const f = E.delVecino(town(), q); if (f && f.e === 2) gracias(f); }, 500); }, 500); return true; }
+      if (!e && E.estado(t).mis.h && !E.estado(t).mis.v) { siguiente(900); return true; }
       if (e) { const p = v ? E.cumplidos(t).find((x) => x.i === v.i) || e : e; ve((w) => w.sigue && w.sigue('#' + E.deQue(p).q)); luego(() => { if (!pv.modo()) gracias(p); }, 900); return true; }
       return false;
     },

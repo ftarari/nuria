@@ -208,7 +208,7 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
     const caja2 = h('div', { class: 'opts sol-ops' + (cols > 1 ? ' n' + cols : '') }), sitio = h('div', { class: 'sol-sitio' }), pp = pie(oye ? oir('Escuchar', oye) : null); let ya = false;
     const bs = ops.map((o, i) => { const b = h('button', { class: 'opt', type: 'button' }, o); tap(b, () => {
       if (ya) return; ya = true; const bueno = i === ok; apunta(bueno); b.classList.add(bueno ? 'ok' : 'bad'); bs[ok].classList.add('ok'); if (al) al();
-      sitio.replaceChildren(saca(bueno ? bien || pick(BIEN) : bien || 'Era la que está en verde.', bueno)); pp.append(boton('Seguir', luego));
+      sitio.replaceChildren(saca(bueno ? bien || pick(BIEN) : bien || 'La buena es la que está en verde.', bueno)); pp.append(boton('Seguir', luego));
     }, 60); caja2.append(b); return b; });
     pinta(m, h('h2', { class: 'sol-p' }, p), antes, caja2, sitio, h('div', { class: 'grow' }), pp, v ? van(...v) : null);
   }

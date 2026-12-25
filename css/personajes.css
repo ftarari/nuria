@@ -65,6 +65,7 @@
 .pj-parientes .pj-quien.on span{background:var(--deep,var(--night))}
 .pj-parientes small{font:600 .82rem/1.1 var(--sans);color:var(--muted);white-space:nowrap}
 .m-fam .pv-scroll h4,.m-nueva .pv-scroll h4{margin:12px 0 7px}
+.m-fam .pv-scroll{padding-bottom:10px}
 .m-fam .pj-chapas,.m-nueva .pj-chapas{margin-bottom:4px;gap:6px}
 .m-fam .pj-chapas .pv-tab,.m-nueva .pj-chapas .pv-tab{padding:0 12px;font-size:.92rem}
 .pj-cuentas{display:grid;gap:2px;margin:8px 0 2px}
@@ -95,6 +96,11 @@
 .pj-dos{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;padding-bottom:4px}
 .pj-dos .btn{flex:1 1 40%;margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px}
 .pj-dos svg{width:20px;height:20px;flex:none}
+/* debajo de lo que se desplaza: la raya dice que hay más */
+.pj-dos.pj-abajo{flex:none;margin:0 -14px;padding:10px 14px 0;border-top:1px solid var(--line)}
+.pj-abajo .btn{flex:1 1 auto;width:auto;min-height:48px;padding:0 12px;font-size:.95rem;white-space:nowrap}
+.m-fam .pj-dos:empty{display:none}
+@media (min-height:700px){.pj .pv-tray.m-fam{max-height:min(59dvh,520px)}}
 .pj-borra{color:var(--bad);border-color:var(--bad)}
 .pj-borra.pv-confirm{background:var(--bad-fill,var(--bad));border-color:var(--bad-fill,var(--bad));color:#fff}
 /* barras de los rasgos */
@@ -133,6 +139,12 @@
 .gt-nombres span.pin.on{opacity:1}
 .gt-nombres span.pin::after{content:"";position:absolute;left:50%;top:100%;margin:0 0 0 -7px;border:7px solid transparent;border-top:9px solid #fff;border-bottom:0}
 .gt-nombres span.pin.borde::after{top:50%;margin:-8px 0 0 -6px;border:8px solid transparent;border-left:12px solid #fff;border-right:0;transform:translate(var(--ax,0),var(--ay,0)) rotate(var(--ag,0rad))}
+/* Los nombres de las calles, escritos a lo largo de cada una */
+.pv-calles{position:absolute;inset:0;overflow:hidden;pointer-events:none;isolation:isolate;z-index:0}
+.pv-calles span{position:absolute;left:0;top:0;height:20px;line-height:20px;padding:0 1px;font:700 14px/20px var(--sans);letter-spacing:.02em;white-space:nowrap;color:#1B3A86;opacity:0;transition:opacity .25s;will-change:transform;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px rgba(255,255,255,.9),0 0 7px rgba(255,255,255,.7)}
+.pv-calles span.on{opacity:1}
+.pv-night .pv-calles span{color:#fff;text-shadow:0 0 2px #13204a,0 0 3px #13204a,0 0 4px #13204a,0 0 7px rgba(19,32,74,.8)}
+.pv-calles.quieto span{transition:none}
 .gt-nombres.sitios span{padding:4px 10px 5px;border-radius:9px;background:var(--panel);color:var(--ink);border:1px solid var(--line)}
 .gt-nombres span.punto{width:14px;height:14px;padding:0;font-size:0;border:2.5px solid #fff}
 .rm .gt-nombres span{transition:none}

@@ -67,10 +67,11 @@ export function crearDespacho(pv) {
   let cerrado = false, espera = 0, sube = null, estreno = null, dibujado = '';
   const ve = (fn) => { const v = pv.vista(); return v && fn(v); }, suelta = (q) => ve((v) => v.retiene && v.retiene(q, 0));
   // Una tarjeta abajo, con quien habla. Desde arriba, la vista sube para que no lo tape
-  const alto = (px) => { if (!pv.aPie() && !pv.modo()) ve((v) => v.setInset(px || pv.fondo())); };
-  function muestra({ fin = () => {}, acciones, ...o }) {
+  // A pie, si ocupa todo el ancho, se baja la vista para que se le vea la cara por encima
+  const alto = (px, q = null) => { if (pv.aPie()) ve((v) => { if (!v.encara) return; if (!px) v.encara(); else if (q != null) v.encara(q, px); }); else if (!pv.modo()) ve((v) => v.setInset(px || pv.fondo())); };
+  function muestra({ fin = () => {}, acciones, quien = null, ...o }) {
     tarjeta.abre({ ...o, seg: 0, cls: 'en-t' + (o.cls ? ' ' + o.cls : ''), fin: () => { alto(0); fin(); }, acciones: acciones.map(([a, b, f, c]) => [a, b, () => { alto(0); f(); }, c]) });
-    const e = root.querySelector('.en-t'); if (e) alto(e.offsetHeight + 12);
+    const e = root.querySelector('.en-t'); if (e) alto(e.offsetHeight + 12, e.offsetWidth > root.offsetWidth * 0.6 ? quien : null);
   }
   const luego = (fn, ms) => { clearTimeout(espera); espera = setTimeout(() => { if (!cerrado) fn(); }, ms); };
 
@@ -119,7 +120,7 @@ export function crearDespacho(pv) {
     if (!get('encargosVisto', 0)) { bienvenida(q); return true; } // sin la visita guiada, lo primero que se toca suele ser a quien espera: antes se le ofrece el cargo
     const r = E.encuentra(q); if (!r) return false; const v = VECINOS[q], sigue = () => { suelta(q); siguiente(450); }; efecto('bien'); pv.cabecera(false); refresca(true); ve((w) => w.retiene && w.retiene(q, 600));
     const j = r.e && E.ensena(r.e), n = conocidos(town()).size;
-    muestra({ nombre: `${v.n} · ${v.de}`, texto: SITIO[q].hola, foto: foto(q, 'g'), mas: h('div', {}, j ? h('p', { class: 'en-premio' }, h('span', { class: 'en-abre' }, h('span', { class: 'gic', html: GAME_ICONS[j] || '' }), h('b', {}, `Guarda «${exercise(j).name}»`))) : null, h('small', {}, `Ya conoces a ${uno(n, 'vecino', 'vecinos')} de ${VECINOS.length}.`)), fin: sigue,
+    muestra({ quien: q, nombre: `${v.n} · ${v.de}`, texto: SITIO[q].hola, foto: foto(q, 'g'), mas: h('div', {}, j ? h('p', { class: 'en-premio' }, h('span', { class: 'en-abre' }, h('span', { class: 'gic', html: GAME_ICONS[j] || '' }), h('b', {}, `Guarda «${exercise(j).name}»`))) : null, h('small', {}, `Ya conoces a ${uno(n, 'vecino', 'vecinos')} de ${VECINOS.length}.`)), fin: sigue,
       acciones: r.e ? [[I.baston, '¿Qué necesitas?', () => { const e = E.delVecino(town(), q); if (e) abre(e); else sigue(); }, 1], ['', 'Luego hablamos', sigue]] : [[I.baston, '¡Encantada!', sigue, 1]] });
     return true;
   }
@@ -144,7 +145,7 @@ export function crearDespacho(pv) {
   function abre(e) {
     if (e.e === 2) { gracias(e); return; }
     const x = E.deQue(e), v = VECINOS[x.q]; E.lee(e.i); const t = refresca(); ve((w) => w.retiene && w.retiene(x.q, 600));
-    muestra({ nombre: `${v.n} · ${v.de}`, texto: E.texto(e, 'p'), foto: foto(x.q, 'g'), mas: h('div', {}, premio(e), h('small', {}, detalle(t, e))), fin: () => suelta(x.q),
+    muestra({ quien: x.q, nombre: `${v.n} · ${v.de}`, texto: E.texto(e, 'p'), foto: foto(x.q, 'g'), mas: h('div', {}, premio(e), h('small', {}, detalle(t, e))), fin: () => suelta(x.q),
       acciones: [[x.juega ? I.jugar : I.obra, x.juega ? 'Jugar' : 'Lo hago ahora', () => { suelta(x.q); hazlo(e); }, 1], ['', 'Más tarde', () => suelta(x.q)]] });
   }
   function hazlo(e) {
@@ -158,14 +159,14 @@ export function crearDespacho(pv) {
     const x = E.deQue(e), v = VECINOS[x.q], txt = E.texto(e, 'g'), c = E.cobra(e.i); if (!c) return; if (c.sube) sube = c.sube; if (c.juego) estreno = c.juego;
     pv.cabecera(true); refresca(); ve((w) => w.retiene && w.retiene(x.q, 600)); const p = premio(e, '+', null);
     const sigue = () => { suelta(x.q); siguiente(450); };
-    muestra({ nombre: `Gracias de ${v.n}`, texto: txt, foto: foto(x.q, 'g'), cls: 'gracias', mas: h('div', {}, p, e.r ? h('small', {}, 'Lo tienes en el trastero de tu casa.') : null), fin: sigue, acciones: [[SENAL.gracias, '¡De nada!', sigue, 1]] });
+    muestra({ quien: x.q, nombre: `Gracias de ${v.n}`, texto: txt, foto: foto(x.q, 'g'), cls: 'gracias', mas: h('div', {}, p, e.r ? h('small', {}, 'Lo tienes en el trastero de tu casa.') : null), fin: sigue, acciones: [[SENAL.gracias, '¡De nada!', sigue, 1]] });
     coinRain(p, 3); efecto('bien');
   }
   // Con las gracias, el juego que guardaba: ya se puede jugar
   function estrena(id) {
     estreno = null; const { q, frase } = guardian(id), v = VECINOS[q], x = exercise(id), sigue = () => { suelta(q); siguiente(450); }; efecto('final'); ve((w) => w.retiene && w.retiene(q, 600));
     const dib = h('span', { class: 'gic', html: GAME_ICONS[id] || '' });
-    muestra({ nombre: `${v.n} te abre un juego`, texto: frase, foto: foto(q, 'g'), cls: 'gracias', mas: h('div', { class: 'en-juego' }, dib, h('span', {}, h('b', {}, x.name), h('small', {}, 'Ya está abierto en Juegos.'))), fin: sigue,
+    muestra({ quien: q, nombre: `${v.n} te abre un juego`, texto: frase, foto: foto(q, 'g'), cls: 'gracias', mas: h('div', { class: 'en-juego' }, dib, h('span', {}, h('b', {}, x.name), h('small', {}, 'Ya está abierto en Juegos.'))), fin: sigue,
       acciones: [[I.jugar, 'Jugar ahora', () => { suelta(q); vuelta = { pie: pv.aPie() }; pv.juega(id); }, 1], ['', 'Más tarde', sigue]] });
     pop(dib, { to: 1.2, ms: 420 });
   }

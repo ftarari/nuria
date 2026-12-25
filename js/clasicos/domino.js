@@ -1,7 +1,7 @@
 // El dominó: las fichas, la mesa y las manos. Las reglas están en domino-reglas.js; dónde va cada ficha, en domino-mesa.js; las manos
 // tapadas, en mano.js, y lo común a los juegos de mesa, en nucleo.js.
 import { h, tap, openSheet, hideSheet } from '../ui.js';
-import { esc, listaY } from '../util.js';
+import { esc, listaY, enEste } from '../util.js';
 import { pop, burst, still } from '../anim.js';
 import { suenaFicha, efecto } from '../efectos.js';
 import { reglas, FICHAS, doble, puede } from './domino-reglas.js';
@@ -49,7 +49,7 @@ export const domino = {
   como: ({ opts, juegan }) => [
     'Las fichas se ponen en fila, casando los números: en tu turno pones una que tenga el <b>mismo número</b> que una de las dos puntas.',
     'Toca una de tus fichas para ponerla. Si vale en las dos puntas, toca después el sitio que quieras.',
-    juegan.length === 4 ? 'Si no tienes ninguna que case, <b>pasas</b>: lo hace el móvil por ti.' : 'Si no tienes ninguna que case, <b>robas</b> del montón hasta que salga una que sí, o pasas si ya no quedan. Lo hace el móvil por ti.',
+    juegan.length === 4 ? enEste('Si no tienes ninguna que case, <b>pasas</b>: lo hace el móvil por ti.') : enEste('Si no tienes ninguna que case, <b>robas</b> del montón hasta que salga una que sí, o pasas si ya no quedan. Lo hace el móvil por ti.'),
     'Gana la mano quien se queda antes sin fichas y se apunta los <b>puntos de las que quedan</b> en las manos. Si nadie puede poner, la mano se cierra y gana quien tenga menos puntos.',
     ...(opts.meta ? [`Gana la partida quien llegue antes a <b>${opts.meta} puntos</b>.`] : []),
     ...(juegan.length === 4 && opts.modo === 'parejas' ? ['Vas <b>con quien tienes enfrente</b>: lo que gane cada uno es para los dos.'] : []),

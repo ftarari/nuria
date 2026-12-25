@@ -36,5 +36,5 @@ export function premioRetales({ secs, rival, name, mine, other }) {
 }
 export function cuadroRetales(r) {
   if (!r.n) return `<div class="reward rw none"><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`)}</div><p>Esta vez sin carretes: se ganan al vencer o al quedar cerca del rival.</p></div>`;
-  return `<div class="reward rw"><div class="rw-top">${RETAL}<b>+${retalesTxt(r.n)}</b></div><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`, 'dim')}${fila(`${r.duel} (${r.part} %)`, num(r.n))}${fila('Tienes en total', num(r.tiene))}</div></div>`;
+  return `<div class="reward rw"><div class="rw-top">${RETAL}<b>+${retalesTxt(r.n)}</b></div><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`, 'dim')}${fila(`${r.duel} (${r.part}\u00a0%)`, num(r.n))}${fila('Tienes en total', num(r.tiene))}</div></div>`;
 }

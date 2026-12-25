@@ -5,16 +5,17 @@
 import { CLASICO, CLASICOS, DE_CARTAS } from './clasicos/fichas.js';
 import { DUELO } from './duelo/juegos.js';
 
+// Las frases, de menos de treinta letras: en un móvil pequeño salen también en la cabecera del juego, y ahí las largas se cortan
 const mesa = (l) => l.map((id) => [id, CLASICO[id].desc]);
 // { id, n: la pestaña, grupos: [[título, [[juego, frase], …]], …] }
 export const CLASES = [
   { id: 'mentales', n: 'Mentales', grupos: [
-    ['Palabras', [['escondida', 'Adivina la palabra con pistas de colores'], ['tablero', 'Cruza palabras en un tablero, a tu ritmo'], ['formar', 'Con fichas o uniendo letras'], ['crucigrama', 'Con todas las letras cruzadas'], ['sopa', 'Busca las palabras escondidas'],
+    ['Palabras', [['escondida', 'Con pistas de colores'], ['tablero', 'Cruza palabras, a tu ritmo'], ['formar', 'Con fichas o uniendo letras'], ['crucigrama', 'Con todas las letras cruzadas'], ['sopa', 'Busca las palabras escondidas'],
       ['intrusa', '¿Cuál no encaja, y por qué?'], ['sinonimos', 'Junta iguales y contrarias'], ['anagrama', 'Ordena varias y sale otra'], ['analogias', 'Completa las comparaciones']]],
     ['Memoria', [['memoria', 'Fíjate bien y responde'], ['parejas', 'Con imágenes o con sonidos']]],
-    ['Atención', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['diferencias', 'Compara dos imágenes casi iguales'], ['colorear', 'Colorea un cuadro por números']]],
-    ['Lógica', [['sudoku', 'Con números o con dibujos'], ['logica', 'Averigua qué le toca a cada persona'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir']]],
-    ['Visión espacial', [['puzle', 'Recompón una imagen'], ['bloques', 'Arrastra y gira las piezas'], ['deslizante', 'Ordena el cuadro moviendo piezas']]],
+    ['Atención', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['diferencias', 'Dos imágenes casi iguales'], ['colorear', 'Pinta un cuadro por números']]],
+    ['Lógica', [['sudoku', 'Con números o con dibujos'], ['logica', 'Qué le toca a cada persona'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir']]],
+    ['Visión espacial', [['puzle', 'Recompón una imagen'], ['bloques', 'Arrastra y gira las piezas'], ['deslizante', 'Mueve piezas hasta ordenarlo']]],
   ] },
   { id: 'mesa', n: 'De mesa', grupos: [ // «Ferrocarriles del Sur», el último
     ['Tablero', mesa(CLASICOS.filter((id) => id !== 'vias' && !DE_CARTAS.includes(id)))],
@@ -22,7 +23,7 @@ export const CLASES = [
     ['Trenes', mesa(['vias'])],
   ] },
   { id: 'musica', n: 'De música', grupos: [
-    ['Leer música', [['tocar', 'Lee las notas en un teclado'], ['cambiada', 'Alguien canta lo que no está escrito'], ['revuelta', 'Pon los compases en su orden']]],
+    ['Leer música', [['tocar', 'Lee las notas en un teclado'], ['cambiada', 'Caza la nota equivocada'], ['revuelta', 'Pon los compases en su orden']]],
     ['De oído', [['eco', 'Repite de memoria el toque'], ['escalera', 'Ordénalas de grave a aguda'], ['palmas', 'Repite el ritmo con palmas']]],
   ] },
 ];

@@ -242,6 +242,13 @@ A las iglesias, la ermita, las plazas, las tiendas y otros muchos se les puede p
 cada edificio, y en la copia de seguridad. En `js/pueblo-datos.js`, la lista `NOM` dice a cuáles y qué ejemplo se da en cada uno;
 `llamado()` devuelve el nombre o, si no tiene, qué edificio es. Encima de cada uno lo enseña `rotulaSitios()`, en `js/pueblo3d.js`.
 
+Las calles también tienen nombre, y una calle no es siempre un trazo: puede ser varios seguidos, de tipos distintos, o un trazo que da la vuelta a
+la esquina y a partir de ahí es otra. Todo eso lo decide `js/pueblo-calles.js`, que no dibuja nada. En las calles sin cuadrícula el nombre va en la
+propia calle: `n`, y `tr`, `[[vértice, nombre]…]`, si desde un vértice se llama de otra manera. En las de casillas va aparte, en `rotulos`,
+`[{ n, h: [casillas], v: [casillas] }]`: `h` para las que van de lado a lado y `v` para las que van de arriba abajo, así que la casilla de un cruce es de
+las dos. Lo que alarga una calle en línea recta hereda su nombre; al borrar casillas, se va con ellas. `js/pueblo-rotulos.js` los dibuja: desde arriba,
+escritos a lo largo; paseando, en azulejos en las esquinas, en una pared lisa o, si no la hay, en un pilarete.
+
 La romería (`js/pueblo-romeria.js`) es de viernes a domingo, dos veces al año: el último sábado de abril la Virgen baja de la ermita al pueblo y
 el último de septiembre vuelve. Fuera de su fecha se elige cuál en los ajustes (`nuria.puebloRomeria`). Van el estandarte, jinetes, la Virgen a
 hombros vestida de pastora, romeros a pie y carretas de bueyes, y de vez en cuando paran a cantar y bailar.
@@ -311,6 +318,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/pueblo.js`, `js/pueblo-datos.js`, `js/pueblo-terreno.js`, `js/pueblo3d.js`, `js/pueblo-paisaje.js`, `js/pueblo-modelos.js`, `js/pueblo-modelos2.js`, `js/pueblo-modelos3.js`, `js/pueblo-modelos4.js`, `js/pueblo-modelos5.js`, `js/pueblo-modelos6.js`, `js/dulces.js` | El pueblo: pantalla, reglas y catálogo, terreno (parcelas, alturas y ríos), escena 3D, suelo y paisaje, y modelos de los edificios |
 | `js/libre/`, `js/pueblo-libre.js`, `js/pueblo-suelto.js`, `js/pueblo-obra.js`, `js/pueblo-plazas.js` | El pueblo sin cuadrícula: `js/libre/` tiene las reglas y las formas, en metros (`trazado.js`, calles; `solares.js`, el sitio de cada casa; `planos.js`, sus habitaciones; `casa-fuera.js` y `casa-dentro.js`, su dibujo; `hogar.js`, «Mi casa»; `plazas.js`); `pueblo-libre.js` dice qué se puede hacer, qué cuesta y cómo se guarda (`calles` y, en `objs`, las casas con `L`); `pueblo-suelto.js` lo dibuja y `pueblo-obra.js` es la pantalla |
 | `js/pueblo-accesos.js`, `js/pueblo-favoritos.js` | Los accesos directos del modo «Pasear»: la fila de abajo, la lista de todos los sitios, las estrellas y cómo se guardan los favoritos con cada pueblo |
+| `js/pueblo-calles.js`, `js/pueblo-rotulos.js` | Los nombres de las calles: dónde empieza y acaba cada una, cómo se guardan y qué esquinas tiene (el primero, solo cuentas), y los letreros desde arriba y los azulejos de las esquinas (el segundo) |
 | `js/pueblo-red.js`, `js/pueblo-guia.js`, `js/pueblo-plano.js`, `js/pueblo-luz.js` | Por dónde se anda, mandar al personaje desde arriba, el plano para aparatos sin 3D y la luz de cada hora |
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-muebles4.js`, `js/casa-solera.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble. Lo que va dibujado (telas, tablas pintadas, azulejo, losas) sale de `js/casa-solera.js`: cada dibujo se pinta y ocupa memoria solo si hay algo puesto que lo lleve |

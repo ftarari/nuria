@@ -37,9 +37,11 @@ i.gracias,.pide.gracias i{background:var(--fill,var(--green));color:#fff}
 /* lo siguiente, debajo de la Agenda: siempre a la vista paseando desde arriba */
 .en-sig{position:absolute;left:12px;top:calc(184px + var(--safe-t,0px));z-index:1;max-width:min(300px,calc(100% - 92px));padding:8px 15px 9px;border:1px solid var(--line);border-left:4px solid #F2B632;border-radius:14px;background:var(--panel);color:var(--ink);text-align:left;box-shadow:var(--shadow)}
 .en-sig[hidden],.pv-pie .en-sig,.pv:not(.pv-paseando) .en-sig,.pv:has(.en-t) .en-sig{display:none}
+.en-sig:active{transform:scale(.98)}
+/* en un móvil, los avisos del pueblo salen por debajo de «Lo siguiente», sin tapar «Pasear», «Construir» ni «Agenda» */
+@media (max-width:700px){html.pv-open:has(.pv-paseando:not(.pv-pie) .en-sig:not([hidden])):not(:has(.en-t)) .toast{top:calc(254px + var(--safe-t,0px))}}
 .en-sig small{display:block;font-size:.76rem;font-weight:700;color:var(--muted)}
 .en-sig b{display:block;margin-top:1px;font-size:.96rem;line-height:1.22}
-.en-sig:active{transform:scale(.98)}
 .en-nadie{background:rgb(var(--ink-rgb,30 40 60)/.08);color:rgb(var(--ink-rgb,30 40 60)/.32)}
 .en-nadie>span{display:block;width:100%;height:100%;border-radius:50%;overflow:hidden}
 .en-nadie svg{display:block;width:100%;height:100%}

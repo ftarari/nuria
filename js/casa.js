@@ -1,7 +1,7 @@
 // Mi casa: la pantalla para decorarla, pasear por ella y mudarse. Las reglas y los datos están en casa-datos.js y la vista, en casa3d.js.
 import { h as el, tap, toast, ICON, hideSheet } from './ui.js';
 import { get, set } from './store.js';
-import { esc } from './util.js';
+import { esc, enEste } from './util.js';
 import { town, saveTown } from './pueblo-datos.js';
 import { COIN, num, coinsTxt } from './monedas.js';
 import { C } from './content.js';
@@ -238,6 +238,6 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null, pers
     alPersona: habla, alTocar: usa, alEntrar: (s) => { title.textContent = s.n; }, alSalir: aLaCalle, cuadro: () => { if (hud.hidden || !view) return; const f = !alPueblo || view.salida() > 1.7; if (bSal.hidden !== f) bSal.hidden = f; const e = view.escalera, no = !e || e.dentro || e.d > 2.6; if (bEsc.hidden !== no) bEsc.hidden = no; if (e) { const x = e.k ? 'Bajar' : 'Subir'; if (bEsc.textContent !== x) bEsc.textContent = x; } },
     parado: () => false,
   })).then((v) => { if (cerrada) { v.cierra(); return; } view = v; window.__cs = v; loading.remove(); refresca(); if (v.caida) toast('La última vez, la app se cerró con la calidad que habías elegido. La he puesto en automático.', 6000); if (entrada === 'andar') pasea('puerta'); else { v.verSala(prevSala); ajusta(); cabeza(); } if (!get('casaVista', 0)) { set('casaVista', 1); hint.innerHTML = 'Un dedo gira la estancia · Dos dedos acercan<br><b>Toca un mueble para cambiarlo, «Amueblar» para añadir y «Reformas» para las paredes, el suelo y el techo</b>'; hint.hidden = false; const q = () => { hint.hidden = true; stage.removeEventListener('pointerdown', q); }; stage.addEventListener('pointerdown', q); } })
-    .catch((e) => { console.warn('Casa sin 3D:', e && e.message); if (cerrada) return; loading.innerHTML = ''; loading.append(el('p', { class: 'pv-flat-note' }, 'Este móvil no puede mostrar la casa en 3D.')); tools.hidden = bottom.hidden = true; });
+    .catch((e) => { console.warn('Casa sin 3D:', e && e.message); if (cerrada) return; loading.innerHTML = ''; loading.append(el('p', { class: 'pv-flat-note' }, enEste('Este móvil no puede mostrar la casa en 3D.'))); tools.hidden = bottom.hidden = true; });
   return () => { cerrada = true; calla(); if (view) { if (nuevo) descarta(); if (obra) deshaceObra(); view.cierra(); view = null; window.__cs = null; } RO.disconnect(); if (rafMini) cancelAnimationFrame(rafMini); root.removeEventListener('gesturestart', noGesto); root.remove(); document.documentElement.classList.remove('pv-open'); hideSheet(); };
 }

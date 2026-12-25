@@ -15,7 +15,7 @@ export function crearMarcas({ grupo, alto = () => 6, suelo = () => 0, cambia = (
   function limpia() { for (const m of puestas) { grupo.remove(m); m.geometry.dispose(); } puestas = []; cambia(); }
   function pinta(V, C, mat, orden) { if (!V.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = new THREE.Mesh(g, mat); m.renderOrder = orden; m.frustumCulled = false; grupo.add(m); puestas.push(m); }
   // planta: { poly, mal, y }, lo que ocupa un edificio que se está colocando, a la altura y
-  // { calle: { p, t, mal } (o una plaza), dedo: por dónde se va dibujando, casas: [{ poly, mal, alto }], quita: [casas], elegida: casa, via: calle elegida }
+  // { calle: { p, t, mal } (o una plaza), dedo: por dónde se va dibujando, casas: [{ poly, mal, alto }], quita: [casas], elegida: casa, via: calle elegida, vias: [por dónde van las elegidas] }
   function pon(o) {
     limpia(); if (!o) return; const V = [], C = [], W = [], D = [];
     const put = (A, B, col, k, ...q) => { _c.set(col).multiplyScalar(k); for (const p of q) { A.push(p[0] * E, p[1] * E, p[2] * E); B.push(_c.r, _c.g, _c.b); } }, cuad = (A, B, col, k, a, b, c, d) => put(A, B, col, k, a, b, c, a, c, d);
@@ -35,7 +35,7 @@ export function crearMarcas({ grupo, alto = () => 6, suelo = () => 0, cambia = (
     if (o.elegida) { const P = o.elegida.poly, y0 = o.elegida.y != null ? o.elegida.y : suelo((P[0][0] + P[1][0]) / 2, (P[0][1] + P[1][1]) / 2); cinta(infla(P, 0.25), 0.2, 0.3, ORO); cinta(infla(P, 0.1), 0.1, (o.elegida.alto || alto(o.elegida.id)) + 0.3, ORO, true, y0); }
     if (o.planta) { const q = o.planta, P = q.poly, y = q.y + 0.35, k = q.mal ? ROJO : VERDE; cuad(V, C, k, 1, [P[0][0], y, P[0][1]], [P[1][0], y, P[1][1]], [P[2][0], y, P[2][1]], [P[3][0], y, P[3][1]]); cinta(P, 0.25, 0.4, ORO, true, q.y); cinta(P.slice(0, 2), 0.45, 0.45, q.mal ? ROJO : 0xFFF3CF, false, q.y); }
     if (o.dedo && o.dedo.length > 1) cinta(o.dedo, 0.22, 0.42, ORO, false);
-    if (o.via) cinta(eje(o.via), 0.35, 0.4, ORO, false);
+    if (o.via) cinta(eje(o.via), 0.35, 0.4, ORO, false); for (const e of o.vias || []) cinta(e, 0.35, 0.4, ORO, false);
     pinta(V, C, cuerpo, 5); pinta(W, D, raya, 6); cambia();
   }
   return { pon, limpia, suelta() { limpia(); cuerpo.dispose(); raya.dispose(); } };

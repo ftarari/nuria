@@ -2,6 +2,7 @@
 // la app. De cada foto se guarda una copia reducida (sin la fecha ni el lugar que lleve dentro) y su miniatura.
 import * as mio from './mio.js';
 import { clara } from './laminas.js';
+import { enEste } from './util.js';
 
 const LADO = 1280, MINI = 260, MAXF = 1000, MAXC = 300;
 const FOTO = /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i, SON = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|weba|amr|wma|mka)$/i;
@@ -39,7 +40,7 @@ function resumen(im) {
 }
 async function foto(f, h) {
   let im;
-  try { im = await abreFoto(f); } catch (e) { throw new Error('formato que este móvil no puede leer'); }
+  try { im = await abreFoto(f); } catch (e) { throw new Error(enEste('formato que este móvil no puede leer')); }
   const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, reduce = async (max, q) => {
     const k = Math.min(1, max(W, H)), c = lienzo(Math.max(1, Math.round(W * k)), Math.max(1, Math.round(H * k))), x = c.getContext('2d');
     x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); // los PNG transparentes, sobre blanco

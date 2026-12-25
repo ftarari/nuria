@@ -199,7 +199,7 @@ const NOTAS_PALMAS = [[2, 84, 0.42], [2, 88, 0.4], [3, 90, 0.37], [3, 92, 0.34],
 const veLaPartitura = (lv) => (lv <= 6 ? 'siempre' : lv <= 8 ? 'escuchar' : 'final');
 const palmas = {
   id: 'palmas', fam: 'coord', name: 'Palmas a compás', themed: false, sound: true,
-  como: ['Escucha el ritmo mientras se ilumina cada nota de la partitura. Después repítelo tú, tocando las manos.', 'Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo. En los silencios no se da palma.', 'Al acabar se marca cada nota: la que ha ido a su tiempo, la que ha llegado antes y la que ha llegado tarde.'],
+  como: ['Escucha el ritmo mientras se ilumina cada nota de la partitura. Después repítelo tú, dando palmas.', 'Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo. En los silencios no se da palma.', 'Al acabar se marca cada nota: la que ha ido a su tiempo, la que ha llegado antes y la que ha llegado tarde.'],
   nivel(lv) { const [n] = NOTAS_PALMAS[lv - 1], v = veLaPartitura(lv); return [`${n} ritmos`, v === 'siempre' ? 'con la partitura delante' : v === 'escuchar' ? 'la partitura se tapa al tocar tú' : 'la partitura se ve al final', lv <= 3 ? 'con bastante margen' : lv <= 6 ? 'con algo de margen' : 'con poco margen']; },
   gen({ lv }) { const [n, pulso, margen] = NOTAS_PALMAS[lv - 1], k = clamp(Math.round(lv * 0.85), 1, 8), de = RITMOS.filter(([q]) => q <= k && q >= k - 1); return { rondas: sample(de, n).map(([, compas, r]) => ({ compas, l: notas(r.replace(/(^|\s)(?!r)([whqes]\.?)(?=\s|$)/g, '$1B4:$2')) })), pulso, margen, ve: veLaPartitura(lv) }; },
   mount(el, s, done) {

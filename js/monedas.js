@@ -106,7 +106,7 @@ export function allPlus() { const us = elegidos(); return (id) => plusFor(us[jue
 const withPlus = (n, p) => n + (p ? pct(n, p) : 0);
 // Lo más que se puede ganar ahora con un juego elegido, sin contar los logros
 export const upTo = (id, lv, plus = plusOf(id)) => withPlus(worth(id, lv), plus);
-export const plusTxt = (id) => { const p = plusOf(id); return p ? ` (+${p} % por variar)` : ''; };
+export const plusTxt = (id) => { const p = plusOf(id); return p ? ` (+${p}\u00a0% por variar)` : ''; };
 // Apunta que un juego elegido ha dado monedas
 const gasta = (us, clave) => { const id = juegoDe(clave); us[id] = [...lately(us[id]), dayKey()].slice(-PLUS.length); };
 
@@ -142,7 +142,7 @@ export function earn({ id, lv, score, mission = false, azar = mission, time = nu
   if (typeof best === 'number') rec[id] = Math.max(best, rec[id] || 0);
   const us = L.us, plus = azar ? PLUS_AZAR : plusFor(us[juegoDe(id)]);
   const r = settle(value, score, (base) => [
-    plus && [`${mission ? 'Reto de la misión' : azar ? 'Juego al azar' : 'Por variar'} (+${plus} %)`, pct(base, plus)],
+    plus && [`${mission ? 'Reto de la misión' : azar ? 'Juego al azar' : 'Por variar'} (+${plus}\u00a0%)`, pct(base, plus)],
     up && [first ? 'Primera vez que sale bien' : `Nivel ${lv} superado por primera vez`, pct(value, NEW_LEVEL)],
     record && ['Nuevo récord', pct(value, NEW_RECORD)],
     more > 0 && [`${more} ${more === 1 ? 'palabra' : 'palabras'} por encima de la meta`, Math.min(more * pct(value, MORE_WORD), pct(value, MORE_MAX))],
@@ -176,7 +176,7 @@ export const duelWorth = (id, secs, rival) => { const p = share(resultOf(rival ?
 export function earnDuel({ id, secs, rival, name, mine, other }) {
   const some = rival ? mine > 0 : mine > 0 || other > 0; // sin haber puntuado nada no hay monedas
   const score = !some ? 0 : !rival ? DUO : mine > other ? WIN : mine === other ? TIE : (LOSE * mine) / other;
-  const plus = plusOf(id), r = settle(duelValue(secs, rival), score, (base) => [plus && [`Por variar (+${plus} %)`, pct(base, plus)]]);
+  const plus = plusOf(id), r = settle(duelValue(secs, rival), score, (base) => [plus && [`Por variar (+${plus}\u00a0%)`, pct(base, plus)]]);
   if (r.base) { const L = get('logros', {}); gasta(L.us, id); set('logros', L); }
   return { ...r, duel: !rival ? 'Partida jugada' : mine > other ? 'Victoria' : mine === other ? 'Empate' : 'Derrota',
     what: rival ? `Partida contra ${name}` : 'Partida entre personas' };
@@ -190,7 +190,7 @@ export const fila = (a, b, cls = '') => `<span class="${cls}">${a}</span><b clas
 export function rewardBox(r) {
   if (!r.n) return `<div class="reward rw none"><div class="rw-rows">${fila(r.what, `hasta ${num(r.value)}`)}</div><p>Esta vez sin monedas: ${r.duel ? 'se ganan al vencer o al quedar cerca del rival' : `se ganan al hacer bien al menos ${NEED[lowest().name]}`}.</p></div>`;
   return `<div class="reward rw"><div class="rw-top">${COIN}<b>+${coinsTxt(r.n)}</b></div><div class="rw-rows">${
-    fila(r.what, `hasta ${num(r.value)}`, 'dim')}${fila(`${r.duel || `Resultado: ${r.result.name.toLowerCase()}`} (${r.part} %)`, num(r.base))}${r.extras.map(([a, n]) => fila(a, '+' + num(n), 'plus')).join('')}</div></div>`;
+    fila(r.what, `hasta ${num(r.value)}`, 'dim')}${fila(`${r.duel || `Resultado: ${r.result.name.toLowerCase()}`} (${r.part}\u00a0%)`, num(r.base))}${r.extras.map(([a, n]) => fila(a, '+' + num(n), 'plus')).join('')}</div></div>`;
 }
 // Cuántas monedas se dibujan cayendo (de 1 a 5)
 export const rain = (r) => (r.n ? Math.max(1, Math.round(r.part / 20)) : 0);

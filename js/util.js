@@ -1,4 +1,12 @@
 // Utilidades generales
+// Qué dispositivo es, por cómo se toca y lo que mide
+export const queAparato = () => (typeof matchMedia !== 'function' ? 'Móvil' : !matchMedia('(pointer:coarse)').matches ? 'Ordenador' : Math.min(screen.width, screen.height) >= 600 ? 'Tableta' : 'Móvil');
+// Los textos están escritos para el móvil: enEste('Lo hace el móvil por ti') dice «la tableta» o «el ordenador» donde toca
+const EN_ESTE = {
+  Tableta: [['del móvil', 'de la tableta'], ['al móvil', 'a la tableta'], ['El móvil', 'La tableta'], ['el móvil', 'la tableta'], ['Este móvil', 'Esta tableta'], ['este móvil', 'esta tableta'], ['demasiado antiguo', 'demasiado antigua'], ['Del móvil', 'De la tableta']],
+  Ordenador: [['Pásale el móvil a', 'Déjale el sitio a'], [' o de Google Drive, que está en el menú ☰', ', las que elijas'], ['móvil', 'ordenador']],
+};
+export const enEste = (t) => (EN_ESTE[queAparato()] || []).reduce((x, [a, b]) => x.replaceAll(a, b), t);
 export const rnd = (n) => Math.floor(Math.random() * n);
 export const pick = (a) => a[rnd(a.length)];
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -36,7 +44,7 @@ export const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'vier
 export const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 export function fechaLarga(d = new Date()) { return `${cap(DIAS[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]}`; }
 export function fmtMin(ms) { const m = Math.round(ms / 60000); return m < 1 ? 'menos de 1 min' : `${m} min`; }
-export function fmtPct(x) { return `${Math.round(x * 100)} %`; }
+export function fmtPct(x) { return `${Math.round(x * 100)}\u00a0%`; }
 // Lista natural: "a, b y c"
 export function listaY(a) { return a.length <= 1 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1]; }
 // Elige n elementos distintos de pool que no sean "excluir" y cumplan f

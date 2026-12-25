@@ -193,8 +193,10 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
   // El rótulo del personaje de quien juega, desde arriba: se ve siempre. Si cae fuera de lo que se ve, va al borde con una flecha (borde: hacia dónde, en radianes desde la derecha)
   function suya(p, cam, w, h, m) {
     const q = { id: p.mio.id, yo: 1, pin: 1, nombre: p.mio.nombre, lejos: false, dist: 0 }; V.set(p.x / U, (p.y + p.alto + 0.16) / U, p.z / U).applyMatrix4(cam.matrixWorldInverse); const tras = V.z > 0; V.applyMatrix4(cam.projectionMatrix); let x = ((V.x + 1) / 2) * w, y = ((1 - V.y) / 2) * h;
-    if (!tras && x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1) return { ...q, x, y }; const cx = (m.x0 + m.x1) / 2, cy = (m.y0 + m.y1) / 2; let dx = x - cx, dy = y - cy; if (tras) { dx = -dx; dy = -dy; }
-    const k = Math.min((m.x1 - m.x0) / 2 / Math.max(1e-3, Math.abs(dx)), (m.y1 - m.y0) / 2 / Math.max(1e-3, Math.abs(dy))); return { ...q, x: cx + dx * k, y: cy + dy * k, borde: Math.atan2(dy, dx) };
+    const r = m.rincon, W = 48, bajo = (a, b) => r && a < r.x + W && b < r.y + 24; // W: medio rótulo
+    if (!tras && x > m.x0 && x < m.x1 && y > m.y0 && y < m.y1 && !bajo(x, y - 26)) return { ...q, x, y }; const cx = (m.x0 + m.x1) / 2, cy = (m.y0 + m.y1) / 2; let dx = x - cx, dy = y - cy; if (tras) { dx = -dx; dy = -dy; }
+    const k = Math.min((m.x1 - m.x0) / 2 / Math.max(1e-3, Math.abs(dx)), (m.y1 - m.y0) / 2 / Math.max(1e-3, Math.abs(dy))); let ex = cx + dx * k, ey = cy + dy * k; if (bajo(ex, ey)) { ey = Math.min(r.y + 24, m.y1); if (!tras) { dx = x - ex; dy = y - ey; } }
+    return { ...q, x: ex, y: ey, borde: Math.atan2(dy, dx) };
   }
 
   let quietos = false;

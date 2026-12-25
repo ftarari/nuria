@@ -18,7 +18,7 @@ export function camino(m, x0, z0, x1, z1, tope = 26000) {
 }
 
 export function crearPaseo({ cam, canvas, mundo: m, tocar, cambia, quieto }) {
-  const e = { x: 0, z: 0, y: 0, giro: 0, alza: 0, fase: 0, vx: 0, vz: 0, ruta: null, sentado: null, girando: null }, palo = { x: 0, y: 0 }, D = new Map(), teclas = new Set(); let activo = false, viejo = '';
+  const e = { x: 0, z: 0, y: 0, giro: 0, alza: 0, fase: 0, vx: 0, vz: 0, ruta: null, sentado: null, girando: null, fija: null, fijado: false }, palo = { x: 0, y: 0 }, D = new Map(), teclas = new Set(); let activo = false, viejo = '';
   const pon = () => { const b = quieto ? 0 : Math.sin(e.fase) * 0.018 * m.escala * Math.min(1, Math.hypot(e.vx, e.vz) / (m.vel * 0.6)); cam.position.set(e.x, e.y + b, e.z); cam.rotation.order = 'YXZ'; cam.rotation.set(e.alza, e.giro, 0); cam.updateMatrixWorld(); };
   const pasa = (x, z) => m.libre(x, z) && !brinca(m, m.salto && m.suelo(e.x, e.z), m.salto && m.suelo(x, z), x, z);
   const anda = (dx, dz) => { // resbala por paredes y muebles en vez de pararse
@@ -27,15 +27,17 @@ export function crearPaseo({ cam, canvas, mundo: m, tocar, cambia, quieto }) {
   const olvida = () => { teclas.clear(); palo.x = palo.y = 0; }; // si la ventana pierde el foco, nadie avisa de que se ha soltado la tecla
   const P = {
     e, palo, get activo() { return activo; },
-    empieza(o) { activo = true; Object.assign(e, { x: o.x, z: o.z, giro: o.giro != null ? o.giro : e.giro, alza: o.alza || 0, ruta: null, sentado: null, girando: null, vx: 0, vz: 0 }); e.y = m.suelo(e.x, e.z) + m.ojos; addEventListener('keydown', tecla); addEventListener('keyup', tecla); addEventListener('blur', olvida); pon(); cambia(); },
+    empieza(o) { activo = true; Object.assign(e, { x: o.x, z: o.z, giro: o.giro != null ? o.giro : e.giro, alza: o.alza || 0, ruta: null, sentado: null, girando: null, fija: null, fijado: false, vx: 0, vz: 0 }); e.y = m.suelo(e.x, e.z) + m.ojos; addEventListener('keydown', tecla); addEventListener('keyup', tecla); addEventListener('blur', olvida); pon(); cambia(); },
     para() { activo = false; D.clear(); teclas.clear(); palo.x = palo.y = 0; removeEventListener('keydown', tecla); removeEventListener('keyup', tecla); removeEventListener('blur', olvida); },
     ve(x, z, giro = null) { if (e.sentado) P.levanta(); const r = camino(m, e.x, e.z, x, z); if (!r || r.length < 2) return false; r.shift(); e.ruta = r; e.final = giro; e.frenado = false; cambia(); return true; },
+    // Vuelve la vista hacia un punto, sin moverse; sin nada, la deja otra vez a la altura de los ojos. Si mientras tanto se mira a otro lado con el dedo o se echa a andar, no se insiste
+    mira(giro = null, alza = 0) { if (giro == null) { if (e.fijado && !e.ruta) e.fija = { giro: e.fija ? e.fija.giro : e.giro, alza: (e.sentado && e.sentado.alza) || 0 }; e.fijado = false; } else { e.fija = { giro, alza }; e.fijado = true; e.girando = null; } cambia(); },
     frena() { e.ruta = null; e.final = null; e.girando = null; e.frenado = true; cambia(); }, // se queda donde está
     traslada(dx, dy, sigue = null) { e.x += dx; e.y += dy; if (e.ruta) { e.ruta = e.ruta.map(([x, z]) => [x + dx, z]); if (sigue) e.ruta.push(sigue); } viejo = ''; pon(); cambia(); }, // al mismo punto de otra planta, sin que se note
     sienta(a) { if (!a) return; e.ruta = null; e.sentado = { ...a, de: [e.x, e.z] }; e.girando = a.giro + PI; cambia(); },
     levanta() { if (!e.sentado) return; const s = e.sentado; e.sentado = null; let ok = false; for (let r = 0.3; r < 1.4 && !ok; r += 0.12) for (const g of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, 3]) { const x = s.x + Math.sin(s.giro + g) * r * m.escala, z = s.z + Math.cos(s.giro + g) * r * m.escala; if (m.libre(x, z)) { e.x = x; e.z = z; ok = true; break; } } if (!ok) [e.x, e.z] = s.de; cambia(); },
     baja(ev) { canvas.setPointerCapture && canvas.setPointerCapture(ev.pointerId); D.set(ev.pointerId, { x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, mov: false, t: performance.now() }); },
-    mueve(ev) { const d = D.get(ev.pointerId); if (!d) return; const dx = ev.clientX - d.x, dy = ev.clientY - d.y; if (!d.mov && Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0) < 8) return; d.mov = true; d.x = ev.clientX; d.y = ev.clientY; const k = 0.0052; e.giro += dx * k; e.alza = clamp(e.alza + dy * k * 0.85, -1.15, 1.1); e.girando = null; cambia(); },
+    mueve(ev) { const d = D.get(ev.pointerId); if (!d) return; const dx = ev.clientX - d.x, dy = ev.clientY - d.y; if (!d.mov && Math.hypot(ev.clientX - d.x0, ev.clientY - d.y0) < 8) return; d.mov = true; d.x = ev.clientX; d.y = ev.clientY; const k = 0.0052; e.giro += dx * k; e.alza = clamp(e.alza + dy * k * 0.85, -1.15, 1.1); e.girando = e.fija = null; e.fijado = false; cambia(); },
     sube(ev) { const d = D.get(ev.pointerId); D.delete(ev.pointerId); if (!d || d.mov || ev.type !== 'pointerup') return; if (e.ruta) P.frena(); else tocar(ev.clientX, ev.clientY); },
     // Un paso de tiempo. Devuelve si algo se ha movido
     paso(dt) {
@@ -44,6 +46,8 @@ export function crearPaseo({ cam, canvas, mundo: m, tocar, cambia, quieto }) {
       else if (e.ruta) { const q = e.ruta[0], dx = q[0] - e.x, dz = q[1] - e.z, d = Math.hypot(dx, dz), ult = e.ruta.length === 1; if (d < (ult ? 0.05 : 0.14) * m.escala) { e.ruta.shift(); if (!e.ruta.length) { e.ruta = null; if (e.final != null && !D.size) e.girando = e.final; e.final = null; } } else { const v = m.vel * (ult ? clamp(d / (0.5 * m.escala), 0.3, 1) : 1); tx = (dx / d) * v; tz = (dz / d) * v; if (d > 0.25 * m.escala && !D.size) { const g = Math.atan2(-dx, -dz), k = dif(g, e.giro); e.giro += clamp(k, -dt * 2.6, dt * 2.6); e.alza += (0 - e.alza) * Math.min(1, dt * 1.5); } } }
       if (e.sentado) { const s = e.sentado, k = Math.min(1, dt * 5); e.x += (s.x - e.x) * k; e.z += (s.z - e.z) * k; e.y += (m.suelo(s.x, s.z) + s.y * m.escala - e.y) * k; e.vx = e.vz = 0; }
       else { const k = Math.min(1, dt * 9); e.vx += (tx - e.vx) * k; e.vz += (tz - e.vz) * k; const v = Math.hypot(e.vx, e.vz); if (v > 0.01 * m.escala) { if (!anda(e.vx * dt, e.vz * dt) && e.ruta) { e.atasco = (e.atasco || 0) + dt; if (e.atasco > 0.4) { e.ruta = null; e.atasco = 0; } } else e.atasco = 0; e.fase += (v / m.escala) * dt * 5.4; } else e.vx = e.vz = 0; const y = m.suelo(e.x, e.z) + m.ojos; e.y += (y - e.y) * Math.min(1, dt * 10); }
+      if (e.fija && (e.ruta || l > 0.08 || teclas.size)) { e.fija = null; e.fijado = false; }
+      if (e.fija) { const f = Math.min(1, dt * 4), k = dif(e.fija.giro, e.giro), a = e.fija.alza - e.alza; e.giro += k * f; e.alza += a * f; if (Math.abs(k) < 0.004 && Math.abs(a) < 0.004) e.fija = null; }
       if (e.girando != null) { const k = dif(e.girando, e.giro); e.giro += k * Math.min(1, dt * 4); e.alza += (((e.sentado && e.sentado.alza) || 0) - e.alza) * Math.min(1, dt * 4); if (Math.abs(k) < 0.01) e.girando = null; }
       const n = [e.x, e.y, e.z, e.giro, e.alza].map((v) => v.toFixed(4)).join(); if (n === viejo) return false; viejo = n; pon(); return true;
     },

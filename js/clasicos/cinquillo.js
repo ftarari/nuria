@@ -6,6 +6,7 @@ import { reglas, puede, consejo, CINCO, EXTRA } from './cinquillo-reglas.js';
 import { carta, mini, DORSO, conEl, palo, orden, numero, PALOS } from './baraja.js';
 import { manos } from './mano.js';
 import { SITIOS, GUIA, quien, V, Y, lista, hojaMano } from './cartas.js';
+import { enEste } from '../util.js';
 
 export const cinquillo = {
   reglas,
@@ -28,7 +29,7 @@ export const cinquillo = {
     'Se juega con la baraja española: del <b>1</b> al <b>7</b>, la <b>sota</b> (10), el <b>caballo</b> (11) y el <b>rey</b> (12) de cada palo.',
     'Abre quien tiene el <b>cinco de oros</b>. Después, en tu turno pones una carta: <b>otro cinco</b>, que abre su palo, o la que <b>sigue</b> a las que ya hay, hacia arriba o hacia abajo. Detrás del 7 va la sota.',
     'Toca una de las cartas que salen levantadas: son las que valen.',
-    juegan.length === 2 ? 'Si no puedes poner ninguna, <b>robas una</b> del montón, y si vale la pones. Lo hace el móvil por ti.' : 'Si no puedes poner ninguna, <b>pasas</b>: lo hace el móvil por ti. Si puedes, hay que poner.',
+    juegan.length === 2 ? enEste('Si no puedes poner ninguna, <b>robas una</b> del montón, y si vale la pones. Lo hace el móvil por ti.') : enEste('Si no puedes poner ninguna, <b>pasas</b>: lo hace el móvil por ti. Si puedes, hay que poner.'),
     `Gana la mano quien se queda antes <b>sin cartas</b>: se apunta ${EXTRA} puntos y uno más por cada carta que les quede a los demás.`,
     'La gracia está en elegir: pon antes las que abren camino a las tuyas y guarda las que se lo abrirían a otro.',
     ...(opts.meta > 1 ? [`Se juegan <b>${opts.meta} manos</b> y gana quien sume más puntos.`] : []),

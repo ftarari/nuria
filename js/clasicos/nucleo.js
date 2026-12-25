@@ -60,7 +60,7 @@
 //                   mientras juegan los rivales. g.ritmo(): 1, o menos si hay prisa · g.viva(): false si se ha salido
 import { h, tap, toast, openSheet, hideSheet, $ } from '../ui.js';
 import { get, set, settings, saveSettings, recentSet, THEMES } from '../store.js';
-import { norm, rnd, esc, listaY, weighted } from '../util.js';
+import { norm, rnd, esc, listaY, weighted, enEste } from '../util.js';
 import { anim, pop, burst, confetti, clearFx, coinRain, still } from '../anim.js';
 import { lengthFor, rain, duelWorth, earnDuel, rewardBox, coinsTxt, plusTxt } from '../monedas.js';
 import { hastaRetales, premioRetales, cuadroRetales, retalesTxt } from '../retales.js';
@@ -115,7 +115,7 @@ function optsDe(D, id, sitios) {
 }
 // El nivel que cuenta para los carretes: en lo que es pura suerte, el más bajo
 const nivelDe = (D, opts, lv) => (D.sinNivel && D.sinNivel({ opts }) ? 1 : lv);
-const alFin = (D, opts) => (D.alAgotar ? D.alAgotar({ opts }) : 'Si se acaba, el móvil hace esa jugada por quien tenía el turno.');
+const alFin = (D, opts) => (D.alAgotar ? D.alAgotar({ opts }) : enEste('Si se acaba, el móvil hace esa jugada por quien tenía el turno.'));
 const dura = (s) => { const m = Math.floor(s / 60); return !m ? `${s} segundos` : V(m, 'minuto', 'minutos') + (s % 60 ? ' y medio' : ''); };
 const corto = (s) => [s >= 60 && Math.floor(s / 60) + ' min', s % 60 && (s % 60) + ' s'].filter(Boolean).join(' ');
 // Con «Lo mío», una foto o una canción que ya no está deja la partida a medias sin poder seguir
@@ -221,7 +221,7 @@ export function preparaMesa(caja, id, ui, empieza) {
       const s = sitios[i];
       const b = h('button', { class: 'me-sitio' + (s ? '' : ' libre'), type: 'button', 'aria-label': `${rotulo(i)}: ${s ? s.nombre + (esPersona(s) ? '' : ', un vecino') : 'libre'}. Cambiar` },
         s ? cara(s) : h('span', { class: 'me-cara me-mas', html: MAS }),
-        h('span', { class: 'lt' }, h('b', {}, s ? s.nombre : 'Libre'), h('small', {}, s ? (!esPersona(s) ? 'Juega el móvil' : !fuera ? 'Persona' : i === miSitio() ? 'En este dispositivo' : 'En el suyo') : 'Añadir')));
+        h('span', { class: 'lt' }, h('b', {}, s ? s.nombre : 'Libre'), h('small', {}, s ? (!esPersona(s) ? enEste('Juega el móvil') : !fuera ? 'Persona' : i === miSitio() ? 'En este dispositivo' : 'En el suyo') : 'Añadir')));
       tap(tinta(b, D, i), () => hojaSitio(i));
       grid.append(b);
     }
@@ -282,7 +282,7 @@ export function preparaMesa(caja, id, ui, empieza) {
     const no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar'); tap(no, hideSheet);
     openSheet(tinta(h('div', { class: 'in me-quien' }, h('h3', {}, deLejos ? '¿Con quién vas a jugar?' : rotulo(i)),
       deLejos ? h('p', { class: 'ex' }, 'Jugará desde su dispositivo, con el código que salga al empezar.') : h('h4', {}, 'Una persona'), h('div', { class: 'me-nombre' }, campo, ok), rapidos.length ? h('div', { class: 'me-rapidos' }, ...rapidos) : null,
-      ...(deLejos ? [] : ultima ? [h('p', { class: 'du-note' }, 'Tiene que jugar al menos una persona.')] : [h('h4', {}, 'Un vecino, que lo mueve el móvil'), vec]), quita, no), D, i));
+      ...(deLejos ? [] : ultima ? [h('p', { class: 'du-note' }, 'Tiene que jugar al menos una persona.')] : [h('h4', {}, enEste('Un vecino, que lo mueve el móvil')), vec]), quita, no), D, i));
   }
   pinta();
   return () => { document.activeElement && document.activeElement.blur && document.activeElement.blur(); guardaSitios(); const fuera = lejos && personas(sitios).length > 1; return { lv, sitios: sitios.map((s) => s && (esPersona(s) ? { ...s } : { ...s, nivel: lv })), opts: { ...opts, ...(tema ? { tema } : {}), ...(fuera ? { tt: 0 } : {}) }, mesa: mesa && !fuera && !DUELO[id] && personas(sitios).length > 1 && cabeEnMesa(), yo: fuera ? miSitio() : null }; };

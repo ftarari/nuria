@@ -1,7 +1,8 @@
 // Las calles y casas sin cuadrícula del pueblo de la app: une los datos guardados (pueblo-datos.js) con el trazado libre (js/libre/).
 // Aquí se decide qué se puede hacer, qué cuesta y cómo se guarda. No dibuja nada. Las medidas del trazado, en metros.
-import { byId, dims, dePlaza, objDims, STREETS, LIBRE, CUESTA, LIMITE, plantaDe, polyDe, level, cells, terrain, population, saveTown, costeVias, costeCasa, mideCasa, sueloCasa, paid, toCell } from './pueblo-datos.js';
+import { byId, dims, dePlaza, objDims, STREETS, LIBRE, CUESTA, LIMITE, plantaDe, polyDe, level, cells, terrain, population, saveTown, costeVias, costeCasa, mideCasa, sueloCasa, paid, toCell, limpiaNombre } from './pueblo-datos.js';
 import { N, heightAt } from './pueblo-terreno.js';
+import { nombraPiezas } from './pueblo-calles.js';
 import { dayKey } from './util.js';
 import { Pueblo } from './libre/pueblo.js';
 import { callesViejas, casillaDe, pisadas, cajaDe } from './libre/casillas.js';
@@ -120,10 +121,10 @@ export function mudaHogar(t) {
 
 // ---------------- Lo que se hace ----------------
 // Cada cambio guarda cómo estaba, para poder deshacerlo
-const ATRAS = []; const foto = (t) => ({ id: t.id, calles: copia(t.calles || []), casas: copia(t.objs.filter((o) => o.L)), plata: t.plata });
+const ATRAS = []; const foto = (t) => ({ id: t.id, calles: copia(t.calles || []), casas: copia(t.objs.filter((o) => o.L)), rot: t.rotulos, plata: t.plata });
 const guarda = (t) => { ATRAS.push(foto(t)); if (ATRAS.length > 40) ATRAS.shift(); };
 export const hayAtras = (t) => ATRAS.some((q) => q.id === t.id);
-export function deshaz(t) { let q = null; while (ATRAS.length && !q) { const x = ATRAS.pop(); if (x.id === t.id) q = x; } if (!q) return false; t.calles = q.calles; if (!t.calles.length) delete t.calles; t.objs = [...t.objs.filter((o) => !o.L), ...q.casas]; t.plata = q.plata; saveTown(t); return true; }
+export function deshaz(t) { let q = null; while (ATRAS.length && !q) { const x = ATRAS.pop(); if (x.id === t.id) q = x; } if (!q) return false; t.calles = q.calles; if (!t.calles.length) delete t.calles; if (q.rot) t.rotulos = q.rot; else delete t.rotulos; t.objs = [...t.objs.filter((o) => !o.L), ...q.casas]; t.plata = q.plata; saveTown(t); return true; }
 const pon = (t, calles) => { t.plata -= costeVias(calles) - costeVias(t.calles); if (calles.length) t.calles = copia(calles); else delete t.calles; };
 const quitaCasas = (t, ids) => { for (let k = t.objs.length - 1; k >= 0; k--) if (t.objs[k].L && ids.has(t.objs[k].L.id)) { t.plata += paid(t.objs[k]); t.objs.splice(k, 1); } };
 
@@ -150,5 +151,7 @@ export function levanta(t, P, viste) {
 export function cambiaCasa(t, k, q, seguido = false) { const o = t.objs[k]; if (!o || !o.L) return false; const L = { ...o.L, ...copia(q) }, a = costeCasa(o.L, t), b = costeCasa(L, t); if (b - a > t.plata) return false; if (!seguido) guarda(t); o.L = L; if (b !== a) { t.plata -= b - a; o.c = Math.max(0, paid(o) + b - a); } mideCasa(o); saveTown(t); return true; }
 export function quitaCasa(t, k) { guarda(t); const [o] = t.objs.splice(k, 1); t.plata += paid(o); saveTown(t); return paid(o); }
 // Cambia de una calle libre lo que no toca a las casas: el sentido (s), hacia dónde va (p al revés) o lo que lleva una plaza (k, a, f, m, n)
-export function cambiaCalle(t, id, q) { const c = (t.calles || []).find((k) => k.id === id); if (!c) return; guarda(t); t.calles = t.calles.map((k) => { if (k !== c) return k; const n = { ...copia(k), ...q }; for (const k of ['s', 'n']) if (!n[k]) delete n[k]; return n; }); saveTown(t); }
+export function cambiaCalle(t, id, q) { const c = (t.calles || []).find((k) => k.id === id); if (!c) return; guarda(t); t.calles = t.calles.map((k) => { if (k !== c) return k; const n = { ...copia(k), ...q }; for (const k of ['s', 'n', 'tr']) if (!n[k]) delete n[k]; return n; }); saveTown(t); }
+// Pone nombre a unos tramos de calle (js/pueblo-calles.js), o se lo quita
+export function nombraCalle(t, piezas, n) { guarda(t); nombraPiezas(t, piezas, limpiaNombre(n)); saveTown(t); }
 export { STREETS, byId, solape, toCell };

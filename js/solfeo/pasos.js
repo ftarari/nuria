@@ -181,7 +181,7 @@ export function pasosNuevos(K) {
     }, 300);
   }
   const dice = (r, l) => {
-    if (r.nada) return ['No te he oído. Acerca el móvil o canta un poco más fuerte.', false]; if (r.bien === r.de) return ['Clavada.', true];
+    if (r.nada) return ['No te he oído. Acércate o canta un poco más fuerte.', false]; if (r.bien === r.de) return ['Clavada.', true];
     if (r.corrida) return [`Las distancias están bien, pero has cantado todo más ${r.corrida > 0 ? 'agudo' : 'grave'}. Pide la nota y prueba otra vez.`, false];
     const x = r.notas.find((n) => n.e !== 'ok'), que = x.e === 'calla' ? 'no la he oído' : `se ha ido ${x.e === 'alta' ? 'un poco alta' : 'un poco baja'}`; if (r.bien >= r.de * 0.75) return [`Muy bien. ${r.de - r.bien === 1 ? `Solo el ${nombre(l[x.i].p)} en dorado: ${que}.` : 'En dorado, las que se han ido.'}`, true];
     return [r.bien >= r.de * 0.4 ? `Vas por buen camino: ${r.bien} de ${r.de}. La primera que se va es un ${nombre(l[x.i].p)}: ${que}.` : 'Escúchala otra vez y repítela más despacio, diciendo los nombres.', false];

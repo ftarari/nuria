@@ -15,7 +15,7 @@ import { retales, RETAL } from './retales.js';
 import { CLASES, POR_GUSTO, JUEGOS, EXTRAS, fraseDe, esExtra, nombreExtra } from './catalogo.js';
 import { paginaTodos, paraVarias, marcas, marcasTxt, FILTROS } from './catalogo-pantalla.js';
 import { initArticulos, articleOfDay, articleCard, articleScreen, archiveScreen } from './articulos.js';
-import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES } from './util.js';
+import { fechaLarga, dayKey, fmtMin, fmtPct, esc, pick, clamp, MESES, enEste } from './util.js';
 import { begin as audioBegin, screen as audioScreen, end as audioEnd, stopAll as audioStop } from './sonido.js';
 import { anim, deal, pop, burst, confetti, countUp, coinRain, clearFx, enter, watchPhases, buzz, canBuzz } from './anim.js';
 import { empieza as empiezaMusica, calla as callaMusica } from './musica-fondo.js';
@@ -299,9 +299,9 @@ function exitHelp() {
   const how = isIOS()
     ? 'En el iPhone, Apple no deja que una aplicación web se cierre sola. Para salir, desliza el dedo hacia arriba desde el borde de abajo de la pantalla (o pulsa el botón redondo, si tu iPhone lo tiene).'
     : android && standalone
-      ? 'El móvil no ha dejado cerrarla desde aquí. Para salir, haz el gesto «Atrás» en esta pantalla (desliza el dedo desde un borde lateral hacia dentro) o ve a la pantalla de inicio del móvil.'
+      ? enEste('El móvil no ha dejado cerrarla desde aquí. Para salir, haz el gesto «Atrás» en esta pantalla (desliza el dedo desde un borde lateral hacia dentro) o ve a la pantalla de inicio del móvil.')
       : android
-        ? 'Estás usando NurIA dentro del navegador. Para salir, cierra la pestaña o ve a la pantalla de inicio del móvil.'
+        ? enEste('Estás usando NurIA dentro del navegador. Para salir, cierra la pestaña o ve a la pantalla de inicio del móvil.')
         : 'Para salir, cierra esta pestaña o la ventana del navegador.';
   const ok = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Entendido');
   tap(ok, hideSheet);
@@ -692,7 +692,7 @@ function play(mode, gameId) {
     let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
     app.innerHTML = '';
     const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go(azarDe)), cls: 'freestart' });
-    w.append(h('p', { class: 'fs-que' }, porAbrir().length && !settings().todos ? 'Sale cualquiera de los juegos que tienes abiertos, al azar y uno detrás de otro, hasta que quieras parar.' : 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, ` Estos juegos dan un ${PLUS_AZAR} % más de monedas.`)));
+    w.append(h('p', { class: 'fs-que' }, porAbrir().length && !settings().todos ? 'Sale cualquiera de los juegos que tienes abiertos, al azar y uno detrás de otro, hasta que quieras parar.' : 'Sale cualquiera de los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, ` Estos juegos dan un ${PLUS_AZAR}\u00a0% más de monedas.`)));
     w.append(h('h2', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
     w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Después se adapta solo: sube si te sale bien y baja si cuesta.`));
     const grid = h('div', { class: 'lvpick big' });
@@ -848,9 +848,9 @@ function tarjetas() {
   const pl = allPlus(), plus = (id) => (CLASICO[id] ? 0 : pl(id)), nuevos = sinEstrenar();
   const gcard = (id, desc, badge, label, open) => {
     const nombre = esExtra(id) ? nombreExtra(id) : exercise(id).name;
-    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${nombre}. ${desc}. ${label ? label + '. ' : ''}${marcasTxt(id)}${nuevos.has(id) ? '. Nuevo' : ''}${isFav(id) ? '. Favorito' : ''}${!esExtra(id) && plus(id) ? `. Da un ${plus(id)} % más de monedas` : ''}` },
+    const b = h('button', { class: 'gcard' + (isFav(id) ? ' isfav' : ''), type: 'button', 'aria-label': `${nombre}. ${desc}. ${label ? label + '. ' : ''}${marcasTxt(id)}${nuevos.has(id) ? '. Nuevo' : ''}${isFav(id) ? '. Favorito' : ''}${!esExtra(id) && plus(id) ? `. Da un ${plus(id)}\u00a0% más de monedas` : ''}` },
       h('span', { class: 'gtop' }, h('span', { class: 'gic', html: GAME_ICONS[id] || '' }), h('span', { class: 'gder' }, badge, marcas(id))),
-      h('b', {}, nombre), h('small', {}, desc), nuevos.has(id) ? h('span', { class: 'gplus gnuevo' }, 'Nuevo') : esExtra(id) ? null : plusTag(plus(id)));
+      h('b', { class: /\S{12}/.test(nombre) ? 'larga' : null }, nombre), h('small', {}, desc), nuevos.has(id) ? h('span', { class: 'gplus gnuevo' }, 'Nuevo') : esExtra(id) ? null : plusTag(plus(id)));
     tap(b, open); return b;
   };
   const levelCard = (id, desc, clave = null, gente = false) => {
@@ -1223,7 +1223,7 @@ function backupCard() {
   // Mientras se prepara, el botón dice por dónde va
   const prepara = async (b) => {
     const t = b.textContent; b.disabled = true;
-    try { return await build((k, n) => { b.textContent = `Preparando… ${Math.round(100 * k / n)} %`; }); }
+    try { return await build((k, n) => { b.textContent = `Preparando… ${Math.round(100 * k / n)}\u00a0%`; }); }
     catch (e) { console.warn('copia', e); toast('No se ha podido preparar la copia. Prueba sin las fotos ni las canciones.', 4500); return null; }
     finally { b.disabled = false; b.textContent = t; }
   };
@@ -1274,7 +1274,7 @@ function backupCard() {
       let falta = false;
       if (cosas.length) {
         ok.disabled = no.disabled = true; $('#sheet').classList.remove('modal'); // no se cierra tocando fuera a medio camino
-        try { await mio.recupera(cosas, (k, n) => { ok.textContent = `Recuperando… ${Math.round(100 * k / n)} %`; }); } catch (e) { console.warn('copia', e); falta = true; }
+        try { await mio.recupera(cosas, (k, n) => { ok.textContent = `Recuperando… ${Math.round(100 * k / n)}\u00a0%`; }); } catch (e) { console.warn('copia', e); falta = true; }
       }
       try { importProgress(obj); } catch (e) { hideSheet(); toast(e.message, 4500); return; }
       hideSheet(); toast(falta ? 'Copia recuperada, pero no han cabido todas las fotos y canciones.' : 'Copia recuperada.', 4000);

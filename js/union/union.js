@@ -19,6 +19,7 @@ import { normalize } from '../pueblo-datos.js';
 import { nueva } from '../casa-datos.js';
 import { VERSION } from '../version.js';
 import { marca } from '../juntos/red.js';
+import { queAparato } from '../util.js';
 import { mezcla, igual, DE_CADA_UNO, DE_CADA_ATRIL } from './mezcla.js';
 import * as caja from './caja.js';
 import * as bd from './bd.js';
@@ -27,8 +28,6 @@ const FORMATO = 1;
 const lo = () => get('union', null), pon = (x) => { const st = { ...lo(), ...x }; for (const k in st) if (st[k] === undefined) delete st[k]; return set('union', st); };
 export const unido = () => !!lo();
 const aparato = () => { const a = get('aparato', ''); if (a) return marca(a); set('aparato', marca()); return marca(); };
-// Qué aparato es, para los nombres: por cómo se toca y lo que mide
-export const queAparato = () => (!matchMedia('(pointer:coarse)').matches ? 'Ordenador' : Math.min(screen.width, screen.height) >= 600 ? 'Tableta' : 'Móvil');
 
 // ---------------- Lo que viaja ----------------
 const DE_LO_MIO = /mio-[fc]-/, conLoMio = (p) => DE_LO_MIO.test(JSON.stringify((p && p.opts) || null));

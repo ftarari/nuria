@@ -11,6 +11,7 @@ import { lista, xmlDe, guarda, nombra, quita, lo, pon } from './almacen.js';
 import { pide, puede, descomprime } from './taller.js';
 import { repasa } from './dudas.js';
 import { falla, noVale, miraPdf, porQuePdf, queSirve, explica, enlace, pinta, pintaVarias } from './avisos.js';
+import { enEste } from '../util.js';
 
 const dib = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const PAPEL = dib('<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M11 16.2V10l3.5-1v5.8"/><circle cx="9.7" cy="16.3" r="1.3"/><circle cx="13.2" cy="15" r="1.3"/>');
@@ -42,7 +43,7 @@ function portada(ctx) {
   async function partituras(pg) {
     const entra = h('input', { type: 'file', multiple: true, hidden: true, 'aria-hidden': 'true', tabindex: '-1' });
     entra.addEventListener('change', async () => { const l = [...entra.files]; entra.value = ''; if (l.length) await anyade(l, { go, al: () => { if (vivo) partituras(pg); }, otra: elige }); });
-    const elige = () => (puede() ? entra.click() : toast('Este móvil es demasiado antiguo para leer partituras.', 4000));
+    const elige = () => (puede() ? entra.click() : toast(enEste('Este móvil es demasiado antiguo para leer partituras.'), 4000));
     const mias = await lista(); if (!vivo) return;
     const fila = (f, propia) => tap(h('button', { class: 'lrow nav', type: 'button' }, h('span', { class: 'lic ' + (propia ? '' : 'gold'), html: PAPEL }), h('span', { class: 'lt' }, h('b', {}, f.titulo), h('small', {}, propia ? [f.autor, f.voces].filter(Boolean).join(' · ') : f.autor)), h('span', { class: 'chev', html: ICON.chev })), () => go('solfeo/obra/' + f.id));
     pg.replaceChildren(
@@ -109,7 +110,7 @@ async function anyade(archivos, { go, al, otra }) {
     if (bien.length === 1 && !mal.length) {
       const x = bien[0], t = h('input', { class: 'mio-inp', type: 'text', value: x.titulo, maxlength: '80', 'aria-label': 'Título', autocomplete: 'off', enterkeyhint: 'done' });
       const alto = x.o.voces.find((v) => v.clase === lo().voz), N = x.o.compases.length, nh = x.huecos.length, nd = (x.dudas || []).length;
-      const abrir = boton('Abrirla', async () => { x.titulo = t.value.trim() || x.titulo; try { const f = await guardar(x); hideSheet(); al(); go('solfeo/obra/' + f.id); } catch (e) { toast('No hay sitio en el móvil para guardarla.', 4000); } });
+      const abrir = boton('Abrirla', async () => { x.titulo = t.value.trim() || x.titulo; try { const f = await guardar(x); hideSheet(); al(); go('solfeo/obra/' + f.id); } catch (e) { toast(enEste('No hay sitio en el móvil para guardarla.'), 4000); } });
       caja.replaceChildren(...[h('h3', {}, 'Ya la he leído'), t, h('p', { class: 'ex' }, `Tiene ${x.o.voces.map((v) => v.nombre.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' y $1')}, en ${N} compases. ${alto ? `Sonará destacada la voz de ${alto.nombre.toLowerCase()}.` : 'Dentro podrás elegir cuál es tu voz.'}${nh ? ` En ${nh} ${nh === 1 ? 'compás' : 'compases'} hay algo que no he sabido leer.` : ''}`), x.dePdf ? h('p', { class: 'ex' }, `${nd ? `En ${nd === 1 ? 'un compás' : nd + ' compases'} tengo dudas: dentro ${nd === 1 ? 'lo verás en un recuadro' : 'los verás en un recuadro'}. ` : ''}La primera vez, síguela con el papel delante: al leer un PDF se me puede escapar algo.`) : null, abrir, tap(h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'No guardarla'), hideSheet)].filter(Boolean));
       return;
     }
@@ -118,7 +119,7 @@ async function anyade(archivos, { go, al, otra }) {
     al();
     caja.replaceChildren(h('h3', {}, bien.length ? `${bien.length === 1 ? 'Una partitura añadida' : bien.length + ' partituras añadidas'}` : 'No he podido leerlas'),
       ...(mal.length && bien.length ? [h('p', { class: 'ex' }, mal.length === 1 ? 'Esta no he podido leerla:' : 'Estas no he podido leerlas:')] : []), ...(mal.length ? pintaVarias(mal) : []), listo());
-  } catch (e) { caja.replaceChildren(h('h3', {}, 'No se ha podido guardar'), h('p', { class: 'ex' }, 'Puede que no quede sitio en el móvil.'), listo()); }
+  } catch (e) { caja.replaceChildren(h('h3', {}, 'No se ha podido guardar'), h('p', { class: 'ex' }, enEste('Puede que no quede sitio en el móvil.')), listo()); }
 }
 
 // ---------------- Una partitura ----------------
@@ -139,7 +140,7 @@ function deObra(id, ctx) {
     } catch (e) {
       if (fuera) return; console.warn('partitura', e);
       const w = ctx.layout({ bar: ctx.appbar({ title: (ficha && ficha.titulo) || 'Partitura', back: volver }) });
-      w.append(h('div', { class: 'card' }, h('p', {}, e.message === 'viejo' ? 'Este móvil es demasiado antiguo para mostrar partituras.' : 'La primera vez hace falta conexión para abrirla. Después funciona sin ella.'), boton('Volver', volver)));
+      w.append(h('div', { class: 'card' }, h('p', {}, e.message === 'viejo' ? enEste('Este móvil es demasiado antiguo para mostrar partituras.') : 'La primera vez hace falta conexión para abrirla. Después funciona sin ella.'), boton('Volver', volver)));
     }
   })();
   return () => { fuera = true; if (sal) una(sal); };

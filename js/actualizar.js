@@ -37,7 +37,11 @@ export async function initVersiones() {
     if (habia) { cambiada = true; ponAviso(); }
     habia = true;
   });
-  try { reg = await SW.register('sw.js'); } catch (e) { return; }
+  // Si el navegador tarda en contestar, el resto del arranque no espera
+  const pide = (async () => SW.register('sw.js'))().then((r) => { reg = r || null; if (reg) vigila(); }).catch(() => {});
+  await Promise.race([pide, new Promise((ok) => setTimeout(ok, 4000))]);
+}
+function vigila() {
   const baja = async (w) => { if (w && await descargada(w)) ponAviso(); };
   reg.addEventListener('updatefound', () => baja(reg.installing));
   baja(reg.installing); ponAviso();

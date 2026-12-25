@@ -34,10 +34,10 @@ const L = [
   ['reversi', 'Reversi', 'el reversi', 'Encierra y dales la vuelta', reversi],
   ['mancala', 'Mancala', 'el mancala', 'Siembra y llena tu granero', mancala],
   ['damaschinas', 'Damas chinas', 'las damas chinas', 'Cruza la estrella a saltos', damaschinas],
-  ['backgammon', 'Backgammon', 'el backgammon', 'Carrera de fichas con dos dados', backgammon],
+  ['backgammon', 'Backgammon', 'el backgammon', 'Carrera de fichas con dados', backgammon],
   ['go', 'Go', 'el go', 'Rodea más terreno que el otro', go],
   ['vias', 'Ferrocarriles del Sur', 'Ferrocarriles del Sur', 'Tiende vías y une ciudades', trenes],
-  ['cinquillo', 'Cinquillo', 'el cinquillo', 'Del cinco hacia arriba y hacia abajo', cinquillo],
+  ['cinquillo', 'Cinquillo', 'el cinquillo', 'Del cinco, arriba y abajo', cinquillo],
   ['escoba', 'Escoba', 'la escoba', 'Suma 15 y barre la mesa', escoba],
   ['brisca', 'Brisca', 'la brisca', 'Gana bazas con el triunfo', brisca],
 ];

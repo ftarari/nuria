@@ -118,7 +118,7 @@ SITIOS.horno = () => ({
     k.pon('artesa', -1.05, -2.55, 0, { w: 1.4, s: 0.95 }); k.pon('pala_horno', 0.45, -2.75, 0.2, { libre: 1 }); k.pon('pala_horno', 0.25, -2.8, -0.2, { libre: 1, s: 0.92 }); k.pon('saco', 0.25, 0.55, 0, { g: 0xF6F1E2 }); k.pon('saco', 0.3, 0.0, 0, { g: 0xEBDDB8, pala: 1, s: 0.9 });
     k.lam('pizarra', 0.62, 0.8, -1.95, 1.95, -2.9, 0, { titulo: 'Hoy', filas: [['Hogaza', '2,10'], ['Mollete', '0,60'], ['Rosquillas', '3,00'], ['Magdalenas', '2,50']] }, { det: 2.2 }); k.lam('rotulo', 1.5, 0.28, -0.4, 2.35, -2.9, 0, { txt: 'PAN DE LEÑA', fondo: 0x7A4A2B }, { det: 1.8 }); k.pon('ristra', -0.05, -2.86, 0, { y: 1.3, libre: 1 });
     farol(k, -2.3, -1.4, 2.72, 1, { cuelga: 0.6 }); farol(k, -0.7, -0.6, 2.72, 1, { cuelga: 0.6 });
-    k.gente({ papel: 'panadera', x: -2.98, z: -1.5, giro: IZQ, hace: 'atiende', dice: 'horno' }); k.gente({ papel: 'vecina', x: -1.55, z: -1.2, giro: DER, hace: 'compra' }); k.gente({ papel: 'panadero', x: -0.55, z: -1.9, giro: IZQ, hace: 'barra', dice: 'horno', nivel: 1 });
+    k.gente({ papel: 'panadera', x: -2.98, z: -1.5, giro: IZQ, hace: 'atiende', dice: 'horno' }); k.gente({ papel: 'vecina', x: -1.6, z: -0.45, giro: DER, hace: 'compra' }); k.gente({ papel: 'panadero', x: -0.55, z: -1.9, giro: IZQ, hace: 'barra', dice: 'horno', nivel: 1 });
   },
 });
 

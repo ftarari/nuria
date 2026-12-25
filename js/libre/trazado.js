@@ -1,6 +1,7 @@
 // Calles sin cuadrícula: rectas en cualquier dirección y en curva. Aquí no se dibuja nada; solo geometría.
 // Medidas en metros (una casilla del pueblo mide 5). Un punto es [x, z].
-//   calle: { id, t: tipo, p: [[x, z, corte?]…], s?: 1 si es de un solo sentido, el de p } · p son los vértices; las esquinas se redondean solas (eje)
+//   calle: { id, t: tipo, p: [[x, z, corte?]…], s?: 1 si es de un solo sentido, el de p, n?, tr? } · p son los vértices; las esquinas se redondean solas (eje)
+//     n: cómo se llama · tr: [[vértice, nombre]…], si desde ese vértice se llama de otra manera (vacío: sin nombre)
 //   plaza: una calle más, de tipo 'plaza', pero p es su contorno y se cierra solo (plazas.js)
 //   red: lo que sale de juntar todas las calles: a qué distancia queda cada punto y los contornos de la calzada y de las fachadas
 export const CASILLA = 5;
@@ -72,6 +73,13 @@ export function eje(c) {
   }
   R.push(p[p.length - 1].slice(0, 2)); return R.filter((q, i) => !i || dist(q, R[i - 1]) > 0.02);
 }
+// Los nombres de una calle, uno por cada trozo entre dos vértices; y al revés, la calle con esos nombres
+export function nombresDe(c) { const L = Array(Math.max(1, c.p.length - 1)).fill(c.n || ''); for (const [i, n] of c.tr || []) L.fill(n, i); return L; }
+export function conNombres(c, L) { const { n, tr, ...q } = c, T = []; for (let i = 1; i < L.length; i++) if (L[i] !== L[i - 1]) T.push([i, L[i]]); return { ...q, ...(L[0] ? { n: L[0] } : {}), ...(T.length ? { tr: T } : {}) }; }
+// La misma, recorrida al revés: lo que cambia
+export function alReves(c) { const r = conNombres({ ...c, p: c.p.slice().reverse() }, nombresDe(c).reverse()); return { p: r.p, n: r.n, tr: r.tr }; }
+// ¿Hay esquina en b, viniendo de a y yendo a c? A partir de 50 grados, lo que sigue ya es otra calle
+export const quiebra = (a, b, c) => (b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1]) < 0.64 * dist(a, b) * dist(b, c);
 export const largo = (p) => p.reduce((s, q, i) => s + (i ? dist(q, p[i - 1]) : 0), 0);
 // Punto más cercano de una línea: { d, q: punto, i, t, s: metros desde el principio }
 export function cercaDe(p, x, z) { let m = { d: 1e9 }, s = 0; for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1e-9, l = Math.sqrt(l2), t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / l2, 0, 1), qx = a[0] + dx * t, qz = a[1] + dz * t, d = Math.hypot(x - qx, z - qz); if (d < m.d) m = { d, q: [qx, qz], i, t, s: s + l * t }; s += l; } return m; }
@@ -199,9 +207,13 @@ export function anade(calles, p, t, { rejilla = false, id, sentido = 0, dura = (
   if (viejas) { const e = eje({ p }); let n = 0; for (let i = 0; i < e.length - 1; i++) { const l = dist(e[i], e[i + 1]), k = Math.ceil(l); for (let j = 0; j < k; j++) if (viejas.borde(...mezcla(e[i], e[i + 1], j / k)) < -0.4) n += l / k; } if (n > 14) return { mal: 'encima' }; }
   const e = eje({ p }); let monta = 0; for (let i = 0; i < e.length - 1; i++) { const n = Math.ceil(dist(e[i], e[i + 1])); for (let k = 0; k < n; k++) { const q = mezcla(e[i], e[i + 1], k / n), d = uni(e[i + 1][0] - e[i][0], e[i + 1][1] - e[i][1]); for (const r of red) { const o = cercaDe(r.e, q[0], q[1]); if (o.d > TIPOS[r.c.t].f + TIPOS[t].f - 0.4) continue; const g = uni(r.e[o.i + 1][0] - r.e[o.i][0], r.e[o.i + 1][1] - r.e[o.i][1]); if (Math.abs(g[0] * d[0] + g[1] * d[1]) > 0.94) { monta++; break; } } } }
   const junta = (a && a.k === 'punta' ? 5 : 0) + (b && b.k === 'punta' ? 5 : 0); if (monta > 9 + junta) return { mal: 'encima' };
-  let out = calles.slice(), nueva = { id, t, p, ...(sentido ? { s: 1 } : {}) };
+  let out = calles.slice(), nueva = { id, t, p, ...(sentido ? { s: 1 } : {}) }, L = Array(p.length - 1).fill(''); const n0 = L.length; // L: cómo se llama cada trozo
   for (const [k, m] of [[0, a], [1, b]]) { // sigue a otra del mismo tipo
-    if (!m || m.k !== 'punta' || m.c.t !== t || sentido || m.c.s || m.c === sigue || !out.includes(m.c)) continue; const q = nueva.p, o = m.c.p.map((v) => v.slice()), tope = dura(m.q) ? 1.5 : 9; if (k === 0) { const L = m.f ? o : o.slice().reverse(), j = L[L.length - 1]; nueva = { ...nueva, p: [...L.slice(0, -1), [j[0], j[1], tope], ...q.slice(1)] }; } else { const L = m.f ? o.slice().reverse() : o, j = L[0]; nueva = { ...nueva, p: [...q.slice(0, -1), [j[0], j[1], tope], ...L.slice(1)] }; } out = out.filter((c) => c !== m.c); sigue = m.c;
+    if (!m || m.k !== 'punta' || m.c.t !== t || sentido || m.c.s || m.c === sigue || !out.includes(m.c)) continue; const q = nueva.p, o = m.c.p.map((v) => v.slice()), tope = dura(m.q) ? 1.5 : 9, F = nombresDe(m.c), vuelta = k === 0 ? !m.f : !!m.f; if (vuelta) { o.reverse(); F.reverse(); }
+    // Mientras vaya recta se llama igual que la que alarga; al doblar una esquina, ya no
+    if (k === 0) { const j = o[o.length - 1]; for (let i = 0; i < n0 && !quiebra(i ? q[i - 1] : o[o.length - 2], q[i], q[i + 1]); i++) L[i] = F[F.length - 1]; L = [...F, ...L]; nueva = { ...nueva, p: [...o.slice(0, -1), [j[0], j[1], tope], ...q.slice(1)] }; }
+    else { const j = o[0], u = L.length; for (let i = 0; i < n0 && !L[u - 1 - i] && !quiebra(i ? q[u - i + 1] : o[1], q[u - i], q[u - i - 1]); i++) L[u - 1 - i] = F[0]; L = [...L, ...F]; nueva = { ...nueva, p: [...q.slice(0, -1), [j[0], j[1], tope], ...o.slice(1)] }; }
+    out = out.filter((c) => c !== m.c); sigue = m.c;
   }
-  nueva.p = nueva.p.filter((q, i, P) => !i || dist(q, P[i - 1]) > 0.3); out.push(nueva); return { calles: out, nueva };
+  const L1 = L; L = []; nueva.p = nueva.p.filter((q, i, P) => { const si = !i || dist(q, P[i - 1]) > 0.3; if (si && i) L.push(L1[i - 1]); return si; }); nueva = conNombres(nueva, L); out.push(nueva); return { calles: out, nueva };
 }

@@ -4,6 +4,7 @@ import { h, tap } from './ui.js';
 import { mide } from './libre/plazas.js';
 import { N, K_ERMITA, STREETS, byId, dims, cells, plantaDe, terrain, recinto, enErmita, parcelXY, PS } from './pueblo-datos.js';
 import { TIPOS, CASILLA, eje, esPlaza } from './libre/trazado.js';
+import { callejero, aMetros } from './pueblo-calles.js';
 
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', S = 14; // lado de una casilla en el plano
 const EDIFICIO = { casas: '#F4F0E7', servicios: '#C9DCE6', comercio: '#EBCFA8', ocio: '#F1E3C2', iglesias: '#E6D3DC', campo: '#D8C59C', jardin: '#A9C48E' };
@@ -29,8 +30,11 @@ export function planoLlano(stage, opts) {
   }
   function calles() {
     const L = (t.calles || []).filter((c) => !esPlaza(c)).map((c) => ({ c, e: ejeDe(c), T: TIPOS[c.t] })), P = (t.calles || []).filter(esPlaza); for (const { e, T } of L) if (T.acera) linea(e, T.f * 2, ACERA); for (const c of P) forma(ejeDe(c), VIA.plaza, '#C9B78E', 1.5); for (const { c, e, T } of L) linea(e, T.r * 2, VIA[c.t]); for (const { c, e } of L) if (c.s) flechas(e);
-    g.font = '600 9px sans-serif'; for (const c of P) { const [x, z] = mide(c).c; texto(c.n || 'Plaza', px(x), px(z), 90); }
+    g.font = '600 9px sans-serif';
+    for (const c of P) { const [x, z] = mide(c).c; texto(c.n || 'Plaza', px(x), px(z), 90); }
   }
+  // El nombre de cada calle, a lo largo, donde quepa
+  function rotulos() { g.font = '600 9px sans-serif'; for (const { n, e, L } of callejero(t)) { const w = g.measureText(n).width; if (px(L) - px(0) < w * 1.1) continue; const [x, z, a, b] = aMetros(e, L / 2), k = a < 0 ? -1 : 1; g.save(); g.translate(px(x), px(z)); g.rotate(Math.atan2(b * k, a * k)); g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 3; g.strokeText(n, 0, 0); g.fillStyle = '#1E3F8C'; g.fillText(n, 0, 0); g.restore(); } }
   function edificio(o, k) {
     if (ghost && ghost.hide === k) return; const P = plantaDe(o); g.font = '600 9px sans-serif';
     if (o.L) { forma(P, EDIFICIO.casas, '#B7A98C'); if (o.L.hog) { forma(P, null, '#A9573A', 2); texto('Mi casa', px(o.L.x), px(o.L.z), 60); } return; }
@@ -48,8 +52,9 @@ export function planoLlano(stage, opts) {
     for (const [i, c] of marks) casilla(i, c === 'ok' ? 'rgba(63,166,107,.6)' : c === 'agua' ? 'rgba(63,143,196,.7)' : 'rgba(210,73,58,.6)');
     if (ghost) { const P = plantaDe(ghost); if (P) forma(P, ghost.ok ? BIEN : MAL); else { g.fillStyle = ghost.ok ? BIEN : MAL; g.fillRect(...rectOf(ghost)); } }
     if (marca) { // lo que señala quien construye: una calle, unas casas o la que se está moviendo
-      const c = marca.calle || marca.via; if (c && esPlaza(c)) forma(eje(c), c.mal ? MAL : 'rgba(255,255,255,.4)', '#fff', 3); else if (c) linea(eje(c), TIPOS[c.t].r * 2, c.mal ? MAL : 'rgba(255,255,255,.65)'); for (const q of marca.casas || []) forma(q.poly, q.mal ? MAL : BIEN); if (marca.elegida) forma(marca.elegida.poly, null, '#fff', 3);
+      const c = marca.calle || marca.via; if (c && esPlaza(c)) forma(eje(c), c.mal ? MAL : 'rgba(255,255,255,.4)', '#fff', 3); else if (c) linea(eje(c), TIPOS[c.t].r * 2, c.mal ? MAL : 'rgba(255,255,255,.65)'); for (const e of marca.vias || []) linea(e, 3, 'rgba(255,255,255,.75)'); for (const q of marca.casas || []) forma(q.poly, q.mal ? MAL : BIEN); if (marca.elegida) forma(marca.elegida.poly, null, '#fff', 3);
     }
+    rotulos();
     const P = sel && (sel.L ? sel.L.poly : sel.o ? plantaDe(sel.o) : null); if (P) forma(P, null, '#fff', 3); else if (sel) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(sel.x * S, sel.y * S, sel.w * S, sel.d * S); }
     chincheta();
   }

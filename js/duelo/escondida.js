@@ -1,6 +1,6 @@
 // Palabra escondida entre varios. Dos maneras: la misma palabra por turnos, o cada uno le pone una al siguiente.
 import { h, tap, fit } from '../ui.js';
-import { sample, pick, esc } from '../util.js';
+import { sample, pick, esc, enEste } from '../util.js';
 import { C } from '../content.js';
 import { drawWords, pools, catWords } from '../ex/vocab.js';
 import { keyboard } from '../ex/palabras.js';
@@ -104,7 +104,7 @@ export const escondida = {
   segundos: ({ opts, juegan }) => dura(180 * opts.r, juegan),
   tiempo: [45, 90, 180],
   alAgotar: ({ opts }) => (opts.modo === 'reto'
-    ? 'Al acabarse se envía la palabra, si está completa; si no, se pierde ese intento. Si se acaba al esconderla, la pone el móvil.'
+    ? enEste('Al acabarse se envía la palabra, si está completa; si no, se pierde ese intento. Si se acaba al esconderla, la pone el móvil.')
     : 'Al acabarse se envía la palabra, si está completa; si no, pasa el turno.'),
   opciones: [
     { key: 'modo', titulo: 'Cómo', def: 'misma', valores: [['misma', 'La misma palabra', 'por turnos'], ['reto', 'Cada uno pone una', 'la adivina el siguiente']] },
@@ -162,7 +162,7 @@ export const escondida = {
     // Con dos personas en el mismo aparato, quien ha escrito la palabra tiene que pasárselo a la otra
     function tapa(i) {
       tapada = true; kb.el.hidden = true;
-      holder.replaceChildren(h('div', { class: 'du-pass', style: { '--pc': g.color(i).c } }, h('span', {}, 'Pásale el móvil a'), h('b', {}, g.nombre(i)), h('p', {}, st.movil ? `A ${g.nombre(st.pone)} se le acabó el tiempo y la palabra, de ${L} letras, la ha puesto el móvil.` : `${g.nombre(st.pone)} ya ha escondido una palabra de ${L} letras.`)));
+      holder.replaceChildren(h('div', { class: 'du-pass', style: { '--pc': g.color(i).c } }, h('span', {}, enEste('Pásale el móvil a')), h('b', {}, g.nombre(i)), h('p', {}, st.movil ? enEste(`A ${g.nombre(st.pone)} se le acabó el tiempo y la palabra, de ${L} letras, la ha puesto el móvil.`) : `${g.nombre(st.pone)} ya ha escondido una palabra de ${L} letras.`)));
       g.di(''); ok.textContent = `Soy ${g.nombre(i)}, empiezo`;
     }
     function destapa() { tapada = false; ok.textContent = 'Enviar'; build(st); paint(); dice(st.t, true); g.empieza(); }

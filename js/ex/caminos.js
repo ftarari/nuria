@@ -86,7 +86,7 @@ export const caminos = {
       cells.forEach((c, p) => { const o = owner(p), ok = o >= 0 && connected(o); c.classList.toggle('mia', o >= 0 && !ok); c.classList.toggle('cocida', ok); if (o >= 0) c.style.setProperty('--c', ESMALTES[o]); });
       const nc = paths.filter((_, i) => connected(i)).length;
       const filled = cells.filter((_, p) => owner(p) >= 0).length;
-      status.textContent = `Parejas unidas: ${nc} de ${paths.length} · Casillas: ${Math.round((100 * filled) / (n * n))} %`;
+      status.textContent = `Parejas unidas: ${nc} de ${paths.length} · Casillas: ${Math.round((100 * filled) / (n * n))}\u00a0%`;
       // Las casillas de un camino recién unido se dan la vuelta una tras otra
       const ya = new Set(paths.keys()); for (const i of [...ya]) if (!connected(i)) ya.delete(i);
       for (const i of ya) if (!hechos.has(i)) vuelta(paths[i], 32);

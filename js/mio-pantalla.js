@@ -1,7 +1,7 @@
 // «Lo mío»: la pantalla donde Nuria añade sus fotos y canciones, les pone nombre, juega con una en concreto o las borra.
 import { h, tap, toast, openSheet, hideSheet, iconBtn, ICON } from './ui.js';
 import { get, set } from './store.js';
-import { esc } from './util.js';
+import { esc, enEste } from './util.js';
 import { pop } from './anim.js';
 import { cerrado } from './candados.js';
 import * as S from './sonido.js';
@@ -45,8 +45,8 @@ function hojaAnadir() {
   openSheet(h('div', { class: 'in mio-mas', role: 'dialog', 'aria-label': 'Añadir' }, h('h3', {}, 'Añadir a lo mío'),
     h('p', { class: 'ex' }, 'Puedes elegir muchas de una vez. Si no te deja, mantén pulsada la primera y luego toca las demás.'),
     h('div', { class: 'choices' },
-      fila(IC.galeria, 'Fotos de la galería', 'Las que tienes en el móvil', () => pide({ accept: 'image/*' })),
-      fila(IC.archivos, 'Canciones y archivos', 'Del móvil o de Google Drive, que está en el menú ☰', () => pide({ accept: 'image/*,audio/*' })),
+      fila(IC.galeria, 'Fotos de la galería', enEste('Las que tienes en el móvil'), () => pide({ accept: 'image/*' })),
+      fila(IC.archivos, 'Canciones y archivos', enEste('Del móvil o de Google Drive, que está en el menú ☰'), () => pide({ accept: 'image/*,audio/*' })),
       admiteCarpetas() ? fila(IC.carpeta, 'Una carpeta entera', 'Todas las fotos y canciones que haya dentro', () => pide({ carpeta: true })) : null),
     cierra('Cancelar', ' ghost mt')));
 }
@@ -57,7 +57,7 @@ function cuenta(fin) {
   const hay = fin.fotos + fin.canciones, n = (k, una, varias) => (k ? [k === 1 ? una : varias.replace('#', k)] : []);
   const titulo = hay ? `${hay === 1 ? 'Añadida' : 'Añadidas'} ${cuantas(fin.fotos, fin.canciones)}` : 'No hay nada nuevo';
   const leve = [...n(fin.repetidas, 'Una ya estaba', '# ya estaban'), ...(fin.parada ? ['Has parado antes de terminar'] : [])];
-  const mal = [...(fin.llena ? ['El móvil no tiene más sitio libre. Lo que ya estaba añadido se conserva'] : []),
+  const mal = [...(fin.llena ? [enEste('El móvil no tiene más sitio libre. Lo que ya estaba añadido se conserva')] : []),
     ...(fin.tope ? [fin.tope === 'foto' ? 'Caben mil fotos como mucho, y ya están' : 'Caben 300 canciones como mucho, y ya están'] : []),
     ...n(fin.pequenas, 'Una foto era demasiado pequeña', '# fotos eran demasiado pequeñas'),
     ...n(fin.otros, 'Un archivo no era ni foto ni canción', '# archivos no eran ni fotos ni canciones')];
@@ -69,7 +69,7 @@ alCambiar((c, fin) => {
   const { titulo, leve, mal, malas } = cuenta(fin);
   if (!enPantalla || !(mal.length || malas.length) || !document.querySelector('#sheet').hidden) {
     const no = malas.length + fin.pequenas + fin.otros;
-    toast([titulo, ...leve, ...(no ? [no === 1 ? 'Una no se ha podido añadir' : `${no} no se han podido añadir`] : []), ...(fin.llena ? ['El móvil no tiene más sitio libre'] : [])].join('. ') + '.', 4200);
+    toast([titulo, ...leve, ...(no ? [no === 1 ? 'Una no se ha podido añadir' : `${no} no se han podido añadir`] : []), ...(fin.llena ? [enEste('El móvil no tiene más sitio libre')] : [])].join('. ') + '.', 4200);
     return;
   }
   openSheet(h('div', { class: 'in mio-fin' }, h('h3', {}, titulo),
@@ -85,7 +85,7 @@ function borra(ids, fotos, luego) {
     try { await mio.quita(ids); } catch (e) { hideSheet(); toast('No se ha podido borrar. Prueba otra vez.'); return; }
     hideSheet(); toast(n === 1 ? 'Borrada.' : 'Borradas.', 1800); luego();
   }, ' danger');
-  openSheet(h('div', { class: 'in' }, h('h3', {}, `¿Borrar ${que}?`), h('p', { class: 'ex' }, `Se ${n === 1 ? 'quita' : 'quitan'} de NurIA${pasan() ? ', también en tus otros dispositivos' : ''}. En ${fotos ? 'la galería' : 'el resto'} del móvil no se toca nada.`), si, cierra('Cancelar', ' ghost mt')));
+  openSheet(h('div', { class: 'in' }, h('h3', {}, `¿Borrar ${que}?`), h('p', { class: 'ex' }, enEste(`Se ${n === 1 ? 'quita' : 'quitan'} de NurIA${pasan() ? ', también en tus otros dispositivos' : ''}. En ${fotos ? 'la galería' : 'el resto'} del móvil no se toca nada.`)), si, cierra('Cancelar', ' ghost mt')));
 }
 
 // ---------- La pantalla ----------

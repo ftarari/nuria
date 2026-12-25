@@ -2,6 +2,7 @@
 // el paseo y la casa, y en estos tres se ve el cambio al momento. Los niveles y las cuentas están en js/calidad.js
 import { h, tap, ICON } from './ui.js';
 import { PARTES, NOMBRES, fijadas, elegir, general, ultimo, remide, aparato, laGrafica } from './calidad.js';
+import { enEste } from './util.js';
 
 const SITIOS = [['pueblo', 'Pueblo'], ['pie', 'Paseo'], ['casa', 'Casa']];
 const DONDE = { pueblo: 'desde arriba', pie: 'en el paseo', casa: 'en casa' };
@@ -9,7 +10,7 @@ const PORQUE = {
   mejor: 'Es la mejor que hay.',
   justo: 'Con la siguiente, este dispositivo no va suelto.',
   ritmo: 'Este dispositivo limita las imágenes por segundo, así que subir o bajar no cambia nada.',
-  tope: 'Sola no pasa de aquí, para no calentar el móvil ni gastar batería. Si quieres más, elígela tú.',
+  tope: enEste('Sola no pasa de aquí, para no calentar el móvil ni gastar batería. Si quieres más, elígela tú.'),
   sube: 'Si ve que sobra, subirá sola cuando la imagen esté quieta un momento.',
   fijo: 'La has elegido tú.',
   midiendo: 'Midiendo… Deja la imagen quieta un momento.',

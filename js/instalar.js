@@ -3,6 +3,7 @@
 // Lo que se sabe se guarda en nuria.instalar = { no: no volver a ofrecerla sola, puesta: ya está instalada }. Es de cada móvil: no va en la copia de seguridad.
 import { h, tap, toast, brandmark, openSheet, hideSheet } from './ui.js';
 import { get, set } from './store.js';
+import { enEste } from './util.js';
 
 const UA = navigator.userAgent;
 const ios = /iPhone|iPad|iPod/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -25,7 +26,7 @@ window.addEventListener('beforeinstallprompt', (e) => {
 window.addEventListener('appinstalled', () => {
   ask = null; note({ puesta: true });
   if (open()) { refresh = null; hideSheet(); }
-  toast('NurIA ya está instalada. Búscala entre las apps del móvil.', 5000);
+  toast(enEste('NurIA ya está instalada. Búscala entre las apps del móvil.'), 5000);
 });
 
 export const canInstall = () => !isApp() && !st().puesta && (ios || android || !!ask);
@@ -50,7 +51,7 @@ export function installSheet({ go, auto = false, despues = () => {} } = {}) {
   const shut = () => { refresh = null; hideSheet(); };
   const later = () => { note({ no: true }); shut(); if (auto) toast('Cuando quieras, está en Ajustes: «Instalar».', 3500); despues(); };
   const paint = () => {
-    const kids = [h('div', { class: 'inshead' }, brandmark(54), h('div', {}, h('h3', {}, 'Instalar NurIA'), h('p', {}, 'Con su icono en el móvil, a pantalla completa y también sin conexión.')))];
+    const kids = [h('div', { class: 'inshead' }, brandmark(54), h('div', {}, h('h3', {}, 'Instalar NurIA'), h('p', {}, enEste('Con su icono en el móvil, a pantalla completa y también sin conexión.'))))];
     let main = null;
     if (foreign) {
       kids.push(h('p', { class: 'ex' }, `Desde aquí no se puede. Copia la dirección y ábrela en ${ios ? 'Safari' : 'Chrome'}: allí te saldrá otra vez este aviso.`));

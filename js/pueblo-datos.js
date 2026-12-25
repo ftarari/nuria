@@ -9,6 +9,7 @@ import { areaDe, dentroDe, convexo, solape } from './libre/solares.js';
 import { mide, cabeCentro } from './libre/plazas.js';
 import { ORDEN, conLicencia } from './mision-datos.js';
 import { ERMITA, K_ERMITA, EW, ED, recinto, enErmita, susParcelas, cabeErmita, sitioErmita } from './pueblo-campo.js';
+import { repasaNombres, heredaNombres } from './pueblo-calles.js';
 import { lee as leeFavs, escribe as escribeFavs } from './pueblo-favoritos.js';
 
 export { ERMITA, K_ERMITA, recinto, enErmita, sitioErmita };
@@ -138,16 +139,16 @@ export const BUILD = [
   { id: 'pozo', cat: 'jardin', name: 'Pozo', w: 1, d: 1, cost: 80, pop: 0, need: 4, free: true, desc: 'Con su cubo y su tejadillo.' },
   { id: 'estatua', cat: 'jardin', name: 'Estatua', w: 1, d: 1, cost: 160, pop: 0, need: 20, free: true, desc: 'De bronce, sobre un pedestal.' },
 ];
-// A los que se les puede poner nombre, con el ejemplo que se da al escribirlo
+// A los que se les puede poner nombre, con el ejemplo que se da al escribirlo. Que no sea el nombre de un vecino: lo diría antes de conocerlo
 const NOM = {
   ermita: 'San Vicente', iglesia: 'Santa María', mudejar: 'Santa Ana', gotica: 'San Sebastián', barroca: 'La Concepción', convento: 'Espíritu Santo', [ERMITA]: 'San Benito', cementerio: 'San Francisco', hermandad: 'La Soledad', caseta: 'Los de siempre',
   plaza: 'Plaza de la Fuente', parque: 'Parque de los Patos', fuente: 'Fuente del Olmo', estatua: 'La cantaora', torre: 'Torre del Homenaje', castillo: 'Castillo de la Encina',
   abastos: 'La Esperanza', escuela: 'Escuela de la Encina', colegio: 'Colegio de la Sierra', biblioteca: 'Biblioteca de la Sierra', residencia: 'Los Azahares', salud: 'Santa Lucía',
   farmacia: 'Farmacia de la Plaza', estacion: 'Estación de la Sierra', teatro: 'Teatro de la Zarzuela', cineverano: 'Cine Azahar', cine: 'Cine Ideal', pena: 'La Grada', musica: 'La Lira', casino: 'La Unión', pianobar: 'El Nocturno', museo: 'Museo de la Sierra', futbol: 'El Coso', hotel: 'Hotel de la Sierra',
-  tienda: 'Casa Lola', bar: 'Bar Antonio', horno: 'Horno de Carmen', quiosco: 'La Fresa', churreria: 'La Rueda', ferreteria: 'El Tornillo', mercado: 'Mercado de la Plaza', peluqueria: 'Rizos',
+  tienda: 'La Económica', bar: 'Bar La Parra', horno: 'La Espiga', quiosco: 'La Fresa', churreria: 'La Rueda', ferreteria: 'El Tornillo', mercado: 'Mercado de la Plaza', peluqueria: 'Rizos',
   confiteria: 'La Yema', azulejos: 'El Alfar', estanco: 'El Sello', merceria: 'El Dedal',
   ropa: 'La Aguja', restaurante: 'La Cuchara', libreria: 'El Marcapáginas', super: 'La Cesta', caja: 'La Hucha', cortijo: 'Cortijo de la Encina', chalet: 'Villa Rosario', patio: 'Patio de las Macetas',
-  huerto: 'El de José', almazara: 'Molino Viejo', bodega: 'Bodega Honda', dehesa: 'La Bellota',
+  huerto: 'La Noria', almazara: 'Molino Viejo', bodega: 'Bodega Honda', dehesa: 'La Bellota',
 };
 for (const b of BUILD) if (NOM[b.id]) b.nom = NOM[b.id];
 export const byId = Object.fromEntries(BUILD.map((b) => [b.id, b]));
@@ -221,7 +222,8 @@ export { objDims };
 const popOf = (t) => t.objs.reduce((a, o) => a + (o.L ? vecinosDe(o.L) : byId[o.b] ? byId[o.b].pop : 0), 0) + Math.min(3, (t.calles || []).filter(esPlaza).length) * byId.plaza.pop;
 
 // ---------------- Lo que va suelto (desde la 7.0) ----------------
-// Calles libres: t.calles = [{ id, t: tipo, p: [[x, z]…], s?: sentido }], en metros desde el centro (js/libre/trazado.js). Lo que cuesta cada metro:
+// Calles libres: t.calles = [{ id, t: tipo, p: [[x, z]…], s?: sentido, n?, tr?: cómo se llama }], en metros desde el centro (js/libre/trazado.js).
+// Los nombres de las de casillas, en t.rotulos (js/pueblo-calles.js). Lo que cuesta cada metro:
 export const VIAS = { camino: 1, callejon: 1.4, calle: 2, ancha: 4, avenida: 6, paseo: 3, carretera: 4, plaza: 0.6 }; // de una plaza, cada metro cuadrado
 // Cuántas casillas hay de un tipo de calle, contando lo que miden las libres
 export const deTipo = (t, k) => (t.st[k] || []).length + (t.calles || []).reduce((a, c) => a + (c.t === k || (k === 'calle' && ['callejon', 'ancha', 'avenida'].includes(c.t)) ? Math.round(largo(eje(c)) / 5) : 0), 0);
@@ -357,7 +359,7 @@ function clean(t) {
   const st = {};
   for (const k of STREETS) { st[k] = []; for (const i of ints(t.st && t.st[k])) if (!occ[i]) { occ[i] = 1; st[k].push(i); claim(i); } }
   if (t.calles) { t.calles = (Array.isArray(t.calles) ? t.calles : []).filter(buenaVia); for (const c of t.calles) conNombre(c); for (const c of t.calles) for (const i of deCalle(c)) claim(i); if (!t.calles.length) delete t.calles; }
-  t.v = 4; t.objs = objs; t.st = st; t.land = land; t.agua = agua; t.via = [...new Set(ints(t.via))].filter((i) => !(parcelOf(i) in land));
+  t.v = 4; t.objs = objs; t.st = st; repasaNombres(t, limpiaNombre); t.land = land; t.agua = agua; t.via = [...new Set(ints(t.via))].filter((i) => !(parcelOf(i) in land));
   if (!t.campo || typeof t.campo !== 'object') t.campo = { k: FIELDS[0].id, s: 1 };
   t.plata = num(t.plata); t.total = num(t.total, t.plata); t.peak = num(t.peak); t.harvest = t.harvest || '';
   if (!lvById[t.dif]) t.dif = 'normal';
@@ -448,7 +450,8 @@ export function setDif(id) { const t = town(); if (!lvById[id] || t.dif === id) 
 // ---------------- Nombres de los edificios ----------------
 // Un edificio con nombre lo lleva en n. Se enseña tal como se escribe
 export const SITIO_MAX = 30;
-function conNombre(o) { if (o.n === undefined) return; const n = typeof o.n === 'string' ? tidy(o.n, SITIO_MAX) : ''; if (n) o.n = n; else delete o.n; }
+export const limpiaNombre = (n) => (typeof n === 'string' ? tidy(n, SITIO_MAX) : '');
+function conNombre(o) { if (o.n === undefined) return; const n = limpiaNombre(o.n); if (n) o.n = n; else delete o.n; }
 export const llamado = (o) => o.n || (byId[o.b] || byId[ERMITA]).name; // la ermita del campo no lleva b
 // k: número del edificio, o K_ERMITA. Sin nada escrito, se queda sin nombre
 export function ponNombre(t, k, n) { const o = k === K_ERMITA ? t.ermita : t.objs[k]; if (!o) return; o.n = String(n || ''); conNombre(o); saveTown(t); }
@@ -593,8 +596,8 @@ export function buyLand(t, list) {
   if (!l.length || cost > t.plata) return 0;
   const land = { ...t.land }; l.forEach((p, k) => { land[p] = landPrice(t, 1, k0 + k); });
   t.land = land; t.plata -= cost;
-  const m = cells(t), come = (t.via || []).filter((i) => parcelOf(i) in land);
-  t.via = t.via.filter((i) => !(parcelOf(i) in land)); t.st.camino = [...(t.st.camino || []), ...come.filter((i) => !m[i])];
+  const m = cells(t), come = (t.via || []).filter((i) => parcelOf(i) in land), antes = casillasDe(t.st);
+  t.via = t.via.filter((i) => !(parcelOf(i) in land)); t.st.camino = [...(t.st.camino || []), ...come.filter((i) => !m[i])]; heredaNombres(t, antes);
   saveTown(t); return cost;
 }
 // ¿Se quedaría algún edificio torcido con estas alturas? Devuelve los que no aguantan
@@ -665,4 +668,6 @@ export function planStreet(t, m, list, kind, erase = false) {
   if (erase) now = cost();
   return { good, bad, cost: now - base, st: Object.fromEntries(STREETS.map((k) => [k, [...st[k]]])) };
 }
-export function setStreets(t, st) { const d = stCost(st) - stCost(t.st); t.st = st; t.plata -= d; saveTown(t); return d; }
+// Los nombres van detrás: las casillas quitadas pierden el suyo y las que alargan una calle lo heredan. rot: los que había, al deshacer
+export function setStreets(t, st, rot) { const d = stCost(st) - stCost(t.st), antes = casillasDe(t.st); t.st = st; t.plata -= d; if (rot === undefined) { repasaNombres(t, limpiaNombre); heredaNombres(t, antes); } else if (rot) t.rotulos = rot; else delete t.rotulos; saveTown(t); return d; }
+const casillasDe = (st) => new Set(Object.values(st).flat());

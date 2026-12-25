@@ -1,5 +1,6 @@
 // Canciones de «Lo mío»: de cada una se guardan hasta tres fragmentos de unos nueve segundos, al mismo volumen que las
 // demás grabaciones de NurIA. Aquí se eligen los trozos, se igualan y se escriben; no hay nada de pantalla.
+import { enEste } from './util.js';
 export const DUR = 9, SR = 48000;   // segundos de cada fragmento; muestras por segundo
 const VOLUMEN = -17;                // LUFS (ITU-R BS.1770), como los fragmentos de ópera y zarzuela
 const respira = () => new Promise((r) => setTimeout(r));
@@ -233,7 +234,7 @@ export async function prepara(file) {
     else if ((seg || 1e9) > 780) throw new Error('dura demasiado');
   }
   let ab;
-  try { ab = await descodifica(buf || await file.arrayBuffer()); } catch (e) { throw new Error('formato que este móvil no puede leer'); }
+  try { ab = await descodifica(buf || await file.arrayBuffer()); } catch (e) { throw new Error(enEste('formato que este móvil no puede leer')); }
   buf = null;
   const ch = Array.from({ length: Math.min(2, ab.numberOfChannels) }, (_, i) => ab.getChannelData(i)), R = 4, m = new Float32Array(Math.floor(ab.length / R));
   for (const c of ch) for (let i = 0; i < m.length; i++) m[i] += (c[i * R] + c[i * R + 1] + c[i * R + 2] + c[i * R + 3]) / (R * ch.length);

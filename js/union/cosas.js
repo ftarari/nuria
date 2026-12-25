@@ -16,7 +16,7 @@ import * as caja from './caja.js';
 import * as T from './trozos.js';
 import * as I from './indice.js';
 import * as estantes from './estantes.js';
-import { queAparato } from './union.js';
+import { queAparato } from '../util.js';
 
 const lo = () => get('cosas', {}), pon = (x) => { const v = { ...lo(), ...x }; for (const k in v) if (v[k] === undefined) delete v[k]; set('cosas', v); };
 const llave = () => { const u = get('union', null); return u && !u.nuevo ? u.s : ''; };

@@ -12,6 +12,10 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '10.1', cosas: [
+    ['calle', 'Las calles, con su nombre', 'Tócalas en «Construir» para ponérselo. Sale en azulejo en la esquina.'],
+    ['gente', 'Los vecinos, cara a cara', 'Paseando, al hablar con alguien se le ve la cara mientras te cuenta.'],
+  ] },
   { v: '10.0', cosas: [
     ['pueblo', 'La misión de hoy del pueblo', 'Al cumplirla se abre una tienda o un servicio. Cada día, algo nuevo.'],
     ['gente', 'Treinta y dos vecinos', 'Hay que dar con ellos. Cada uno pide algo y, a cambio, abre un juego.'],

@@ -1,6 +1,7 @@
 // Aspecto de la app: paleta, claro u oscuro, tipografía, dibujo del azulejo y cantidad de movimiento.
 // Todo se aplica con atributos en <html>; los colores de cada paleta están en css/temas.css.
 import { settings } from './store.js';
+import { enEste } from './util.js';
 
 // [id, nombre, de dónde sale, colores de la muestra (principal, secundario, acento), color de la barra del móvil claro/oscuro]
 export const PALETAS = [
@@ -13,7 +14,7 @@ export const PALETAS = [
   ['buganvilla', 'Buganvilla', 'Rosa intenso', ['#A62A66', '#43203F', '#E3A352'], ['#FDF7FA', '#1F171A']],
   ['celuloide', 'Celuloide', 'Blanco y negro', ['#363B43', '#1F2328', '#BB9C60'], ['#FAF9F7', '#151A1F']],
 ];
-export const MODOS = [['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Como el móvil']];
+export const MODOS = [['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', enEste('Como el móvil')]];
 // [id, nombre, descripción, familia de los títulos, familia del texto]
 export const LETRAS = [
   ['clasica', 'Clásica', 'La de siempre en NurIA', 'Fraunces', 'Figtree'],

@@ -1,11 +1,11 @@
-// El coro del pueblo en la plaza, por Navidad: las gradas, el atril, la pancarta con su nombre y dónde va cada uno. Quien dirige lleva el compás de lo
-// que esté sonando y las voces se mecen con él. Quién canta está en js/coro/elenco.js, lo que suena, en js/coro/, y lo llama js/pueblo-fiestas.js.
+// El coro del pueblo en la plaza, por Navidad o cuando convoca un concierto la alcaldesa: las gradas, el atril, la pancarta con su nombre y dónde va cada uno. Quien dirige lleva el compás de lo
+// que esté sonando y las voces se mecen con él. Quién canta está en js/coro/elenco.js, lo que suena, en js/coro/, y lo llaman js/pueblo-fiestas.js y js/pueblo-actos.js.
 // Todo va en unidades del pueblo (0,1 = 1 m).
 import * as THREE from './lib/three.min.js';
 import { Builder } from './pueblo-modelos.js';
 import { esPlaza, eje, aContorno } from './libre/trazado.js';
 import { mide } from './libre/plazas.js';
-import { coro, publico, plantillas, FONDO, ALZA } from './coro/elenco.js';
+import { coro, publico, plantillas, ponEpoca, FONDO, ALZA } from './coro/elenco.js';
 import { gorroNoel, cuernosReno } from './coro/adornos.js';
 import { crearGradas } from './coro/gradas.js';
 import { abriga, PALMA } from './gente-fiestas.js';
@@ -44,10 +44,11 @@ function tablas(w, filas) { // las gradas y el atril
 }
 const POSTE = 0.42; // a qué altura va la pancarta
 function postes(w, zp) { const b = new Builder(52, 0); for (const s of [-1, 1]) { b.cyl(0.0045, 0.0055, POSTE, 8, (s * w) / 2, 0, zp, 0x6B4A2C, NO); b.sph(0.008, 10, 8, (s * w) / 2, POSTE + 0.004, zp, 0xE0B23C, NO); b.box(0.034, 0.008, 0.034, (s * w) / 2, 0, zp, 0x4A3220, NO); } return b.build(); }
-// La pancarta: tela granate con el nombre del coro y una rama de acebo a cada lado
-function rotula(lienzo, nombre) {
+// La pancarta: tela granate con el nombre del coro y, a cada lado, una rama de acebo o, si no es Navidad, dos corcheas
+function rotula(lienzo, nombre, noel) {
   const g = lienzo.getContext('2d'), W = lienzo.width, H = lienzo.height; g.fillStyle = '#7E1C2A'; g.fillRect(0, 0, W, H); g.strokeStyle = '#E0B23C'; g.lineWidth = 5; g.strokeRect(12, 12, W - 24, H - 24); let px = 92; const letra = () => { g.font = `600 ${px}px Fraunces, Georgia, serif`; }; letra(); while (px > 26 && g.measureText(nombre).width > W - 250) { px -= 3; letra(); }
   g.fillStyle = '#F8EFD9'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(nombre, W / 2, H / 2 + px * 0.04);
+  if (!noel) { g.fillStyle = g.strokeStyle = '#E0B23C'; g.lineWidth = 6; for (const s of [-1, 1]) { const x = W / 2 + s * (W / 2 - 78), y = H / 2; g.beginPath(); g.moveTo(x - 14, y + 26); g.lineTo(x - 14, y - 32); g.moveTo(x + 24, y + 18); g.lineTo(x + 24, y - 40); g.stroke(); g.beginPath(); g.moveTo(x - 17, y - 34); g.lineTo(x + 27, y - 43); g.lineTo(x + 27, y - 27); g.lineTo(x - 17, y - 18); g.fill(); for (const [a, b] of [[-26, 28], [12, 20]]) { g.beginPath(); g.ellipse(x + a, y + b, 14, 10, -0.35, 0, PI * 2); g.fill(); } } return; }
   const hoja = (a, largo) => { // una hoja de acebo, con sus puntas
     g.save(); g.rotate(a); g.fillStyle = '#2F7A48'; g.beginPath(); g.moveTo(0, 0); for (const s of [-1, 1]) { const P = [0.22, 0.46, 0.7, 1]; let x = 0; for (const p of s < 0 ? P : P.slice(0, 3).reverse().concat(0)) { const n = p === 1 || p === 0 ? 0 : s * largo * 0.25, m = (x + p) / 2; g.quadraticCurveTo(m * largo, s * largo * 0.1, p * largo, n); x = p; } }
     g.closePath(); g.fill(); g.strokeStyle = '#9CCB9F'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(4, 0); g.lineTo(largo * 0.86, 0); g.stroke(); g.restore();
@@ -56,9 +57,11 @@ function rotula(lienzo, nombre) {
 }
 
 // raiz: de dónde cuelga · mat: el material de los edificios · quieto: «Reducir animaciones» · avisa(): hay algo nuevo que dibujar
-export function crearCoro({ raiz, mat, quieto = false, avisa = () => {} }) {
+// noel: si va de Navidad
+export function crearCoro({ raiz, mat, quieto = false, avisa = () => {}, noel = true }) {
+  ponEpoca(noel);
   const grupo = new THREE.Group(), geo = {}; raiz.add(grupo); let C = null, L = [], hueco = null, nombre = '', ancho = 0.8, fondo = -0.5, suyo = [0, 0], lado = 1, compas = () => null, aplauso = 0, lienzo = null, tex = null, tela = null, telas = null, t = 0;
-  const da = (k, hace) => geo[k] || (geo[k] = hace()), pinta = () => { if (!lienzo) return; rotula(lienzo, nombre || 'El coro del pueblo'); tex.needsUpdate = true; };
+  const da = (k, hace) => geo[k] || (geo[k] = hace()), pinta = () => { if (!lienzo) return; rotula(lienzo, nombre || 'El coro del pueblo', noel); tex.needsUpdate = true; };
   const pon = (m) => { const me = new THREE.Mesh(m.geo, mat); me.castShadow = me.receiveShadow = true; grupo.add(me); };
   const gorro = (k, lado) => da(k + lado, () => ({ geo: k === 'reno' ? cuernosReno() : gorroNoel(lado) })).geo, gradas = crearGradas({ mat, gorros: gorro }); let nivel = 3, coral = null;
   return {
@@ -81,8 +84,8 @@ export function crearCoro({ raiz, mat, quieto = false, avisa = () => {} }) {
       if (!lienzo) { lienzo = document.createElement('canvas'); lienzo.width = 1024; lienzo.height = 160; tex = new THREE.CanvasTexture(lienzo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tela = new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0, side: THREE.DoubleSide }); if (document.fonts && document.fonts.load) document.fonts.load('600 60px Fraunces').then(pinta, () => {}); } pinta();
       telas = new THREE.Mesh(da(`l${w}`, () => ({ geo: new THREE.PlaneGeometry(w - 0.012, (w - 0.012) * (160 / 1024)) })).geo, tela); telas.position.set(0, POSTE - 0.012 - ((w - 0.012) * 160) / 2048, zp + 0.0005); telas.castShadow = true; grupo.add(telas);
       const va = (m, mas = {}) => { const [x, y, z] = alli(C, m.x, m.y, m.z), M = m.mira && alli(C, ...m.mira); let corona = null; if (m.tocado) { corona = new THREE.Mesh(gorro(m.tocado, m.x > 0 ? 1 : -1), mat); corona.userData.gorro = 1; } const o = { k: 'fcoro_' + m.k, n: m.n, v: m.v, x, y, z, a: C.a + m.a, ve: M && M.map((v) => v * 10), corona, canta: m.oye ? 0 : 1, ...mas }; G.push(o); L.push({ o, m, a: C.a + m.a, ve: o.ve }); };
-      for (const m of R.gente) va(m, m.k === 'directora' ? { callado: 'dirige el coro del pueblo.' } : { callado: 'canta en el coro del pueblo.' }); for (const m of publico(nivel, abriga)) va(m);
-      if (R.hueco) { suyo = [R.hueco.x, R.hueco.z]; lado = R.hueco.x < 0 ? -1 : 1; const [x, y, z] = alli(C, R.hueco.x, 0, R.hueco.z); hueco = { x, y, z, a: C.a + R.hueco.a, ve: alli(C, ...R.hueco.mira).map((v) => v * 10), gorro: gorro('noel', 1), mat }; }
+      for (const m of R.gente) va(m, m.k === 'directora' ? { callado: 'dirige el coro del pueblo.' } : { callado: 'canta en el coro del pueblo.' }); for (const m of publico(nivel, noel ? abriga : (v) => v)) va(m);
+      if (R.hueco) { suyo = [R.hueco.x, R.hueco.z]; lado = R.hueco.x < 0 ? -1 : 1; const [x, y, z] = alli(C, R.hueco.x, 0, R.hueco.z); hueco = { x, y, z, a: C.a + R.hueco.a, ve: alli(C, ...R.hueco.mira).map((v) => v * 10), gorro: noel ? gorro('noel', 1) : null, mat }; }
       const y = POSTE + 0.002, z = zp + 0.003, luz = (a, b, comba, k, junto = 1) => [alli(C, ...a), alli(C, ...b), comba, k, 0.3, junto], T = [-1, 0, 1].map((i) => luz([((i - 0.5) * w) / 3, y, z], [((i + 0.5) * w) / 3, y, z], 0.012, 4 * (i & 1))); for (const s of [-1, 1]) T.push(luz([(s * w) / 2, y, z], [(s * w) / 2, 0.03, z], 0, 0));
       return { gente: G, tramos: T, estorba: [[0, (zp + 0.03) / 2, R.ancho / 2 + 0.02, (0.03 - zp) / 2], [0, 0.19, 0.03, 0.05]] };
     },

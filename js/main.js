@@ -46,6 +46,7 @@ import { karaokeScreen, karaokeCreditos, karaokeAbierto, hayPianoBar, hojaKaraok
 import { alcance, CON_LECCIONES } from './solfeo/alcance.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 import { hayNovedades, ofreceNovedades, verNovedades } from './novedades.js';
+import { anexo, abre as abreAnexos, alCambiar } from './anexos.js';
 
 const app = $('#app');
 let leaveCurrent = null; // limpieza al salir de una pantalla
@@ -196,7 +197,7 @@ function route(dir = 'fade') {
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
     else if (CON_PUEBLO.test(r) && unido() && hayNube() && !sinUnion && (!union || union.falta())) esperaUnion(r);
     else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, lrow, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { juegos: () => go('juegos'), casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, volver: (f) => { screenBack = f; }, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, karaoke: () => alKaraoke('pueblo'), visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
-    app.dataset.ruta = curRoute();
+    app.dataset.ruta = curRoute(); if (anexo()) anexo().viste({ app, go, ruta: curRoute() });
     armBack(); visitas.llega(curRoute());
     if (contentWaiting()) setTimeout(putContent, 600);
     if (abierta && hayNovedades()) setTimeout(novedades, 600);
@@ -342,7 +343,7 @@ function home() {
   const favRowEl = favRow();
   if (favRowEl) w.append(favRowEl);
   // Accesos: el pueblo y la sala de música, a medias
-  w.append(h('div', { class: 'tiles' }, townTile(go), solfeoTile(go)));
+  w.append(h('div', { class: 'tiles' }, townTile(go), solfeoTile(go))); if (anexo()) anexo().inicio(w, go);
   fitHome(w);
 }
 // Aprieta el inicio por pasos (.t1 a .t5) hasta que cabe en la pantalla; se repite si cambia el alto (barra del navegador, aviso de arriba)
@@ -393,7 +394,7 @@ async function lookForNews() {
   await buscaVersion();
 }
 // El contenido nuevo solo se pone en las pantallas con pestañas. Si llega durante un juego o una lectura, espera a que termine
-const calm = () => !!app.querySelector(':scope>.tabbar') && $('#sheet').hidden;
+const calm = () => !!app.querySelector(':scope>.tabbar') && $('#sheet').hidden && !(anexo() && anexo().tapada);
 let putting = false;
 async function putContent() {
   if (putting || !contentWaiting() || !calm()) return;
@@ -1373,14 +1374,14 @@ async function credits() {
 // ---------------- Arranque ----------------
 async function boot() {
   applyTheme();
-  try { await loadContent(); }
+  const abriendo = abreAnexos(); try { await loadContent(); }
   catch (e) {
     app.innerHTML = '';
     app.append(h('div', { class: 'boot' }, h('div', { class: 'center' }, wordmark('big'), h('p', {}, 'No se ha podido cargar el contenido. Comprueba la conexión y vuelve a abrir la aplicación.'))));
     return;
   }
   // Las fotos y canciones de «Lo mío». Si el móvil tardara en abrirlas, no se le hace esperar
-  await Promise.race([mio.carga(), new Promise((ok) => setTimeout(ok, 1500))]);
+  await Promise.race([Promise.all([mio.carga(), abriendo]), new Promise((ok) => setTimeout(ok, 1500))]);
   // Como en una app: sin menú de «guardar imagen» al dejar el dedo pulsado
   document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input,textarea,a[href],.art-body')) e.preventDefault(); });
   initFavoritos({ layout, appbar, pager, sections: gameSections, name: (id) => exercise(id).name, icon: (id) => GAME_ICONS[id] || '',
@@ -1389,9 +1390,9 @@ async function boot() {
   empiezaMusica(toast);
   startNav();
   window.addEventListener('popstate', onPop);
-  route();
+  route(); alCambiar(() => { if (calm()) route('quieto'); });
   if (unido() && hayNube()) empiezaUnion().catch((e) => { sinUnion = true; console.warn('unión', e); });
-  offerInstall(curRoute, go, () => { abierta = true; if (!novedades(ofreceVisita)) ofreceVisita(); });
+  Promise.resolve(anexo() && anexo().luego()).then(() => offerInstall(curRoute, go, () => { abierta = true; if (!novedades(ofreceVisita)) ofreceVisita(); }));
   await initVersiones();
   if (navigator.storage && navigator.storage.persist) { try { await navigator.storage.persist(); } catch (e) {} }
   // Las imágenes, después: mientras la pantalla está descargando, Chrome recién abierto deja para luego la versión nueva

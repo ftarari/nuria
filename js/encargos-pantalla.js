@@ -18,6 +18,9 @@ import { SITIO, RUMOR, deQuien } from './mision-datos.js';
 import { conoce, conocidos, dondeEsta, alAire, porVer, tarea, cuando, el, al, PACO } from './mision.js';
 import * as E from './encargos.js';
 import * as Coro from './coro/encargo.js';
+import { crearAgenda, loDeHoy, ICONOS as ICONO_ACTO } from './agenda-pantalla.js';
+import { CLASES } from './actos.js';
+import { PELIS_DE } from './temas/programa.js';
 
 const trazo = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = {
@@ -57,15 +60,19 @@ export function resultadoJuego(id, gana) {
 }
 // Para la tarjeta del pueblo en Inicio
 export function resumen(t) {
-  const s = t.encargos || {}, l = Array.isArray(s.l) ? s.l : [], m = s.mis, f = Coro.fase(t); if (l.some((e) => e.e === 2) || f === 'gracias') return '¡Gracias, alcaldesa!'; if (f === 'busca') return 'Ha llegado una visita';
+  const s = t.encargos || {}, l = Array.isArray(s.l) ? s.l : [], m = s.mis, f = Coro.fase(t); if (l.some((e) => e.e === 2) || f === 'gracias') return '¡Gracias, alcaldesa!'; if (f === 'busca') return 'Ha llegado una visita'; const hoy = loDeHoy(t); if (hoy) return hoy;
   return !m || !m.h || m.h < dayKey() ? 'Misión de hoy' : l.length ? uno(l.length, 'encargo', 'encargos') : '';
 }
 
+// Lo que se dice al empezar un acto convocado por ella
+const AVISO = { verbena: () => 'Los farolillos ya están encendidos, y los vecinos van para la plaza.', concierto: () => 'El coro está en la plaza, y los vecinos ya cogen sitio.', partido: () => 'Los equipos saltan al campo, y la grada se está llenando.', peli: (a) => { const p = PELIS_DE(a.q); return `Apagan las luces${p ? ` para «${p.titulo}»` : ''}. Te han guardado un buen sitio.`; } };
+
 // ---------------- En el pueblo ----------------
 // pv: lo que presta la pantalla del pueblo: { root, tarjeta, abre: openTray, cierra: closeTray, cabeza: head, boton: act, coloca(id, sitio), calles(tipo), terreno(), catalogo(cat), pasea(en), deja(): deja el paseo,
-//   cabecera(pulso), concierto(): empieza el del coro en la plaza, nombreCoro(): para cambiárselo, juega(id), juegos(): a la lista de juegos, ir(q): que el personaje vaya a un sitio, entrar(k): si se puede entrar ahí, mini(id): la foto de un edificio, vista(), modo(), fondo(): lo que tapan por abajo los botones del pueblo, aPie(): { x, z, giro } o null }
+//   cabecera(pulso), concierto(): empieza el del coro en la plaza, nombreCoro(): para cambiárselo, juega(id), juegos(): a la lista de juegos, ir(q): que el personaje vaya a un sitio, entrar(k): si se puede entrar ahí, mini(id): la foto de un edificio, vista(), modo(), fondo(): lo que tapan por abajo los botones del pueblo, aPie(): { x, z, giro } o null,
+//   y para la Agenda (agenda-pantalla.js): va(q): que la lleve a algo de lo que hay hoy, construye(id): a poner ese edificio, avisa(): ha cambiado lo que hay convocado }
 export function crearDespacho(pv) {
-  const { root, tarjeta } = pv, chip = h('button', { class: 'en-chip', type: 'button', hidden: true }), sig = h('button', { class: 'en-sig', type: 'button', hidden: true }); root.append(chip, sig); tap(chip, () => abreDespacho(), 200); tap(sig, () => { const p = E.siguiente(E.alDia()); if (p.k === 'manana') abreDespacho(); else hace(p); }, 300);
+  const { root, tarjeta } = pv, agenda = crearAgenda(pv), chip = h('button', { class: 'en-chip', type: 'button', hidden: true }), sig = h('button', { class: 'en-sig', type: 'button', hidden: true }); root.append(chip, sig); tap(chip, () => abreDespacho('hoy'), 200); tap(sig, () => { const p = E.siguiente(E.alDia()); if (p.k === 'manana') abreDespacho('hoy'); else hace(p); }, 300);
   let cerrado = false, espera = 0, sube = null, estreno = null, dibujado = '', faseCoro = null;
   const ve = (fn) => { const v = pv.vista(); return v && fn(v); }, suelta = (q) => ve((v) => v.retiene && v.retiene(q, 0));
   // Una tarjeta abajo, con quien habla. Desde arriba, la vista sube para que no lo tape
@@ -163,8 +170,8 @@ export function crearDespacho(pv) {
   function filaElena(t) {
     const f = Coro.fase(t), ya = hayCoro(t); if (!ya && (!f || f === 'busca')) return null; const c = Coro.falta(t);
     if (!ya) { const b = h('button', { class: 'en-fila' + (f === 'gracias' ? ' lista' : ''), type: 'button' }, foto(ELENA, '', h('i', { class: f, html: SENAL[f] })), h('span', {}, h('b', {}, Coro.TITULO), h('small', {}, `Elena · ${f === 'gracias' ? 'quiere darte las gracias' : `Cuesta ${coinsTxt(E.precio(t, 'plaza'))}${c ? ` · te faltan ${num(c)}` : ''}`}`), pagaElena())); tap(b, () => { pv.cierra(); alLado(); luego(hablaElena, 550); }, 250); return h('div', { class: 'en-row' }, b); }
-    const ir = (ic, txt, fn, si) => { const b = h('button', { class: si ? 'btn small' : 'btn sec small', type: 'button', html: `${ic}<span>${txt}</span>` }); tap(b, () => { pv.cierra(); fn(); }, 250); return b; };
-    return h('div', { class: 'en-coro' }, foto(ELENA), h('span', {}, h('b', {}, Coro.nombre(t)), h('small', {}, Coro.canta(t) ? Coro.horario().dice : 'Vuelve a la plaza por Navidad'), Coro.canta(t) ? lasHoras() : null), h('div', { class: 'gt-acc' }, Coro.canta(t) ? ir(I.nota, alConcierto(), () => pv.concierto(), 1) : null, ir(I.lapiz, 'Cambiarle el nombre', () => pv.nombreCoro())));
+    const ir = (ic, txt, fn, si) => { const b = h('button', { class: si ? 'btn small' : 'btn sec small', type: 'button', html: `${ic}<span>${txt}</span>` }); tap(b, () => { pv.cierra(); fn(); }, 250); return b; }, ir2 = (ic, txt, fn) => { const b = h('button', { class: 'btn small', type: 'button', html: `${ic}<span>${txt}</span>` }); tap(b, fn, 250); return b; };
+    return h('div', { class: 'en-coro' }, foto(ELENA), h('span', {}, h('b', {}, Coro.nombre(t)), h('small', {}, Coro.canta(t) ? Coro.horario().dice : 'Vuelve a la plaza por Navidad, o cuando lo convoques'), Coro.canta(t) ? lasHoras() : null), h('div', { class: 'gt-acc' }, Coro.canta(t) ? ir(I.nota, alConcierto(), () => pv.concierto(), 1) : ir2(I.nota, 'Convocar un concierto', () => agenda.convoca({ k: 'concierto' })), ir(I.lapiz, 'Cambiarle el nombre', () => pv.nombreCoro())));
   }
 
   // Se ha entrado en un edificio (o, sin 3D, se ha llamado a su puerta)
@@ -237,7 +244,8 @@ export function crearDespacho(pv) {
     if (!get('encargosVisto', 0)) { bienvenida(); return; } acude();
   }
   const acude = () => { const c = cita; cita = null; if (!c) return false; if (c.q != null) { vaA(c.q); return true; } const e = E.estado(town()).l.find((x) => x.i === c.i); if (e) visita(e); return !!e; };
-  function abreDespacho() {
+  // en: la pestaña ('hoy', 'mes' o 'vecinos'); sin nada, la que ya esté abierta
+  function abreDespacho(en = null) {
     const t = E.alDia(), s = E.estado(t), r = E.rango(s.hechos), m = s.mis, p = pasos(t, E.siguiente(t)), van = conocidos(t), ver = new Set(porVer(t)), quien = h('div', { class: 'en-quien', 'aria-live': 'polite' }, h('p', {}, 'Toca a uno para saber de él.')), caras = h('div', { class: 'en-vecinos' });
     const ir = (txt, fn) => { const b = h('button', { class: 'btn sec small', type: 'button' }, txt); tap(b, () => { pv.cierra(); fn(); }, 250); return b; };
     // De cada vecino: quién es y qué quiere, si se le conoce; dónde está, si ya ha llegado; y si no, lo que se cuenta de él
@@ -253,12 +261,12 @@ export function crearDespacho(pv) {
     });
     const sigue = h('div', { class: 'en-ya' }, p.cara ? p.cara() : h('span', { class: 'en-foto en-med', html: p.k === 'manana' ? I.hecho : I.agenda }), h('span', {}, h('small', {}, p.k === 'manana' ? 'Hasta mañana' : 'Lo siguiente'), h('b', {}, p.tit), h('span', {}, p.sub))); if (p.boton) { const b = h('button', { class: 'btn', type: 'button' }, p.boton); tap(b, () => hace(p), 250); sigue.append(b); }
     const abre1 = m.abre && h('div', { class: 'en-abrira' }, pv.mini(m.abre), h('span', {}, h('b', {}, m.h ? `Se ha abierto ${el(m.abre)}` : `Al cumplirla se abre ${el(m.abre)}`), h('small', {}, m.h ? 'Mañana saldrá otra misión.' : deQuien(m.abre) >= 0 ? SITIO[deQuien(m.abre)].pista : RUMOR[m.abre] || '')));
-    pv.abre('despacho', [pv.cabeza('Agenda de la alcaldesa', esc(r.name)), h('div', { class: 'pv-scroll' }, sigue,
-      h('h4', {}, 'Misión de hoy del pueblo'), h('ul', { class: 'en-mis' }, ...m.l.map((x) => { const w = m.h ? { ok: true, n: 1 } : tarea(t, x); return h('li', { class: w.ok ? 'ok' : '' }, h('i', { html: w.ok ? I.hecho : '' }), h('span', {}, pideTarea(t, x)), w.n > 1 && !w.ok ? h('small', {}, `${w.v} de ${w.n}`) : null); })), abre1 || h('p', { class: 'pv-small' }, m.h ? 'Cumplida. Mañana saldrá otra.' : `Al cumplirla, ${coinsTxt(m.m)}.`),
-      h('h4', {}, 'Encargos'), hayCoro(t) ? null : filaElena(t), ...(s.l.length ? s.l.map((e) => fila(t, e)) : [h('p', { class: 'pv-small' }, !van.size ? 'Aún no conoces a nadie que te pida nada.' : E.quedanHoy(t) ? 'Ahora mismo nadie necesita nada.' : 'Por hoy está todo atendido. Mañana habrá más encargos.')]),
+    const mision = [h('h4', {}, 'Misión de hoy del pueblo'), h('ul', { class: 'en-mis' }, ...m.l.map((x) => { const w = m.h ? { ok: true, n: 1 } : tarea(t, x); return h('li', { class: w.ok ? 'ok' : '' }, h('i', { html: w.ok ? I.hecho : '' }), h('span', {}, pideTarea(t, x)), w.n > 1 && !w.ok ? h('small', {}, `${w.v} de ${w.n}`) : null); })), abre1 || h('p', { class: 'pv-small' }, m.h ? 'Cumplida. Mañana saldrá otra.' : `Al cumplirla, ${coinsTxt(m.m)}.`)];
+    const vecinos = () => [h('h4', {}, 'Encargos'), hayCoro(t) ? null : filaElena(t), ...(s.l.length ? s.l.map((e) => fila(t, e)) : [h('p', { class: 'pv-small' }, !van.size ? 'Aún no conoces a nadie que te pida nada.' : E.quedanHoy(t) ? 'Ahora mismo nadie necesita nada.' : 'Por hoy está todo atendido. Mañana habrá más encargos.')]),
       ...(hayCoro(t) ? [h('h4', {}, 'El coro'), filaElena(t)] : []),
       h('h4', {}, `Tus vecinos: conoces a ${van.size} de ${VECINOS.length}`), h('div', {}, caras, quien),
-      h('div', { class: 'en-rango' }, h('i', { html: I.medalla }), h('span', {}, h('b', {}, `${uno(s.hechos, 'encargo atendido', 'encargos atendidos')}`), h('span', { class: 'en-barra' }, h('i', { style: { width: `${r.hasta ? Math.round(((s.hechos - r.desde) / (r.hasta - r.desde)) * 100) : 100}%` } })), r.faltan ? h('small', {}, `Con ${r.faltan} más: «${r.sig}»`) : null)))]);
+      h('div', { class: 'en-rango' }, h('i', { html: I.medalla }), h('span', {}, h('b', {}, `${uno(s.hechos, 'encargo atendido', 'encargos atendidos')}`), h('span', { class: 'en-barra' }, h('i', { style: { width: `${r.hasta ? Math.round(((s.hechos - r.desde) / (r.hasta - r.desde)) * 100) : 100}%` } })), r.faltan ? h('small', {}, `Con ${r.faltan} más: «${r.sig}»`) : null))];
+    agenda.abre({ rango: esc(r.name), sigue, mision, vecinos, cuantos: s.l.length }, en);
   }
 
   // ---------- la primera vez ----------
@@ -273,7 +281,7 @@ export function crearDespacho(pv) {
   }
 
   return {
-    refresca, abre: abreDespacho, siguiente, llega, porConocer: (k) => { const t = town(), q = E.quien(t, k); return q >= 0 && !conoce(t, q); },
+    refresca, abre: () => abreDespacho('hoy'), siguiente, llega, porConocer: (k) => { const t = town(), q = E.quien(t, k); return q >= 0 && !conoce(t, q); },
     // Han tocado a ese vecino. true si tenía algo que decir
     toca(q) {
       if (q === ELENA) { if (!Coro.fase(town())) return false; if (pv.modo()) pv.cierra(); luego(hablaElena, 0); return true; }
@@ -282,6 +290,8 @@ export function crearDespacho(pv) {
     },
     // Han tocado al coro
     coro() { if (!Coro.canta(town())) return false; if (pv.modo()) pv.cierra(); luego(hablaCoro, 0); return true; },
+    // Empieza uno de los actos que ha convocado (actos.js)
+    empieza(a) { const c = CLASES[a.k], fin = () => {}; efecto('bien'); muestra({ nombre: c.empieza, texto: AVISO[a.k](a), foto: h('span', { class: 'en-foto g en-med', html: ICONO_ACTO[a.k] }), fin, acciones: [[I.ir, 'Ir', () => pv.va({ acto: a }), 1], ['', 'Luego', fin]] }); },
     // Se ha construido algo: ¿alguien tiene ya lo que pedía?
     mira() { const antes = E.cumplidos(town()).length, f = faseCoro, t = refresca(), l = E.cumplidos(t); if (f === 'sigue' && faseCoro === 'gracias') return 'Elena'; return l.length > antes ? E.vecinoDe(l[l.length - 1]).n : ''; },
     // Al entrar en la pantalla: si se vuelve de jugar, al mismo sitio y con quien lo pidió delante

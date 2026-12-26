@@ -18,7 +18,7 @@ export function fase(P, t) {
 // vista(): el pueblo en 3D (js/pueblo3d.js), o null · hora(): si toca cantar · mudo(): si no hay nada en el programa
 export function crearRonda({ vista, hora = () => true, mudo = () => false }) {
   let reloj = 0, canto = null, pieza = null, sorda = false, viene = false, suelta = false, sig = 0, lejos = 0, nivel = [0, 0, 18000], concierto = null, mal = 0, abierto = false;
-  const coro = () => { const v = vista(), f = v && v.fiestas, c = f && f.coro; return c && c.hay ? c : null; };
+  const coro = () => { const v = vista(), c = v && v.coro; return c && c.hay ? c : null; };
   // Cuánto se oye desde donde se está: volumen, lado y hercios
   function mide(c) {
     const v = vista().oye(), o = oyente(v), S = c.sitio, w = donde(o, S.x * 10, S.z * 10), dentro = o.pie && v.sitio && v.sitio.dentro;

@@ -46,7 +46,7 @@ export function paraElBelen(t) {
 // El centro de la plaza más grande, en metros, o null
 export function plazaMayor(t) { let m = null; for (const c of (t.calles || []).filter(esPlaza)) if (!m || mide(c).area > mide(m).area) m = c; return m && mide(m).c; }
 export function crearPlazas({ grupo, mat, fiesta = '' }) {
-  const navidad = /^(navidad|reyes)/.test(fiesta); let L = [], sig = null;
+  const navidad = /^(navidad|reyes)/.test(fiesta), centro = navidad || fiesta === 'aparte'; let L = [], sig = null;
   const quita = () => { for (const q of L) for (const k of ['lejos', 'cerca']) if (q[k]) { grupo.remove(q[k].m); q[k].m.geometry.dispose(); } L = []; };
   const malla = (r) => { const m = new THREE.Mesh(r.geo, mat); m.castShadow = m.receiveShadow = true; grupo.add(m); return { m, tris: r.tris, props: r.props }; };
   return {
@@ -55,7 +55,7 @@ export function crearPlazas({ grupo, mat, fiesta = '' }) {
     pon(t, viejas, suelo) {
       const P = (t.calles || []).filter(esPlaza); if (!P.length) { if (L.length) quita(); sig = null; return; }
       const puestos = t.objs.filter((o) => !o.L && dePlaza(byId[o.b])).map((o) => { const [w, d] = objDims(o), x = (o.x - N / 2) * 5, z = (o.y - N / 2) * 5; return plantaDe(o) || [[x, z + d * 5], [x + w * 5, z + d * 5], [x + w * 5, z], [x, z]]; }).filter((q) => P.some((c) => q.some((p) => aContorno(eje(c), p[0], p[1]) < 0)));
-      const belen = navidad ? paraElBelen(t) : null, s = JSON.stringify([t.calles, puestos, belen && belen.c.id, t.rel, t.st]); if (s === sig) return; sig = s; quita();
+      const belen = centro ? paraElBelen(t) : null, s = JSON.stringify([t.calles, puestos, belen && belen.c.id, t.rel, t.st]); if (s === sig) return; sig = s; quita();
       const ocupado = (x, z, r) => puestos.some((q) => aContorno([...q, q[0]], x, z) < r - 0.2);
       for (const c of P) { const e = eje(c), Q = adorna(belen && belen.c === c ? { ...c, f: 'belen' } : c, { calles: t.calles, viejas, ocupado }), m = mide(c); L.push({ c, e, b: cajaDe(e), Q, puestos: puestos.filter((q) => q.some((p) => aContorno(e, p[0], p[1]) < 0)).map((q) => [...q, q[0]]), x: m.c[0] * E, z: m.c[1] * E, r: Math.max(...e.map((p) => dist(p, m.c))) * E, suelo, lejos: malla(modela(c, Q, suelo, 1, navidad)), cerca: null, fino: null }); }
     },

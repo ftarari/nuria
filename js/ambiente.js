@@ -13,6 +13,7 @@ import { interior } from './ambiente-sitios.js';
 import { SALUDO } from './gente-tarjeta.js';
 import { crearBanda } from './ambiente-banda.js';
 import { crearSonidoCampo } from './temas/sonido-campo.js';
+import { anexo } from './anexos.js';
 
 const U = 10, PASO = 250, al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)], lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -35,6 +36,8 @@ const SUELTOS = { // archivos, volumen y, si salen de un sitio, de cuál
 };
 
 // ---------------- Voces ----------------
+// Las que trae un añadido (js/anexos.js), que no van en el paquete: sus claves son x0, x1…
+const aparte = (n) => { const a = anexo(); return a && a.voz ? a.voz(n) : null; };
 const FICHA = (p) => (p.mio && p.mio.f) || p.ficha || {}, EDAD = (p) => { const e = FICHA(p).edad; return e == null ? 1 : e; }, HOMBRE = (p) => FICHA(p).hombre > 0.5;
 // La voz de cada uno, siempre la misma, y con ella su acento: h2, hb, m2, ma y n2 sesean y las demás no (tools/ambiente/voces.json).
 // Los vecinos fijos la tienen escrita junto a su ficha. Los personajes creados en la app solo usan las que tienen grabadas sus frases
@@ -85,6 +88,7 @@ export function crearAmbiente({ vista, saludo }) {
   function trae(p, n) { // de qué paquete y cuál. Se guardan los últimos ya descomprimidos
     let q = clips.get(n); if (q) { q.t = performance.now(); return q.b; }
     if (n.startsWith('d:')) { const k = n.slice(2), c = CLIPS[k]; q = { t: performance.now(), b: fetch(`sonidos/${k}-${c[0]}.bin`).then((r) => { if (!r.ok) throw new Error(`${k}: ${r.status}`); return r.arrayBuffer(); }).then((b) => descomprime(ac, b.slice(CABECERA), c[2] ? 24000 : 32000)) }; clips.set(n, q); q.b.catch(() => clips.delete(n)); return q.b; }
+    const suya = p === 'voces' && !VOCES[n] && aparte(n); if (suya) { q = { t: performance.now(), b: descomprime(ac, suya, 24000) }; clips.set(n, q); q.b.catch(() => clips.delete(n)); return q.b; }
     const [de, largo] = (p === 'voces' ? VOCES : PUEBLO)[n]; q = { t: performance.now(), b: paquete(p).then((b) => descomprime(ac, b.slice(de, de + largo), p === 'voces' ? 24000 : 32000)) }; clips.set(n, q); q.b.catch(() => clips.delete(n)); return q.b;
   }
   function limpia() { const T = performance.now(); for (const [n, q] of clips) if (T - q.t > 45000 && !fondos.has(n)) clips.delete(n); }
@@ -124,12 +128,12 @@ export function crearAmbiente({ vista, saludo }) {
   // Lo que se dice al tocar a alguien. claves: saludos («dias», «adios_v»…) y frases de los personajes propios («p:3»)
   async function habla(p, claves) {
     if (!ac || !fuerza()) return; const v = voz(p), yo = ++turno; if (p.corro) calla(p.corro); ultimo = performance.now();
-    for (const k of claves) { const n = k.startsWith('p:') ? `p_${v}_${k.slice(2)}` : `s_${v}_${k}`; if (!VOCES[n] || yo !== turno) continue; const s = await toca('voces', n, () => (oido && oido.o.pie ? cerca(p) : [0.7, 0, 9000]), boca(p)); if (!s) return; await espera(s.dur * 1000 + 60); }
+    for (const k of claves) { const n = k.startsWith('p:') ? `p_${v}_${k.slice(2)}` : `s_${v}_${k}`; if ((!VOCES[n] && !aparte(n)) || yo !== turno) continue; const s = await toca('voces', n, () => (oido && oido.o.pie ? cerca(p) : [0.7, 0, 9000]), boca(p)); if (!s) return; await espera(s.dur * 1000 + 60); }
   }
   const trozo = () => SALUDO[saludo()];
   function saluda(p, nuevo) { // al cruzarse, sin que nadie lo toque
     const T = performance.now(); if (T - ultimo < 4500 || Math.hypot(p.x - oido.o.x, p.z - oido.o.z) > 9) return; ultimo = T;
-    const v = voz(p), k = trozo(), o = [k, k, nuevo ? `${k}_v` : 'buenas', nuevo ? 'adios_v' : 'luego', 'buenas'].filter((x) => VOCES[`s_${v}_${x}`]); if (o.length) toca('voces', `s_${v}_${una(o)}`, () => cerca(p), { hueco: 0.16 });
+    const v = voz(p), k = trozo(), o = [k, k, nuevo ? `${k}_v` : 'buenas', nuevo ? 'adios_v' : 'luego', 'buenas'].filter((x) => VOCES[`s_${v}_${x}`]); if (aparte(`s_${v}_x0`)) o.push('x0', 'x1', 'x0', 'x1', 'x0', 'x1'); if (o.length) toca('voces', `s_${v}_${una(o)}`, () => cerca(p), { hueco: 0.16 });
   }
   // Una charla: cada frase sale de quien la dice, que es quien mueve las manos (guion, en js/gente.js)
   const vale = (c) => { const m = oido.mes, h = { dias: 'm', tardes: 't', noches: 'n' }[trozo()], d = new Date().getDate(); return (!c.mes || c.mes.includes(m)) && (!c.hora || c.hora.includes(h)) && (!c.desde || d >= c.desde) && (!c.hasta || d <= c.hasta) && (!c.si || c.si.some((b) => plano.hay.has(b))); };

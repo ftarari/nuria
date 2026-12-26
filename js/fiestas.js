@@ -2,6 +2,7 @@
 // Aquí solo se decide cuál toca: lo que se ve está en js/pueblo-fiestas.js, js/pueblo-navidad.js, js/pueblo-reyes.js, js/pueblo-semana.js, js/pueblo-ferial.js y js/pueblo-romeria.js.
 import { get, set } from './store.js';
 import { town, ERMITA, iglesiaMayor } from './pueblo-datos.js';
+import { anexo } from './anexos.js';
 import { pascua, HERMANDADES, hermandad, deEseDia, porSemana } from './semana-santa.js';
 
 const dia = (a, m, d, h = 0) => new Date(a, m - 1, d, h), suma = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
@@ -32,9 +33,10 @@ export const elige = (e) => set('puebloFiesta', e);
 // ¿Le falta a este pueblo el edificio que pide esa fiesta?
 export const falta = (id) => { const p = porId[id] && porId[id].pide; if (!p) return false; const t = town(); return p === ERMITA ? !t.ermita : !iglesiaMayor(t); }; // vale cualquiera de las iglesias
 // Lo que se ve ahora en el pueblo. En Semana Santa lleva detrás la hermandad, y «montada» si ese día solo se ven sus pasos:
-// 'semana:verdes'. En la romería, hacia dónde va: 'romeria:baja' al pueblo y 'romeria:sube' a la ermita
-export const deHoy = (fecha = new Date()) => { const e = elegida(), f = e === 'auto' ? fiesta(fecha) : e === 'no' ? null : e; return !f || falta(f) ? null : f === 'semana' ? `semana:${quienSale(fecha).join(':')}` : f === 'romeria' ? `romeria:${haciaDonde(fecha)}` : f; };
-export const verDe = (id) => { const [f, , montada] = String(id).split(':'); return montada ? 'Ver los pasos' : porId[f] ? `Ver ${porId[f].ver}` : ''; };
+// 'semana:verdes'. En la romería, hacia dónde va: 'romeria:baja' al pueblo y 'romeria:sube' a la ermita. Con un añadido abierto (js/anexos.js),
+// 'aparte': manda él, haya lo que haya elegido
+export const deHoy = (fecha = new Date()) => { if (anexo()) return 'aparte'; const e = elegida(), f = e === 'auto' ? fiesta(fecha) : e === 'no' ? null : e; return !f || falta(f) ? null : f === 'semana' ? `semana:${quienSale(fecha).join(':')}` : f === 'romeria' ? `romeria:${haciaDonde(fecha)}` : f; };
+export const verDe = (id) => { if (id === 'aparte') return anexo() ? anexo().ver : ''; const [f, , montada] = String(id).split(':'); return montada ? 'Ver los pasos' : porId[f] ? `Ver ${porId[f].ver}` : ''; };
 // Elegida a mano, sale cada día una o siempre la misma
 export const saleSiempre = () => { const h = get('puebloHermandad', 'auto'); return hermandad(h) ? h : 'auto'; };
 export const eligeHermandad = (h) => set('puebloHermandad', h);
@@ -50,7 +52,7 @@ const hoySale = (fecha) => { const [id, montada] = quienSale(fecha), h = hermand
 const MES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'], pon = (d) => `${d.getDate()} de ${MES[d.getMonth()]}`;
 // Una frase con lo que hay puesto y hasta cuándo, para los ajustes
 export function explica(fecha = new Date()) {
-  const e = elegida(); if (e === 'no') return 'El pueblo no celebra ninguna fiesta.'; if (e !== 'auto') { const f = porId[e]; return falta(e) ? `${f.sin} En cuanto la construyas, empieza la fiesta.` : `${e === 'romeria' && romeriaElegida() === 'sube' ? f.otra.que : f.que} ${e === 'semana' ? `${hoySale(fecha)} ` : ''}Se queda así hasta que lo cambies.`; }
+  if (anexo()) return anexo().explica; const e = elegida(); if (e === 'no') return 'El pueblo no celebra ninguna fiesta.'; if (e !== 'auto') { const f = porId[e]; return falta(e) ? `${f.sin} En cuanto la construyas, empieza la fiesta.` : `${e === 'romeria' && romeriaElegida() === 'sube' ? f.otra.que : f.que} ${e === 'semana' ? `${hoySale(fecha)} ` : ''}Se queda así hasta que lo cambies.`; }
   const t = toca(fecha); if (t) { const u = new Date(t.fin - 1), hoy = u.getDate() === fecha.getDate() && u.getMonth() === fecha.getMonth(); return `Hoy toca ${t.f.nombre}, hasta ${hoy ? (t.fin.getHours() ? 'esta tarde' : 'esta noche') : `el ${pon(u)}`}. ${falta(t.f.id) ? t.f.sin : t.f.id === 'semana' ? hoySale(fecha) : t.f.que}`; }
   const s = proxima(fecha); return `Hoy no hay ninguna. La próxima es ${s.f.nombre}, desde el ${pon(s.de)}.${falta(s.f.id) ? ` ${s.f.sin}` : ''}`;
 }
@@ -61,8 +63,15 @@ function proxima(fecha) { const y = fecha.getFullYear(); let m = null; for (cons
 // El aviso al entrar en el pueblo, una vez por fiesta y año (en Semana Santa, una por hermandad), y otra si falta
 // el edificio que pide. Solo si la pone el calendario
 export function novedad(fecha = new Date()) {
-  const t = elegida() === 'auto' && toca(fecha); if (!t) return null; const no = falta(t.f.id), [h, montada] = t.f.id === 'semana' && !no ? quienSale(fecha) : [], k = `${t.f.id}-${t.a}${t.f.va ? `-${t.f.va}` : ''}${no ? '-falta' : h ? `-${h}${montada ? '-m' : ''}` : ''}`; if (get('puebloFiestaVista', '') === k) return null;
+  const t = !anexo() && elegida() === 'auto' && toca(fecha); if (!t) return null; const no = falta(t.f.id), [h, montada] = t.f.id === 'semana' && !no ? quienSale(fecha) : [], k = `${t.f.id}-${t.a}${t.f.va ? `-${t.f.va}` : ''}${no ? '-falta' : h ? `-${h}${montada ? '-m' : ''}` : ''}`; if (get('puebloFiestaVista', '') === k) return null;
   return { ...t.f, falta: no, aviso: h && !montada ? `${hermandad(h).dia}: ${hermandad(h).nombre}` : t.f.aviso, visto: () => set('puebloFiestaVista', k) };
 }
 // El Niño no está en el pesebre hasta la noche del 24
 export const haNacido = (fecha = new Date()) => { const m = fecha.getMonth(), d = fecha.getDate(); return m === 0 || (m === 11 && (d > 24 || (d === 24 && fecha.getHours() >= 20))) || fiesta(fecha) == null; };
+// Las próximas, para la Agenda, cada una con su día: { id, nombre, de, a, ya: si es ahora, falta }. La que se está celebrando va la primera
+export function lasQueVienen(fecha = new Date()) {
+  const y = fecha.getFullYear(), L = []; for (const f of VECES) for (const a of [y - 1, y, y + 1]) { const de = f.de(a), fin = f.a(a); if (fin > fecha) L.push({ id: f.id, nombre: f.va ? 'Vuelta de la romería' : f.nombre, que: f.que, sin: f.sin, pide: f.pide || null, falta: falta(f.id), de, a: fin, ya: de <= fecha }); }
+  return L.sort((p, q) => p.de - q.de).filter((f, i, l) => l.findIndex((g) => g.nombre === f.nombre) === i);
+}
+// Las que caen ese día, aunque sea unas horas
+export const enEseDia = (d) => { const de = dia(d.getFullYear(), d.getMonth() + 1, d.getDate()), a = suma(de, 1), y = d.getFullYear(); return VECES.flatMap((f) => [y - 1, y].filter((n) => f.de(n) < a && f.a(n) > de).map((n) => ({ id: f.id, nombre: f.va ? 'Vuelta de la romería' : f.nombre, de: f.de(n), a: f.a(n) }))); };

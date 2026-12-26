@@ -14,10 +14,11 @@ import { crearRomeria } from './pueblo-romeria.js';
 import { crearCoro } from './pueblo-coro.js';
 import { SEMANA, FERIA, ROMERIA } from './pueblo-colgaduras.js';
 import { haNacido } from './fiestas.js';
+import { anexo } from './anexos.js';
 import { paraElBelen, plazaMayor } from './pueblo-plazas.js';
 import { ELENCO } from './gente-fiestas.js';
 
-export const decorado = (id) => (!id ? null : id.startsWith('semana') ? SEMANA : id === 'feria' ? FERIA : id.startsWith('romeria') ? ROMERIA : NAVIDAD); // lo que se añade a los edificios (js/pueblo-modelos.js)
+export const decorado = (id) => (!id ? null : id === 'aparte' ? anexo() && anexo().adornos : id.startsWith('semana') ? SEMANA : id === 'feria' ? FERIA : id.startsWith('romeria') ? ROMERIA : NAVIDAD); // lo que se añade a los edificios (js/pueblo-modelos.js)
 const PI = Math.PI, NO = { noao: true };
 const ARCOS = [10, 16, 26, 36, 44, 44, 44], TRAMOS = [260, 420, 900, 1800, 3000, 3000, 3000]; // por nivel de calidad
 
@@ -50,7 +51,7 @@ const DE_FERIA = [
 // ---------------- Montaje ----------------
 // id: la fiesta · fx: dónde se cuelga · mat: material de los edificios · quieto: «Reducir animaciones»
 export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) {
-  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz); const [cual, hermandad, montada] = id.split(':'), santa = cual === 'semana', romeria = cual === 'romeria', ferial = cual === 'feria' ? crearFerial({ raiz, mat, quieto }) : null, motivos = ferial ? DE_FERIA : MOTIVOS, desfile = cual === 'reyes' ? crearCabalgata({ raiz, mat, quieto }) : santa ? crearProcesion({ raiz, mat, quieto, cual: hermandad, montada: !!montada }) : romeria ? crearRomeria({ raiz, mat, quieto, sube: hermandad === 'sube' }) : null; // desfile: la cabalgata, la procesión o la romería
+  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz); const [cual, hermandad, montada] = id.split(':'), santa = cual === 'semana', romeria = cual === 'romeria', ferial = cual === 'feria' ? crearFerial({ raiz, mat, quieto }) : cual === 'aparte' && anexo() ? anexo().recinto({ raiz, mat, quieto, avisa }) : null, motivos = ferial ? ferial.motivos || DE_FERIA : MOTIVOS, desfile = cual === 'reyes' ? crearCabalgata({ raiz, mat, quieto }) : santa ? crearProcesion({ raiz, mat, quieto, cual: hermandad, montada: !!montada }) : romeria ? crearRomeria({ raiz, mat, quieto, sube: hermandad === 'sube' }) : null; // desfile: la cabalgata, la procesión o la romería
   const coro = cual === 'navidad' || cual === 'reyes' ? crearCoro({ raiz, mat, quieto, avisa }) : null;
   const poste = (() => { const b = new Builder(80, 0); b.liso = true; b.box(0.03, 0.03, 0.03, 0, 0, 0, 0x3B3D40, NO); b.cyl(0.006, 0.009, 0.5, 6, 0, 0, 0, 0x3B3D40, NO); b.ico(0.011, 0, 0.505, 0, 0xB99A4A, NO); return b.build().geo; })();
   const { g: charcoG, m: charcoM } = crearCharco();
@@ -108,11 +109,11 @@ export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) 
   const estorba = (O, x, z, a, b) => { const [X, , Z] = alli(O, x, 0, z); bultos.push({ x: X, z: Z, c: Math.cos(O.a), n: Math.sin(O.a), a, b }); };
 
   return {
-    id, desfile, ferial, coro, get sitio() { return ferial ? ferial.sitio : sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i) || (!!ferial && ferial.tiene(i)), banda: () => (ferial ? ferial.banda() : desfile && desfile.hay ? desfile.banda() : null), choca: (x, z, r) => (desfile && desfile.choca(x, z, r)) || (ferial && ferial.choca(x, z, r)) || bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
+    id, desfile, ferial, coro, get sitio() { return ferial ? ferial.sitio : sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i) || (!!ferial && ferial.tiene(i)), banda: () => (ferial ? ferial.banda() : desfile && desfile.hay ? desfile.banda() : null), choca: (x, z, r) => (desfile && desfile.choca(x, z, r)) || (ferial && ferial.choca(x, z, r)) || bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }), toca: (rayo) => !!ferial && !!ferial.toca && ferial.toca(rayo), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
     // W: { t: el pueblo, recs, map, suelo(x, z) }. Devuelve { lamps, smoke, gente } para añadir a los del pueblo
     monta(W) { this.dbg = { W, raiz };
       const R = W.recs.filter((r) => byId[r.o.b].cat !== 'jardin' && byId[r.o.b].cat !== 'campo'); luces.empieza(); for (const m of figuras) raiz.remove(m); figuras = []; ocupa = new Set(); bultos = []; lamparas = []; humo = []; sitio = null; const gente = [];
-      if (!R.length) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente }; }
+      if (!R.length && !(ferial && ferial.siempre)) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente }; }
       let cx = 0, cz = 0; for (const r of R) { cx += r.x / R.length; cz += r.z / R.length; } const pl = R.find((r) => r.o.b === 'plaza'); const ma = pl ? null : plazaMayor(W.t); if (pl) { cx = pl.x; cz = pl.z; } else if (ma) { cx = ma[0] / 10; cz = ma[1] / 10; } this.dbg.c = [toCell(cx), toCell(cz)];
       if (romeria) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente: desfile.monta(W, cx, cz, [], nivel) }; } // va por el campo, de la ermita a la plaza o al revés
       if (santa) { // ni luces ni belén: la procesión, por delante de la iglesia de la que sale

@@ -157,6 +157,7 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
 .pv-flatmode .pv-flat-note{top:calc(76px + var(--safe-t));right:16px}
 .pv-flatmode .pv-modos{top:calc(122px + var(--safe-t))}
 .pv-flatmode .pv-flat,.pv-flatmode .en-chip,.pv-flatmode .pv-goal{top:calc(176px + var(--safe-t))}
+.pv-flatmode .en-sig{top:calc(230px + var(--safe-t))}
 .pv-flatmode.con-en .pv-goal{top:calc(230px + var(--safe-t))}
 .pv-flatmode .pa-sitio img,.pv-flatmode .pa-ir img{display:none}
 .pv-flatmode .pa-ir{padding-left:14px}

@@ -42,7 +42,7 @@ const arpa = (c) => { c.box(ORO2, 0.36, 0.14, 0.5, 0, 0, 0, { b: 0.03 }); c.cil(
 SITIOS.teatro = () => {
   const obra = hoy('funcion');
   return {
-    base: BY, foco: [0, 2.6], llega: 1.2, titulo: 'En el teatro', no: (h) => h.tipo !== 'puerta' && (h.n[1] < 0.5 || h.o[1] < 4), cristal: () => 0.34,
+    base: BY, foco: [0, 2.6], butaca: [0.7, -0.6, 0, -6.5], llega: 1.2, titulo: 'En el teatro', no: (h) => h.tipo !== 'puerta' && (h.n[1] < 0.5 || h.o[1] < 4), cristal: () => 0.34,
     salas: [
       { id: 'vestibulo', titulo: 'Vestíbulo del teatro', P: rect(-X, X, 1.75, 3.7), h: 3.95, techo: 'moldura', suelo: DAMERO, pared: mat(0xE9D7B4, 'papel2', 0.95), zoc: [mat(0x7A2E2A, 'marmol', 0.25), 1.05], filo: ORO2, claro: 0.44 },
       { id: 'sala', titulo: 'Patio de butacas', P: rect(-X, X, Z0, Z1), h: ALTO, techo: 'moldura', mTecho: MARFIL, suelo: MOQUETA, pared: CARMIN, zoc: [CAOBA, 1.1], filo: ORO2, claro: 0.3 },

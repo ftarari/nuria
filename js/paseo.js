@@ -7,6 +7,7 @@ import { byId, K_ERMITA, ERMITA } from './pueblo-datos.js';
 import { ponPalo, LEJOS } from './andar.js';
 import { metros } from './pueblo-accesos.js';
 import { dicho, SALUDO } from './gente-tarjeta.js';
+import { anexo } from './anexos.js';
 import { BANCO } from './visitas/pedidos.js';
 
 const AFINA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg>';
@@ -21,6 +22,7 @@ export const saludo = () => { const l = get('puebloLuz', 'auto'), x = l === 'noc
 const con = (n, t) => (n ? `${n}: «${t}»` : t);
 // Lo que contesta un vecino al tocarlo: [grabación, texto]
 function contesta(p) {
+  const suyo = anexo() && anexo().contesta(p); if (suyo) return suyo;
   const s = saludo(), k = SALUDO[s], nino = p && p.ficha && p.ficha.edad < 0.5;
   return una(nino ? [[k, `¡${s}!`], ['adios_v', '¡Adiós, vecina!'], ['adios_a', '¡Adiós, alcaldesa!'], ['hola', '¡Hola!']] : [[k, `¡${s}!`], [`${k}_v`, `${s}, vecina.`], [`${k}_a`, `${s}, alcaldesa.`], ['adios_a', '¡Adiós, alcaldesa!'], ['adios_v', '¡Adiós, vecina!'], k === 'noches' ? [k, `¡${s}!`] : ['paseo', '¿De paseo? ¡Buen día hace!'], ['dios', '¡Vaya usted con Dios!']]);
 }
@@ -29,12 +31,12 @@ function contesta(p) {
 // habla(persona, grabaciones): que se oiga lo que se lee
 // pide(n): si ese vecino quiere algo, lo atiende y devuelve true · en: { x, z, giro }, para seguir donde se dejó
 // hacia: { q, n, falta, tope }, el sitio al que iba desde arriba: sigue sola hasta él · puede(k): si ahí se puede entrar · aSitio(): abre la lista de sitios, y el elegido vuelve por ve(q, n, tope)
-// alLlegar(k): al entrar en un edificio de los que se visitan
+// alLlegar(k): al entrar en un edificio de los que se visitan · alSitio(q): ha llegado a donde la mandaba la Agenda, que entre sola
 // tarjeta: la de js/gente-tarjeta.js, para preguntar qué se pide · yo(): el personaje de Nuria (js/personajes-datos.js), para verla desde fuera
 // alAcabar(hacia): al dejar el paseo, con el sitio al que iba de camino, se eligiera como se eligiera
 // view: la vista del pueblo · casa: índice del edificio donde se vive (o -1) · ante: el edificio ante el que se empieza, si no es ese · titulo(txt): para la cabecera · desde: 'casa' si se sale por su puerta
 // coro: { dice(x, z): lo que pone el botón estando ahí, o '' si el coro queda lejos, toca(): al pulsarlo, habla(): al tocar al coro }
-export function pasear({ root, view, t, casa, desde, titulo, en = null, ante = -1, alEntrar, alAcabar, mio = null, suyo = '', pide = null, habla = null, afina = null, hacia = null, aSitio = null, puede = () => false, alLlegar = null, tarjeta = null, yo = () => null, coro = null }) {
+export function pasear({ root, view, t, casa, desde, titulo, en = null, ante = -1, alEntrar, alAcabar, mio = null, suyo = '', pide = null, habla = null, afina = null, hacia = null, aSitio = null, puede = () => false, alLlegar = null, alSitio = null, tarjeta = null, yo = () => null, coro = null }) {
   const palo = h('div', { class: 'cs-palo', 'aria-hidden': 'true' }, h('i', {})), entra = h('button', { class: 'pv-build', type: 'button', hidden: true, html: `${CASA}<span>Entrar en casa</span>` }), sube = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${ARRIBA}<span>Vista desde arriba</span>` });
   const letrero = h('button', { class: 'cs-letrero', type: 'button', hidden: true }), arr = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M12 19V6M6.500 11.500 12 6l5.500 5.500')}<span>Subir</span>` }), aba = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M12 5v13M6.500 12.500 12 18l5.500-5.500')}<span>Bajar</span>` }), calle = h('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${FLECHA('M11 4H5v16h6M20 12H10M16.500 8.500 20 12l-3.500 3.500')}<span>Salir a la calle</span>` }), mando = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: true }), sigue = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: true }), bDeja = h('button', { class: 'pv-harvest cs-deja', type: 'button' }, 'Dejarlo');
   const irA = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: !aSitio, html: `${SITIOS}<span>Ir a un sitio</span>` }), ya = h('button', { class: 'pv-harvest cs-anda', type: 'button', hidden: true, html: `${FLECHA('M5 6l6 6-6 6M12 6l6 6-6 6')}<span>Llegar ya</span>` });
@@ -86,7 +88,7 @@ export function pasear({ root, view, t, casa, desde, titulo, en = null, ante = -
   let ruta = null, fin = null, puerta = null; const yendo = () => !!ruta && e().ruta === ruta, A = (p) => Math.hypot(p[0] - e().x, p[1] - e().z);
   const boton = (svg, t) => { if (sigue.textContent !== t) sigue.innerHTML = `${svg}<span>${t}</span>`; sigue.hidden = false; };
   function camina() { const r = view.camina(hacia.q); if (!r) { toast('Desde aquí no hay paso. Prueba por otra calle.'); return; } ruta = r.ruta; fin = r.fin; hacia.falta = r.falta; if (!ruta) llega(); mira(); }
-  function llega() { const { q, n, falta, tope = 4 } = hacia; hacia = null; titulo(A_PIE); toast(falta > tope ? 'Más cerca no se puede llegar.' : n ? `Has llegado a ${n}.` : 'Has llegado.', 2400); if (falta <= tope && puede(q.k)) puerta = q.k; }
+  function llega() { const { q, n, falta, tope = 4 } = hacia; hacia = null; titulo(A_PIE); if (q.entra && falta <= tope && alSitio && alSitio(q)) return; toast(falta > tope ? 'Más cerca no se puede llegar.' : n ? `Has llegado a ${n}.` : 'Has llegado.', 2400); if (falta <= tope && puede(q.k)) puerta = q.k; }
   function camino() {
     if (hacia && yendo()) { let m = 0, p = [e().x, e().z]; for (const q of ruta) { m += Math.hypot(q[0] - p[0], q[1] - p[1]); p = q; } m = Math.max(1, Math.round(m * 10)); titulo(hacia.n ? `${metros(m)} · ${hacia.n}` : `Faltan ${metros(m)}`); via = null; sigue.hidden = true; ya.hidden = m < 15; return; }
     ya.hidden = true;

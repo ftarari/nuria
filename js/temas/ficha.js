@@ -71,6 +71,6 @@ export function crearFichas({ raiz, vista, cierra, abre, pasea = null }) {
   return {
     // o: el edificio · k: cuál es. Devuelve lo que se pone en su ficha, o nada
     de(o, k) { return DE[o.b] ? DE[o.b](k, o) : []; },
-    suelta: acaba,
+    grada, suelta: acaba,
   };
 }

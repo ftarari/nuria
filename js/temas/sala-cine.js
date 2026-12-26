@@ -1,4 +1,5 @@
 // El cine de sala por dentro: vestíbulo con taquilla, ambigú y carteles, y la sala de butacas, con la película del día en la pantalla (js/visitas/ explica cómo se monta un interior).
+import { enMarcha } from '../actos.js';
 import * as THREE from '../lib/three.min.js';
 import { mat, madera, M, Taller } from '../casa-taller.js';
 import { SITIOS, DAMERO } from '../visitas/sitios.js';
@@ -18,13 +19,14 @@ import { IZQ, DER, ATRAS, GRANA, GRANA2, CAOBA, NEGRO, LUZ_CALIDA, quieto, veces
 const PI = Math.PI, X = 5.45, Z0 = -9, Z1 = 1.75, ALTO = 7.4, VERDE = mat(0x2F5A55, 'estuco', 0.85), VERDE2 = mat(0x24453F, 'tela', 0.95), CREMA = mat(0xEFE3C8, 'estuco', 0.9), ROSA = mat(0x86A892, 'marmol', 0.25), MOQUETA = mat(0x5B1D28, 'tela', 0.98);
 OFICIOS.acomodador = { h: 1, ropa: [['traje_chaq', 0x7B2430, 0xD9AE57], ['traje_pant', 0x2A2A32], ['zapato', 0x1E1A18], ['gorra', 0x7B2430, 0xD9AE57]] }; OFICIOS.taquillera = { h: 0, ropa: [['blusa_f', 0xF1EEE6, 0xF1EEE6], ['rebeca', 0x7B2430], ['falda_midi', 0x33343C], ['mocasin', 0x1E1A18]] };
 
+const convocada = () => { const a = enMarcha(new Date(), 'peli'); return a && a.s === 'cine' ? a : null; }; // la película que haya convocado la alcaldesa en la Agenda para ahora
 const PANT = { w: 6.4, h: 4.8, x: 0, y: 0.3 + 1.35 + 2.4, z: -8.56 };
 // Ambigú: la máquina de palomitas
 const palomitas = (c) => { const R = mat(0xB3262B, 'liso', 0.3); c.box(R, 0.56, 0.2, 0.44, 0, 0, 0, { b: 0.01 }); for (const x of [-1, 1]) for (const z of [-1, 1]) c.box(ORO, 0.025, 0.5, 0.025, x * 0.265, 0.2, z * 0.205, { b: 0 }); c.box(R, 0.6, 0.1, 0.48, 0, 0.7, 0, { b: 0.012 }); c.torno(R, [[0.24, 0], [0.12, 0.1], [0, 0.12]], 0, 0.8, 0, { seg: 10 }); veces(46, (i) => { const a = i * 2.4, r = 0.2 * Math.sqrt((i % 23) / 23); c.esf(mat(i % 3 ? 0xF7E7B0 : 0xFBF4DC, 'liso', 0.9), 0.036, Math.cos(a) * r * 1.15, 0.22 + (i % 5) * 0.03 * (1.2 - r * 3), Math.sin(a) * r * 0.9, { n: 3, seg: 5 }); }); c.cil(M.plata, 0.1, 0.07, 0.1, 0.05, 0.52, 0, { seg: 12 }); c.box(LUZ_CALIDA, 0.4, 0.015, 0.05, 0, 0.685, 0.1, { b: 0 }); };
 const cucurucho = (c, x, y, z, k) => { c.cil(mat(k % 2 ? 0xF3EAD6 : 0xC23A34, 'liso', 0.9), 0.02, 0.05, 0.13, x, y, z, { seg: 8, b: 0 }); veces(4, (i) => c.esf(mat(0xFBF0C8, 'liso', 0.9), 0.022, x + Math.cos(i * 1.7) * 0.025, y + 0.14, z + Math.sin(i * 1.7) * 0.025, { n: 3, seg: 5 })); };
 
 SITIOS.cine = () => ({
-  base: 0.3, foco: [0, 2.2], llega: 1.3, titulo: 'En el cine', no: (h) => h.tipo === 'cristal' || h.n[1] < 0.5, cristal: () => 0.34,
+  base: 0.3, foco: [0, 2.2], butaca: [0, -0.6, 0, -8.4], llega: 1.3, titulo: 'En el cine', no: (h) => h.tipo === 'cristal' || h.n[1] < 0.5, cristal: () => 0.34,
   salas: [
     { id: 'vestibulo', titulo: 'Vestíbulo del cine', P: [[-6.1, 2.1], [6.1, 2.1], [6.1, 4.25], [5.35, 5.05], [-5.35, 5.05], [-6.1, 4.25]], h: 3.9, techo: 'moldura', suelo: DAMERO, pared: CREMA, zoc: [ROSA, 1.15], filo: ORO2, claro: 0.42 },
     { id: 'sala', titulo: 'Sala del cine', P: rect(-X, X, Z0, Z1), h: ALTO, techo: 'moldura', mTecho: mat(0xD9C7A2, 'estuco', 0.95), suelo: MOQUETA, pared: VERDE, zoc: [CAOBA, 1.2], filo: ORO2, claro: 0.17 },
@@ -86,7 +88,7 @@ SITIOS.cine = () => ({
     k.pon((c) => { veces(3, (i) => c.torno(i % 2 ? ORO : LUZ_CALIDA, [[0, 0], [0.95 - i * 0.26, 0.01], [0.98 - i * 0.26, 0.09], [0, 0.09]], 0, -0.12 - i * 0.09, 0, { seg: 26 })); veces(8, (i) => { const a = (i / 8) * 2 * PI; c.box(ORO2, 0.04, 0.04, 0.6, Math.sin(a) * 1.25, -0.06, Math.cos(a) * 1.25, { ry: a, b: 0 }); }); }, 0, 3.55, 0, { y: 3.9, libre: 1 }); k.luz(0, 3.4, 3.6, 1.6); k.luz(-4.4, 2.9, 4, 0.8); k.luz(4.4, 2.9, 4, 0.8); k.pon('reloj_cocina', 0, 5.03, ATRAS, { y: 3.1, o: 'verde', libre: 1 });
 
     // ---------- Quién hay ----------
-    k.gente({ papel: 'acomodador', x: -4.2, z: 0.95, giro: 2.4, hace: 'de pie', dice: 'cine' }); [18, 19, 24, 38, 45, 60, 61, 74, 88, 90].forEach((n, i) => k.gente({ papel: ['vecina', 'vecino', 'mayor', 'vecina', 'nino', 'vecino', 'vecina', 'abuela', 'vecino', 'vecina'][i], sienta: n, hace: 'sentado', dice: 'cine' }));
+    k.gente({ papel: 'acomodador', x: -4.2, z: 0.95, giro: 2.4, hace: 'de pie', dice: 'cine' }); [18, 19, 24, 38, 45, 60, 61, 74, 88, 90, ...(convocada() ? [4, 9, 12, 27, 31, 34, 41, 50, 54, 67, 71, 81, 84, 97, 101] : [])].forEach((n, i) => k.gente({ papel: ['vecina', 'vecino', 'mayor', 'vecina', 'nino', 'vecino', 'vecina', 'abuela', 'vecino', 'vecina'][i % 10], sienta: n, hace: 'sentado', dice: 'cine' }));
     VOCES.cine = ['¡Chist! Que ya ha empezado.', `Hoy echan «${peli.titulo}». Ya la he visto tres veces.`, 'Siéntese donde quiera, alcaldesa, que hay sitio.', 'Desde el centro es donde mejor se ve.', '¿Ha traído pipas? Pues no haga ruido.']; VOCES.taquilla = [`Hoy, «${peli.titulo}». ¿Cuántas quiere?`, 'Para usted, alcaldesa, la entrada es gratis.', 'Mañana cambiamos de película.', 'La sala, por cualquiera de las dos cortinas.']; VOCES.ambigu = ['¿Dulces o saladas?', 'Las palomitas, recién hechas.', '¿Le pongo un cucurucho de pipas?', 'Dentro no se puede fumar, pero comer, sí.'];
 
     // ---------- La película ----------
@@ -95,13 +97,14 @@ SITIOS.cine = () => ({
     const a = PANT.y - 2.4, b = PANT.y + 2.4, zp = PANT.z + 0.05, ojo = [-0.45, b0 + 6.06, Z1 - 0.1], E = [[-3.2, a, zp], [3.2, a, zp], [3.2, b, zp], [-3.2, b, zp]], haz = resplandor(k, E.map((e, i) => [[ojo, ojo, E[(i + 1) % 4], e], [0.075, 0.075, 0, 0]]), 5);
     const Y = b0 + 0.02, luz = resplandor(k, [[[[-X + 0.02, Y, -7.65], [X - 0.02, Y, -7.65], [X - 0.02, Y, 1.6], [-X + 0.02, Y, 1.6]], [0.62, 0.62, 0.04, 0.04]], [[[-X + 0.2, b0, -7.9], [-X + 0.2, b0 + ALTO, -7.9], [-X + 0.2, b0 + ALTO, 1.6], [-X + 0.2, b0, 1.6]], [0.62, 0.62, 0.04, 0.04]], [[[X - 0.2, b0, -7.9], [X - 0.2, b0 + ALTO, -7.9], [X - 0.2, b0 + ALTO, 1.6], [X - 0.2, b0, 1.6]], [0.62, 0.62, 0.04, 0.04]], [[[-X, b0 + ALTO - 0.55, -7.9], [X, b0 + ALTO - 0.55, -7.9], [X, b0 + ALTO - 0.55, 1.6], [-X, b0 + ALTO - 0.55, 1.6]], [0.45, 0.45, 0.03, 0.03]]], 8);
     const mini = document.createElement('canvas'); mini.width = 8; mini.height = 6; const mg = mini.getContext('2d', { willReadFrequently: true }); let abre = quieto() ? 1 : 0, clar = 0, meta = 0.15, mide = 0; const corre = () => { const e = abre * abre * (3 - 2 * abre); for (const m of telon) m.scale.x = m.userData.s * -(1 - 0.86 * e); }; corre(); haz.visible = luz.visible = false;
+    let vigila = 2, suya = null; // si empieza la que ha convocado la alcaldesa estando dentro, se cambia
     // La que se elige mirando de cerca es la que sigue en la pantalla. Una propia (mia.js) se queda puesta hasta que se cambie
     function mira(p) { abreVisor({ que: 'peli', id: p.id, alElegir: (id) => { const m = mia(), q = m && m.id === id ? m : PELIS_DE(id); if (q && q === m) ponMia('peli'); else quitaMia('peli'); if (P0.p && q) P0.p.pon(q); } }); }
     return {
       paso(dt, yo) {
         if (!yo.dentro) { if (P0.p) { P0.p.suelta(); P0.p = null; tela.material.map = null; tela.material.color.set(0x57534C); tela.material.needsUpdate = true; haz.visible = luz.visible = false; abre = quieto() ? 1 : 0; corre(); dejaOir(1); LUZ.uTenue.value = 1; } return false; }
-        const den = yo.z < 1.92; dejaOir(den ? 0.05 : 0.35); { const o = den && P0.p && P0.p.fase !== 'rotulo' && !quieto() ? 0.4 : 1, u = LUZ.uTenue; u.value += Math.max(-dt * 0.3, Math.min(dt * 0.9, o - u.value)); } if (!P0.p) { P0.p = crearProyector({ peli: hoy('peli'), quieto: quieto() }); tela.material.map = P0.p.tex; tela.material.color.set(0xFFFFFF); tela.material.needsUpdate = true; haz.visible = luz.visible = true; }
-        P0.p.paso(dt, den ? 0.95 : 0.2); if (abre < 1 && P0.p.fase) { abre = Math.min(1, abre + dt / 5); corre(); }
+        const den = yo.z < 1.92; dejaOir(den ? 0.05 : 0.35); { const o = den && P0.p && P0.p.fase !== 'rotulo' && !quieto() ? 0.4 : 1, u = LUZ.uTenue; u.value += Math.max(-dt * 0.3, Math.min(dt * 0.9, o - u.value)); } if (!P0.p) { P0.p = crearProyector({ peli: hoy('peli'), quieto: quieto() }); suya = (convocada() || {}).id; tela.material.map = P0.p.tex; tela.material.color.set(0xFFFFFF); tela.material.needsUpdate = true; haz.visible = luz.visible = true; }
+        if ((vigila -= dt) < 0) { vigila = 2; const a = convocada(); if (a && a.id !== suya) { suya = a.id; P0.p.pon(PELIS_DE(a.q)); } } P0.p.paso(dt, den ? 0.95 : 0.2); if (abre < 1 && P0.p.fase) { abre = Math.min(1, abre + dt / 5); corre(); }
         if ((mide -= dt) < 0) { mide = 0.09; mg.drawImage(P0.p.tex.image, 0, 0, 8, 6); const d = mg.getImageData(0, 0, 8, 6).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; meta = 0.04 + (s / (48 * 765)) * 0.6; } clar += (meta - clar) * Math.min(1, dt * 14); luz.material.color.setRGB(clar * 0.34 * abre, clar * 0.33 * abre, clar * 0.31 * abre); haz.material.color.setScalar((0.5 + clar) * abre); return true;
       },
       toca: toca(tocables), get proyector() { return P0.p; },

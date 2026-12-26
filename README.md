@@ -193,6 +193,19 @@ Lo abierto se guarda en `abiertos`, va en la copia de seguridad y se junta entre
 los abre de golpe, y se puede volver atrás. El karaoke de la Sala de música también
 está cerrado hasta que haya un piano bar en alguno de los pueblos, o con ese mismo ajuste (`js/karaoke/entrada.js`).
 
+### La Agenda
+
+La Agenda (`js/agenda-pantalla.js`; lo que dice, en `js/agenda.js`) tiene tres pestañas: «Hoy», con la misión, los encargos y lo que hay en el pueblo
+(la película, la función, la exposición, el partido, el coro, las fiestas); «Calendario», con el mes, los días que faltan para cada fiesta y el
+edificio que pide; y «Vecinos». Con «Ir», su personaje va andando y, al llegar, entra (`entraSola`, en `js/pueblo.js`) y en el cine y el teatro se sienta
+en una butaca libre (`butaca`, en `js/visitas/visitas.js` y en cada sala).
+
+En «Convocar algo» se eligen el día y la hora de una verbena, un concierto, una película o un partido. Las reglas están en `js/actos.js` y se guardan en cada
+pueblo (`encargos.actos`), van en la copia de seguridad y se juntan entre aparatos. Mientras dura uno, manda en lo que echan el cine y el campo
+(`js/temas/programa.js`) y `js/pueblo-actos.js` lo monta en el pueblo: busca sitio para la verbena en la plaza donde más hueco haya, saca al coro
+fuera de Navidad (sin gorros ni villancicos) y pone los sitios a los que acuden los vecinos (`acude`, en `js/gente.js`). No cuesta ni da
+monedas. La app no puede avisar estando cerrada: al abrirla, si hay algo en marcha, lo dice.
+
 ### Fiestas
 
 El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),

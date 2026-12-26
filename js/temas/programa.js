@@ -1,15 +1,18 @@
 // Qué toca hoy en el pueblo: si hay partido, qué película echan, qué se representa en el teatro y qué exposición hay en el museo.
-// Lo decide la fecha, igual para todos; en la ficha de cada edificio se puede cambiar, y el cambio vale para ese día.
+// Lo decide la fecha, igual para todos; en la ficha de cada edificio se puede cambiar, y el cambio vale para ese día. Mientras dura una película o un
+// partido que ha convocado la alcaldesa (js/actos.js), manda lo convocado, salvo que se cambie después a mano.
 import { get, set } from '../store.js';
 import { crearPartido } from './partido.js';
 import { PELIS, FUNCIONES, EXPOS } from './cartelera.js';
 import { miaEn, quitaMia } from './mia.js';
+import { enMarcha } from '../actos.js';
 
 const cl = (f) => `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, '0')}-${String(f.getDate()).padStart(2, '0')}`;
 export const numeroDeDia = (f = new Date()) => Math.floor(Date.UTC(f.getFullYear(), f.getMonth(), f.getDate()) / 864e5);
-// Lo elegido a mano para hoy: { d: día, partido, peli, funcion, expo }
-const elegido = (f = new Date()) => { const e = get('temasHoy', null); return e && e.d === cl(f) ? e : { d: cl(f) }; };
-export const elige = (que, v) => { quitaMia(que); set('temasHoy', { ...elegido(), [que]: v }); };
+// Lo elegido a mano para hoy: { d: día, partido, peli, funcion, expo, y en t, cuándo se eligió cada cosa }
+const aMano = (f = new Date()) => { const e = get('temasHoy', null); return e && e.d === cl(f) ? e : { d: cl(f) }; };
+export const elige = (que, v) => { quitaMia(que); const e = aMano(); set('temasHoy', { ...e, [que]: v, t: { ...e.t, [que]: Date.now() } }); };
+const elegido = (f = new Date()) => { const e = aMano(f), a = enMarcha(f), que = !a ? null : a.k === 'partido' ? 'partido' : a.k === 'peli' ? (a.s === 'cine' ? 'peli' : 'verano') : null; return !que || ((e.t && e.t[que]) || 0) > +a.de + 60000 ? e : { ...e, [que]: a.k === 'partido' ? true : a.q }; };
 // De una lista, el que toca: el elegido hoy o el que sale por fecha. cada: cuántos días dura · mas: cuántos va por delante
 export function toca(lista, que, cada = 1, mas = 0, f = new Date()) { const e = elegido(f)[que], i = e ? lista.findIndex((x) => x.id === e) : -1; return lista[((i < 0 ? Math.floor(numeroDeDia(f) / cada) : i) + mas) % lista.length]; }
 export const esElegido = (que) => elegido()[que] != null;

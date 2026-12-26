@@ -1,0 +1,98 @@
+/* La Agenda por dentro: hoy, el calendario y convocar un acto (js/agenda-pantalla.js). Lo de los encargos y los vecinos está en encargos.css */
+.pv-tray.m-despacho{max-height:min(80dvh,720px,calc(100dvh - 142px))}
+.pv-flatmode .pv-tray.m-despacho{max-height:min(80dvh,720px,calc(100dvh - 196px))}
+.m-despacho .pv-scroll{padding-bottom:4px}
+.ag-tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:12px 0 2px;padding:4px;border-radius:999px;background:rgb(var(--ink-rgb,30 40 60)/.07)}
+.ag-tabs button{display:flex;align-items:center;justify-content:center;gap:7px;min-width:0;min-height:44px;padding:0 6px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:700 .98rem/1 var(--sans);transition:background .2s,color .2s}
+.ag-tabs button.on{background:var(--paper);color:var(--green);box-shadow:0 1px 5px rgba(20,28,50,.16)}
+.ag-tabs em{min-width:21px;height:21px;padding:0 5px;border-radius:999px;background:#F2B632;color:#3A2A06;font:700 .8rem/21px var(--sans);font-style:normal;text-align:center}
+.ag-fecha{margin:4px 2px 10px;font-family:var(--serif,Fraunces,serif);font-size:1.3rem;line-height:1.2;font-weight:600;color:var(--ink)}
+.ag-nada{margin:4px 0 10px;text-align:left}
+
+/* una fila: el cartel o el icono, qué es y «Ir» */
+.ag-lista{display:grid}
+.ag-fila{display:flex;align-items:center;gap:12px;min-height:66px;padding:9px 0;border-top:1px solid var(--line)}
+.ag-fila:first-child{border-top:0}
+.ag-txt{flex:1;min-width:0}
+.ag-txt b{display:block;font-size:1.04rem;line-height:1.22;overflow-wrap:break-word}
+.ag-txt small{display:block;margin-top:2px;font-size:.9rem;line-height:1.32;color:var(--muted)}
+.ag-fila .co-horas{margin-top:6px;gap:4px;flex-wrap:nowrap}
+.ag-fila .co-horas span{padding:2px 7px;font-size:.84rem;white-space:nowrap}
+.ag-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--green-soft);color:var(--green);font-style:normal}
+.ag-ic svg{width:24px;height:24px}
+.ag-ic.fiesta,.ag-ic.verbena{background:var(--gold-soft);color:var(--gold-ink,var(--gold))}
+.ag-cartel{flex:none;width:44px;height:66px;border-radius:5px;background:var(--gold-soft);box-shadow:0 1px 4px rgba(20,28,50,.3)}
+.btn.ag-ir{flex:none;width:auto;min-width:58px;min-height:46px;padding:0 16px;border-radius:999px}
+.ag-x{border-radius:50%}
+.ag-fila.ya .ag-txt small:first-of-type{color:var(--green);font-weight:650}
+.ag-fila.suyo .ag-txt b::after{content:'';display:inline-block;width:8px;height:8px;margin:0 0 2px 8px;border-radius:50%;background:var(--green)}
+.btn.ag-convoca{margin:8px 0 6px;gap:9px}
+.ag-convoca svg{width:21px;height:21px}
+
+/* el mes */
+.ag-mes{display:flex;align-items:center;justify-content:space-between;margin:2px 0 6px}
+.ag-mes b{font-family:var(--serif,Fraunces,serif);font-size:1.24rem;font-weight:650}
+.ag-mes .pv-x{border:0;color:var(--ink)}
+.ag-mes .pv-x svg{width:24px;height:24px}
+.ag-mes .pv-x[disabled]{opacity:.25}
+.ag-malla{display:grid;grid-template-columns:repeat(7,1fr);gap:3px 0}
+.ag-dia{padding:2px 0 4px;text-align:center;font-size:.8rem;font-weight:700;color:var(--muted)}
+.ag-d{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;height:46px;padding:0;border:0;background:none;color:var(--ink);font:600 1.04rem/1 var(--sans);font-variant-numeric:tabular-nums}
+.ag-d b{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;font-weight:inherit}
+.ag-d i{position:absolute;left:0;right:0;bottom:2px;display:flex;justify-content:center;gap:3px;height:6px}
+.ag-d u,.ag-leyenda i{display:block;width:6px;height:6px;border-radius:50%}
+.ag-d u.acto,.ag-leyenda .a{background:var(--green)}
+.ag-d u.partido,.ag-leyenda .p{background:none;box-shadow:inset 0 0 0 1.6px var(--muted)}
+.ag-d.fiesta::before{content:'';position:absolute;inset:4px 0 10px;background:var(--gold-soft)}
+.ag-d:not(.fiesta)+.ag-d.fiesta::before,.ag-malla>span+.ag-d.fiesta::before,.ag-d.fiesta:nth-child(7n+1)::before{border-radius:16px 0 0 16px}
+.ag-d.fiesta:not(:has(+.ag-d.fiesta))::before,.ag-d.fiesta:nth-child(7n)::before{border-top-right-radius:16px;border-bottom-right-radius:16px}
+.ag-d.fue{color:var(--muted)}
+.ag-d.hoy b{box-shadow:inset 0 0 0 2px var(--green);font-weight:750}
+.ag-d.on b{background:var(--fill,var(--green));color:#fff;box-shadow:none}
+.ag-leyenda{display:flex;flex-wrap:wrap;gap:4px 16px;margin:6px 2px 0;font-size:.86rem;color:var(--muted)}
+.ag-leyenda span{display:inline-flex;align-items:center;gap:6px}
+.ag-leyenda .f{width:16px;height:10px;border-radius:5px;background:var(--gold-soft);box-shadow:inset 0 0 0 1px var(--gold)}
+
+/* próximamente */
+.ag-prox{display:grid;gap:8px;margin-bottom:8px}
+.ag-fiesta{display:flex;align-items:center;gap:13px;padding:10px 12px 10px 10px;border:1px solid var(--line);border-radius:16px}
+.ag-fiesta.ya{border-color:transparent;background:var(--gold-soft)}
+.ag-cuenta{flex:none;display:grid;place-content:center;justify-items:center;width:58px;height:58px;padding:0;border:0;border-radius:14px;background:var(--green-soft);color:var(--green)}
+.ag-cuenta b{font:700 1.36rem/1 var(--sans);font-variant-numeric:tabular-nums}
+.ag-cuenta small{margin-top:3px;font-size:.8rem;font-weight:650;line-height:1}
+.ag-fiesta.ya .ag-cuenta{background:var(--gold-fill,var(--gold));color:#fff}
+.ag-fiesta .ag-txt small.ag-hay,.ag-fiesta .ag-txt small.ag-falta{display:flex;align-items:center;gap:6px;margin-top:4px;color:var(--green);font-weight:650}
+.ag-fiesta .ag-txt small.ag-falta{color:var(--gold-ink,var(--gold))}
+.ag-fiesta small i{display:grid}
+.ag-fiesta small svg{width:17px;height:17px}
+.ag-fiesta .btn{width:auto;min-height:44px;margin-top:8px;padding:0 16px;border-radius:999px}
+
+/* convocar */
+.ag-clases{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.ag-clases button{display:grid;justify-items:center;gap:7px;min-width:0;padding:12px 2px 11px;border:1.5px solid var(--line2);border-radius:18px;background:none;color:var(--ink)}
+.ag-clases b{font:700 .92rem/1.1 var(--sans)}
+.ag-clases .on{border-color:var(--green);background:var(--green-soft)}
+.ag-clases .on .ag-ic{background:var(--fill,var(--green));color:#fff}
+.ag-clases .falta:not(.on){opacity:.55}
+.ag-que{margin:10px 2px 0;font-size:.98rem;line-height:1.4;color:var(--muted)}
+.ag-que.no{color:var(--bad,#A3352E);font-weight:600}
+.ag-aviso{margin:12px 0 6px;padding:13px 14px;border-radius:16px;background:var(--gold-soft)}
+.ag-aviso p{margin:0 0 10px;line-height:1.4}
+.ag-dias,.ag-pelis{display:flex;gap:8px;margin:0 -14px;padding:2px 14px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.ag-dias::-webkit-scrollbar,.ag-pelis::-webkit-scrollbar{display:none}
+.ag-chip{flex:none;min-width:80px;min-height:58px;padding:0 12px;border:1.5px solid var(--line2);border-radius:16px;background:none;color:var(--ink)}
+.ag-chip small{display:block;font-size:.84rem;font-weight:600;color:var(--muted)}
+.ag-chip b{display:block;margin-top:2px;font-size:1.02rem}
+.ag-chip.on{border-color:var(--green);background:var(--fill,var(--green));color:#fff}
+.ag-chip.on small{color:inherit;opacity:.85}
+.ag-pelis button{flex:none;padding:3px;border:3px solid transparent;border-radius:11px;background:none}
+.ag-pelis button.on{border-color:var(--green)}
+.ag-cartel.g{display:block;width:78px;height:117px}
+.ag-horas{align-items:center}
+.ag-otra{display:inline-flex;align-items:center;gap:8px;min-height:42px;font-weight:650;font-size:.95rem;color:var(--muted)}
+.ag-hora{min-width:104px;min-height:42px;padding:0 12px;border:1px solid var(--line2);border-radius:999px;background:var(--paper);color:var(--ink);font:700 1rem/1 var(--sans)}
+.ag-hora.on{border:2px solid var(--green)}
+.m-despacho>.btn{margin-top:12px}
+@media (max-width:379px){.ag-tabs button{font-size:.92rem;gap:5px}.ag-clases{gap:6px}.ag-clases b{font-size:.84rem}.btn.ag-ir{padding:0 13px;min-width:52px}}
+@media (min-width:700px){.ag-prox{grid-template-columns:1fr 1fr}.ag-malla{max-width:520px;margin:0 auto}.ag-mes{max-width:520px;margin-inline:auto}.ag-leyenda{justify-content:center}}
+.rm .ag-tabs button{transition:none}

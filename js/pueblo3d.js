@@ -5,6 +5,7 @@
 import * as THREE from './lib/three.min.js';
 import { model, modelKey, Builder, PAL, engalana } from './pueblo-modelos.js';
 import { crearFiestas, decorado } from './pueblo-fiestas.js';
+import { crearActo } from './pueblo-actos.js';
 import { crearPalco } from './coro/palco.js';
 import { crearTemas } from './temas/temas3d.js';
 import { crearRedPueblo } from './pueblo-red.js';
@@ -178,7 +179,7 @@ export function createView(host, opts = {}) {
   // Lo que se pisa andando: el mismo suelo para pasear y para mandar al personaje desde arriba
   const senales = crearSenales({ grupo: scene, suelo: (x, z) => G.at(x, z), quieto: reduce });
   function senala(dt) { const y = !pie && !palco && gente.yo; senales.pon(y && (y.ruta || (opts.espera && opts.espera())) ? y : null, y && y.ruta, cur.dist, dt); }
-  const pisada = () => calzada({ recs, map, suelo: G.at, agua: G.wet, area: alcance(), tronco: (x, z, r) => land.tronco(x, z, r) || suelto.plazas.choca(x, z, r) || callejas.choca(x, z, r) || ermita.choca(x, z, r) || (!!fiestas && fiestas.choca(x, z, r)), modelo: (r) => r.lo.geo, suelto, casa, recinto: temas.campo });
+  const pisada = () => calzada({ recs, map, suelo: G.at, agua: G.wet, area: alcance(), tronco: (x, z, r) => land.tronco(x, z, r) || suelto.plazas.choca(x, z, r) || callejas.choca(x, z, r) || ermita.choca(x, z, r) || (!!fiestas && fiestas.choca(x, z, r)) || acto.choca(x, z, r), modelo: (r) => r.lo.geo, suelto, casa, recinto: temas.campo });
   function andar(o = {}, lejos = 11) { // lejos: al volver arriba, desde qué distancia se mira como mucho
     if (!o) { if (!pie) return; sueltaToma(); pie.paseo.para(); const e = pie.paseo.e; Object.assign(goal, pie.vista, { x: e.x, z: e.z, dist: Math.min(pie.vista.dist, lejos) }); gente.vuelve(e.x, e.z, e.giro + Math.PI); pie = null; callejas.fuera(); casa.cierra(); hierba.g.visible = false; cambiaReg('pueblo'); setLightValues(L, false); camera.near = 0.5; camera.rotation.order = 'XYZ'; applyProjection(); clampGoal(); Object.assign(cur, goal); placeCamera(); shadowsDirty = binDirty = dirty = true; return; }
     const v = pisada(), cb = o;
@@ -561,6 +562,13 @@ export function createView(host, opts = {}) {
   // La fiesta que haya: sus luces, el belén y quién va a cada sitio (js/pueblo-fiestas.js)
   let deFiesta = []; const fiestas = opts.fiesta ? crearFiestas({ id: opts.fiesta, fx, mat: cityMat, quieto: reduce, avisa: () => { shadowsDirty = dirty = true; } }) : null;
   const montaFiesta = () => { const q = fiestas.monta({ t: T, recs, map, red, roza: suelto.roza, bulto: suelto.plazas.bulto, suelo: (x, z) => G.at(x, z), ermita, gente: Q.niv.gente, ella: !!opts.propios && opts.propios().some((q) => q.yo) }); if (fiestas.coro && opts.coro) { fiestas.coro.nombra(opts.coro.nombre()); fiestas.coro.compas(opts.coro.compas); } props.lamps.push(...q.lamps); props.smoke.push(...q.smoke); deFiesta = q.gente; };
+  // El acto que haya convocado Nuria en la Agenda, mientras dura (js/pueblo-actos.js) · elCoro: el que haya en la plaza, sea el de Navidad o el de un concierto suyo
+  let deActo = []; const acto = crearActo({ raiz: fx, mat: cityMat, quieto: reduce, avisa: () => { shadowsDirty = dirty = true; } }), elCoro = () => (fiestas && fiestas.coro && fiestas.coro.hay ? fiestas.coro : acto.coro);
+  function montaActo() {
+    let a = opts.acto ? opts.acto() : null; if (a && a.k === 'verbena' && fiestas && fiestas.id === 'aparte') a = null; if (!a && !acto.clave) return; // sin verbena si la plaza está ocupada
+    if (opts.coro) { acto.nombra(opts.coro.nombre()); acto.compas(opts.coro.compas); } let m = null; const puntos = () => m || (m = pisada().mundo); // solo se mira por dónde se anda si hace falta
+    const q = acto.monta({ t: T, recs, suelo: (x, z) => G.at(x, z), bulto: suelto.plazas.bulto, libre: (x, z) => puntos().libre(x, z), choca: (x, z, r) => !!fiestas && fiestas.choca(x, z, r), fijos: deFiesta, frio: /^(navidad|reyes)/.test(opts.fiesta || ''), coro: fiestas && fiestas.coro && fiestas.coro.hay ? fiestas.coro : null, llena: !!fiestas && fiestas.id === 'aparte', gente: Q.niv.gente, ella: !!opts.propios && opts.propios().some((p) => p.yo) }, a); props.lamps.push(...q.lamps); deActo = q.gente; acto.luz(L || LIGHTS.tarde, scene.fog); shadowsDirty = binDirty = true;
+  }
   // Las temáticas en sus edificios: el partido, los carteles, el cine de verano (js/temas/temas3d.js)
   let deTemas = []; const temas = crearTemas({ raiz: fx, quieto: reduce, avisa: () => { dirty = true; }, rehaz: () => { if (!T || !running) return; rebuildProps(); rebuildWalkers(); shadowsDirty = dirty = true; } }), montaTemas = () => { deTemas = temas.monta({ recs, nivel: Q.niv.edificios, vecinos: Q.niv.gente }); };
   // La ermita, si está construida, en medio del campo (js/pueblo-ermita.js)
@@ -576,7 +584,7 @@ export function createView(host, opts = {}) {
         if (p.t === 'smoke') { if (r.o.b !== 'casa' || hash2(i, 1, 2) < 0.4) props.smoke.push(q); } else if (p.t === 'lamp') props.lamps.push(q); else if (p.t === 'stork') props.storks.push(q); else if (p.t === 'water') props.water.push(q); else if (p.t === 'crop') props.crops.push(q); else if (p.t === 'wheel') props.wheels.push(q); else if (p.t === 'banco') props.bancos.push({ k: `${i},${p.p[0].toFixed(2)},${p.p[2].toFixed(2)}`, x: v.x, y: v.y, z: v.z, a: r.a + p.a, e: p.e }); else if (p.t === 'gente') props.gente.push({ k: `${i},${p.p[0].toFixed(2)},${p.p[2].toFixed(2)}`, x: v.x, y: v.y, z: v.z, a: r.a + p.a, c: p.c });
       }
     });
-    montaErmita(); props.lamps.push(...ermita.faroles); if (Q.niv.edificios > 3) props.smoke.push(...ermita.humo); if (fiestas) montaFiesta(); montaTemas(); despejaCampo();
+    montaErmita(); props.lamps.push(...ermita.faroles); if (Q.niv.edificios > 3) props.smoke.push(...ermita.humo); if (fiestas) montaFiesta(); montaTemas(); montaActo(); despejaCampo();
     if (haloM) { fx.remove(haloM); haloM.dispose(); haloM = null; }
     if (props.lamps.length) { haloM = new THREE.InstancedMesh(haloGeo, haloMat, props.lamps.length); haloM.frustumCulled = false; haloM.renderOrder = 3; fx.add(haloM); }
     for (const w of wheels) fx.remove(w.g);
@@ -620,7 +628,7 @@ export function createView(host, opts = {}) {
     for (const o of T.objs) { if (byId[o.b].cat === 'jardin') continue; const [w, d] = objDims(o); for (let y = Math.max(0, o.y - 2); y < Math.min(N, o.y + d + 2); y++) for (let x = Math.max(0, o.x - 2); x < Math.min(N, o.x + w + 2); x++) near[y * N + x] = 1; }
     for (const { e, b } of suelto.plazas.lista) { const C = pisadas(e).map((q) => q[0]); if (C.some((i) => near[i]) || b[2] - b[0] > 20) for (const i of C) near[i] = 1; } // una plaza se anda entera
     for (let i = 0; i < red.total; i++) {
-      if (i < N * N ? !map[i] || !near[i] || !red.es(i) || (map[i] > 0 && fiestas && fiestas.ocupa(i)) : !near[red.casilla(i)]) continue;
+      if (i < N * N ? !map[i] || !near[i] || !red.es(i) || (map[i] > 0 && fiestas && fiestas.ocupa(i)) || (i < N * N && acto.ocupa(i)) : !near[red.casilla(i)]) continue;
       walk.push(i); if (i < N * N ? map[i] < 0 && STREETS[-map[i] - 1] === 'carretera' : red.coches(i)) { walkSet[i] = 2; road.push(i); } else walkSet[i] = 1;
     }
     for (let quita = true; quita;) { quita = false; for (const i of road) if (walkSet[i] === 2 && red.via(i) && !red.vec(i).some((j) => walkSet[j] === 2 && red.sigue(i, j))) { walkSet[i] = 3; quita = true; } } // en una calle de un solo sentido y sin salida no entran coches
@@ -629,7 +637,7 @@ export function createView(host, opts = {}) {
     let gentes = 0; for (let i = 0; i < ppl; i++) if (i % 9 === 7) kinds.push(0); else if (i % 19 === 12) kinds.push(1); else gentes++;
     if (desfile) { for (const i of walk) if (pasa(i)) walkSet[i] = 2; } else if (!reduce) { road = road.filter((i) => walkSet[i] === 2); for (let i = 0; i < Math.min(7, Math.floor(road.length / 9)); i++) kinds.push(2 + (i % 3)); }
     if (reduce) gentes = Math.min(20, Math.ceil(pop / 8), Math.ceil((foot.length + aceras.length) / 3)); // quietos, pero están
-    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...alAire()], hueco: fiestas && fiestas.coro ? fiestas.coro.hueco : null, hora: (opts.coro && opts.coro.hora) || (() => true), cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
+    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018 + acto.alza(x, z), recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...deActo, ...alAire()], acto: acto.corro, hueco: elCoro() ? elCoro().hueco : null, hora: (opts.coro && opts.coro.hora) || (() => true), cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
     const prev = agents; agents = [];
     const cnt = {};
     for (const k of kinds) {
@@ -755,7 +763,7 @@ export function createView(host, opts = {}) {
     haloMat.opacity = V.lamp; if (haloM) haloM.visible = V.lamp > 0.03; haloDirty = true;
     cloudMat.emissive.set(V.lamp > 0.8 ? 0x10182E : 0x6E6A64); uGridCol.value.set(V.lamp > 0.8 ? 0xBFD0F5 : 0xFFFFFF); land.paintSky(V.fog, V.mid, V.top); uCielo.value[0].set(V.fog); uCielo.value[1].set(V.mid); uCielo.value[2].set(V.top); uSol.value.copy(sunDir); uSolCol.value.set(V.sun).multiplyScalar(V.sunI * (V.lamp > 0.8 ? 0.12 : 0.4)); uNoche.value = smooth(0.3, 0.9, V.lamp); casa.luz(smooth(0.2, 0.9, V.lamp), sunDir); uNube.value.set(...new THREE.Color(V.lamp > 0.8 ? 0x4A5B86 : V.lamp > 0.3 ? 0xFFDCC8 : 0xFFFFFF).toArray(), V.lamp > 0.8 ? 0.45 : 0.85);
     if (toHost) { host.style.background = `linear-gradient(180deg, ${V.bg[0]} 0%, ${V.bg[1]} 100%)`; host.classList.toggle('pv-night', V.lamp > 0.8); }
-    if (fiestas) fiestas.luz(V, scene.fog); temas.luz(V); callejas.luz(V);
+    if (fiestas) fiestas.luz(V, scene.fog); acto.luz(V, scene.fog); temas.luz(V); callejas.luz(V);
     shadowsDirty = dirty = true;
   }
   function applyLight() { L = lightAt(lightMode); setLightValues(L); if (opts.onLight) opts.onLight(L); }
@@ -901,13 +909,13 @@ export function createView(host, opts = {}) {
     const guia = !!opts.guia && opts.guia(), su = nombres.toca(cx - rect.left, cy - rect.top), el1 = su && gente.mio(su.id); if (el1 && !el1.p.mio) { gente.llama(el1.p); if (opts.onVecino) opts.onVecino(el1.p.n); return; }
     const alCoro = () => !!opts.onCoro && opts.onCoro() && (tragaClic(), true); if (el1 && guia && el1.p.canta && alCoro()) return; // la de quien juega, en su sitio del coro: su letrero lo tapa, y es al coro a quien se toca
     if (el1 && guia && opts.onGente && !(el1.p.mio.yo && opts.espera && opts.espera())) { if (!el1.p.mio.yo) gente.llama(el1.p); opts.onGente(el1.p.mio, [el1.p.x, el1.p.z]); return; } // construyendo, los letreros de los personajes no estorban: se toca lo que tienen detrás. El suyo, tampoco cuando ya se está eligiendo adónde va
-    const placa = placas.toca(cx - rect.left, cy - rect.top); if (!placa && enCoro(cx, cy) && alCoro()) return; if (guia) { if (placa) opts.alMandar(placa.p ? -1 : placa.k, placa.p || null); else { const { k, p } = enPantalla(cx, cy); opts.alMandar(k, p); } return; }
+    const placa = placas.toca(cx - rect.left, cy - rect.top); if (!placa && enCoro(cx, cy) && alCoro()) return; if (!placa && guia && fiestas) { hitBox(cx, cy, []); if (fiestas.toca(ray.ray)) { tragaClic(); return; } } if (guia) { if (placa) opts.alMandar(placa.p ? -1 : placa.k, placa.p || null); else { const { k, p } = enPantalla(cx, cy); opts.alMandar(k, p); } return; }
     if (placa && opts.onTap) { opts.onTap(placa.p ? { k: -1, x: toCell(placa.p[0] / 10), y: toCell(placa.p[1] / 10), p: placa.p } : { k: placa.k, x: placa.cx, y: placa.cy }); return; }
     const { k, c, p } = enPantalla(cx, cy); if (opts.onTap) opts.onTap({ k, x: c ? c[0] : -1, y: c ? c[1] : -1, p });
   }
   // ¿Se ha tocado el coro de la plaza? No, si lo tapa un edificio; la plaza en la que canta no cuenta, que sus farolas y sus árboles son calados. cerca: solo hasta esa distancia
   function enCoro(cx, cy, cerca = 1e9) {
-    const F = fiestas && fiestas.coro; if (!F || !F.hay) return false; const L = hitBox(cx, cy, recs), t = F.choca(ray.ray.origin, ray.ray.direction, pie ? 0 : cur.dist * 0.004); if (t < 0 || t > cerca) return false;
+    const F = elCoro(); if (!F || !F.hay) return false; const L = hitBox(cx, cy, recs), t = F.choca(ray.ray.origin, ray.ray.direction, pie ? 0 : cur.dist * 0.004); if (t < 0 || t > cerca) return false;
     for (const [t0, r] of L) { if (t0 > t) break; if (r.o.b === 'plaza') continue; if (r.libre) return false; probe.geometry = r.lo.geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < t) return false; }
     return true;
   }
@@ -935,12 +943,12 @@ export function createView(host, opts = {}) {
     const tapa = (az, el) => { for (let i = 1; i <= 16; i++) { const t = (i / 16) * goal.dist, x = goal.x + Math.sin(az) * Math.cos(el) * t, z = goal.z + Math.cos(az) * Math.cos(el) * t; if (cerca.some((r) => enRec(r, x, z, 0.03) && y + Math.sin(el) * t < r.y + r.h + 0.05 && (!r.libre || suelto.casaEn(x, z) === r.o.L))) return true; } return false; };
     for (const el of [goal.el, 0.7, 1]) for (let i = 0; i < 16; i++) { const az = goal.az + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8); if (el >= goal.el && !tapa(az, el)) { goal.az = az; goal.el = el; return; } }
   }
-  // Lleva la cámara delante de algo: s: { bx, y, bz: su centro, a: hacia dónde mira, mira: los puntos que tienen que verse, alto, ancho }
+  // Lleva la cámara delante de algo: s: { bx, y, bz: su centro, a: hacia dónde mira, mira: los puntos que tienen que verse, alto, ancho, alzas: desde qué alturas se prueba }
   function deFrente(s) {
     sigue = null; const tv = Math.tan((baseFov * DEG) / 2), dist = clamp(Math.max((s.alto || 0.8) / tv, (s.ancho || 0.72) / (tv * (size.w / size.h))), 2.2, s.ancho ? 7 : 3.6);
     // de frente y bajo; si un tejado tapa algún punto, un poco de lado o desde más arriba
     const libre = (az, el) => s.mira.every(([x, y, z]) => { const X = s.bx + Math.sin(az) * Math.cos(el) * dist, Z = s.bz + Math.cos(az) * Math.cos(el) * dist, Y = s.y + Math.sin(el) * dist; for (let i = 1; i <= 24; i++) { const t = i / 24, a = lerp(x, X, t), b = lerp(z, Z, t), c = lerp(y, Y, t); if (recs.some((r) => !(r.o.b === 'plaza') && enRec(r, a, b) && c < r.y + r.h)) return false; } return true; });
-    let m = [0.2, 0.75]; busca: for (const el of [0.34, 0.45, 0.58, 0.75]) for (const az of [0.2, -0.2, 0.5, -0.5, 0.8, -0.8]) if (libre(s.a + az, el)) { m = [az, el]; break busca; }
+    let m = [0.2, 0.75]; busca: for (const el of s.alzas || [0.34, 0.45, 0.58, 0.75]) for (const az of [0.2, -0.2, 0.5, -0.5, 0.8, -0.8]) if (libre(s.a + az, el)) { m = [az, el]; break busca; }
     Object.assign(goal, { x: s.bx, z: s.bz, az: goal.az + angDiff(s.a + m[0] - goal.az), el: m[1], dist }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true;
   }
   const anteCoro = ({ x, y, z, a }) => ({ bx: x, bz: z, y: y + 0.1, a, alto: 0.82, ancho: 0.95, mira: [[-0.36, 0.1, 0.1], [0.36, 0.1, 0.1], [0, 0.1, 0.15], [-0.34, 0.42, -0.3], [0.34, 0.42, -0.3]].map(([u, v, w]) => [x + Math.cos(a) * u + Math.sin(a) * w, y + v, z - Math.sin(a) * u + Math.cos(a) * w]) });
@@ -1001,7 +1009,7 @@ export function createView(host, opts = {}) {
       const a = -time * 0.08; birds.position.set(HOME.x + Math.cos(a) * 13, 7.4, HOME.z + Math.sin(a) * 13 - 1); birds.rotation.y = -a + Math.PI;
       for (const bd of birds.children) { const [ox, oy, oz] = bd.userData.o; bd.position.set(ox, oy + Math.sin(time * 2 + bd.userData.ph) * 0.05, oz); const f = Math.sin(time * 9 + bd.userData.ph) * 0.6; bd.userData.w[0].rotation.z = f; bd.userData.w[1].rotation.z = -f; }
     }
-    stepWalkers(dt); camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, dt, gente, pie ? camera.position : null); temas.paso(dt, gente, camera, enCasa()); gente.paso(dt, camera, !!pie, size.h); senala(dt);
+    stepWalkers(dt); camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, dt, gente, pie ? camera.position : null); acto.paso(time, camera, size.h, dt, gente); temas.paso(dt, gente, camera, enCasa()); gente.paso(dt, camera, !!pie, size.h); senala(dt);
     if (sel.visible) selMat.opacity = 0.65 + 0.35 * Math.sin(time * 4);
     markMat.opacity = 0.5 + 0.12 * Math.sin(time * 4);
   }
@@ -1029,7 +1037,7 @@ export function createView(host, opts = {}) {
     // en reposo basta con 30 imágenes por segundo para los adornos; con «reducir movimiento», solo cuando cambia algo
     if (!busy) { if (reduce && !dirty) return; if (!reduce && now - lastDraw < (reg.ahorra ? 65 : 31)) return; }
     const ddt = Math.min(0.1, (now - (lastDraw || now)) / 1000); lastDraw = now;
-    if (!reduce) aSalvo(stepAmbient, ddt); else { camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, 0, gente, null); temas.paso(0, gente, camera); gente.paso(0, camera, !!pie, size.h); senala(0); if (sel.visible) selMat.opacity = 0.9; }
+    if (!reduce) aSalvo(stepAmbient, ddt); else { camera.updateMatrixWorld(); if (fiestas) fiestas.paso(time, camera, size.h, 0, gente, null); acto.paso(time, camera, size.h, 0, gente); temas.paso(0, gente, camera); gente.paso(0, camera, !!pie, size.h); senala(0); if (sel.visible) selMat.opacity = 0.9; }
     const min = new Date().getMinutes();
     if (lightMode === 'auto' && min !== lastLightMin) { lastLightMin = min; applyLight(); }
     // antes de dibujar: si cambia el nivel, el lienzo se vacía y hay que rellenarlo en esta misma imagen
@@ -1125,7 +1133,7 @@ export function createView(host, opts = {}) {
     // Pedir algo a quien atiende, usar un asiento y dejarlo. viene(mio): que se vaya haciendo la figura del personaje de Nuria
     pide: (p, q, dice) => !!pie && pideA(p, q, dice), usa: (q, f) => !!pie && usaAsiento(q, f), deja: dejaToma, get desdeFuera() { return !!(pie && pie.toma); }, viene(mio) { if (!pie || !mio) return; if (enCasa()) { if (casa.nuria.mia) casa.nuria.mia.viene(mio); } else gente.viste(); },
     // Lo que tiene cerca quien mira, para el sonido (js/ambiente.js). Las personas, en metros; lo demás, en unidades del pueblo
-    oye: () => ({ t: T, pie: pie && pie.paseo.e, sitio: pie && sitioDe(pie.paseo.e), cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: (pie && casa.banda()) || (fiestas ? fiestas.banda() : null), campo: temas.campo.suena(), sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
+    oye: () => ({ t: T, pie: pie && pie.paseo.e, sitio: pie && sitioDe(pie.paseo.e), cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: (pie && casa.banda()) || acto.banda() || (fiestas ? fiestas.banda() : null), campo: temas.campo.suena(), sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
     // Dónde cae en la pantalla la puerta de un edificio, y a qué distancia: para el letrero de «Tu casa»
     letrero(k) { const r = recs.find((q) => q.k === k); if (!r || !pie) return null; const q = pie.puerta(r) || { x: r.x, z: r.z }, v = new THREE.Vector3(q.x, r.y + 0.27, q.z), d = Math.hypot(q.x - camera.position.x, q.z - camera.position.z); v.applyMatrix4(camera.matrixWorldInverse); const de = v.z < -0.02; v.applyMatrix4(camera.projectionMatrix); return { x: ((v.x + 1) / 2) * size.w, y: ((1 - v.y) / 2) * size.h, de, d, p: q }; },
     setInset(px) { if (pie) return; insetGoal = Math.max(0, px); if (reduce) { inset = insetGoal; applyProjection(); placeCamera(); } binDirty = dirty = true; },
@@ -1180,11 +1188,20 @@ export function createView(host, opts = {}) {
         clampGoal(); despeja(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true; }
       return !!s && !pie && deFrente(s);
     },
+    // Lo que ha convocado Nuria: el coro que haya · la verbena: { x, z: desde dónde mirarla a pie, fx, fz: la pista } · verla de frente · que su personaje salga a bailar
+    get coro() { return elCoro(); }, verbena: () => acto.verbena, verVerbena() { const v = acto.verbena; return !!v && !pie && !palco && deFrente(v.frente); }, baila: () => !pie && gente.baila(), get acto() { return acto; },
+    // A pie: vuelve la vista hacia un punto
+    mira(x, z) { if (!pie) return; const e = pie.paseo.e; pie.paseo.mira(Math.atan2(e.x - x, e.z - z), 0); },
+    // En el cine o en el teatro: va a una butaca libre y se sienta. Devuelve si ya está hecho, o si no hay que seguir intentándolo (ha echado a andar por su cuenta)
+    butaca() {
+      if (!pie) return true; const e = pie.paseo.e; if (e.frenado || e.sentado) return true; if (!enCasa() || e.ruta || pie.meta) return false; const q = casa.butaca && casa.butaca(e.x, e.z, (x, z) => pie.mundo.libre(x, z)); if (!q) return true;
+      if (!pie.paseo.ve(q.x, q.z)) pie.paseo.sienta(q.s); else pie.meta = { asiento: q.s }; dirty = true; return true;
+    },
     // La cámara va al coro, a la plaza
-    verCoro() { const c = fiestas && fiestas.coro; return !!c && c.hay && !pie && !palco && deFrente(anteCoro(c.sitio)); },
+    verCoro() { const c = elCoro(); return !!c && c.hay && !pie && !palco && deFrente(anteCoro(c.sitio)); },
     // El concierto del coro (js/coro/concierto.js). entra(): si el personaje de quien juega no estaba con el coro, llega andando, y avisa; sin él, de golpe. como: 'frente', 'sitio' (el de quien juega, que entonces no se ve) o null para dejarlo. false: no hay coro
     palco(como, entra = null) {
-      const coro = () => fiestas && fiestas.coro, c = coro(); let viene = false; if (como && (pie || !c || !c.hay || (como === 'sitio' && !c.hueco))) return false;
+      const coro = elCoro, c = coro(); let viene = false; if (como && (pie || !c || !c.hay || (como === 'sitio' && !c.hueco))) return false;
       if (como && !palco) { const S = c.sitio, cerca = recs.filter((r) => r.o.b !== 'plaza' && Math.hypot(r.x - S.x, r.z - S.z) < 4 + r.w + r.d); sigue = null; inertia = { x: 0, z: 0, az: 0 }; pts.clear(); gest = null; interacting = false; select(null); gente.masCerca(6, ELENA); viene = gente.aSuSitio(entra && c.camino, entra || undefined);
         palco = crearPalco({ cam: camera, cur, goal, coro, quieto: reduce, mide: () => { const k = Math.max(0.3, 1 - insetGoal / size.h); return [Math.tan((baseFov * DEG) / 2) * k, size.w / size.h / k, size.h * k]; }, tapan: tapanVista(S), tapa: (x, y, z) => cerca.some((r) => y < r.y + r.h + 0.03 && enRec(r, x, z, 0.03) && (!r.libre || suelto.casaEn(x, z) === r.o.L)) }); }
       if (!palco) return true; const era = palco.sentada; if (como) { palco.sienta(como === 'sitio'); if (palco.sentada) gente.aSuSitio(); } else { palco = null; gente.masCerca(0); }
@@ -1202,7 +1219,7 @@ export function createView(host, opts = {}) {
     camara(q) { if (q) { framed = true; frameTown(); Object.assign(goal, q); clampGoal(); Object.assign(cur, goal); placeCamera(); binDirty = shadowsDirty = dirty = true; } return { ...goal }; },
     dbg: { cur, goal, casa, get recs() { return recs; }, get gente() { return gente; }, get agents() { return agents; }, get walkSet() { return walkSet; }, paint, camera, get ghost() { return ghostRec; }, limits: () => [MIN_DIST, maxDist()], lockQuality(n = reg.n) { for (const r of [regs.pueblo, regs.pie]) { r.cuadro = r.quieto = () => {}; Object.defineProperty(r, 'n', { value: n, configurable: true }); r.empieza = () => n; } applyQuality(); }, get reg() { return reg; }, step: stepAmbient, edgePan, stop() { cancelAnimationFrame(raf); raf = 0; running = false; }, tick(dt) { refine(1e9); stepCamera(dt); stepAnims(dt); stepGhost(dt); stepAmbient(dt); paint(performance.now()); } },
     destroy() {
-      if (!R3.lost) ensayado(); if (pie) { sueltaToma(); pie.paseo.para(); pie = null; } casa.cierra(false); uPie.value = 0; running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nombres.suelta(); placas.suelta(); senales.suelta(); callejas.suelta(); gente.suelta(); gente = null; animales.suelta(); if (fiestas) fiestas.suelta(); temas.suelta(); ermita.suelta();
+      if (!R3.lost) ensayado(); if (pie) { sueltaToma(); pie.paseo.para(); pie = null; } casa.cierra(false); uPie.value = 0; running = false; cancelAnimationFrame(raf); raf = 0; ro.disconnect(); nombres.suelta(); placas.suelta(); senales.suelta(); callejas.suelta(); gente.suelta(); gente = null; animales.suelta(); if (fiestas) fiestas.suelta(); temas.suelta(); acto.suelta(); ermita.suelta();
       document.removeEventListener('visibilitychange', onVis);
       canvas.removeEventListener('pointerdown', onDown); canvas.removeEventListener('pointermove', onMove); canvas.removeEventListener('pointerup', onUp); canvas.removeEventListener('pointercancel', onUp);
       canvas.removeEventListener('wheel', onWheel); canvas.removeEventListener('contextmenu', ctxMenu);

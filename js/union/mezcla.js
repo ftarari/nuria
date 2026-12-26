@@ -160,11 +160,14 @@ const mision = (y, z) => {
 };
 // Lo de la directora del coro (js/coro/encargo.js): el primer día en que pasó cada cosa, y el nombre del coro, el último que se le haya puesto
 const coro = (b, m = {}, s = {}) => { const o = {}; for (const k of ['d', 'g']) { const x = [m[k], s[k]].filter(Boolean).sort()[0]; if (x) o[k] = x; } const n = tres(b && b.n, m.n, s.n, mia); if (n) o.n = n; return o; };
+// Los actos que ha convocado (js/actos.js), cada uno con su clave: los de los dos. El que uno haya quitado se va, y si ha ido en uno, ha ido. Al quitarlos todos queda la lista vacía:
+// si uno de los dos no trae ni la lista, es que lleva una versión de la app que no los conoce, y no ha quitado nada
+const actos = (b, m, s) => claves(b, m, s, (x, y, z) => (!y || !z ? y || z : { ...y, ...(y.f || z.f ? { f: 1 } : {}) }));
 const encargos = (b, m, s, suma) => {
   if (!m || !s) return m || s;
   const { una } = cuenta(suma), B = b || {};
   return { ...m, hechos: una(b && (B.hechos || 0), m.hechos || 0, s.hechos || 0), por: claves(B.por, m.por, s.por, (x, y, z) => una(b && (x || 0), y || 0, z || 0)), reg: lista(B.reg, m.reg, s.reg), vistos: lista(B.vistos, m.vistos, s.vistos),
-    ...(m.enc || s.enc ? { enc: claves(null, m.enc, s.enc, (x, y, z) => (!y || !z ? y || z : y < z ? y : z)) } : {}), ...(m.mis || s.mis ? { mis: mision(m.mis, s.mis) } : {}), ...(m.coro || s.coro ? { coro: coro(B.coro, m.coro, s.coro) } : {}) }; // enc: los vecinos que ya se conocen
+    ...(m.enc || s.enc ? { enc: claves(null, m.enc, s.enc, (x, y, z) => (!y || !z ? y || z : y < z ? y : z)) } : {}), ...(m.mis || s.mis ? { mis: mision(m.mis, s.mis) } : {}), ...(m.coro || s.coro ? { coro: coro(B.coro, m.coro, s.coro) } : {}), ...(m.actos || s.actos ? { actos: actos(B.actos, m.actos || B.actos, s.actos || B.actos) } : {}) }; // enc: los vecinos que ya se conocen
 };
 const ganado = (b, m, s, suma) => (b ? cuenta(true).una(b.total || 0, m.total || 0, s.total || 0) : suma ? (m.total || 0) + (s.total || 0) : Math.max(m.total || 0, s.total || 0));
 // Solo con mirar la casa se apunta en qué edificio está (ed) y qué balcones tiene (bal): eso no es haberla cambiado. Y la casa como
@@ -216,9 +219,9 @@ function pueblos(b, m, s, { suma, llega, nombra, ids }) {
     const x = B.get(id), y = M.get(id), z = S.get(id);
     if (!y || !z) { const t = y || z; if (x && igual(x, t)) continue; out.set(id, t); continue; } // borrado en uno y sin tocar en el otro: se borra
     if ((!suma && igual(y, z)) || (x && igual(x, z))) { out.set(id, y); continue; }
-    if (x && igual(x, y)) { out.set(id, z); continue; }
+    if (x && igual(x, y)) { const A = x.encargos && x.encargos.actos; out.set(id, A && z.encargos && !z.encargos.actos ? { ...z, encargos: { ...z.encargos, actos: A } } : z); continue; } // sin la lista de actos: la ha perdido una versión de la app que no los conoce
     const [t, otro] = pueblo(x, y, z, suma); out.set(id, t);
-    if (otro) { const nuevo = { ...otro, id: ids(), n: Math.max(0, ...[...M.values(), ...S.values()].map((q) => q.n || 0)) + 1 + dobles.length }; nuevo.name = nombra(otro, [...M.values(), ...S.values()].map((q) => q.name).concat(usados)); usados.push(nuevo.name); const E = nuevo.encargos; if (E && E.enc) nuevo.encargos = { v: 1, l: [], enc: E.enc, ...(E.mis ? { mis: E.mis } : {}), ...(E.coro ? { coro: E.coro } : {}) }; else delete nuevo.encargos; out.set(nuevo.id, nuevo); dobles.push({ id: nuevo.id, de: id, nombre: nuevo.name }); }
+    if (otro) { const nuevo = { ...otro, id: ids(), n: Math.max(0, ...[...M.values(), ...S.values()].map((q) => q.n || 0)) + 1 + dobles.length }; nuevo.name = nombra(otro, [...M.values(), ...S.values()].map((q) => q.name).concat(usados)); usados.push(nuevo.name); const E = nuevo.encargos; if (E && E.enc) nuevo.encargos = { v: 1, l: [], enc: E.enc, ...(E.mis ? { mis: E.mis } : {}), ...(E.coro ? { coro: E.coro } : {}), ...(E.actos ? { actos: E.actos } : {}) }; else delete nuevo.encargos; out.set(nuevo.id, nuevo); dobles.push({ id: nuevo.id, de: id, nombre: nuevo.name }); }
   }
   // Al unirse, el pueblo que se hizo solo en el aparato nuevo sobra; lo que tuviera ganado pasa al otro
   if (!b) for (const [de0, a] of [[M, S], [S, M]]) for (const [id, t] of de0) if (!a.has(id) && out.has(id) && out.size > 1 && sinEstrenar(t)) {

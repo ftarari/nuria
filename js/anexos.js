@@ -3,7 +3,7 @@
 // Un añadido son módulos que usan los de la app; dónde se asoman a ella: buscar anexo() en js/.
 import { get, set } from './store.js';
 
-const SELLO = { vueltas: 300000, sal: 'I6XfQxEV2Dj0J73aLhMoqg==', prueba: 'UuM6fmGoBglZk/7vykFHu5ZoKKWze9QLxIf2mzPdY7BYmlWq' }; // lo escribe la herramienta que los cierra
+const SELLO = { vueltas: 300000, sal: 'Ymzk0YArv03onJkFjbFnKQ==', prueba: 'F1hKOeZRe/XMJ9KP40fToUIBLPqVVvoHRUQykqNmnaqU4Fmm' }; // lo escribe la herramienta que los cierra
 
 const ahora = () => { const d = new Date(); return `${d.getMonth()}.${d.getDate()}`; }, bytes = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 let abierto = null, visto = '', va = null, reloj = 0; const oyen = new Set();

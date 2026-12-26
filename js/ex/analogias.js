@@ -4,6 +4,7 @@ import { pick, rnd, shuffle, tier, esc } from '../util.js';
 import { deal, pop, wiggle, flyIn, touch } from '../anim.js';
 import { gbar, gbtn, borrar, terminar } from '../botones.js';
 import { BANCO } from './analogias-banco.js';
+import { arrastra } from '../arrastre.js';
 
 const FILAS = BANCO.split('\n').filter(Boolean).map((l) => { const [t, a, b, c, d, tientan, une] = l.split('|'); const x = { t: +t, a, b, c, d, tientan: tientan.split(',').map((w) => w.trim()), une }; x.todas = [a, b, c, d, ...x.tientan]; return x; });
 // Cuántas, palabras que sobran, dificultad y veces que se puede enviar
@@ -28,7 +29,9 @@ export const analogias = {
     const vidas = h('span', { class: 'vidas', role: 'img' }), sub = h('small', {}, `Sobran ${s.palabras.length - n} de las palabras de abajo.`.replace('Sobran 1 de', 'Sobra 1 de'));
     const cab = h('div', { class: 'instr conv' }, h('div', {}, 'Completa las comparaciones', sub), vidas);
     const lista = h('div', { class: 'ans' }), pool = h('div', { class: 'pals' });
-    const pal = s.palabras.map((w, k) => { const b = h('button', { class: 'pal' + (w.length > 11 ? ' l2' : w.length > 9 ? ' l1' : ''), type: 'button' }, w); tap(b, () => pon(k), 40); pool.append(b); return b; });
+    const pal = s.palabras.map((w, k) => { const b = h('button', { class: 'pal' + (w.length > 11 ? ' l2' : w.length > 9 ? ' l1' : ''), type: 'button' }, w); tap(b, () => pon(k), 40); pool.append(b);
+      // También se lleva hasta su línea
+      return arrastra(b, { que: () => !fin && !espera && !b.disabled, donde: (u) => { const i = F.findIndex((f) => f.el.contains(u)); return i >= 0 && !F[i].ok ? F[i].el : null; }, suelta: (c) => { if (!c) return; act = F.findIndex((f) => f.el === c); F[act].k = null; pon(k, true); } }); });
     F.forEach((f, i) => {
       f.hueco = h('span', { class: 'an-h' }); const p = (w) => (w == null ? f.hueco : h('b', {}, w));
       f.el = h('button', { class: 'an', type: 'button' }, h('span', {}, p(f.forma[0]), ' es a ', p(f.forma[1])), h('span', {}, 'como ', p(f.forma[2]), ' es a ', p(f.forma[3])));
@@ -43,11 +46,11 @@ export const analogias = {
       pal.forEach((b, k) => { const u = F.some((f) => f.k === k); b.disabled = u || fin; b.classList.toggle('ida', u); });
       env.disabled = fin || F.some((f) => f.k == null); vidas.replaceChildren(...Array.from({ length: s.veces }, (_, i) => h('i', { class: i < s.veces - vez ? 'on' : null }))); vidas.setAttribute('aria-label', `Puedes enviar ${s.veces - vez} veces`);
     }
-    function pon(k) {
+    function pon(k, llevada) {
       if (fin || espera || F.some((f) => f.k === k)) return;
       if (act < 0 || F[act].ok || F[act].k != null) act = F.findIndex((f) => f.k == null);
       if (act < 0) return;
-      const f = F[act], de = pal[k].getBoundingClientRect(); f.k = k; const sig = F.findIndex((x) => x.k == null); act = sig; pinta(); flyIn(f.hueco, de, { ms: 200, size: false });
+      const f = F[act], de = pal[k].getBoundingClientRect(); f.k = k; const sig = F.findIndex((x) => x.k == null); act = sig; pinta(); if (llevada) pop(f.hueco, { from: 0.8 }); else flyIn(f.hueco, de, { ms: 200, size: false });
     }
     function envia() {
       if (fin || espera || F.some((f) => f.k == null)) return;

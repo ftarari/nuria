@@ -7,7 +7,7 @@ ponen las imágenes y las palabras. En los juegos los temas son solo ambientaci�
 nunca hace falta saber nada de antemano.
 
 - Un artículo cada día: una historia concreta y documentada de alguno de los seis temas, larga, con cinco preguntas al final sobre lo que se acaba de leer. Se puede dejar a medias y seguir otro día por el mismo sitio, volver al texto en mitad de las preguntas y releer los anteriores. Su imagen se abre a pantalla completa y se amplía con los dedos. Da monedas para el pueblo según las preguntas acertadas.
-- Una misión distinta cada día, sin ningún juego repetido (si no hay bastantes distintos entre los que están abiertos, trae menos retos), una sección con los 30 juegos para elegir, los clásicos de mesa y «Juegos al azar»: uno detrás de otro, sin elegirlos, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
+- Una misión distinta cada día, sin ningún juego repetido (si no hay bastantes distintos entre los que están abiertos, trae menos retos), una sección con los 31 juegos para elegir, los clásicos de mesa y «Juegos al azar»: uno detrás de otro, sin elegirlos, hasta que se quiera parar. En «Juegos» están todos, los cortos y los largos, cada uno con su nivel, sus estadísticas y su estrella de favorito.
 - Se maneja como una app del móvil: barra de pestañas abajo (Inicio, Juegos, Pueblo, Música y Ajustes), cabecera fija, páginas que se pasan deslizando y hojas que suben desde abajo. Cada pantalla y cada reto se ajustan al alto del móvil para no tener que desplazar la página. En una pantalla ancha, las pestañas pasan a la izquierda, los tableros ocupan todo el alto y las fichas y los botones quedan a su lado.
 - Se personaliza en Ajustes → Personalizar: ocho paletas de color, modo claro, oscuro o automático, seis tipografías, tres tamaños de texto, cinco dibujos de fondo y tres niveles de movimiento (mucho, normal o ninguno), además de los golpecitos y la vibración. En Ajustes → Juegos se elige cuáles salen.
 - La dificultad va del 1 al 10 y se ajusta sola: sube deprisa cuando los retos salen bien y baja con suavidad cuando cuestan. Cada día empieza con un pequeño calentamiento, un par de niveles por debajo de lo que salió bien la última vez. En los juegos al azar se elige el nivel al entrar, y en los juegos se cambia tocando «Nivel» durante la partida. Cada juego recuerda su propio nivel.
@@ -35,7 +35,7 @@ En Juegos hay una pestaña por clase, y cada juego está en una sola:
 | Mentales | Palabras | Palabra escondida, Tablero de palabras, Formar palabras, Crucigrama, Sopa de letras, Palabra intrusa, Sinónimos y antónimos, Letras desordenadas, Analogías |
 | | Memoria | ¿Qué recuerdas?, Parejas |
 | | Atención | Fichas gemelas, Azulejos en hilera, Las diferencias, Colorear por números |
-| | Lógica | Sudoku, Problema lógico, Mosaico escondido, Caminos de colores, Solitario, Escalera de letras |
+| | Lógica | Sudoku, Problema lógico, ¿Quién ha sido?, Mosaico escondido, Caminos de colores, Solitario, Escalera de letras |
 | | Visión espacial | Puzle, Bloques que encajan, Cuadro deslizante |
 | De mesa | Tablero, Cartas y Trenes | Los de «Juegos de mesa» y «Juegos de cartas», más abajo, y Ferrocarriles del Sur |
 | De música | Leer música | Toca la melodía, La nota cambiada, Partitura revuelta |
@@ -166,7 +166,7 @@ paga con las monedas del pueblo. Todo se guarda dentro de cada pueblo (`hogar`) 
 
 ### Encargos
 
-Quien juega es la alcaldesa. Treinta y dos vecinos fijos (Carmen, Paco, Lola…) le piden cosas: quien quiere algo lleva una señal encima, y al
+Quien juega es la alcaldesa. Treinta y tres vecinos fijos (Carmen, Paco, Lola…) le piden cosas: quien quiere algo lleva una señal encima, y al
 tocarlo lo cuenta. Unos encargos son de construir (un banco junto a la fuente) y otros de jugar (la receta en letras sueltas), y al
 cumplirlos el vecino da las gracias con monedas y, a veces, un detalle para la casa. Hay dos o tres a la vez y no más de seis nuevos al
 día; no caducan, no se pierde nada por no hacerlos y se pueden cambiar por otros. Los de jugar prefieren los juegos menos usados y no
@@ -184,7 +184,7 @@ las calles, el campo, los jardines y lo pequeño siguen llegando con los vecinos
 dentro de `encargos`, en cada pueblo: `enc` (a quién se conoce y desde cuándo) y `mis` (la misión). En los ajustes del pueblo, «Tiendas y servicios:
 Todas abiertas» quita la espera (`settings.tiendas`). Lo que un pueblo de antes ya podía construir se queda abierto.
 
-Al principio hay 16 juegos abiertos y 32 cerrados, y los abren los vecinos: cada uno guarda uno, y lo abre al hacerle su primer encargo. Los de
+Al principio hay 16 juegos abiertos y 33 cerrados, y los abren los vecinos: cada uno guarda uno, y lo abre al hacerle su primer encargo. Los de
 música no se cierran nunca, ni los que enseña la visita guiada. Se ven en su sitio de siempre, con un candado y la cara de su vecino, y
 al tocarlos una hoja enseña de qué van, con una imagen (`icons/juegos/`, una captura de la app de 640 × 400), y lleva al encargo. Mientras
 un juego está cerrado no sale en la misión, ni al azar, ni en ningún encargo. Quién guarda cada uno está en `js/candados-datos.js`: es una
@@ -219,7 +219,7 @@ plaza, el belén se pone en un sitio libre junto a una calle. No se guarda nada 
 en `js/pueblo-fiestas.js`.
 
 El coro (`js/pueblo-coro.js` y `js/coro/`) canta en la plaza en Navidad y en Reyes, de negro, con bufanda roja, gorros y cuernos de reno. Lo
-trae Elena, su directora: no es de los treinta y dos vecinos, llega por Navidad, hecho ya el primer encargo, y pide una plaza donde dar el
+trae Elena, su directora: no es de los treinta y tres vecinos, llega por Navidad, hecho ya el primer encargo, y pide una plaza donde dar el
 concierto (`encargo.js`; vale cualquiera en la que quepan, también una dibujada a mano o que ya estuviera). Da tres conciertos al día, de
 media hora, por el reloj del dispositivo (`CONCIERTOS` en `encargo.js`): a esas horas se le oye cantar al acercarse (`ronda.js`) y el
 personaje de quien juega va a cantar con los demás. El resto del día está en la plaza, callado. Al tocarlo (`enCoro` en `pueblo3d.js`), o en
@@ -365,7 +365,10 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/juntos/`, `css/juntos.css` | Llevar una partida por jugadas (`partida.js`, `azar.js`) y jugarla desde varios aparatos con un código (`red.js`, `pantalla.js`, `reglas.json`). Apagado mientras `nube.js` esté vacío |
 | `js/ex/` | Los ejercicios y juegos, por familias (`js/ex/musica.js`: los seis juegos de música) |
 | `js/ex/*-banco.js` | Lo que se escribe a mano para los juegos de palabras, una línea por cosa y con el formato explicado arriba: grupos de «Palabra intrusa» (`intrusa-banco`), palabras con sus sinónimos y contrarios (`sinonimos-banco`), analogías (`analogias-banco`) y palabras largas de «Letras desordenadas» (`letras-banco`), que usa además las del crucigrama |
-| `js/ex/logica*.js` | El problema lógico: el juego (`logica.js`), quien inventa las pistas y comprueba que hay una sola solución (`-motor`) y las situaciones (`-datos`) |
+| `js/ex/logica*.js` | El problema lógico: el juego (`logica.js`), quien inventa las pistas y comprueba que hay una sola solución (`-motor`) y las situaciones, cinco de cada tema (`-datos`) |
+| `js/ex/caso*.js`, `css/caso.css`, `icons/caso*.webp` | «¿Quién ha sido?»: el juego (`caso.js`), quien inventa cada caso y comprueba que hay una sola solución (`-motor`) y los sitios, los muebles, los casos y los doce personajes inventados de cada tema (`-datos`). Los dibujos se hacen con `tools/caso.mjs`; las caras, con `node tools/caso.mjs <dirección de la app> caras` |
+| `js/ex/nonograma.js`, `js/ex/mosaico-*.js` | El Mosaico escondido: el juego (`nonograma.js`), lo que se puede saber de una línea, para las pistas y los fallos (`mosaico-lineas.js`), los dibujos (`mosaico-banco.js`) y la pantalla para elegir uno por dificultad (`mosaico-galeria.js`). Los resueltos se guardan en `mosaicos` y van en la copia de seguridad |
+| `js/arrastre.js` | Llevar una ficha con el dedo hasta su casilla, en los juegos en los que también se puede tocar |
 | `js/ex/crucigrama*.js` | El crucigrama: el juego y cómo se elige cada uno (`crucigrama.js`), quien llena el cuadro (`-motor`), los cuadros de cada nivel (`-rejillas`), las palabras con sus definiciones (`-banco`) y las pensadas para cada tema (`-temas`) |
 | `js/laminas.js`, `js/escenas/` | De dónde salen las imágenes de los juegos que se miran despacio, y las escenas dibujadas con los cambios que admite cada una. Si se cambia un dibujo hay que rehacer `js/escenas/indice.js` con `tools/indice_escenas.mjs` |
 | `js/zonas.js`, `js/zonas-taller.js` | Convierte una imagen en zonas numeradas para colorear, en segundo plano |

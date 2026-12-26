@@ -6,6 +6,7 @@ import { zoomable } from '../zoom.js';
 import { orderPicker, orderScore } from './common.js';
 import { anim, flyIn, pop, wave, wiggle, burst } from '../anim.js';
 import { distintas, nDistintas } from '../mio.js';
+import { arrastra } from '../arrastre.js';
 // Aciertos y fallos de un tablero, marcados a la vez
 const react = (els) => els.forEach((b, i) => { if (b.classList.contains('ok')) { pop(b, { to: 1.06, delay: i * 25 }); burst(b, { n: 7, spread: 30, delay: i * 25 }); } else if (b.classList.contains('bad')) wiggle(b); });
 
@@ -165,14 +166,15 @@ const memoria = {
       const pide = () => { quieto = false; cab.replaceChildren('¿Dónde estaba?', h('small', {}, `Imagen ${i + 1} de ${q.de.length}`)); caja.replaceChildren(img(C.byId(r.ids[q.de[i]]))); pop(caja, { from: .9 }); };
       const btns = Array.from({ length: s.c * s.f }, (_, p) => {
         const b = h('button', { class: 'gcell', type: 'button', 'aria-label': `Casilla ${p + 1}` });
-        tap(b, () => {
+        b.va = () => {
           if (quieto || b.firstChild) return; quieto = true; const a = q.de[i], es = r.pos[a], ok = p === es, sitio = btns[es];
           if (ok) { bien++; burst(b); } else { b.classList.add('bad'); wiggle(b); }
           const e = img(C.byId(r.ids[a])); sitio.append(e); sitio.classList.add(ok ? 'ok' : 'miss'); flyIn(e, caja, { ms: 360, delay: ok ? 0 : 250 });
           setTimeout(() => { b.classList.remove('bad'); if (++i < q.de.length) pide(); else { quieto = true; cab.replaceChildren(`${bien} de ${q.de.length} en su sitio`); hecho(bien, q.de.length); } }, ok ? 650 : 1300);
-        }, 200);
-        g.append(b); return b;
+        };
+        tap(b, b.va, 200); g.append(b); return b;
       });
+      arrastra(caja, { escala: 0.42, que: () => !quieto, donde: (u) => { const b = u.closest && u.closest('.gcell'); return b && btns.includes(b) && !b.firstChild ? b : null; }, suelta: (b) => { if (b) b.va(); } }); // o se lleva la imagen a su casilla
       st.append(cab, caja, g); pide();
     }
     function orden(r, q) {

@@ -1,0 +1,92 @@
+/* ---------- ¿Quién ha sido? (js/ex/caso.js): las pistas, el plano y las fichas ---------- */
+.qh-pistas{position:relative;flex:1 1 0!important;min-height:112px;max-height:var(--h,none);margin-bottom:8px}
+.qh-lista{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.qh-pistas.mas .qh-lista{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}
+.qh-de{margin:0 0 5px;padding:0 6px;font-size:.9rem;line-height:1.3;color:var(--muted)}.qh-de b{color:var(--ink);font-size:1rem}
+.qh-p{display:flex;gap:9px;align-items:center;width:100%;text-align:left;border:0;border-radius:12px;background:transparent;padding:4px 7px;color:var(--ink);font-size:.95rem;line-height:1.25;transition:opacity .25s}
+.qh-p+.qh-p{margin-top:1px}
+.qh-p>span:last-child{flex:1;padding-block:1px}
+.qh-p b{font-weight:750}.qh-p small{color:var(--muted);font-size:.8rem;margin-left:6px}
+.qh-p .qh-t{display:block}
+.qh-p>.qh-f{flex:none;width:38px;height:38px}
+.qh-p.suelta{padding:4px 7px 4px 21px;position:relative}.qh-p.suelta::before{content:"";position:absolute;left:9px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--gold)}
+.qh-regla{color:var(--gold-ink);font-weight:650}
+.qh-p.on{background:var(--gold-soft);box-shadow:inset 0 0 0 2px var(--gold)}
+.qh-p.mira{background:var(--gold-soft)}
+.qh-p.hecha{opacity:.42}.qh-p.hecha.on{opacity:.8}
+.qh-p.ojo{box-shadow:inset 0 0 0 1.5px var(--gold)}
+.qh-p.mal{background:var(--bad-soft,rgb(var(--gold-rgb) / .18));box-shadow:inset 0 0 0 2px var(--bad-fill);opacity:1}
+
+/* Dibujos: láminas de icons/, cada uno un trozo. El fondo crema va detrás de las caras */
+.qh-m,.qh-o,.qh-cara{display:block;background-repeat:no-repeat}
+.qh-m,.qh-o{background-image:url(../icons/caso.webp);background-size:1000% 1200%}
+.qh-cara{background-image:url(../icons/caso-caras.webp);width:100%;height:100%;border-radius:inherit}
+.qh-f{display:block;border-radius:50%;background:radial-gradient(circle at 50% 30%,#FFF9EC,#E6D6B4);box-shadow:0 0 0 1.5px #fff,0 0 0 2.5px rgb(60 40 20 / .5),0 2px 5px rgb(40 25 10 / .35);overflow:hidden;aspect-ratio:1}
+.qh-f.cosa{border-radius:28%;background:radial-gradient(circle at 50% 30%,#FFF3CC,#EBC565)}
+.qh-o{width:92%;height:92%;margin:4%}
+
+.qh-plano{position:relative;aspect-ratio:1;container-type:inline-size;border-radius:7px;color:#33261A}
+.qh-rej{display:grid;grid-template-columns:repeat(var(--n),1fr);grid-auto-rows:1fr;position:absolute;inset:0;border-radius:6px;overflow:hidden}
+.qh-c{position:relative;border:0;padding:0;margin:0;display:block;background:#EFE6D2 url(../icons/caso-suelos.webp) no-repeat;background-size:2800% 200%;touch-action:none}
+html[data-oscuro] .qh-c{filter:brightness(.86)}
+.qh-c .qh-m{position:absolute;inset:5%;transition:inset .2s;filter:drop-shadow(0 1px 1px rgb(40 25 10 / .25))}
+.qh-c.bajo .qh-m{inset:20% 10% 0}
+.qh-c.con .qh-m{inset:-2% 34% 38% -2%}
+.qh-c::after{content:"";position:absolute;inset:0;pointer-events:none;transition:background .2s,box-shadow .2s}
+.qh-c.fuera::after{background:rgb(70 55 38 / .25)}
+.qh-c.zona::after{background:rgb(var(--gold-rgb) / .24)}
+.qh-c.ese::after{box-shadow:inset 0 0 0 calc(100cqw * .007) var(--gold);border-radius:14%}
+.qh-c.cae::after{background:rgb(255 255 255 / .55);box-shadow:inset 0 0 0 calc(100cqw * .01) var(--fill)}
+.qh-c.crimen::after{background:rgb(214 60 40 / .2)}
+.qh-n{position:absolute;inset:0;z-index:2;pointer-events:none}
+.qh-n.una .qh-f{position:absolute;inset:11%}
+.qh-c.bajo .qh-n.una .qh-f{inset:22% 11% 0}
+.qh-c.con:has(.qh-m) .qh-n.una .qh-f{inset:22% 4% 4% 22%}
+.qh-c.sel .qh-f{box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--gold-fill),0 3px 8px rgb(40 25 10 / .5)}
+.qh-c.dada .qh-f{box-shadow:0 0 0 1.5px #fff,0 0 0 3.5px var(--green,#1F7A4A)}
+:is(.qh-c.bad,.qh-c.choca) .qh-f{box-shadow:0 0 0 2px #fff,0 0 0 4.5px var(--bad-fill)}
+.qh-c.fixme .qh-f{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gold-fill)}
+.qh-c.culpable .qh-f{box-shadow:0 0 0 2px #fff,0 0 0 5px #D0392C,0 3px 10px rgb(40 25 10 / .6)}
+/* Las dudas, en pequeño y con el borde a rayas */
+.qh-n[class*=" q"]{display:grid;gap:4%;padding:5%;align-content:end;justify-content:end;grid-template-columns:repeat(2,45%)}
+.qh-n.q1{grid-template-columns:58%}.qh-n.q5{grid-template-columns:repeat(3,30%);align-content:center}
+.qh-f.duda{box-shadow:none;outline:calc(100cqw * .005) dashed #6B4A1E;outline-offset:0;opacity:.94}
+.qh-x{position:absolute;inset:26%;opacity:.8;background:linear-gradient(45deg,transparent 43%,#A03524 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,#A03524 43% 57%,transparent 57%)}
+.qh-muros{position:absolute;inset:0;pointer-events:none;z-index:1}
+.qh-muros svg{display:block;width:100%;height:100%;overflow:visible}
+.qh-muros path{fill:none;stroke-linecap:square;vector-effect:non-scaling-stroke}
+.qh-muros .fino{stroke:rgb(60 40 20 / .2);stroke-width:1}
+.qh-muros .grueso{stroke:#4A3323;stroke-width:4.5}
+.qh-r{position:absolute;z-index:3;pointer-events:none;margin:calc(100cqw * .009) 0 0 calc(100cqw * .009);padding:.12em .42em .16em;border-radius:0 0 .5em 0;background:rgb(255 250 238 / .86);color:#4A3323;font-family:var(--sans);font-weight:750;line-height:1.05;white-space:nowrap;letter-spacing:.005em}
+
+.qh-pal{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;margin:0 auto;width:100%;max-width:620px}
+.qh-pal[hidden]{display:none}
+.qh-b{border:0;background:transparent;padding:3px 0 2px;border-radius:12px;display:grid;justify-items:center;gap:3px;color:var(--ink);touch-action:none}
+.qh-b .qh-f{width:min(46px,88%)}
+.qh-b small{font:650 var(--fs,min(.76rem,3.1vw))/1.1 var(--sans);max-width:100%;overflow:hidden;white-space:nowrap}
+.qh-pal[style*="--n: 8"] small,.qh-pal[style*="--n: 9"] small,.qh-pal[style*="--n:8"] small,.qh-pal[style*="--n:9"] small{font-size:var(--fs,min(.72rem,2.36vw));letter-spacing:-.01em}
+.qh-b.on{background:var(--gold-soft);box-shadow:inset 0 0 0 2px var(--gold)}
+.qh-b.puesta>*{opacity:.38}.qh-b.puesta.on>*{opacity:1}
+.qh-b.llevada .qh-f{opacity:.3}
+.qh-pal[data-modo=quiza] .qh-f{outline:2px dashed var(--gold);outline-offset:1px}
+/* «Dudosas: Valen, Quitar» (botones.js): encima del final de las pistas, así no mueve nada de sitio */
+.dudosas{position:absolute;right:2px;bottom:2px;z-index:2;display:flex;align-items:center;gap:4px;border:1px solid var(--gold);border-radius:999px;background:var(--paper);color:var(--gold-ink);font:700 .84rem/1.2 var(--sans);padding:3px 4px 3px 13px;box-shadow:0 2px 8px rgb(var(--sh) / .16)}
+.dudosas[hidden]{display:none}
+.sobra:has(>.dudosas:not([hidden]))>:first-child{padding-bottom:48px} /* que deje ver la última pista */
+.dudosas button{border:0;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);font:inherit;padding:8px 12px;min-height:34px}
+.dudosas button:active{scale:.96}
+.sdtop .dudosas{position:static;box-shadow:none;padding-block:1px}.sdtop .dudosas button{min-height:32px;padding-block:6px}
+.qh-fin .qh-p.hecha{opacity:1}
+/* Quien ha sido, en la hoja del resultado */
+.ex .qh-fue{float:left;width:74px;height:74px;margin:2px 14px 6px 2px}
+
+/* Lo que se lleva con el dedo (js/arrastre.js) */
+.lleva{z-index:3;filter:drop-shadow(0 6px 8px rgb(30 20 10 / .4))}
+
+.an.cae,.gcell.cae{background:var(--cell-on);box-shadow:0 0 0 2.5px var(--fill)}.ld-l i.cae,.ld-l.on i.cae:empty{background:var(--cell-on);box-shadow:inset 0 0 0 2.5px var(--fill)}
+.pal.llevada,.ld-t.llevada{opacity:.3}
+
+/* Con cinco botones debajo, en los móviles estrechos la letra se aprieta para que quepan los nombres */
+.gbar>.wic:nth-child(5):last-child,.gbar>.wic:has(~.wic:nth-child(5):last-child){font-size:min(.84rem,3.25vw)}
+.ts3 .gbar>.wic:nth-child(5):last-child,.ts3 .gbar>.wic:has(~.wic:nth-child(5):last-child){font-size:min(.72rem,3vw)}
+@media (max-height:700px){.qh-p{font-size:.9rem;padding-block:3px}.qh-p>.qh-f{width:32px;height:32px}.qh-b .qh-f{width:min(38px,88%)}}

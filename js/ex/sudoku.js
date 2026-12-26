@@ -1,8 +1,9 @@
 // Sudoku: el de siempre, con números; o con dibujos, si se elige una temática o se cambia durante la partida.
 import { h, tap, toast, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
-import { gbar, gbtn, borrar, terminar } from '../botones.js';
-import { pick, shuffle, tier } from '../util.js';
+import { gbar, gbtn, borrar, terminar, dudosas } from '../botones.js';
+import { arrastra } from '../arrastre.js';
+import { pick, shuffle, tier, esFacil } from '../util.js';
 import { TEMAS_M, motivo, motivoSvg, motivosDe } from '../motivos.js';
 import { deal, pop, wave, burst, wiggle } from '../anim.js';
 
@@ -80,13 +81,13 @@ export const sudoku = {
   id: 'sudoku', fam: 'razon', name: 'Sudoku', themed: 'elegida', long: true,
   gen({ lv, theme, mode }) {
     const N = mode === 'mission' ? { n: 6, dados: tier(lv, [22, 20, 18, 17, 16, 15, 14, 13, 12, 11]), tec: 1 } : nivelSdk(lv);
-    return { ...crea(N), dibujos: shuffle(motivosDe(theme || pick(TEMAS_M))).slice(0, N.n), conTema: !!theme, items: [] };
+    return { ...crea(N), dibujos: shuffle(motivosDe(theme || pick(TEMAS_M))).slice(0, N.n), conTema: !!theme, tenue: esFacil(lv), items: [] };
   },
   mount(el, s, done) {
     const { n, sol, puzzle } = s, R = rejilla(n);
     rules(el, 'Completa el cuadro', '');
-    const g = puzzle.slice(), notes = g.map(() => 0), order = [], free = puzzle.filter((x) => x < 0).length;
-    let sel = -1, foco = -1, lapiz = false, hints = 0, ended = false, con = dib === null ? s.conTema : dib;
+    const g = puzzle.slice(), notes = g.map(() => 0), dud = g.map(() => false), order = [], free = puzzle.filter((x) => x < 0).length;
+    let sel = -1, foco = -1, modo = '', hints = 0, ended = false, con = dib === null ? s.conTema : dib;
     const cosa = (v) => (con ? `«${motivo(s.dibujos[v]).n}»` : `el ${v + 1}`);
     const svg = s.dibujos.map(motivoSvg), sign = (v) => (con ? svg[v] : `<b>${v + 1}</b>`);
     const grid = h('div', { class: `sdk n${n}`, style: { gridTemplateColumns: `repeat(${n},1fr)` } });
@@ -98,48 +99,57 @@ export const sudoku = {
     });
     const zoom = zoomable(grid);
     const pal = h('div', { class: 'sdpal n' + n, style: { gridTemplateColumns: `repeat(${n},1fr)` } });
-    const keys = Array.from({ length: n }, (_, v) => { const b = h('button', { class: 'sdp', type: 'button' }); tap(b, () => press(v), 60); pal.append(b); return b; });
-    const info = h('b', {}), seg = h('div', { class: 'seg sdseg' }, ...[['123', false, 'Con números'], ['', true, 'Con dibujos']].map(([t, k, lab]) => { const b = h('button', { type: 'button', 'aria-label': lab, html: k ? svg[0] : t }); tap(b, () => { if (con === k) return; con = dib = k; draw(); deal(keys, { from: 'crece', step: 14 }); }, 60); return b; }));
+    const keys = Array.from({ length: n }, (_, v) => { const b = h('button', { class: 'sdp', type: 'button' }); tap(b, () => press(v), 60); pal.append(b);
+      // También se lleva el número con el dedo hasta su casilla
+      return arrastra(b, { que: () => !ended, copia: () => b.firstElementChild, donde: (u) => { const c = u.closest && u.closest('.sdc'), p = c ? cells.indexOf(c) : -1; return p >= 0 && puzzle[p] < 0 && (modo !== 'notas' || g[p] < 0) ? c : null; }, zoom, coge: () => { sel = -1; foco = v; draw(); }, suelta: (c) => { if (!c) return; const p = cells.indexOf(c); if (modo === 'notas') { notes[p] |= 1 << v; order.push(p); draw(); } else if (g[p] !== v || dud[p] !== (modo === 'quiza')) put(p, v); } }); });
+    const info = h('b', {}), bDud = dudosas(() => { if (!ended) valen(); }, () => { if (ended) return; g.forEach((_, p) => { if (dud[p]) { g[p] = -1; dud[p] = false; } }); foco = -1; draw(); }), seg = h('div', { class: 'seg sdseg' }, ...[['123', false, 'Con números'], ['', true, 'Con dibujos']].map(([t, k, lab]) => { const b = h('button', { type: 'button', 'aria-label': lab, html: k ? svg[0] : t }); tap(b, () => { if (con === k) return; con = dib = k; draw(); deal(keys, { from: 'crece', step: 14 }); }, 60); return b; }));
     const conflicts = () => { const bad = new Set(); g.forEach((v, p) => { if (v >= 0) for (const q of R.peers[p]) if (g[q] === v) { bad.add(p); break; } }); return bad; };
+    // Filas, columnas y recuadros completos y bien: en los niveles fáciles se atenúan, porque ahí ya no queda nada que mirar. Con algo dudoso no cuentan
+    const hecha = (u) => u.every((q) => g[q] === sol[q] && !dud[q]);
     const draw = () => {
+      const listas = new Set(ended || !s.tenue ? [] : R.units.filter(hecha).flat());
       const bad = conflicts(), near = sel >= 0 ? new Set(R.peers[sel]) : null, look = sel >= 0 && g[sel] >= 0 ? g[sel] : foco;
       grid.classList.toggle('dib', con); pal.classList.toggle('dib', con);
       cells.forEach((b, p) => {
         const v = g[p], html = v >= 0 ? sign(v) : notes[p] ? `<span class="nts">${Array.from({ length: n }, (_, k) => `<i>${notes[p] & (1 << k) ? sign(k) : ''}</i>`).join('')}</span>` : '';
         if (b._h !== html) { b.innerHTML = html; b._h = html; }
-        b.classList.toggle('sel', p === sel); b.classList.toggle('near', !!near && near.has(p)); b.classList.toggle('same', look >= 0 && v === look && p !== sel); b.classList.toggle('bad', bad.has(p));
+        b.classList.toggle('sel', p === sel); b.classList.toggle('near', !!near && near.has(p)); b.classList.toggle('same', look >= 0 && v === look && p !== sel); b.classList.toggle('bad', bad.has(p)); b.classList.toggle('duda', dud[p]); b.classList.toggle('ok', listas.has(p));
       });
-      keys.forEach((b, v) => { const left = n - g.filter((x) => x === v).length; const html = `${sign(v)}<small>${left > 0 ? left : '✓'}</small>`; if (b._h !== html) { b.innerHTML = html; b._h = html; } b.setAttribute('aria-label', cosa(v)); b.classList.toggle('full', left <= 0); b.classList.toggle('on', sel >= 0 && g[sel] < 0 && lapiz && !!(notes[sel] & (1 << v))); });
+      keys.forEach((b, v) => { const left = n - g.filter((x) => x === v).length; const html = `${sign(v)}<small>${left > 0 ? left : '✓'}</small>`; if (b._h !== html) { b.innerHTML = html; b._h = html; } b.setAttribute('aria-label', cosa(v)); b.classList.toggle('full', left <= 0); b.classList.toggle('on', sel >= 0 && g[sel] < 0 && modo === 'notas' && !!(notes[sel] & (1 << v))); });
       seg.children[0].setAttribute('aria-pressed', String(!con)); seg.children[1].setAttribute('aria-pressed', String(con));
-      const k = g.filter((x) => x < 0).length; info.textContent = k ? `Faltan ${k}` : 'Completo';
-      pencil.classList.toggle('on', lapiz); pencil.setAttribute('aria-pressed', String(lapiz));
+      const k = g.filter((x) => x < 0).length, dudas = !ended && dud.some(Boolean); info.textContent = k ? `Faltan ${k}` : 'Completo'; info.hidden = dudas; bDud.hidden = !dudas;
+      for (const [b, m] of [[pencil, 'notas'], [bQuiza, 'quiza']]) { b.classList.toggle('on', modo === m); b.setAttribute('aria-pressed', String(modo === m)); } pal.dataset.modo = modo;
     };
-    const finish = () => { ended = true; sel = foco = -1; draw(); zoom.reset(); wave(cells, { step: 9, up: 5, delay: 160 }); burst(grid, { n: 22, spread: 130, delay: 260 }); setTimeout(() => done({ score: Math.max(0.4, 1 - 0.06 * hints), text: `¡Sudoku completo!${hints ? ` Con ${hints} ${hints === 1 ? 'pista' : 'pistas'}.` : ''}` }), 900); };
-    const put = (p, v) => {
-      g[p] = v; notes[p] = 0; for (const q of R.peers[p]) notes[q] &= ~(1 << v);
+    const finish = () => { ended = true; dud.fill(false); sel = foco = -1; draw(); zoom.reset(); wave(cells, { step: 9, up: 5, delay: 160 }); burst(grid, { n: 22, spread: 130, delay: 260 }); setTimeout(() => done({ score: Math.max(0.4, 1 - 0.06 * hints), text: `¡Sudoku completo!${hints ? ` Con ${hints} ${hints === 1 ? 'pista' : 'pistas'}.` : ''}` }), 900); };
+    const put = (p, v, quiza = modo === 'quiza') => {
+      g[p] = v; dud[p] = quiza; notes[p] = 0; if (!dud[p]) for (const q of R.peers[p]) notes[q] &= ~(1 << v); // lo dudoso no borra las notas
       order.push(p); foco = v; draw(); pop(cells[p].firstElementChild, { from: .4, ms: 200 });
       if (g.every((x, i) => x === sol[i])) { finish(); return; }
       if (g.every((x) => x >= 0)) toast('Está completo, pero algo se repite. Está marcado en rojo.');
-      // Fila, columna o recuadro recién completados
-      R.of[p].forEach((u) => { if (u.every((q) => g[q] === sol[q])) wave(u.map((q) => cells[q].firstElementChild), { step: 22, up: 5 }); });
+      ola(R.of[p]);
     };
+    // Fila, columna o recuadro recién completados
+    const ola = (us) => us.forEach((u) => { if (hecha(u)) wave(u.map((q) => cells[q].firstElementChild), { step: 22, up: 5 }); });
+    // Dar por bueno todo lo dudoso
+    const valen = () => { const l = [...g.keys()].filter((p) => dud[p]), us = R.units.filter((u) => u.some((q) => dud[q])); for (const p of l) { dud[p] = false; for (const q of R.peers[p]) notes[q] &= ~(1 << g[p]); } draw(); ola(us); };
     const press = (v) => {
       if (ended) return;
       if (sel < 0) { foco = foco === v ? -1 : v; draw(); if (foco >= 0 && !told) { told = true; toast('Toca primero una casilla vacía.'); } return; }
-      if (lapiz) { if (g[sel] >= 0) return; notes[sel] ^= 1 << v; draw(); return; }
-      if (g[sel] === v) return;
+      if (modo === 'notas') { if (g[sel] >= 0) return; notes[sel] ^= 1 << v; draw(); return; }
+      // El mismo número otra vez: con «Quizá» cambiado, pasa de dudoso a seguro, o al revés
+      if (g[sel] === v && dud[sel] === (modo === 'quiza')) return;
       put(sel, v);
     };
     let told = false;
     // Borrar: la casilla elegida; si está vacía, lo último que se haya puesto
     const mine = (p) => p >= 0 && p != null && puzzle[p] < 0 && (g[p] >= 0 || notes[p]);
-    const undo = () => { if (ended) return; let p = sel; if (!mine(p)) do p = order.pop(); while (p != null && !mine(p)); if (p == null) return; if (g[p] >= 0) g[p] = -1; else notes[p] = 0; sel = p; foco = -1; draw(); };
-    const clear = () => { if (ended) return; g.forEach((_, p) => { if (puzzle[p] < 0) { g[p] = -1; notes[p] = 0; } }); order.length = 0; sel = foco = -1; draw(); };
+    const undo = () => { if (ended) return; let p = sel; if (!mine(p)) do p = order.pop(); while (p != null && !mine(p)); if (p == null) return; if (g[p] >= 0) { g[p] = -1; dud[p] = false; } else notes[p] = 0; sel = p; foco = -1; draw(); };
+    const clear = () => { if (ended) return; g.forEach((_, p) => { if (puzzle[p] < 0) { g[p] = -1; notes[p] = 0; dud[p] = false; } }); order.length = 0; sel = foco = -1; draw(); };
     // Pista: si hay algo mal, lo señala; si no, pone el número más fácil de razonar y dice por qué
     const hint = () => {
       if (ended) return;
       const wrong = g.findIndex((v, p) => v >= 0 && v !== sol[p]);
-      if (wrong >= 0) { hints++; sel = wrong; foco = -1; draw(); zoom.reveal(cells[wrong]); wiggle(cells[wrong], 4); toast(`Aquí no va ${cosa(g[wrong])}.`); return; }
+      if (wrong >= 0) { hints++; sel = wrong; foco = -1; draw(); zoom.reveal(cells[wrong]); wiggle(cells[wrong], 4); toast(`${dud[wrong] ? 'Este «quizá» no era: aquí' : 'Aquí'} no va ${cosa(g[wrong])}.`); return; }
       const c = candidatos(g, R); let p = -1, why = '';
       const near = sel >= 0 && g[sel] < 0 ? [sel] : [];
       for (const q of [...near, ...g.keys()]) if (p < 0 && g[q] < 0) {
@@ -149,11 +159,12 @@ export const sudoku = {
         else if (solo(c[q])) { p = q; why = `En esta casilla solo puede ir ${cosa(v)}.`; }
       }
       if (p < 0) { p = near[0] ?? pick([...g.keys()].filter((q) => g[q] < 0)); why = `Aquí va ${cosa(sol[p])}.`; }
-      hints++; sel = p; zoom.reveal(cells[p]); toast(why, 4200); put(p, sol[p]);
+      hints++; sel = p; zoom.reveal(cells[p]); toast(why, 4200); put(p, sol[p], false);
     };
-    const give = () => { if (ended) return; ended = true; const good = g.filter((x, i) => x === sol[i] && puzzle[i] < 0).length; g.forEach((_, i) => { g[i] = sol[i]; }); sel = foco = -1; draw(); setTimeout(() => done({ score: Math.max(0, 0.6 * good / free - 0.02 * hints), text: `Tenías bien ${good} de ${free} casillas. Aquí lo tienes resuelto.` }), 1000); };
-    const pencil = gbtn('Notas', () => { lapiz = !lapiz; draw(); if (lapiz) toast('Notas: apunta en pequeño lo que podría ir en cada casilla.'); }, 'ghost', 'lapiz');
-    el.append(h('div', { class: 'sdtop' }, info, seg), fit(zoom, 1, 200, 520), pal, gbar(borrar(undo, clear, { ask: 'Se quita todo lo que has puesto, también las notas, y el cuadro vuelve a estar como al principio.' }), pencil, gbtn('Pista', hint, 'ghost', 'pista'), terminar(give)));
+    const give = () => { if (ended) return; ended = true; const good = g.filter((x, i) => x === sol[i] && puzzle[i] < 0).length; g.forEach((_, i) => { g[i] = sol[i]; dud[i] = false; }); sel = foco = -1; draw(); setTimeout(() => done({ score: Math.max(0, 0.6 * good / free - 0.02 * hints), text: `Tenías bien ${good} de ${free} casillas. Aquí lo tienes resuelto.` }), 1000); };
+    const cambia = (m, t) => () => { modo = modo === m ? '' : m; draw(); if (modo) toast(t, 2600); };
+    const pencil = gbtn('Notas', cambia('notas', 'Notas: apunta en pequeño lo que podría ir en cada casilla.'), 'ghost', 'lapiz'), bQuiza = gbtn('Quizá', cambia('quiza', 'Quizá: lo que pongas ahora queda como dudoso.'), 'ghost', 'quiza');
+    el.append(h('div', { class: 'sdtop' }, info, bDud, seg), fit(zoom, 1, 200, 520), pal, gbar(borrar(undo, clear, { ask: 'Se quita todo lo que has puesto, también las notas, y el cuadro vuelve a estar como al principio.' }), pencil, bQuiza, gbtn('Pista', hint, 'ghost', 'pista'), terminar(give)));
     draw(); deal(cells.filter((c) => c.firstElementChild).map((c) => c.firstElementChild), { from: 'crece', step: 10 });
   },
 };

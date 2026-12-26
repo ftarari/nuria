@@ -5,6 +5,7 @@ import ANAGRAMA from './ex/anagrama.js';
 import ANALOGIAS from './ex/analogias.js';
 import MEM from './ex/mem.js';
 import LOGICA from './ex/logica.js';
+import CASO from './ex/caso.js';
 import PUZLE from './ex/puzle.js';
 import PALABRAS from './ex/palabras.js';
 import LETRAS from './ex/letras.js';
@@ -23,7 +24,7 @@ import { CLASICO } from './clasicos/fichas.js';
 import { cerrados } from './candados.js';
 import { alcance } from './solfeo/alcance.js';
 
-export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...LETRAS, ...CRUCI, ...MESA, ...PAREJAS, ...MEM, ...IMAGEN, ...LOGICA, ...TABLERO, PUZLE, ...LECTURA, ...CAMPANAS];
+export const EXERCISES = [...INTRUSA, ...SINONIMOS, ...ANAGRAMA, ...ANALOGIAS, ...PALABRAS, ...LETRAS, ...CRUCI, ...MESA, ...PAREJAS, ...MEM, ...IMAGEN, ...LOGICA, ...CASO, ...TABLERO, PUZLE, ...LECTURA, ...CAMPANAS];
 // Un juego con opciones (modos) es una ficha por cada una: se llaman igual y tienen el mismo id, que es con el que van los favoritos, las
 // estadísticas y las monedas por variar, pero cada una tiene su nivel, su reloj y sus instrucciones, que se guardan con su clave: la de la
 // primera es el id, y la de las demás, «id:opción»
@@ -156,7 +157,8 @@ export function gameThemes(id) {
 
 // Partida de un juego elegido desde «Juegos». Con pinned se juega siempre con esa temática;
 // si no, va cambiando sola según los gustos de Ajustes y sin repetir la última.
-export function gameChallenge(id, lv, day, pinned = null) {
+// pide: lo que se ha elegido hacer en la galería del juego, si tiene (en el Mosaico escondido, un dibujo)
+export function gameChallenge(id, lv, day, pinned = null, pide = null) {
   const s = settings();
   const ex = byId[id];
   const recent = recentSet();
@@ -175,7 +177,7 @@ export function gameChallenge(id, lv, day, pinned = null) {
     }
     const L = clamp(Math.round(lv) - (attempt > 12 ? 1 : 0), 1, 10);
     let spec = null;
-    try { spec = ex.gen({ lv: L, theme, mix: themeWeights(day), C, recent, s, mode: 'game', pinned }); } catch (e) { console.warn('gen', id, e); }
+    try { spec = ex.gen({ lv: L, theme, mix: themeWeights(day), C, recent, s, mode: 'game', pinned, pide }); } catch (e) { console.warn('gen', id, e); }
     if (spec) return { ex, spec, lv: L, theme: themeOf(ex, spec, theme), fam: ex.fam };
   }
   return null;

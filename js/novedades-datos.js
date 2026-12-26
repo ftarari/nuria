@@ -12,6 +12,13 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '12.2', cosas: [
+    ['caso', '¿Quién ha sido?', 'Un juego nuevo: sitúa a cada sospechoso con sus pistas.'],
+    ['nonograma', 'Más Mosaico escondido', 'Marca arrastrando, pide pistas por líneas y elige tú el dibujo.'],
+    ['gente', 'Una vecina más', 'En el cuartel hay quien no da abasto. Cuando se abra, ve a verla.'],
+    ['logica', 'Problemas con ambiente', 'El problema lógico va de cine, de música, de pintura o del pueblo.'],
+    ['sudoku', 'Quizá, y a otra cosa', 'Pon con «Quizá» lo que no tengas claro, y arrastra desde abajo.'],
+  ] },
   { v: '12.1', cosas: [
     ['fiesta', 'La cabalgata de Reyes', 'El 5 de enero, a las seis. Llama a los Reyes y te tirarán caramelos.'],
     ['pueblo', 'La Virgen de Guaditoca', 'Su coronación, el 3 de julio, ya está en el calendario de la Agenda.'],

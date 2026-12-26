@@ -105,7 +105,7 @@ const solfeo = (b, m, s) => claves(b, m, s, (x, y, z, k) => (k === 'prac' ? clav
 export const DE_CADA_ATRIL = ['talla', 'mic']; // en la Sala de música: el tamaño de la partitura, que depende de la pantalla, y si se usa el micrófono, que pide permiso en cada aparato
 export const DE_CADA_UNO = ['textSize', 'motion', 'reduceMotion', 'haptic', 'sound', 'musica', 'musicaVol', 'efectos', 'fichas'];
 function ajustes(b, m, s, llega) {
-  const out = claves(b, m, s, (x, y, z, k) => (k === 'fav' ? lista(x, y, z) : ['off', 'clock', 'noHelp', 'mias', 'themes', 'fams', 'modo'].includes(k) ? claves(x, y, z, llega ? (p, q, r) => mia(p, r, q) : mia) : llega ? mia(x, z, y) : mia(x, y, z)));
+  const out = claves(b, m, s, (x, y, z, k) => (k === 'fav' ? lista(x, y, z) : ['off', 'clock', 'noHelp', 'mias', 'themes', 'fams', 'modo', 'mosaico'].includes(k) ? claves(x, y, z, llega ? (p, q, r) => mia(p, r, q) : mia) : llega ? mia(x, z, y) : mia(x, y, z)));
   for (const k of DE_CADA_UNO) { const v = (m || {})[k]; if (v === undefined) delete out[k]; else out[k] = v; }
   return out;
 }
@@ -254,7 +254,7 @@ export function mezcla(base, mio, suyo, { nombra = (t) => t.name + ' 2', llega =
   const F = {
     settings: (x, y, z) => ajustes(x, y, z, llega), days: (x, y, z) => dias(x, y, z, suma), best: (x, y, z) => claves(x, y, z, (p, q, r) => (obj(q) && obj(r) ? claves(p, q, r, mayor) : mayor(p, q, r))),
     recent: (x, y, z) => recientes(y, z), day: hoy, gameLv: (x, y, z) => claves(x, y, z, (p, q, r) => (!q || !r ? q || r : (q.level || 0) >= (r.level || 0) ? q : r)),
-    times: (x, y, z) => tiempos(x, y, z, suma), logros, articulos, clasicos: (x, y, z) => clasicos(x, y, z, suma), juntos, personajes, retales: (x, y, z) => retales(x, y, z, suma), armario: (x, y, z) => ({ ...z, ...y }), solfeo, abiertos,
+    times: (x, y, z) => tiempos(x, y, z, suma), logros, articulos, clasicos: (x, y, z) => clasicos(x, y, z, suma), juntos, personajes, retales: (x, y, z) => retales(x, y, z, suma), armario: (x, y, z) => ({ ...z, ...y }), mosaicos: (x, y, z) => ({ ...z, ...y }), solfeo, abiertos,
   };
   for (const k of new Set([...Object.keys(m), ...Object.keys(s)])) {
     if (k === 'pueblo' || k === 'pueblos') continue;

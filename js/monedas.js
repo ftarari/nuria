@@ -32,14 +32,14 @@ const SECS = {
   sopa: [100, 170, 250, 360], tablero: [480, 600, 780, 840],
   parejas: [70, 125, 175, 250], memoria: [80, 140, 200, 330],
   diferencias: [60, 110, 190, 330], colorear: [110, 230, 480, 900], deslizante: [75, 150, 360, 540], puzle: [60, 300, 900, 1800],
-  logica: [60, 180, 420, 700],
+  logica: [60, 180, 420, 700], caso: [70, 200, 430, 780],
   gemelas: [100, 190, 290, 390], sudoku: [120, 420, 660, 900], nonograma: [100, 220, 420, 720], solitario: [300, 360, 420, 480],
   combinar: [45, 80, 150, 430], caminos: [40, 90, 160, 240], bloques: [30, 95, 230, 420], hilera: [50, 95, 140, 190],
   tocar: [55, 95, 150, 150], cambiada: [90, 130, 180, 230], revuelta: [60, 90, 160, 220],
   eco: [45, 75, 105, 140], escalera: [30, 45, 80, 110], palmas: [45, 65, 75, 110], 'parejas:sonidos': [50, 90, 130, 190],
 };
 // En la misión algunos juegos largos salen recortados: cuentan como si fueran de este nivel, o este trozo de su duración
-const SHORT = { logica: 4, colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, sudoku: 1, parejas: 4 };
+const SHORT = { logica: 4, caso: 4, colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, sudoku: 1, parejas: 4 };
 const TROZO = { tablero: 0.6, solitario: 0.65, formar: 0.7, memoria: 0.7 };
 function seconds(id, lv, mission) {
   const s = SECS[id]; if (!s) return 60;

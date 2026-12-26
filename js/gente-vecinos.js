@@ -35,14 +35,15 @@ export const FIJOS = [
   v('Damián', H, 1.45, { peso: 0.6, tono: 'trigo', ojos: 0, pelo: ['rapado', 'negro'], barba: 0.6, cejas: 1, cara: { sonrisa: 0.8 }, ropa: [['camiseta_m', 0x0B7A3E, 0xF6F6F2, 'rayas'], ['vaquero_m', 0x3E5C86], ['zapatilla', 0xF1EEE6], ['bufanda', 0x0B7A3E, 0xF6F6F2, 'rayas']] }, 'corpulento', 'jarras'),
   v('Benito', H, 1.55, { peso: -0.5, alto: 0.5, tono: 'palida', ojos: 0, pelo: ['raya', 'negro'], cejas: 0, cara: { sonrisa: 0.2, nariz: 0.6 }, ropa: [['traje_chaq', 0x5A4A3A, 0x2F5E46], ['traje_pant', 0x5A4A3A], ['zapato', 0x2A2220], ['gafas', 0x17171B, 0, 0, 0.55]] }, 'atras', 'atras'),
   v('Marina', F, 1, { peso: -0.3, tono: 'morena', ojos: 1, pelo: ['garcon', 'castano'], labios: 0.6, cara: { sonrisa: 0.6 }, ropa: [['camiseta_f', 0xF1EEE6], ['acampanado', 0x2F4466], ['americana_f', 0xC9A05A, 0xF1EEE6], ['botines', 0x5A3A22], ['aros', 0xD9B45A, 0, 0, 0.8]] }, 'suelta', 'neutra'),
+  v('Elvira', F, 1.3, { peso: -0.1, musculo: 0.2, alto: 0.2, tono: 'trigo', ojos: 2, pelo: ['coleta', 'castano'], labios: 0.6, cara: { sonrisa: 0.5, pomulos: 0.4, ojos: 0.4 }, ropa: [['blusa_f', 0x5C6E4E], ['traje_pant', 0x3E4A36], ['mocasin', 0x1E1A18], ['gorra', 0x3E4A36, 0x2A3226], ['perlas', 0xF3EEE2, 0, 0, 0.7]] }, 'suelta', 'atras'),
 ];
 
-// Elena, la directora del coro. No es de los 32 que hay que encontrar: llega por Navidad con su propio encargo (js/coro/encargo.js)
+// Elena, la directora del coro. No es de los que hay que encontrar: llega por Navidad con su propio encargo (js/coro/encargo.js)
 export const ELENA = 200001, DIRECTORA = v('Elena', F, 1.35, { tono: 'clara', ojos: 0, pelo: ['flequillolargo', 'negro'], labios: 0.5, cara: { sonrisa: 0.7 }, ropa: [['jersey_f', 0x7A1B2E], ['traje_pant', 0x26262C], ['botines', 0x1C1816], ['aros', 0xD9B45A, 0, 0, 0.8]] }, 'suelta', 'neutra');
 
 // Con qué voz habla cada uno de los fijos, en su orden (js/ambiente.js). ma, hb, h2, m2 y n2 sesean; las demás distinguen s y z
 export const VOZ = ['ma', 'hb', 'm1', 'h2', 'mb', 'n2', 'ha', 'm3', 'h1', 'm2', 'n1', 'm3', 'h3', 'mb', 'ha', 'h1',
-  'm3', 'h1', 'hb', 'ma', 'm1', 'm2', 'h3', 'mb', 'h2', 'm1', 'ha', 'm3', 'hb', 'h2', 'h3', 'm2'];
+  'm3', 'h1', 'hb', 'ma', 'm1', 'm2', 'h3', 'mb', 'h2', 'm1', 'ha', 'm3', 'hb', 'h2', 'h3', 'm2', 'm3'];
 
 const NOMBRES = [['Rosario', 'Isabel', 'Concha', 'Dolores', 'Ana', 'Manuela', 'Pilar', 'Reyes', 'Macarena', 'Inés', 'Teresa', 'Esperanza', 'Aurora', 'Remedios'], ['Manolo', 'Juan', 'Joaquín', 'Andrés', 'Miguel', 'Luis', 'Fernando', 'Diego', 'Sebastián', 'Ángel', 'Pedro', 'Emilio', 'Vicente', 'Ramón']], NINOS = [['Alba', 'Triana', 'Marta', 'Sara', 'Paula'], ['Pablo', 'Hugo', 'Álvaro', 'Mario', 'Javi']];
 const SUAVES = [0xB8433A, 0x2F5E46, 0x3A4A6B, 0xC9A05A, 0x6B3A63, 0x5E7A99, 0xE7E1D4, 0xD98C6A, 0x4F6B5C, 0x8A3B3B, 0xEDE6D6, 0x7C93AE], OSCUROS = [0x33384A, 0x3E3A36, 0x4A4438, 0x2B3448, 0x5A5348, 0x4A4A52], VAQUERO = [0x3E5C86, 0x2F4466, 0x26282E, 0x5B7492], PIEL = ['clara', 'clara', 'trigo', 'trigo', 'trigo', 'morena', 'palida', 'tostada', 'oscura'], CUERO = [0x2A2220, 0x4A3426, 0x6B4326, 0x1E1A18];

@@ -41,12 +41,13 @@ export const SITIO = [
   { en: ['pena'], u: 'Un bético', pista: 'Cada domingo se oye un «¡gol!» en verde y blanco, y siempre desde una ventana distinta.', hola: '¡Alcaldesa! Damián, presidente, portero y camarero de la peña. ¡Manque pierda!' },
   { en: ['ayuntamiento'], u: 'Un secretario', pista: 'Alguien va por la calle con una carpeta, buscando a quien le firme.', hola: 'Benito, secretario del ayuntamiento. Tengo un papel que firmar. Bueno, cuarenta. Sin prisa.' },
   { en: ['museo'], f: 1, u: 'Una guía de museo', pista: 'Una joven explica en voz alta un cuadro. Lo raro es que delante no hay ningún cuadro.', hola: 'Bienvenida. Soy Marina, y te enseño el museo. Empezamos por el cuadro que más me gusta: todos.' },
+  { en: ['cuartel'], f: 1, u: 'Una guardia civil', pista: 'Ha desaparecido una tarta de una ventana. Alguien tiene ya seis sospechosos, y ningún sitio donde hacerles preguntas.', hola: 'Buenas. Soy Elvira, la cabo. Aquí nunca pasa nada, y aun así no doy abasto.' },
 ];
 
 // ---------------- En qué orden llegan ----------------
 // Las tiendas y los servicios que se abren con la misión del pueblo, uno al día. Los que no están aquí (casas, calles,
 // campo, jardines y lo pequeño: la fuente, los columpios…) siguen llegando como siempre, con los vecinos que tenga el pueblo.
-// La primera semana, todos traen vecino y juego. Desde ahí se alternan con los que solo estrenan edificio, para que los 32 vecinos duren unos dos meses.
+// La primera semana, todos traen vecino y juego. Desde ahí se alternan con los que solo estrenan edificio, para que los vecinos duren unos dos meses.
 // Una tienda que es la segunda de un vecino (ropa, mercado, super, bus…) va siempre detrás de la primera. Cada línea: una semana, un mes y el resto
 export const ORDEN = [
   'horno', 'tienda', 'bar', 'escuela', 'pianobar', 'merceria', 'pena',
@@ -65,7 +66,7 @@ export const RUMOR = {
   residencia: 'Hay vecinos que ya no se apañan solos y no quieren irse lejos.', convento: 'Han escrito unas monjas. Preguntan si hay sitio para ellas, para su huerto y para su horno.', cineverano: 'Una pantalla, unas sillas y la noche. Falta muy poco para tener un cine de verano.',
   piscina: 'Los niños se bañan en un barreño y ya no caben.', bus: 'El autobús pasa de largo, porque no hay dónde parar.', mercado: 'Hay gente a la que le gusta tocar los tomates antes de comprarlos.', colegio: 'La escuela se ha quedado pequeña: hay dos niños por pupitre.',
   deposito: 'En las casas de arriba el agua sale a suspiros.', bomberos: 'Ayer se quemó una tortilla, y el susto llegó hasta la plaza.', cementerio: 'Para llevarles flores a los suyos, la gente tiene que irse muy lejos.', mudejar: 'Hay un maestro de obras que sabe hacer arcos de ladrillo como los de antes.',
-  noria: 'Dicen que desde lo alto de una noria se vería hasta la última casa.', caja: 'Más de uno guarda los ahorros en una lata de galletas.', cuartel: 'Han destinado aquí a una pareja de guardias, y no tienen dónde ponerse.', super: 'Hay quien hace la compra del mes de una vez, y no le cabe en la cesta.',
+  noria: 'Dicen que desde lo alto de una noria se vería hasta la última casa.', caja: 'Más de uno guarda los ahorros en una lata de galletas.', super: 'Hay quien hace la compra del mes de una vez, y no le cabe en la cesta.',
   gasolinera: 'Un coche se ha quedado sin gasolina a la entrada del pueblo. Es el tercero.', gotica: 'En la sierra hay una cantera de buena piedra. Daría para una iglesia de las antiguas.', barroca: 'Hay quien sueña con una cúpula de azulejos que se vea desde todas las calles.', castillo: 'En lo alto, dicen los más viejos, siempre hizo falta un castillo.',
 };
 

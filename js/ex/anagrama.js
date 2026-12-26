@@ -7,6 +7,7 @@ import { gbar, gbtn, borrar, terminar, setLab } from '../botones.js';
 import { plain } from '../content.js';
 import { delBanco, deTema } from './crucigrama.js';
 import { LARGAS } from './letras-banco.js';
+import { arrastra } from '../arrastre.js';
 
 const VALE = /^[a-zñ]{4,11}$/;
 let corrientes = null;
@@ -106,7 +107,9 @@ export const anagrama = {
       L.forEach(pintaFila); bPista.disabled = bBorrar.disabled = !a;
       def.replaceChildren(); atril.replaceChildren(); if (!a) return;
       def.textContent = a.final ? 'Y ahora, con las letras marcadas:' : a.vista ? a.def : `${a.w.length} letras. Si no sale, pide la pista.`; def.classList.toggle('sin', !a.vista); setLab(bPista, a.vista ? 'Una letra' : 'Pista');
-      a.letras.forEach((c, k) => { const b = h('button', { class: 'ld-t', type: 'button' }, UP(c)); b._k = k; if (a.puestas.includes(k)) b.classList.add('ida'); b.disabled = a.puestas.includes(k); tap(b, () => pon(k), 30); atril.append(b); });
+      a.letras.forEach((c, k) => { const b = h('button', { class: 'ld-t', type: 'button' }, UP(c)); b._k = k; if (a.puestas.includes(k)) b.classList.add('ida'); b.disabled = a.puestas.includes(k); tap(b, () => pon(k), 30); atril.append(b);
+        // También se lleva a la casilla que se quiera de su fila
+        arrastra(b, { escala: 0.7, que: () => !fin && !espera && a && !b.disabled, donde: (u) => { if (!a.fila.contains(u)) return null; const j = a.cas.indexOf(u.closest('i')), v = a.puestas.indexOf(null); return j >= a.fijas ? a.cas[j] : j < 0 && v >= 0 ? a.cas[v] : null; }, suelta: (c) => { if (c) pon(k, a.cas.indexOf(c)); } }); });
       atril.style.setProperty('--c', a.letras.length > 6 ? Math.ceil(a.letras.length / 2) : a.letras.length);
     }
     function elige(o) {
@@ -114,10 +117,10 @@ export const anagrama = {
       if (o.final && !lista()) { wiggle(o.fila, 3); return; }
       if (a) vacia(a); a = o; pinta(); deal([...atril.children], { from: 'crece', step: 18 });
     }
-    function pon(k) {
+    function pon(k, sitio = -1) { // sitio: la casilla en la que se ha soltado; si no, la primera vacía
       if (fin || espera || !a || a.puestas.includes(k)) return;
-      const j = a.puestas.indexOf(null); if (j < 0) return;
-      const t = atril.children[k], de = t.getBoundingClientRect(); a.puestas[j] = k; pinta(); flyIn(a.cas[j], de, { ms: 170, size: false }); if (!a.puestas.includes(null)) mira();
+      const j = sitio >= 0 ? sitio : a.puestas.indexOf(null); if (j < 0) return;
+      const t = atril.children[k], de = t.getBoundingClientRect(); a.puestas[j] = k; pinta(); if (sitio >= 0) pop(a.cas[j], { from: 0.8 }); else flyIn(a.cas[j], de, { ms: 170, size: false }); if (!a.puestas.includes(null)) mira();
     }
     function quita(j) { if (fin || espera || j < a.fijas) return; a.puestas[j] = null; pinta(); }
     function mira() {

@@ -1,9 +1,10 @@
 // Problema lógico: la cuadrícula lógica de toda la vida («Ana tiene un perro y vive en Sevilla»). Se dan unas pistas y hay que rellenar
 // una tabla con lo que le toca a cada persona. Los problemas se inventan en el momento (logica-motor.js) y siempre salen razonando.
 import { h, tap, toast, rules } from '../ui.js';
-import { gbar, gbtn, borrar, terminar } from '../botones.js';
+import { gbar, gbtn, borrar, terminar, dudosas } from '../botones.js';
+import { arrastra } from '../arrastre.js';
 import { deal, pop, wave, burst, wiggle } from '../anim.js';
-import { pick, sample, shuffle, tier, esc, norm, rnd, cap } from '../util.js';
+import { pick, sample, shuffle, tier, esFacil, esc, norm, rnd, cap } from '../util.js';
 import { crea, siguiente, cumple } from './logica-motor.js';
 import { CASOS, PERSONAS } from './logica-datos.js';
 
@@ -81,7 +82,7 @@ function valores(cat, n) {
 function gen({ lv, theme, mode, recent }) {
   if (mode === 'mission') lv = Math.min(lv, 4); // en la misión, de los que se hacen en unos minutos
   const [n, C, pesos, max, tope, vueltas] = tier(lv, NIVELES), conOrden = pesos.antes ? (lv >= 8 ? 2 : 1) : 0;
-  const suyos = CASOS.filter((x) => (theme ? x.tema === theme : !x.tema)), l = suyos.length ? suyos : CASOS.filter((x) => !x.tema);
+  const suyos = CASOS.filter((x) => x.tema === theme), l = suyos.length ? suyos : CASOS;
   const frescos = l.filter((x) => !recent || !recent.has('lg:' + x.de)), caso = pick(frescos.length ? frescos : l);
   const ord = shuffle(caso.c.filter((c) => c[4])), resto = shuffle(caso.c.filter((c) => !c[4])), nOrd = Math.min(ord.length, conOrden || rnd(2));
   const elegidas = [...ord.slice(0, nOrd), ...resto].slice(0, C); for (const c of ord.slice(nOrd)) if (elegidas.length < C) elegidas.push(c);
@@ -90,7 +91,7 @@ function gen({ lv, theme, mode, recent }) {
   const orden = pesos.antes ? cats.map((c, i) => (c.orden ? i + 1 : 0)).filter(Boolean) : [];
   const g = crea({ n, K: C + 1, orden, pesos, max, tope, vueltas }); if (!g) return null;
   const prob = { n, gente, cats };
-  return { ...prob, sol: g.sol, pistas: g.pistas, textos: g.pistas.map((p) => pista(p, prob)), de: caso.de, tema: suyos.length ? theme : null, plain: !suyos.length, items: ['lg:' + caso.de] };
+  return { ...prob, sol: g.sol, pistas: g.pistas, textos: g.pistas.map((p) => pista(p, prob)), de: caso.de, tema: caso.tema, tenue: esFacil(lv), items: ['lg:' + caso.de] };
 }
 
 // ---------------- La partida ----------------
@@ -98,13 +99,13 @@ function mount(el, s, done) {
   rules(el, 'Problema lógico', 'Lee las pistas y rellena la tabla.');
   const { n, cats, gente, sol, pistas } = s, C = cats.length;
   const de = sol.map((l) => { const o = []; l.forEach((p, v) => (o[p] = v)); return o; }); // de[c][persona] = valor
-  let val = Array(n * C).fill(-1), no = Array(n * C).fill(0), sel = 0, tachando = false, ended = false, ayudas = 0, fallos = 0, probado = '';
-  const dado = new Set(), hist = [], P = (i) => Math.floor(i / C), Q = (i) => i % C; // casilla = persona × categorías + categoría
+  let val = Array(n * C).fill(-1), dud = Array(n * C).fill(false), no = Array(n * C).fill(0), sel = 0, modo = '', ended = false, ayudas = 0, fallos = 0, probado = '';
+  const dado = new Set(), hist = [], P = (i) => Math.floor(i / C), Q = (i) => i % C; // casilla = persona × categorías + categoría; dud: puesta con «Quizá»
 
   const pel = s.textos.map((t, i) => { const b = h('button', { class: 'lg-p', type: 'button', 'aria-pressed': 'false' }, h('i', {}, String(i + 1)), h('span', {}, t)); tap(b, () => { const x = b.classList.toggle('hecha'); b.setAttribute('aria-pressed', String(x)); b.classList.remove('mal', 'mira'); mide(); }, 120); return b; });
-  const lst = h('div', { class: 'lg-lista' }, h('p', { class: 'lg-de' }, `${['Tres', 'Cuatro', 'Cinco'][n - 3]} personas que ${s.de}.`), ...pel), caja = h('div', { class: 'lg-pistas' + (pistas.length > 7 ? ' muchas' : '') }, lst);
+  const lst = h('div', { class: 'lg-lista' }, h('p', { class: 'lg-de' }, `${['Tres', 'Cuatro', 'Cinco'][n - 3]} personas que ${s.de}.`), ...pel), bDud = dudosas(() => { if (ended) return; apunta(); dud.fill(false); draw(); comprueba(); }, () => { if (ended) return; apunta(); val = val.map((v, i) => (dud[i] ? -1 : v)); dud.fill(false); draw(); }), caja = h('div', { class: 'lg-pistas' + (pistas.length > 7 ? ' muchas' : '') }, lst, bDud);
   // La lista ocupa lo que haga falta y, si no cabe, se desplaza ella sola: abajo se difumina mientras quede algo por ver
-  const mide = () => { caja.style.setProperty('--h', lst.scrollHeight + 'px'); caja.classList.toggle('mas', lst.scrollTop + lst.clientHeight < lst.scrollHeight - 6); };
+  const mide = () => { const alto = lst.scrollHeight - (parseFloat(getComputedStyle(lst).paddingBottom) || 0); caja.style.setProperty('--h', alto + 'px'); caja.classList.toggle('sobra', alto > lst.clientHeight + 6); caja.classList.toggle('mas', lst.scrollTop + lst.clientHeight < lst.scrollHeight - 6); };
   lst.addEventListener('scroll', mide, { passive: true });
 
   const largo = (t) => (t.length > 10 ? ' l3' : t.length > 8 ? ' l2' : t.length > 6 ? ' l1' : '');
@@ -118,37 +119,41 @@ function mount(el, s, done) {
   const quienTiene = (q, v) => { for (let p = 0; p < n; p++) if (val[p * C + q] === v) return p; return -1; };
   const puede = (i, v) => { const p = quienTiene(Q(i), v); return !(no[i] & (1 << v)) && (p < 0 || p === P(i)); };
   const lleno = () => val.every((v) => v >= 0);
-  const apunta = () => { hist.push([val.slice(), no.slice(), sel]); if (hist.length > 200) hist.shift(); limpia(); };
+  const apunta = () => { hist.push([val.slice(), no.slice(), sel, dud.slice()]); if (hist.length > 200) hist.shift(); limpia(); };
   const limpia = () => { pel.forEach((b) => b.classList.remove('mal', 'mira')); cel.forEach((b) => b.classList.remove('bad')); };
   function pon(v) {
     if (ended || dado.has(sel)) return;
-    apunta();
-    if (val[sel] === v) val[sel] = -1;
-    else { const p = quienTiene(Q(sel), v), otra = p * C + Q(sel); if (p >= 0) { if (dado.has(otra)) { hist.pop(); wiggle(cel[otra]); return; } val[otra] = -1; } val[sel] = v; no[sel] &= ~(1 << v); }
-    draw(); if (val[sel] === v) pop(cel[sel].firstChild, { from: 1.5, ms: 200 }); comprueba();
+    const quiza = modo === 'quiza', ya = val[sel] === v; apunta();
+    if (ya && dud[sel] === quiza) val[sel] = -1; // el mismo toque la quita; con «Quizá» cambiado, solo pasa de dudosa a segura, o al revés
+    else if (!ya) { const p = quienTiene(Q(sel), v), otra = p * C + Q(sel); if (p >= 0) { if (dado.has(otra)) { hist.pop(); wiggle(cel[otra]); return; } val[otra] = -1; dud[otra] = false; } val[sel] = v; no[sel] &= ~(1 << v); }
+    dud[sel] = quiza && val[sel] >= 0; draw(); if (val[sel] === v) pop(cel[sel].firstChild, { from: 1.5, ms: 200 }); comprueba();
   }
   function tacha(v) {
     if (ended || dado.has(sel)) return;
-    apunta(); no[sel] ^= 1 << v; if (val[sel] === v) val[sel] = -1; draw();
+    apunta(); no[sel] ^= 1 << v; if (val[sel] === v) { val[sel] = -1; dud[sel] = false; } draw();
   }
   function comprueba() {
     if (!lleno()) return;
     const quien = (x) => { const c = Math.floor(x / n); return c ? quienTiene(c - 1, x % n) : x; }, lugar = (x, c) => val[quien(x) * C + c - 1];
     const mal = pistas.map((p, i) => (cumple(p, quien, lugar) ? -1 : i)).filter((i) => i >= 0);
     if (!mal.length) return finish(false);
+    if (dud.some(Boolean)) { toast('Con las dudosas está todo puesto, pero hay pistas que no se cumplen.', 3200); return; } // son suposiciones: no se corrigen
     if (probado !== val.join()) { probado = val.join(); fallos++; }
     mal.forEach((i) => { pel[i].classList.add('mal'); pel[i].classList.remove('hecha'); }); mide(); ensena(mal[0]);
     toast(mal.length === 1 ? 'Está todo puesto, pero una pista no se cumple: la marcada en rojo.' : `Está todo puesto, pero ${mal.length} pistas no se cumplen: las marcadas en rojo.`, 3600);
   }
   const ensena = (i) => { const b = pel[i]; if (b) lst.scrollTo({ top: Math.max(0, b.offsetTop - 30), behavior: 'smooth' }); };
+  // En los niveles fáciles, lo que ya está completo y bien se atenúa. Lo dudoso no cuenta
+  const bien = (i) => val[i] >= 0 && !dud[i] && de[Q(i) + 1][P(i)] === val[i], todas = (k, f) => new Set(s.tenue && !ended ? [...Array(k).keys()].filter((x) => cel.every((_, i) => f(i) !== x || bien(i))) : []);
   function draw() {
+    const filas = todas(n, P), cols = todas(C, Q);
     cel.forEach((b, i) => {
       const v = val[i], c = cats[Q(i)];
-      b.className = `lg-c${i === sel && !ended ? ' sel' : ''}${dado.has(i) ? ' dada' : ''}${b.classList.contains('bad') ? ' bad' : ''}${b.classList.contains('fixme') ? ' fixme' : ''}`;
+      b.className = `lg-c${i === sel && !ended ? ' sel' : ''}${dud[i] ? ' duda' : ''}${filas.has(P(i)) || cols.has(Q(i)) ? ' ok' : ''}${dado.has(i) ? ' dada' : ''}${b.classList.contains('bad') ? ' bad' : ''}${b.classList.contains('fixme') ? ' fixme' : ''}`;
       b.replaceChildren(v >= 0 ? h('span', { class: 'lg-v' + largo(c.v[v].lab) }, c.v[v].lab) : h('span', { class: 'lg-n' }, ...c.v.map((x, k) => h('i', { class: puede(i, k) ? null : 'no' }, x.sig))));
     });
-    tabla.querySelectorAll('.lg-q').forEach((b, p) => b.classList.toggle('on', p === P(sel) && !ended));
-    tabla.querySelectorAll('.lg-t').forEach((b, q) => b.classList.toggle('on', q === Q(sel) && !ended));
+    tabla.querySelectorAll('.lg-q').forEach((b, p) => { b.classList.toggle('on', p === P(sel) && !ended); b.classList.toggle('ok', filas.has(p)); });
+    tabla.querySelectorAll('.lg-t').forEach((b, q) => { b.classList.toggle('on', q === Q(sel) && !ended); b.classList.toggle('ok', cols.has(q)); });
     const c = cats[Q(sel)];
     if (pal.dataset.q !== String(Q(sel))) {
       pal.dataset.q = Q(sel);
@@ -159,7 +164,9 @@ function mount(el, s, done) {
         for (const e of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(e, () => clearTimeout(t));
         b.addEventListener('contextmenu', (e) => { e.preventDefault(); clearTimeout(t); if (!largoYa) { largoYa = true; tacha(v); setTimeout(() => (largoYa = false), 60); } });
         b.addEventListener('click', (e) => { if (largoYa) { largoYa = false; e.stopImmediatePropagation(); } }, true);
-        tap(b, () => (tachando ? tacha(v) : pon(v)), 60); return b;
+        const usa = () => (modo === 'no' ? tacha(v) : pon(v)); tap(b, usa, 60);
+        // Y se puede llevar hasta la casilla de cualquiera, en su columna
+        return arrastra(b, { que: () => !ended && !largoYa, donde: (u) => { const c = u.closest && u.closest('.lg-c'), i = c ? cel.indexOf(c) : -1; return i >= 0 && Q(i) === Q(sel) && !dado.has(i) ? c : null; }, coge: () => { clearTimeout(t); cel.forEach((c, i) => c.classList.toggle('vale', Q(i) === Q(sel) && !dado.has(i))); }, fin: () => cel.forEach((c) => c.classList.remove('vale')), suelta: (c) => { if (!c) return; const i = cel.indexOf(c); sel = i; if (modo !== 'no' && val[i] === v && dud[i] === (modo === 'quiza')) { draw(); return; } usa(); } });
       }));
     }
     [...pal.children].forEach((b, v) => {
@@ -167,11 +174,12 @@ function mount(el, s, done) {
       b.className = `lg-o${val[sel] === v ? ' on' : ''}${otro ? ' de' : ''}${no[sel] & (1 << v) ? ' no' : ''}`; b.lastChild.textContent = otro ? gente[p].n : '';
       b.setAttribute('aria-pressed', String(val[sel] === v));
     });
-    pal.classList.toggle('tacha', tachando);
+    for (const [b, m] of [[bTacha, 'no'], [bQuiza, 'quiza']]) { b.classList.toggle('on', modo === m); b.setAttribute('aria-pressed', String(modo === m)); }
+    pal.dataset.modo = modo; bDud.hidden = ended || !dud.some(Boolean);
   }
 
   const finish = (gaveUp) => {
-    if (ended) return; ended = true;
+    if (ended) return; ended = true; dud.fill(false);
     const bien = val.filter((v, i) => v >= 0 && de[Q(i) + 1][P(i)] === v).length, mal = val.filter((v) => v >= 0).length - bien, puestas = dado.size;
     cel.forEach((b, i) => { const v = de[Q(i) + 1][P(i)]; b.classList.remove('bad'); if (val[i] !== v) { b.classList.add('fixme'); val[i] = v; } }); limpia(); draw();
     el.classList.add('lg-fin'); pal.hidden = true;
@@ -186,17 +194,18 @@ function mount(el, s, done) {
     limpia();
     // Primero, lo que está mal: con un error por medio no se puede seguir razonando
     const mal = val.findIndex((v, i) => v >= 0 && de[Q(i) + 1][P(i)] !== v);
-    if (mal >= 0) { ayudas++; sel = mal; cel[mal].classList.add('bad'); draw(); wiggle(cel[mal]); toast(`Hay algo mal puesto: ${gente[P(mal)].n} no ${contrae(cats[Q(mal)].verbo + ' ' + comp(cats[Q(mal)], val[mal], true))}.`, 3200); return; }
+    if (mal >= 0) { ayudas++; sel = mal; cel[mal].classList.add('bad'); draw(); wiggle(cel[mal]); toast(`${dud[mal] ? 'Este «quizá» no era' : 'Hay algo mal puesto'}: ${gente[P(mal)].n} no ${contrae(cats[Q(mal)].verbo + ' ' + comp(cats[Q(mal)], val[mal], true))}.`, 3200); return; }
     const t = no.findIndex((m, i) => m & (1 << de[Q(i) + 1][P(i)]));
     if (t >= 0) { ayudas++; sel = t; const v = de[Q(t) + 1][P(t)]; apunta(); no[t] &= ~(1 << v); draw(); wiggle(cel[t]); toast(`Habías tachado algo que sí puede ser: ${gente[P(t)].n}, ${cats[Q(t)].v[v].lab}.`, 3200); return; }
     const r = siguiente(n, C + 1, pistas, val.flatMap((v, i) => (v >= 0 ? [[P(i), (Q(i) + 1) * n + v]] : []))); if (!r) return;
-    ayudas++; apunta(); sel = r.a * C + Math.floor(r.b / n) - 1; val[sel] = r.b % n; dado.add(sel); hist.length = 0; draw(); pop(cel[sel].firstChild, { from: 1.6 });
+    ayudas++; apunta(); sel = r.a * C + Math.floor(r.b / n) - 1; val[sel] = r.b % n; dud[sel] = false; dado.add(sel); hist.length = 0; draw(); pop(cel[sel].firstChild, { from: 1.6 });
     r.con.forEach((i) => { pel[i].classList.add('mira'); pel[i].classList.remove('hecha'); }); mide(); if (r.con.length) ensena(Math.min(...r.con));
     toast(!r.con.length ? 'Es la única que quedaba, por lo que ya has puesto.' : r.con.length === 1 ? 'Sale de la pista marcada y de lo que ya hay en la tabla.' : 'Sale de juntar las pistas marcadas.', 3200);
     comprueba();
   }, 'ghost', 'pista');
-  const bTacha = gbtn('Tachar', () => { tachando = !tachando; bTacha.classList.toggle('on', tachando); bTacha.setAttribute('aria-pressed', String(tachando)); draw(); }, 'ghost', 'tachar');
-  const bBorra = borrar(() => { if (ended || !hist.length) return; [val, no, sel] = hist.pop(); limpia(); draw(); }, () => { if (ended) return; val = val.map((v, i) => (dado.has(i) ? v : -1)); no = no.map(() => 0); hist.length = 0; limpia(); draw(); }, { ask: 'Se vacía la tabla entera y se quita lo tachado. Lo que te ha dado una pista se queda.' });
+  const cambia = (m) => () => { if (ended) return; modo = modo === m ? '' : m; draw(); if (modo === 'quiza') toast('Quizá: lo que pongas ahora queda como dudoso.', 2400); };
+  const bTacha = gbtn('Tachar', cambia('no'), 'ghost', 'tachar'), bQuiza = gbtn('Quizá', cambia('quiza'), 'ghost', 'quiza');
+  const bBorra = borrar(() => { if (ended || !hist.length) return; [val, no, sel, dud] = hist.pop(); limpia(); draw(); }, () => { if (ended) return; val = val.map((v, i) => (dado.has(i) ? v : -1)); dud.fill(false); no = no.map(() => 0); hist.length = 0; limpia(); draw(); }, { ask: 'Se vacía la tabla entera y se quita lo tachado. Lo que te ha dado una pista se queda.' });
 
   // Con el teclado del ordenador: flechas para moverse y 1, 2, 3… para poner la respuesta (con mayúsculas, para tacharla)
   const tecla = (e) => {
@@ -207,10 +216,10 @@ function mount(el, s, done) {
   };
   document.addEventListener('keydown', tecla);
 
-  el.append(caja, tabla, pal, gbar(bBorra, bTacha, ayuda, terminar(() => finish(true))));
+  el.append(caja, tabla, pal, gbar(bBorra, bTacha, bQuiza, ayuda, terminar(() => finish(true))));
   draw(); mide(); if (typeof ResizeObserver === 'function') { const ro = new ResizeObserver(mide); ro.observe(lst); ro.observe(pel[0]); };
   deal(pel, { from: 'crece', step: 40 }); deal(cel, { from: 'crece', step: 14 });
 }
 
-export default [{ id: 'logica', fam: 'razon', name: 'Problema lógico', themed: 'elegida', long: true, sirve: (C, t) => CASOS.some((x) => x.tema === t), gen, mount }];
+export default [{ id: 'logica', fam: 'razon', name: 'Problema lógico', themed: true, long: true, sirve: (C, t) => CASOS.some((x) => x.tema === t), gen, mount }];
 export { NIVELES, pista, resumen };

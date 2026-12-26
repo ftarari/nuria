@@ -1,0 +1,88 @@
+// Las caras de «¿Quién ha sido?»: cómo es y qué lleva puesto cada uno del ELENCO (js/ex/caso-datos.js), para que de lejos se vea lo que es. Son inventados:
+// ninguno es el retrato de nadie. lleva: lo que no es del ropero de la app (tools/caso-tocados.js) · brazos: dónde los tiene, si no es a los lados · baja:
+// cuánto más abajo se le ve, en metros
+const F = 0, H = 1, B = 0xF4F1E8, N = 0x17161A, ORO = 0xD9B45A, PERLA = 0xF3EEE2, VERDE = 0x0B7A3E, BL = 0xF8F8F4;
+const c = (hombre, edad, tono, ojos, pelo, tinte, { lleva = [], brazos = null, baja = 0, ...mas }, ...ropa) => ({ nombre: 'x', f: { hombre, edad, tono, ojos, pelo: [pelo, tinte], cejas: hombre ? 1 : 0, ...mas, ropa: [...ropa, ...(ropa.some(([r]) => /^(tunica|habito|regia|peto|vestido|traje_flamenca|flamenca|mono_)/.test(r)) ? [] : [hombre ? ['traje_pant', 0x4A4438] : ['falda_midi', 0x4A4438]]), ['mocasin', 0x2A2220]] }, anda: 'normal', quieta: 'neutra', lleva, brazos, baja });
+const aro = ['aros_grandes', ORO, 0, 0, 0.8], perlas = ['perlas', PERLA, 0, 0, 0.7], collar = ['collar', PERLA, 0, 0, 0.7], gafas = (k = N) => ['gafas', k, 0, 0, 0.55], redondas = (k = 0x7A3A24) => ['gafas_redondas', k, 0, 0, 0.55];
+const VIOLIN = [['upperarm_l', 0.42, -0.42, 0.66], ['lowerarm_l', 0.02, 0.52, 0.8], ['hand_l', -0.25, 0.6, 0.7], ['upperarm_r', -0.5, -0.5, 0.4], ['lowerarm_r', 0.1, 0.25, 0.86], ['hand_r', 0.3, 0.25, 0.8]];
+const ALZA = [['upperarm_l', 0.02, -0.66, 0.68], ['lowerarm_l', 0.1, 0.95, 0.12], ['hand_l', 0, 1, 0.05]];
+export default {
+  // ---- Guadalcanal ----
+  Aurelio: c(H, 1.75, 'tostada', 0, 'corto', 'gris', { barba: 0.9, cara: { sonrisa: 0.4, nariz: 0.4 } }, ['camisa_m', 0xE4D8C0], ['chaleco', 0xE2D5B8, 0xB8A680, 'lana'], ['panuelo_cuello', 0x7A2430, B, 'lunares'], ['boina', 0x3A322A]),
+  Bernarda: c(F, 1.98, 'clara', 4, 'monoalto', 'blanco', { cara: { sonrisa: 0.7, arrugas: 0.6, mejillas: 0.6 } }, ['blusa_f', 0x3A3A48], ['manton', 0x6E5B7C, 0xB9A9C6, 'lana'], redondas(), perlas),
+  Casimiro: c(H, 1.45, 'clara', 1, 'corto', 'castano', { peso: 0.6, cara: { sonrisa: 0.9, papada: 0.5, mejillas: 0.7 }, lleva: [['cocinero'], ['bigote', 0x4A2E1C, 1.1]] }, ['camisa_m', BL], ['panuelo_cuello', 0xC8402F, B, 'vichy'], ['delantal', B, 0xC8402F]),
+  Dionisio: c(H, 1.6, 'trigo', 0, 'entradas', 'gris', { barba: 0.6, peso: 0.3, cara: { sonrisa: 0.4, nariz: 0.4 } }, ['camisa_m', 0x9A4A32, 0xE8D2B0, 'vichy'], ['peto', 0x4A5E3A], ['gorra', 0x7C7A4A, 0x4E4C2C, 'lana']),
+  Flora: c(F, 1.3, 'morena', 0, 'trenzalado', 'castano', { cara: { sonrisa: 0.8, mejillas: 0.4 } }, ['camisa_m', 0xD9788A, B, 'vichy'], ['peto', 0x4F7A4A], ['paja_cinta', 0xE3C98E, 0x3F7A45], ['panuelo_cuello', 0xE8B83A, B, 'lunares']),
+  Inés: c(F, 1.1, 'trigo', 1, 'coletas', 'negro', { labios: 0.4, cara: { sonrisa: 0.7 }, lleva: [['plato', 0xF2C02E, 0x24386E, { chapa: 0x24386E, ribete: 0x24386E }]] }, ['camisa_m', 0xF2C02E], ['traje_chaq', 0x24386E, 0xF2C02E]),
+  Jacinto: c(H, 1.5, 'clara', 1, 'raya', 'negro', { cara: { sonrisa: 0.5, pomulos: 0.3 }, lleva: [['bigote', 0x1C1614, 1.35, 1], ['lapiz', 0xB3202A]] }, ['camisa_m', BL], ['chaquetilla', 0xF4F6F8, BL], ['pajarita', 0xB3202A]),
+  Leandro: c(H, 1.4, 'morena', 0, 'calvo', 'negro', { barba: 1, peso: 0.5, baja: 0.04, cara: { sonrisa: 0.8, mejillas: 0.4 }, lleva: [['pano']] }, ['remetida', B, 0xB9BEC6, 'milrayas'], ['chaleco', 0x6A2A24], ['delantal', 0x2F4A38], ['pajarita', 0x1C1A1C]),
+  Macarena: c(F, 1.05, 'morena', 0, 'mono', 'negro', { labios: 0.9, cara: { sonrisa: 0.7, ojos: 0.4 }, lleva: [['claveles', 0xE8B83A, 0.03, 0.008, 0.07, 1]] }, ['traje_flamenca', 0x2E7FB0, 0xFFFFFF, 'topos'], ['mantoncillo_flecos', 0xF4E9C8, 0xD9484A, 'florones'], ['pen_flamenca', 0xE8B83A, 0, 0, 0.4]),
+  Ramiro: c(H, 1.25, 'tostada', 0, 'corto', 'negro', { barba: 0.3, cara: { sonrisa: 0.6, pomulos: 0.4 } }, ['remetida', BL], ['chaquetilla', 0x7E8288, B], ['cordobes', 0x9A9488, 0x1C1A1C]),
+  Teresa: c(F, 1.5, 'clara', 2, 'bobrecto', 'castano', { labios: 0.6, cara: { sonrisa: 0.5 } }, ['blusa_f', BL], ['rebeca', 0xB3432A], ['lazo_cuello', 0x24386E], gafas(0x7A2430)),
+  Violeta: c(F, 1.35, 'palida', 3, 'monobajo', 'pelirrojo', { labios: 0.6, baja: 0.04, cara: { sonrisa: 0.4 }, lleva: [['cruz']] }, ['blusa_f', 0x7FBF9A], ['americana_f', 0xFBFBF8, 0xFFFFFF], redondas(0x2F6A4E)),
+  // ---- Semana Santa ----
+  Adela: c(F, 1.45, 'trigo', 0, 'monobajo', 'negro', { labios: 0.7, cara: { sonrisa: 0.4 } }, ['cuello_alto', N], ['mantilla', 0x101014], collar, perlas),
+  Bruno: c(H, 1.1, 'morena', 0, 'rapado', 'negro', { barba: 0.5, musculo: 0.6, peso: 0.2, cara: { sonrisa: 0.5, mandibula: 0.4 }, lleva: [['costal']] }, ['camiseta_m', BL]),
+  Cayetano: c(H, 1.55, 'trigo', 0, 'calvo', 'gris', { barba: 0.4, peso: 0.6, cara: { sonrisa: 0.2, papada: 0.5, mejillas: 0.4 }, lleva: [['bigote', 0x5A544E, 1.1]] }, ['remetida', BL], ['traje_chaq', N, 0x0E0D10]),
+  Elisa: c(F, 1.7, 'clara', 4, 'monoalto', 'gris', { labios: 0.3, cara: { sonrisa: 0.5 }, baja: 0.03, lleva: [['metro']] }, ['blusa_f', 0x4A1F5C, ORO, 'brocado'], gafas(0x8A2A3A)),
+  Hilario: c(H, 1.65, 'clara', 1, 'raya', 'blanco', { cara: { sonrisa: 0.6, nariz: 0.3 }, baja: 0.06, lleva: [['medalla', 0x7A1F2E]] }, ['remetida', BL], ['traje_chaq', 0x23304E, 0x7A1F2E]),
+  Jimena: c(F, 1.15, 'trigo', 2, 'rizos', 'castano', { labios: 0.5, cara: { sonrisa: 0.8 } }, ['blusa_corta', 0xF6D9DE, 0xC8405A, 'flores'], ['peto', 0x3F7A45], ['corona_de_flores', 0xF3EEE2, 0xE0607A]),
+  Lidia: c(F, 0.45, 'clara', 1, 'bobrecto', 'claro', { cara: { sonrisa: 0.8 }, lleva: [['cuello']] }, ['habito', 0xB3202A, B], ['poncho', 0xFCFBF6, 0xE9E2CF, 'orla']),
+  Nicolás: c(H, 1.2, 'trigo', 0, 'corto', 'negro', {}, ['habito', 0x4A2370, ORO], ['capirote', 0x4A2370], ['capa', 0xF6F2E8]),
+  Olivia: c(F, 1.05, 'morena', 0, 'monobajo', 'negro', { labios: 0.5, cara: { sonrisa: 0.5 }, lleva: [['plato', 0x1F3A78, 0xC8303A, { plumero: BL }]] }, ['remetida', BL], ['traje_chaq', 0x1F3A78, ORO]),
+  Soledad: c(F, 1.6, 'morena', 0, 'mono', 'negro', { labios: 0.9, cara: { sonrisa: 0.2, pomulos: 0.4 }, lleva: [['claveles', 0xC81E2A, 0.03, 0.01, 0.068, 2]] }, ['blusa_f', N], ['manton', 0x17161A, 0xD8404A, 'flores'], aro),
+  Teodoro: c(H, 1.75, 'trigo', 0, 'corona', 'gris', { peso: 0.4, cara: { sonrisa: 0.6, papada: 0.4 }, lleva: [['alzacuello']] }, ['cuello_alto', 0x1A1A1E], ['rebeca', 0x3E4148], redondas(0x3A2412)),
+  Víctor: c(H, 1.3, 'tostada', 0, 'rapado', 'negro', { barba: 0.4, cara: { sonrisa: 0.1, pomulos: 0.5, mandibula: 0.5 }, lleva: [['armao']] }, ['tunica', 0x9A1C28], ['capa', 0x9A1C28]),
+  // ---- Betis ----
+  Berta: c(F, 1.05, 'clara', 4, 'alta', 'rubio', { cara: { sonrisa: 0.5 } }, ['manga_larga', 0xF07A1E, 0x24262C, 'rayas'], ['diadema', 0x24262C, 0, 0, 0.3]),
+  Carlota: c(F, 1.35, 'trigo', 1, 'rizos', 0x12A050, { labios: 0.7, peso: 0.3, cara: { sonrisa: 1, mejillas: 0.6 }, lleva: [['maza']], brazos: ALZA }, ['camiseta_f', VERDE, BL, 'topos'], aro),
+  Daniela: c(F, 1.25, 'oscura', 0, 'monobajo', 'negro', { labios: 0.5, cara: { sonrisa: 0.6 }, baja: 0.06, lleva: [['estetoscopio']] }, ['camiseta_f', VERDE], ['americana_f', 0xFBFBF8, 0xFFFFFF]),
+  Ernesto: c(H, 1.5, 'trigo', 0, 'corto', 'gris', { barba: 0.7, cara: { sonrisa: 0.1, pomulos: 0.3 }, baja: 0.04, lleva: [['silbato', 0xD8343A]] }, ['cuello_alto', BL], ['chaqueta_m', 0x17503A], ['gorra', 0x17503A, BL]),
+  Gonzalo: c(H, 1.05, 'morena', 0, 'cepillo', 'negro', { barba: 0.7, musculo: 0.4, cara: { sonrisa: 0.7 } }, ['camiseta_m', VERDE, BL, 'bastones']),
+  Herminia: c(F, 1.7, 'clara', 2, 'bobondas', 'rubio', { labios: 0.9, cara: { sonrisa: 0.6 } }, ['blusa_f', BL], ['traje_chaq', VERDE, BL], collar, perlas),
+  Isidro: c(H, 1.98, 'trigo', 1, 'corona', 'blanco', { cara: { sonrisa: 0.8, nariz: 0.6, orejas: 0.5 } }, ['camisa_m', 0x9FB4C8], ['jersey_m', 0x6A6258], ['bufanda', VERDE, BL, 'rayas'], ['boina', 0x24242A], redondas(0x3A2412)),
+  Marcial: c(H, 0.5, 'clara', 1, 'flequillolargo', 'claro', { baja: 0.06, cara: { sonrisa: 0.9, mejillas: 0.4 }, lleva: [['balon']] }, ['camiseta_m', 0xF2E24A]),
+  Óscar: c(H, 1.3, 'clara', 2, 'raya', 'pelirrojo', { barba: 0.7, cara: { sonrisa: 0.7 }, lleva: [['cascos', 0x24262C, VERDE]] }, ['camisa_m', 0x3E6C9A, BL, 'vichy'], gafas()),
+  Simón: c(H, 1.15, 'trigo', 0, 'permanente', 'negro', { barba: 0.3, cara: { sonrisa: 1 }, lleva: [['chistera', VERDE, BL]] }, ['camiseta_m', VERDE, BL, 'bastones'], ['bufanda', BL, VERDE, 'rayas']),
+  Úrsula: c(F, 1.2, 'trigo', 1, 'alta', 'castano', { cara: { sonrisa: 0.1, pomulos: 0.3 }, lleva: [['tarjeta']], brazos: ALZA }, ['camisa_m', 0xF2E02E, N, 'liso'], ['chaleco', 0x17161A]),
+  Zaida: c(F, 0.98, 'tostada', 0, 'trenzas', 'negro', { cara: { sonrisa: 0.8 } }, ['camiseta_f', VERDE, BL, 'bastones']),
+  // ---- Pintura ----
+  Anselmo: c(H, 1.55, 'clara', 1, 'melena', 'gris', { cara: { sonrisa: 0.5 }, lleva: [['bigote', 0x6A625A, 1.35, 1], ['perilla', 0x6A625A]] }, ['camisa_m', 0x5E86B0], ['panuelo_cuello', 0xC8402F, 0xF2C14E, 'liso'], ['boina', 0x1F2A4A]),
+  Brígida: c(F, 1.75, 'palida', 4, 'monoalto', 'blanco', { labios: 0.9, cara: { sonrisa: 0.1, pomulos: 0.5 }, lleva: [['tiara']] }, ['vestido_gala', 0x5A1F6A, ORO, 'brocado'], ['collar_largo', PERLA, 0, 0, 0.7], collar, ['pen_largos', ORO, 0, 0, 0.7]),
+  Cosme: c(H, 1.7, 'trigo', 1, 'corto', 'blanco', { peso: 0.5, cara: { sonrisa: 0.5, papada: 0.5 }, lleva: [['bigote', 0xD8D2C6, 1.2], ['monoculo']] }, ['remetida', 0xF3E6C4], ['chaquetilla', 0xEDE4CF, 0xEDE4CF], ['pajarita', 0x2F6A8A], ['paja_cinta', 0xF4ECD6, 0x2B2A30]),
+  Delia: c(F, 1.25, 'trigo', 2, 'mono', 'castano', { cara: { sonrisa: 0.4 }, lleva: [['lupas']] }, ['camiseta_f', 0x3F8C8C], ['americana_f', 0xFBFBF8, 0xFFFFFF]),
+  Eloy: c(H, 1.45, 'tostada', 0, 'corto', 'negro', { cara: { sonrisa: 0.1, mandibula: 0.4 }, lleva: [['plato', 0x2B3A5E, 0x16203A], ['bigote', 0x1C1614, 0.95]] }, ['remetida', 0xA9C0DA], ['traje_chaq', 0x2B3A5E, 0x16203A]),
+  Fabián: c(H, 1.25, 'clara', 0, 'melena', 'castano', { cara: { sonrisa: 0.5 }, lleva: [['chambergo', 0x3A2A22, 0xB3202A], ['gorguera'], ['bigote', 0x4A2E1C, 1.1, 1], ['perilla', 0x4A2E1C]] }, ['jersey_m', 0x2A2228, ORO, 'brocado']),
+  Greta: c(F, 1.35, 'palida', 4, 'garcon', 'blanco', { labios: 1, cara: { sonrisa: 0, pomulos: 0.6 } }, ['cuello_alto', N], ['collar_bolas', 0xD8343A, 0, 0, 0.7], ['gafas_gato', 0xD8343A]),
+  Irene: c(F, 1.15, 'morena', 0, 'rizos', 'negro', { cara: { sonrisa: 0.7 }, lleva: [['lapiz']] }, ['camiseta_f', 0xE9E4DA], ['peto', 0x5E7A99], ['bandeau', 0xE07A2E, B, 'lunares']),
+  Lisardo: c(H, 1.2, 'palida', 2, 'larga', 'negro', { barba: 0.2, cara: { sonrisa: 0.1, pomulos: 0.5 }, lleva: [['pluma']] }, ['camisa_m', BL], ['chaleco', 0x5A3A5E], ['lazo_cuello', N], ['bufanda', 0x8E2A3A, 0x5E1A28, 'rayas']),
+  Mencía: c(F, 0.75, 'palida', 1, 'bobondas', 'rubio', { labios: 0.4, cara: { sonrisa: 0.4, mejillas: 0.4 }, lleva: [['menina']] }, ['vestido_gala', 0xEFE8DC, 0xC9402F, 'brocado'], ['gargantilla', N]),
+  Noelia: c(F, 1.02, 'clara', 2, 'ondas', 'pelirrojo', { labios: 0.6, cara: { sonrisa: 0.4 } }, ['tunica', 0xF6F1E4], ['corona_de_flores', 0xF2B8C4, 0xF6F2E8]),
+  Raimundo: c(H, 1.5, 'morena', 0, 'raya', 'negro', { barba: 0.1, peso: 0.3, cara: { sonrisa: 0.7, nariz: 0.4 } }, ['remetida', 0xF2D9E0], ['traje_chaq', 0xB08A4A, 0x7A2430], ['panuelo_cuello', 0x2F6A5E, ORO, 'topos'], ['gafas_sol', 0x3A1F14]),
+  // ---- Cine ----
+  Amanda: c(F, 1.35, 'palida', 4, 'bobondas', 0xF0DDA8, { labios: 1, cara: { sonrisa: 0.3, pomulos: 0.6 }, lleva: [['estola']] }, ['vestido_noche', 0xB3122A], ['pen_largos', 0xE8ECF6, 0, 0, 0.9], ['collar_largo', PERLA, 0, 0, 0.7], collar),
+  Cleofé: c(F, 1.15, 'morena', 2, 'garcon', 'negro', { labios: 0.9, cara: { sonrisa: 0.2, ojos: 0.5, pomulos: 0.4 }, lleva: [['nilo'], ['usej']] }, ['cuerpo_tirantes', 0xF7F0DC], ['aros', ORO, 0, 0, 0.8]),
+  Emilia: c(F, 1.1, 'clara', 1, 'bobondas', 'castano', { labios: 0.5, cara: { sonrisa: 0.8 }, lleva: [['aviador']] }, ['cuello_alto', B], ['chaqueta_m', 0x6A3E22], ['bufanda', BL, BL]),
+  Fausto: c(H, 1.6, 'clara', 0, 'larga', 'gris', { barba: 0.9, peso: 0.4, cara: { sonrisa: 0.3 } }, ['cuello_alto', N], ['chaqueta_m', 0x6B7048], ['gorra', N, N], ['gafas_sol', N], ['bufanda', 0xD8842E, 0x8E4A1A, 'rayas']),
+  Jeremías: c(H, 1.4, 'tostada', 4, 'corto', 'castano', { barba: 0.7, cara: { sonrisa: 0.3, pomulos: 0.4, mandibula: 0.4 }, lleva: [['vaquero']] }, ['camisa_m', 0x4F7396], ['chaleco', 0x7A4A28], ['panuelo_cuello', 0xC8303A, B, 'lunares']),
+  Lorena: c(F, 1.05, 'oscura', 0, 'garcon', 'negro', { labios: 0.9, cara: { sonrisa: 0.9 }, lleva: [['plumas', 0xF6C6D4, 0xE8708E]] }, ['cuerpo_tirantes', 0xE0407A, 0xF6C6D4, 'topos'], ['pen_largos', 0xF6F2E9, 0, 0, 0.9], ['gargantilla', 0xE0407A]),
+  Ofelia: c(F, 1.2, 'trigo', 1, 'recta', 0x7A3E8E, { cara: { sonrisa: 0.4 }, lleva: [['cascos', 0x24262C, 0xE8B83A]] }, ['camiseta_f', 0x2A2C30], ['chaqueta_m', 0x4E6E8E]),
+  Pánfilo: c(H, 1.3, 'clara', 1, 'permanente', 'pelirrojo', { cara: { sonrisa: 1, orejas: 0.6, nariz: 0.5 }, lleva: [['bombin']] }, ['camisa_m', 0xF2D04A, 0xC8502E, 'topos'], ['chaqueta_m', 0x3F7A9A], ['pajarita', 0xD8343A]),
+  Rodrigo: c(H, 1.2, 'trigo', 2, 'raya', 'negro', { cara: { sonrisa: 0.7, pomulos: 0.5, mandibula: 0.5 }, lleva: [['bigote', 0x1C1614, 0.72], ['clavel', 0xD02A30]] }, ['remetida', 0xFFFFFF], ['traje_chaq', 0xF6F4EE, 0xFFFFFF], ['pajarita', N]),
+  Tadeo: c(H, 1.45, 'trigo', 0, 'raya', 'castano', { barba: 0.4, cara: { sonrisa: 0, pomulos: 0.4, mandibula: 0.4 } }, ['remetida', BL], ['traje_chaq', 0x4A3A30, 0x2A2018], ['gabardina_larga', 0xC9A878], ['fedora', 0x6A5238, 0x2A1C12]),
+  Vladimiro: c(H, 1.3, [246, 246, 250], 5, 'raya', 'negro', { labios: 0.8, cara: { sonrisa: 0.2, pomulos: 0.8, menton: 0.4 }, lleva: [['solapas'], ['medalla', 0xA81E2A]] }, ['remetida', 0xFFFFFF], ['chaleco', 0x2A1A22], ['pajarita', 0xFFFFFF], ['capa', N]),
+  Zoraida: c(F, 1.3, 'morena', 2, 'mono', 0xD8508A, { labios: 0.9, cara: { sonrisa: 0.7 }, lleva: [['brocha']], brazos: ALZA }, ['blusa_corta', 0x24262C], ['delantal', 0xF2B8CC, 0xE0607A], ['panuelo_cuello', 0x3FB0A8, B, 'lunares'], aro),
+  // ---- Música ----
+  Azucena: c(F, 1.3, 'morena', 0, 'mono', 'negro', { labios: 0.9, cara: { sonrisa: 0.3, pomulos: 0.4 }, lleva: [['claveles', 0xF6F2E9, 0.03, 0.01, 0.068, 2]] }, ['flamenca_larga', 0xC81E2A, 0x17161A, 'topos'], ['mantoncillo_flecos', 0x17161A, 0xD9484A, 'florones'], ['pen_flamenca', 0xF6F2E9, 0, 0, 0.4]),
+  Brunilda: c(F, 1.35, 'palida', 4, 'trenzas', 'rubio', { labios: 0.6, peso: 0.6, cara: { sonrisa: 0.4, mejillas: 0.5, boca: 0.4 }, lleva: [['valquiria']] }, ['tunica', 0x4F6E9A], ['capa', 0x8E2A3A]),
+  Casilda: c(F, 1.15, 'trigo', 0, 'mono', 'negro', { labios: 0.8, cara: { sonrisa: 0.7 }, lleva: [['claveles', 0xD8202E, 0.0, 0.022, 0.085, 3]] }, ['blusa_f', 0xFAF6EE, 0x2A2A30, 'lunares'], ['panuelo', BL, BL], ['mantoncillo_flecos', 0xF4E6C6, 0xD9484A, 'florones']),
+  Evaristo: c(H, 1.45, 'trigo', 0, 'raya', 'negro', { barba: 1, peso: 0.9, cara: { sonrisa: 0.8, papada: 0.6, mejillas: 0.6 } }, ['remetida', 0xFFFFFF], ['chaquetilla', N, 0xFFFFFF], ['pajarita', 0xFFFFFF]),
+  Gerardo: c(H, 1.25, 'tostada', 0, 'larga', 'negro', { barba: 0.6, baja: 0.07, cara: { sonrisa: 0.3, pomulos: 0.5 }, lleva: [['guitarra']] }, ['camisa_m', 0x17161A, B, 'lunares'], ['chaleco', 0x7A2430], ['panuelo_cuello', 0xD8343A, 0xF2C14E, 'liso']),
+  Julieta: c(F, 1.1, 'clara', 2, 'semi', 'claro', { labios: 0.5, cara: { sonrisa: 0.5 } }, ['blusa_f', N], ['bufanda', 0xFBFAF6, 0x17161A, 'rayas'], redondas(ORO)),
+  Máximo: c(H, 1.75, 'clara', 4, 'permanente', 'blanco', { cara: { sonrisa: 0.2, nariz: 0.5, pomulos: 0.4 }, lleva: [['batuta']], brazos: ALZA }, ['remetida', 0xFFFFFF], ['traje_chaq', N, 0xFFFFFF], ['pajarita', 0xFFFFFF]),
+  Narciso: c(H, 1.05, 'clara', 1, 'flequillolargo', 'castano', { cara: { sonrisa: 0.4 }, baja: 0.03, lleva: [['violin']], brazos: VIOLIN }, ['remetida', 0xFFFFFF], ['chaleco', 0x24262C], ['pajarita', N]),
+  Palmira: c(F, 1.4, 'trigo', 1, 'monoalto', 'negro', { labios: 1, peso: 0.5, cara: { sonrisa: 0.6, mejillas: 0.4 }, lleva: [['tiara']] }, ['vestido_gala', 0x1F7A8A, 0xBFE6EA, 'florones'], collar, ['pen_largos', 0xE8ECF6, 0, 0, 0.9]),
+  Rebeca: c(F, 1.3, 'morena', 1, 'bobrecto', 'negro', { labios: 0.6, baja: 0.08, cara: { sonrisa: 0.8 }, lleva: [['partitura']] }, ['blusa_f', N], ['bufanda', 0x2E62B0, 0x2E62B0], perlas),
+  Serafín: c(H, 1.3, 'trigo', 0, 'corto', 'negro', { barba: 0.2, cara: { sonrisa: 0.7 }, lleva: [['clavel', 0xD02A30]] }, ['remetida', BL], ['chaleco', 0x3A3A42, 0x8A8A94, 'gallo'], ['gorra', 0x9A9CA4, 0x3E3E46, 'gallo'], ['panuelo_cuello', 0xFFFFFF, 0xFFFFFF, 'liso']),
+  Tiburcio: c(H, 1.5, 'clara', 2, 'rapado', 'castano', { cara: { sonrisa: 1, nariz: 0.7, orejas: 0.4 }, lleva: [['bufon'], ['gorguera', 0xF2C53A]] }, ['jersey_m', 0xB3202A, 0x1F6A8A, 'bastones']),
+};

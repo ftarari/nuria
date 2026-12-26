@@ -39,6 +39,7 @@ import { applyTheme, motion, systemReduced, PALETAS, MODOS, LETRAS, DIBUJOS, MOV
 import { VERSION } from './version.js';
 import { GAME_ICONS } from './iconos.js';
 import { IC as MU } from './ex/musica.js';
+import * as mosaicos from './ex/mosaico-galeria.js';
 import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
 import { solfeoTile, solfeoScreen, preparaSolfeo, solfeoCreditos } from './solfeo/entrada.js';
@@ -517,6 +518,7 @@ function play(mode, gameId) {
   let session = { n: 0, s: 0, noSound: false };
   const told = new Set(); // juegos cuyas instrucciones ya se han leído en esta sesión
   let pinned = null;  // temática elegida al entrar en un juego (null: va cambiando sola)
+  let pide = null;    // el dibujo elegido en la galería del Mosaico escondido
   let running = null; // reto en curso: { id, watch }
   let unwatch = () => {};
   // Deja el reto en curso sin terminar. Si se ha jugado un rato, cuenta como uso del juego (no para el acierto)
@@ -587,7 +589,7 @@ function play(mode, gameId) {
     let ch;
     if (mode === 'game') {
       const gl = nivelJuego(gameId);
-      ch = gameChallenge(gameId, gl.level, dd, pinned);
+      ch = gameChallenge(gameId, pide ? pide.lv : gl.level, dd, pinned, pide);
       if (!ch) {
         screenBack = null; app.innerHTML = '';
         const w = layout({ bar: appbar({ title: 'Juegos', back: () => go('juegos') }) });
@@ -621,11 +623,11 @@ function play(mode, gameId) {
       lvEl = h('button', { class: 'chip lvchip', type: 'button', 'aria-label': `Nivel ${ch.lv}. Toca para cambiarlo` }, `Nivel ${ch.lv}`, h('span', { class: 'car', html: CARET }));
       tap(lvEl, () => levelSheet(ch.lv, propio ? 'Nivel de este juego' : 'Cambiar de nivel', (i) => {
         if (finished) return;
-        finished = true;
+        finished = true; pide = null;
         if (propio) { saveGameLevel(clave, { level: i, lowRun: 0 }); if (mode === 'free') repite = clave; }
         else { const d2 = day(); d2.fl = { level: i, lowRun: 0 }; saveDay(d2); }
         next();
-      }, mode === 'game' && (gameThemes(gameId).length || canClock(gameId)) ? [opcionesDe(juego).length > 1 ? 'Cambiar otras opciones' : gameThemes(gameId).length ? (canClock(gameId) ? 'Cambiar temática o reloj' : 'Cambiar temática') : 'Poner o quitar el reloj', () => { if (!finished) { finished = true; gameStart(); } }] : null, propio && levelInfo(clave, 1) ? (i) => levelInfo(clave, i, pinned) : null));
+      }, mode === 'game' && (gameThemes(gameId).length || canClock(gameId)) ? [ch.ex.galeria ? 'Elegir el dibujo o poner el reloj' : opcionesDe(juego).length > 1 ? 'Cambiar otras opciones' : gameThemes(gameId).length ? (canClock(gameId) ? 'Cambiar temática o reloj' : 'Cambiar temática') : 'Poner o quitar el reloj', () => { if (!finished) { finished = true; gameStart(); } }] : null, propio && levelInfo(clave, 1) ? (i) => levelInfo(clave, i, pinned) : null));
     }
     const bar = h('header', { class: 'appbar play fam-' + ch.fam },
       closeBtn(mode === 'game' ? 'Salir del juego' : 'Salir', exit),
@@ -655,7 +657,7 @@ function play(mode, gameId) {
       const d2 = day();
       record({ ex: ch.ex.id, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, mode, items: ch.spec.items || [] });
       const time = clocked && !ch.spec.sigue ? recordTime(clave, ch.lv, ms, score) : null;
-      if (ch.frena) { /* se ha jugado más bajo de lo que tocaba, por las lecciones: no dice nada del nivel del día ni del suyo */ }
+      if (ch.frena || ch.spec.elegido) { /* se ha jugado más bajo de lo que tocaba, por las lecciones, o un dibujo elegido a mano: no dice nada del nivel del día ni del suyo */ }
       else if (propio) { const gl = nivelJuego(clave); updateLevel(gl, score); saveGameLevel(clave, gl); }
       else if (mode === 'free') { if (!d2.fl) d2.fl = { level: d2.level, lowRun: 0 }; updateLevel(d2.fl, score); }
       else updateLevel(d2, score);
@@ -667,7 +669,9 @@ function play(mode, gameId) {
       session.n++; session.s += score; mio.elige(null); // la siguiente, con otra foto
       saveDay(d2);
       const text = (res.text || '') + (time ? timeLine(ms, ch.lv, time) : '') + rewardBox(won) + (enc ? enc.html : '');
+      const suelto = !pide; if (pide) pide = mosaicos.siguiente(ch.spec.n, ch.spec.id); // de la galería se pasa al siguiente dibujo de su grupo
       if (alPueblo && enc.hecho) feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: 'Volver al pueblo', otro: { texto: 'Otra partida', fn: next } }, alPueblo);
+      else if (!suelto) feedback({ good: score >= 0.6, title: verdict(score), text, button: pide ? 'Siguiente dibujo' : 'Ver los dibujos', otro: pide && { texto: 'Ver los dibujos', fn: galeria } }, pide ? next : galeria);
       else feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: mode === 'game' ? 'Otra partida' : 'Continuar', otro: alPueblo && { texto: 'Volver al pueblo', fn: alPueblo } }, next);
       coinRain(document.querySelector('#sheet .reward'), rain(won));
       if (score >= 0.85) { pop(document.querySelector('#sheet h3 .ic'), { to: 1.25, delay: 180, ms: 380 }); burst(document.querySelector('#sheet h3 .ic'), { n: 14, delay: 260 }); }
@@ -715,7 +719,7 @@ function play(mode, gameId) {
   // (temática automática, el nivel que lleva y sin reloj), así que basta con pulsar «Empezar».
   function gameStart() {
     audioStop(); quita(); drop(); unwatch(); clearFx();
-    screenBack = null;
+    screenBack = null; pide = null;
     const ex = exercise(gameId), themes = gameThemes(gameId);
     const desc = fraseDe(juego), duelo = DUELO[dueloDe(gameId)] ? dueloDe(gameId) : null;
     let lv = clamp(Math.round(nivelJuego(gameId).level), 1, 10);
@@ -768,10 +772,13 @@ function play(mode, gameId) {
       choose('lvpick', Array.from({ length: 10 }, (_, i) => [i + 1, String(i + 1)]), lv, (v) => { lv = v; drawInfo(); if (clockRow) clockRow.querySelector('small').textContent = clockSub(); vale(); }),
       h('div', { class: 'lvends' }, h('span', {}, 'Más suave'), h('span', {}, 'Más difícil')), ...(info ? [info] : []));
     drawInfo();
+    const lista = h('div', { class: 'list mt' });
+    if (ex.galeria) { const t = mosaicos.total(); lista.append(lrow({ svg: GAME_ICONS[juego], tone: 'dib', title: 'Elegir el dibujo', sub: 'Fáciles, medios y difíciles', value: `${t.van}/${t.de}`, onTap: galeria })); }
     if (canClock(gameId)) {
       clockRow = lrow({ svg: CLOCK, tone: 'night', title: 'Jugar con reloj', sub: clockSub(), toggle: { on: !!settings().clock[gameId], change: (v) => upd((x) => { if (v) x.clock[gameId] = 1; else delete x.clock[gameId]; }) } });
-      solo.append(h('div', { class: 'list mt' }, clockRow));
+      lista.append(clockRow);
     }
+    if (lista.firstChild) solo.append(lista);
     const start = h('button', { class: 'btn', type: 'button' }, h('span', {}, 'Empezar', h('small', { class: 'gs-worth' })));
     // En una sola línea: si no cabe, se queda sin el porqué, que está en «Monedas»
     const say = (t) => {
@@ -792,6 +799,13 @@ function play(mode, gameId) {
       else told.add(gameId);
     }
     setHow(varios0);
+  }
+  // Los dibujos del Mosaico escondido, para elegir cuál se hace. El nivel es el de su tamaño, y el que lleva el juego no cambia
+  function galeria() {
+    audioStop(); quita(); drop(); unwatch(); clearFx();
+    screenBack = gameStart; app.innerHTML = '';
+    const w = layout({ bar: closeBar(exercise(gameId).name, 'Elige un dibujo', 'Volver', gameStart), cls: 'galeria' });
+    mosaicos.pinta(w, { pager, monedas: (lv) => `Hasta ${coinsTxt(upTo(gameId, lv))}`, empieza: (x) => { pide = x; next(); } });
   }
   if (mode === 'free') freeStart(); else if (mode === 'game') gameStart(); else next();
 }

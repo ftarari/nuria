@@ -1,8 +1,8 @@
 // Los juegos que al principio están cerrados y el vecino que guarda cada uno: se abre al hacerle un encargo (js/candados.js).
 // Cada línea: [juego, vecino (su puesto en VECINOS, js/encargos-datos.js), lo que dice de él]. Uno por vecino, y ninguno sin el suyo:
-// treinta y dos vecinos y treinta y dos juegos. Los que no están aquí están abiertos desde el principio.
+// treinta y tres vecinos y treinta y tres juegos. Los que no están aquí están abiertos desde el principio.
 //   · A todos los vecinos les tiene que quedar algún encargo de jugar a un juego abierto que no suene, o no habría manera de abrir el suyo.
-//   · Quedan abiertos 16 de los 48, un tercio, con algo de cada grupo y dos retos por familia para la misión: anagrama, escondida, parejas,
+//   · Quedan abiertos 16 de los 49, un tercio, con algo de cada grupo y dos retos por familia para la misión: anagrama, escondida, parejas,
 //     memoria, sudoku, solitario, hilera, puzle, parchis, cinquillo y los seis de música.
 //   · En qué día llega cada vecino, y con él su juego, lo dice el orden de las tiendas (ORDEN, en js/mision-datos.js).
 //   · Los de música no se cierran nunca, ni los que enseña la visita guiada (js/visita-datos.js).
@@ -41,6 +41,7 @@ export const CANDADOS = [
   ['domino', 29, 'Antes del partido, dominó. Y después, si hemos perdido, también.'],
   ['analogias', 30, 'La tinta es al tampón como el café a la mañana. Me relaja muchísimo.'],
   ['molino', 31, 'Es antiquísimo. Hay tableros grabados en las piedras de iglesias muy viejas.'],
+  ['caso', 32, 'Todos estaban allí y nadie ha visto nada. Con un plano y unas cuantas pistas, sale.'],
 ];
 // Los encargos que ya había en la 9.0 y piden un juego de los de arriba: si alguno estaba pendiente al llegar los candados, su juego se queda abierto
 export const PIDEN = {

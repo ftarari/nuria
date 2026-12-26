@@ -117,29 +117,51 @@
 .sdp small{position:absolute;left:0;right:0;bottom:2px;font-size:.66rem;line-height:1;color:var(--no-ink);text-align:center}
 .sdp.full{opacity:.38}
 .sdp.on{background:var(--cell-on);border-color:var(--gold)}
+/* Puesto con «Quizá»; lo que ya está completo y bien, más tenue; y la casilla en la que va a caer lo que se lleva con el dedo */
+.sdc.duda{outline:calc(var(--f)*.09) dashed var(--gold);outline-offset:calc(var(--f)*-.2)}.sdc.duda>b{color:var(--gold-ink);font-weight:600}.sdc.duda>svg{opacity:.72;width:74%;height:74%}
+.sdc>*{transition:opacity .3s}.sdc.ok:not(.same)>*{opacity:.4}
+.sdc.cae{background:var(--cell-on);box-shadow:inset 0 0 0 3px var(--fill)}
+.sdpal[data-modo=quiza] .sdp{border:1.5px dashed var(--gold)}
+.lleva:is(b,svg){color:var(--tile-ink)}
 .btn.wic.on{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-ink)}
 
 /* ---------- Mosaico escondido ---------- */
-.nono{display:grid;gap:2px;margin:0 auto;user-select:none;touch-action:none}
-.nclue{display:flex;font-weight:700;color:var(--night);font-size:.95rem;border-radius:7px;font-variant-numeric:tabular-nums;transition:background .15s}
+.nono{display:grid;gap:2px;margin:0 auto;user-select:none;touch-action:none;position:relative}
+.nclue{display:flex;font-weight:700;color:var(--night);font-size:.95rem;border-radius:7px;font-variant-numeric:tabular-nums;transition:background .15s,opacity .3s}
 .nclue.nc{flex-direction:column;justify-content:flex-end;align-items:center;line-height:1.12;padding-bottom:3px}
 .nclue.nr{justify-content:flex-end;align-items:center;gap:5px;padding:0 5px 0 2px}
 .nclue.cur{background:var(--gold-soft)}
-.nclue.ok{color:var(--muted);opacity:.5}
-.nono.chico{gap:1px}.nono.chico .nclue{font-size:.8rem}.nono.chico .nclue.nr{gap:4px;padding-right:4px}
-.ncell{aspect-ratio:1;border:0;background:var(--cell);box-shadow:inset 0 0 0 1px var(--line2);border-radius:4px;padding:0;position:relative;display:block;container-type:size;touch-action:none}
+/* Un número con su grupo ya pintado, tachado; una línea que ya no puede cuadrar, en rojo; y en los niveles fáciles, la que está completa, más tenue */
+.nclue span{position:relative}
+.nclue .t{color:var(--muted);font-weight:600}.nclue .t::after{content:"";position:absolute;left:-1.500px;right:-1.500px;top:50%;height:1.600px;margin-top:-.8px;border-radius:2px;background:currentColor;transform:rotate(-24deg)}
+.nclue.ok{color:var(--muted)}.nono.tenue .nclue.ok{opacity:.45}
+.nclue.mal,.nclue.mal .t{color:var(--bad)}.nclue.mal{background:var(--bad-soft)}
+.nono.chico{gap:1px}.nono.chico .nclue{font-size:min(.8rem,var(--letra))}.nono.chico .nclue.nr{gap:4px;padding-right:4px;line-height:1}
+/* El dibujo en pequeño, en la esquina */
+.ncorner{position:relative;container-type:size}.ncorner canvas{position:absolute;right:4px;bottom:4px;width:min(100cqw - 5px,100cqh - 5px,64px);aspect-ratio:1;image-rendering:pixelated;background:var(--cell);border-radius:3px;box-shadow:0 0 0 1px var(--line2)}
+.ncell{aspect-ratio:1;border:0;background:var(--cell);box-shadow:inset 0 0 0 1px var(--line2);border-radius:4px;padding:0;position:relative;display:block;touch-action:none}
 .ncell.cl,.ncell.ct{--raya:color-mix(in srgb,var(--night) 50%,transparent)}
 .ncell.cl::before,.ncell.ct::before{content:"";position:absolute;inset:-1px -1px -1px -2px;pointer-events:none}
 .ncell.cl::before{border-left:2px solid var(--raya)}
 .ncell.ct::before{border-top:2px solid var(--raya);top:-2px}
 .nono.solved .ncell::before{content:none}
-.ncell.on{background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,0) 46%),var(--tint);box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),inset 0 -2px 0 rgba(0,0,0,.2)}
-.ncell.x::after,.ncell.qn::after{content:"";position:absolute;inset:24%;background:linear-gradient(45deg,transparent 43%,var(--no-ink) 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,var(--no-ink) 43% 57%,transparent 57%)}
-.ncell.qs::after{content:"";position:absolute;inset:22%;border-radius:3px;border:max(2px,9cqw) dashed var(--tint);background:color-mix(in srgb,var(--tint) 22%,transparent)}
-.ncell.qn::after{inset:36%;border-radius:50%;background:var(--no-ink)}
-.ncell.given{box-shadow:inset 0 0 0 2px var(--gold)}
+.ncell.on{z-index:1;background:linear-gradient(150deg,rgba(255,255,255,.34),rgba(255,255,255,0) 46%),var(--tint);box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),inset 0 -2px 0 rgba(0,0,0,.2)}
+.ncell.x::after{content:"";position:absolute;inset:24%;background:linear-gradient(45deg,transparent 43%,var(--no-ink) 43% 57%,transparent 57%),linear-gradient(-45deg,transparent 43%,var(--no-ink) 43% 57%,transparent 57%)}
+.ncell.sola::after{opacity:.5}.nono.tenue .ncell.sola::after{opacity:.3}
+.ncell.sen::after{content:attr(data-m);position:absolute;inset:0;display:grid;place-items:center;font:700 var(--sen,16px)/1 var(--sans);color:#8a5a12}
+.ncell.sen[data-m="·"]::after{content:"";inset:37%;border-radius:50%;background:#8a5a12}
+/* Puesta con «Quizá» */
+.ncell.duda{box-shadow:none;outline:2px dashed var(--gold);outline-offset:-2px}
+.ncell.on.duda{background:color-mix(in srgb,var(--tint) 45%,var(--cell))}
+.ncell.fallo{box-shadow:inset 0 0 0 2.500px var(--bad),0 0 0 1px var(--bad);z-index:1}.ncell.x.fallo{background:var(--bad-soft)}
+.ncell.ult:not(.fallo){box-shadow:inset 0 0 0 1px rgba(0,0,0,.16),0 0 0 2px var(--gold);z-index:2}
+/* La fila y la columna por las que se va, la línea de la pista y cuántas casillas se llevan */
+.ncell.cur:not(.on){background:color-mix(in srgb,var(--gold) 15%,var(--cell))}.nmarco[hidden]{display:none}
+.nmarco{position:absolute;pointer-events:none;border-radius:5px;border:2.500px solid var(--gold);box-shadow:0 0 0 2px var(--gold-soft),0 2px 12px rgb(var(--sh) / .2);z-index:3;inset:-2px}
+.nburb{position:fixed;top:0;left:0;z-index:25;width:max-content;min-width:40px;padding:5px 9px;border-radius:12px;background:var(--night);color:#fff;font:750 1.15rem/1.15 var(--sans);text-align:center;font-variant-numeric:tabular-nums;pointer-events:none;box-shadow:0 4px 14px rgb(var(--sh) / .3)}
+html[data-oscuro] .nburb{background:var(--gold);color:#1b1608}
 .nono.solved .ncell::after{content:none}
-.nono{position:relative}.nono.solved{--ng:#F4ECD9;isolation:isolate}
+.nono.solved{--ng:#F4ECD9;isolation:isolate}
 .nono.solved .ncell,.nono.solved .ncell.on{border-radius:0;background:var(--fin);box-shadow:0 0 0 1px var(--fin);transition:background .35s,box-shadow .35s}.nono.chico.solved .ncell{box-shadow:0 0 0 .6px var(--fin)!important}
 /* El azulejo del que sale el dibujo, en el mismo sitio y al mismo tamaño que las casillas; claro siempre, también en modo oscuro */
 .ndib{position:absolute;inset:-1px;grid-column:2/-1;grid-row:2/-1;pointer-events:none;border-radius:8px}
@@ -147,13 +169,29 @@
 .ndib::before{content:"";position:absolute;inset:0;border-radius:8px;background:var(--ng);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);opacity:0;transition:opacity .7s}
 .ndib svg{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s}
 .nono.dibujo .ndib::before,.nono.dibujo .ndib svg{opacity:1}.nono.dibujo .ncell{opacity:0;transition:opacity .3s .7s}
-.nono.solved .nclue{opacity:0;transition:opacity .4s}
+.nono.solved :is(.nclue,.ncorner){opacity:0;transition:opacity .4s}
 .nnom{display:flex;align-items:center;justify-content:center;text-align:center;font:600 1.35rem/1.2 var(--serif);color:var(--green)}
-.nmarks{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;background:var(--stone);border-radius:14px;padding:4px}
-.nmark{touch-action:none;display:flex;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:5px 6px;border:2px solid transparent;border-radius:11px;background:transparent;color:var(--muted);font:650 .95rem/1.15 var(--sans);text-align:left}
-.nmark span{margin-left:5px;white-space:nowrap}.nmark small{display:block;font-size:.78rem;font-weight:550;color:var(--muted)}
-.nmark .ncell{flex:none;width:22px;height:22px;aspect-ratio:auto}
+/* Los avisos, en una línea: así no tapan los números */
+body:has(.ex-nonograma) .toast{font-size:.95rem;padding:9px 14px}
+/* Las cuatro herramientas */
+.ntop{min-height:36px;margin:0 0 4px}
+.nmarks{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--stone);border-radius:14px;padding:4px}
+.nmark{touch-action:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:5px 4px;border:2px solid transparent;border-radius:11px;background:transparent;color:var(--muted);font:650 .84rem/1.1 var(--sans)}
+.nmark i{flex:none;width:22px;height:22px;aspect-ratio:auto}.nmark svg{display:block;width:22px;height:22px}
 .nmark[aria-pressed=true]{background:var(--paper);border-color:var(--gold);color:var(--ink)}
+.nmarks[data-modo=quiza] .nmark[aria-pressed=true]{border-style:dashed}
+.btn.wic:has(>.npist){position:relative}.npist{position:absolute;top:3px;left:calc(50% + 9px);min-width:19px;padding:2px 5px;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);font:750 .72rem/1.15 var(--sans);text-align:center;font-variant-numeric:tabular-nums}
+.nayudas .list{margin-top:10px}.nayudas .seg button{padding:0 11px;min-width:0}.nayudas .lrow:has(>.seg){flex-wrap:wrap;gap:6px 12px}.nayudas .lrow:has(>.seg)>.lt{flex:1 1 9em}.nayudas .lrow[disabled]{opacity:.45;pointer-events:none}
+.nsenales{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:12px}.nsenales button{display:grid;place-items:center;min-height:54px;border:2px solid var(--line2);border-radius:13px;background:var(--paper)}.nsenales button[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft)}
+.nsenales .ncell{--sen:20px;width:30px;height:30px}
+/* Los dibujos, para elegir */
+.view.galeria .segtab{flex:1 1 0;flex-direction:column;gap:2px;min-height:50px;padding:5px 6px;border-radius:16px}
+.mg-lado{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:14px 2px 8px;font:600 1.08rem/1.2 var(--serif);color:var(--ink)}.page>.mg-lado:first-child{margin-top:2px}.mg-lado small{font:600 .86rem/1.2 var(--sans);color:var(--muted)}
+.mg-dibs{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.mg-dib{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:74px;padding:6px 4px;border:1.500px solid var(--line2);border-radius:14px;background:var(--paper);color:var(--muted);font:600 1.3rem/1 var(--serif)}
+.mg-dib:active{transform:scale(.97)}
+.mg-dib.hecho{background:#F4ECD9;border-color:var(--gold-line);color:#4a3c22;font:650 .72rem/1.12 var(--sans)}.mg-dib.hecho svg{width:46px;height:46px;flex:none}.mg-dib span{max-width:100%;overflow-wrap:anywhere}
+.mg-gran{width:min(230px,62vw);margin:12px auto 16px;border-radius:16px;background:#F4ECD9;padding:14px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}.mg-gran svg{display:block;width:100%}
 
 /* ---------- Bloques que encajan ---------- */
 .blk{position:relative;touch-action:none;box-sizing:content-box;border:5px solid transparent}
@@ -214,7 +252,14 @@ html[data-oscuro] .bcell{background-color:var(--cell)}
 .lg-o.on{background:var(--cell-on);border-color:var(--gold)}
 .lg-o.de{opacity:.55}
 .lg-o.no b{text-decoration:line-through;text-decoration-thickness:2px;color:var(--no-ink);opacity:.7}
-.lg-pal.tacha .lg-o{border-style:dashed;border-color:var(--no-ink)}
+.lg-pal[data-modo=no] .lg-o{border-style:dashed;border-color:var(--no-ink)}
+.lg-pal[data-modo=quiza] .lg-o{border:1.5px dashed var(--gold)}
+/* Puesta con «Quizá»; y, en los niveles fáciles, las filas y columnas que ya están completas y bien */
+.lg-c.duda{box-shadow:none;outline:2px dashed var(--gold);outline-offset:-3px;color:var(--gold-ink)}.lg-c.duda.sel{outline-width:3px}
+html[data-oscuro] :is(.sdc.duda>b,.lg-c.duda){color:#82590A} /* las casillas son claras también en el modo oscuro */
+.lg-c,.lg-q,.lg-t{transition:opacity .3s}.lg-c.ok,.lg-q.ok,.lg-t.ok{opacity:.42}.lg-c.ok.sel{opacity:.75}
+.lg-c.vale{box-shadow:inset 0 0 0 1.5px var(--gold)}.lg-c.cae{background:var(--cell-on);box-shadow:inset 0 0 0 3px var(--fill)}
+.lg-o.llevada>*,.sdp.llevada>*{opacity:.3}
 .lg-tabla .l1,.lg-o .l1{font-size:min(.88rem,3.9vw)}.lg-tabla .l2,.lg-o .l2{font-size:min(.76rem,3.3vw)}.lg-tabla .l3,.lg-o .l3{font-size:min(.66rem,2.75vw)}
 
 /* ---------- Juegos por rondas (Palabra intrusa, Sinónimos y antónimos…) ---------- */

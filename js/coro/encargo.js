@@ -1,6 +1,6 @@
 // El encargo de Elena, la directora del coro: una plaza donde dar el concierto de Navidad. Aquí están las reglas y los textos; lo que se ve está en
 // encargos-pantalla.js, el coro en la plaza, en js/pueblo-coro.js, y el concierto, en js/coro/concierto.js.
-//   · Llega por Navidad, después del primer encargo de un vecino. No es de los treinta y dos: no cuenta entre ellos ni guarda ningún juego.
+//   · Llega por Navidad, después del primer encargo de un vecino. No es de los treinta y tres: no cuenta entre ellos ni guarda ningún juego.
 //   · Al conocerla, la plaza se puede construir aunque el pueblo sea pequeño. Vale cualquiera, también una dibujada a mano, y también si ya estaba.
 //   · No caduca. Hecho una vez, el coro vuelve a la plaza cada Navidad.
 //   · En la plaza está todo el día, pero solo canta a sus horas (CONCIERTOS), por el reloj del dispositivo, o cuando se empieza un concierto a mano.

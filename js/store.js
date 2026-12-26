@@ -284,9 +284,9 @@ export function resetAll() {
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
 // Al añadir una clave hay que decidir también cómo se junta lo de dos aparatos: js/union/mezcla.js, al final (si no se dice nada y ha
 // cambiado en los dos, se queda lo de este). Y si cambia la forma de algo ya guardado, el cambio va en junta(), que también se le hace a lo que llega
-export const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo', 'abiertos'];
+export const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo', 'abiertos', 'mosaicos'];
 // Lo que no traen las copias de versiones anteriores: al recuperar una de esas, se queda lo que haya
-const NUEVAS = new Set(['juntos', 'retales', 'armario', 'solfeo']);
+const NUEVAS = new Set(['juntos', 'retales', 'armario', 'solfeo', 'mosaicos']);
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 export function exportProgress() {
   const data = {};
@@ -298,7 +298,7 @@ export function checkBackup(obj) {
   if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NurIA.');
   if (obj.version > 4) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
-  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'abiertos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'abiertos', 'mosaicos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.personajes && 'lista' in d.personajes && !Array.isArray(d.personajes.lista)) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.retales && !(d.retales.n >= 0)) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.abiertos && !isObj(d.abiertos.l)) throw new Error('La copia está dañada y no se puede recuperar.');

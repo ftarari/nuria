@@ -14,7 +14,7 @@ export const CLASES = [
       ['intrusa', '¿Cuál no encaja, y por qué?'], ['sinonimos', 'Junta iguales y contrarias'], ['anagrama', 'Ordena varias y sale otra'], ['analogias', 'Completa las comparaciones']]],
     ['Memoria', [['memoria', 'Fíjate bien y responde'], ['parejas', 'Con imágenes o con sonidos']]],
     ['Atención', [['gemelas', 'Mahjong de parejas iguales'], ['hilera', 'Alinea tres azulejos iguales'], ['diferencias', 'Dos imágenes casi iguales'], ['colorear', 'Pinta un cuadro por números']]],
-    ['Lógica', [['sudoku', 'Con números o con dibujos'], ['logica', 'Qué le toca a cada persona'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir']]],
+    ['Lógica', [['sudoku', 'Con números o con dibujos'], ['logica', 'Qué le toca a cada persona'], ['caso', 'Dónde estaba cada sospechoso'], ['nonograma', 'Pinta según los números'], ['caminos', 'Une los puntos del mismo color'], ['solitario', 'El clásico de toda la vida'], ['combinar', 'Junta letras iguales para subir']]],
     ['Visión espacial', [['puzle', 'Recompón una imagen'], ['bloques', 'Arrastra y gira las piezas'], ['deslizante', 'Mueve piezas hasta ordenarlo']]],
   ] },
   { id: 'mesa', n: 'De mesa', grupos: [ // «Ferrocarriles del Sur», el último
@@ -48,7 +48,7 @@ export const TIPOS = {
 const DE = {
   escondida: 'palabras logica', tablero: 'palabras estrategia', formar: 'palabras', crucigrama: 'palabras', sopa: 'palabras atencion', intrusa: 'palabras logica', sinonimos: 'palabras', anagrama: 'palabras', analogias: 'palabras logica',
   memoria: 'memoria atencion', parejas: 'memoria oido', gemelas: 'atencion', hilera: 'atencion estrategia', diferencias: 'atencion', colorear: 'atencion',
-  sudoku: 'logica', logica: 'logica', nonograma: 'logica', solitario: 'logica estrategia suerte', combinar: 'logica estrategia', puzle: 'espacial atencion', bloques: 'espacial', deslizante: 'espacial logica', caminos: 'logica espacial',
+  sudoku: 'logica', logica: 'logica', caso: 'logica', nonograma: 'logica', solitario: 'logica estrategia suerte', combinar: 'logica estrategia', puzle: 'espacial atencion', bloques: 'espacial', deslizante: 'espacial logica', caminos: 'logica espacial',
   parchis: 'suerte estrategia', oca: 'suerte', domino: 'estrategia suerte', damas: 'estrategia', ajedrez: 'estrategia espacial', tresraya: 'estrategia', cuatro: 'estrategia', molino: 'estrategia', zorro: 'estrategia', reversi: 'estrategia', mancala: 'estrategia',
   damaschinas: 'estrategia espacial', backgammon: 'suerte estrategia', go: 'estrategia espacial', vias: 'estrategia', cinquillo: 'suerte estrategia', escoba: 'atencion suerte', brisca: 'memoria estrategia suerte',
   tocar: 'oido', cambiada: 'oido atencion', revuelta: 'oido memoria', eco: 'oido memoria', escalera: 'oido', palmas: 'oido memoria', practicar: 'oido', karaoke: 'oido',

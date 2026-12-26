@@ -38,9 +38,10 @@ export const VECINOS = [
   { n: 'Damián', de: 'Presidente de la peña', s: 'Celebra los empates como si fueran una final.', r: [['bufanda'], ['cartel', 'mostaza'], ['cafetera']] },
   { n: 'Benito', de: 'Secretario', s: 'Lo apunta todo, y luego apunta que lo ha apuntado.', r: [['calendario'], ['mapa', 'nogal'], ['libros_pila']] },
   { n: 'Marina', de: 'Guía del museo', s: 'De cada cuadro cuenta una historia distinta, según el día.', r: [['cuadro_p', 'dorado'], ['azulejo'], ['jarron', 'blanco']] },
+  { n: 'Elvira', de: 'Cabo de la Guardia Civil', s: 'Aquí nunca pasa nada, y ella lo investiga todo.', r: [['quinque'], ['mapa', 'nogal'], ['ajedrez']] },
 ];
-// Su retrato, en icons/vecinos.webp: cuatro por fila
-export const sitioFoto = (q) => `background-position:${((q % 4) * 100) / 3}% ${(Math.floor(q / 4) * 100) / 7}%`;
+// Su retrato, en icons/vecinos.webp: cuatro por fila y nueve filas (el alto también está en css/encargos.css)
+export const sitioFoto = (q) => `background-position:${((q % 4) * 100) / 3}% ${(Math.floor(q / 4) * 100) / 8}%`;
 
 // ---------------- La alcaldesa ----------------
 // Encargos hechos → cómo la llaman, y el recuerdo que le da el pueblo (muebles que no están a la venta)
@@ -60,7 +61,7 @@ export const LUGAR = {
   estacion: 'la estación', infantil: 'los columpios', castillo: 'el castillo', residencia: 'la residencia', teatro: 'el teatro', kiosco: 'el templete', cineverano: 'el cine de verano', cine: 'el cine', huerto: 'el huerto', colmenas: 'las colmenas',
   ovejas: 'el corral de las ovejas', dehesa: 'la dehesa', museo: 'el museo', hotel: 'el hotel', mercado: 'el mercado', correos: 'la oficina de Correos', torre: 'la torre', piscina: 'la piscina', horno: 'el horno',
   abastos: 'la plaza de abastos', churreria: 'la churrería', confiteria: 'la confitería', casino: 'el casino', pianobar: 'el piano bar', musica: 'la casa de la música', pena: 'la peña bética', azulejos: 'el taller de azulejos',
-  peluqueria: 'la peluquería', estanco: 'el estanco',
+  peluqueria: 'la peluquería', estanco: 'el estanco', cuartel: 'el cuartel',
 };
 const CASAS = ['casa', 'casita', 'casa2', 'casona', 'hilera', 'chalet', 'patio', 'pisos', 'cortijo'], LUZ = ['farolita', 'farola'], ASIENTO = ['banco', 'naranjo', 'farola'], TEMPLO = IGLESIAS;
 const POSTE = (x) => ({ pon: LUZ, junto: x }), FLOR = (x, n) => ({ pon: ['flores', 'macetas'], junto: x, n });
@@ -194,6 +195,7 @@ const C = [
   ['macetas-pena', 29, { pon: 'macetas', junto: ['pena'], n: 2 }, 'Lo que le falta de verde', 'La peña es muy blanca y le falta lo verde. ¿Pones un par de macetas al lado?', 'Verde y blanca. No me hagas mucho caso, que me emociono.'],
   ['farolas-acta', 30, { pon: LUZ, n: 3 }, 'Tres farolas, según acta', 'En el acta pone «tres farolas», y yo cumplo siempre lo que pone en el acta. ¿Las colocas donde mejor te parezca?', 'Una, dos y tres. Conforme. Firma aquí.'],
   ['banco-museo', 31, { pon: ASIENTO, junto: ['museo'] }, 'Descansar los ojos', 'Después de mirar tantos cuadros hay que sentarse un rato. ¿Pones un banco junto {aj}?', 'Se sientan y discuten cuál es el mejor. Nunca coinciden.'],
+  ['luz-ronda', 32, POSTE(['cuartel']), 'Luz para la ronda', 'Salgo de ronda por la noche y lo primero que me encuentro es el escalón. ¿Pones una farola junto {aj}?', 'Ahora veo el escalón. Y al gato, que también salía de ronda.'],
 ];
 
 // ---------------- De jugar ----------------
@@ -339,6 +341,10 @@ const J = [
   ['sala-vacia', 31, 'memoria', 'La sala vacía', 'Vamos a pintar la sala y luego hay que dejarlo todo igual. ¿Te fijas tú en dónde está cada cosa?', 'Cada una en su clavo. No lo ha notado ni el director.'],
   ['cartela', 31, 'escondida', 'El cartel del cuadro', 'En el cartel de un cuadro falta una palabra, y hoy viene un grupo. ¿La adivinas?', 'Justo a tiempo. Ya suben por la escalera.'],
   ['el-bueno', 31, 'diferencias', 'Cuál es el bueno', 'Tengo un cuadro y su copia, y se han caído los dos carteles. ¿En qué se diferencian?', 'Ya sé cuál es el bueno. Y no le digas a nadie que he dudado.'],
+  ['tarta-ventana', 32, 'caso', 'La tarta de la ventana', 'Ha desaparecido una tarta de una ventana y tengo a medio pueblo haciendo cola para declarar. ¿Averiguas quién ha sido?', 'Caso cerrado. La tarta estaba buenísima, según consta en la declaración.'],
+  ['huellas', 32, 'parejas', 'Huellas de dos en dos', 'He recogido huellas de zapato por todo el pueblo, y los zapatos van de dos en dos. ¿Me las emparejas?', 'Emparejadas. Las más grandes son mías, pero eso no va a constar.'],
+  ['testigo', 32, 'memoria', 'El testigo sin memoria', 'Tengo un testigo que lo vio todo y ya no se acuerda de nada. ¿Te fijas tú y me lo cuentas?', 'Qué testigo tan bueno. Ojalá fueran todos así.'],
+  ['tachon', 32, 'escondida', 'Una palabra tachada', 'En un expediente muy antiguo hay una palabra tachada, y yo así no puedo dormir. ¿La adivinas?', 'Esa era. Cuarenta años abierto, y ya se puede archivar.'],
   // Otro más, a un juego de los que están abiertos desde el principio, para quienes solo tenían uno
   ['cromos-clase', 2, 'parejas', 'Las láminas de la clase', 'Tengo las láminas de clase repetidas, una para mí y otra para ellos. ¿Me las juntas de dos en dos?', 'Ya puedo repartirlas. Una clase con láminas dura la mitad.'],
   ['lista-compra', 4, 'memoria', 'La lista de la compra', 'He dejado la lista de la compra dentro del puchero. ¿Te acuerdas tú de lo que había?', 'No falta de nada. Y el puchero, por cierto, ha salido riquísimo.'],

@@ -17,11 +17,16 @@ export const BI = {
   pista: svg('<path d="M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.5 1.1 1.3 1.1 2.2h5c0-.9.4-1.7 1.1-2.2A6 6 0 0 0 12 3z"/>'),
   pasar: svg('<path d="M5 5l8 7-8 7V5zM18 5v14"/>'),
   lapiz: svg('<path d="M4 20l1-4.500L16.500 4a2.100 2.100 0 0 1 3 0l.5.5a2.100 2.100 0 0 1 0 3L8.500 19z"/><path d="M14.500 6l3.500 3.500"/>'),
+  quiza: svg('<path d="M8.2 9a3.9 3.9 0 1 1 5.900 3.400c-1.300.8-2.100 1.500-2.100 3"/><path d="M12 19h.01" stroke-width="3"/>'),
   tachar: svg('<path d="M6.5 19.5L12 4.5l5.5 15M3 13.5h18"/>'),
   girar: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 3v5h-5"/>'),
   ver: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>'),
   borde: svg('<path d="M4 4h16v16H4z"/><path d="M9 9h6v6H9z" stroke-dasharray="2 2.4"/>'),
   fallos: svg('<path d="M4 7l2 2 3.5-4M4 16l2 2 3.5-4M13 7h7M13 16h7"/>'),
+  goma: svg('<path d="M8.2 19.500L3.800 15.100a1.600 1.600 0 0 1 0-2.300l8.500-8.500a1.600 1.600 0 0 1 2.300 0l5.100 5.100a1.600 1.600 0 0 1 0 2.300l-7.800 7.800z"/><path d="M8 8.600l7.400 7.400M8 19.500h12"/>'),
+  rehacer: svg('<path d="M15 14l4.500-4.500L15 5"/><path d="M19.500 9.500H10a5.500 5.500 0 0 0 0 11h3"/>'),
+  ayudas: svg('<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.400"/><path d="M6 6l3.600 3.600M18 6l-3.600 3.600M6 18l3.600-3.600M18 18l-3.600-3.600"/>'),
+  lineas: svg('<path d="M4 9.500h16v5H4zM9.300 9.500v5M14.700 9.500v5M4 5h16M4 19h16"/>'),
   pausa: svg('<path d="M8.5 6v12M15.5 6v12" stroke-width="3.4"/>'),
   seguir: svg('<path d="M8 5.5l10.5 6.5L8 18.5z" fill="currentColor"/>'),
   escuchar: svg('<path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>'),
@@ -33,6 +38,8 @@ export const gbtn = (label, fn, cls = 'ghost', icon = null) => {
   const b = h('button', { class: `btn small ${cls}${icon ? ' wic' : ''}`, type: 'button', html: icon ? BI[icon] : null }, icon ? h('span', {}, label) : label);
   tap(b, fn); return b;
 };
+// Qué hacer con todo lo que se ha puesto con «Quizá», de una vez. Va encima de una esquina: al salir no mueve nada de su sitio
+export const dudosas = (valen, quitar) => { const b = (t, f) => { const x = h('button', { type: 'button' }, t); tap(x, f, 120); return x; }; return h('div', { class: 'dudosas', hidden: true, role: 'group', 'aria-label': 'Las dudosas' }, h('span', {}, 'Dudosas:'), b('Valen', valen), b('Quitar', quitar)); };
 // Los del Tablero de palabras, más bajos y en una rejilla de cinco
 export const mtool = (label, fn, icon) => { const b = h('button', { class: 'mtool', type: 'button', html: BI[icon] }, h('span', {}, label)); if (fn) tap(b, fn); return b; };
 export const setLab = (b, t) => { const s = b.querySelector('span'); if (s.textContent !== t) s.textContent = t; };

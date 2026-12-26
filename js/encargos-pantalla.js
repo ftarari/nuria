@@ -22,7 +22,7 @@ import * as Coro from './coro/encargo.js';
 const trazo = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const I = {
   baston: trazo('<path d="M7 21 15.600 6.200"/><circle cx="16.700" cy="4.500" r="2"/><path d="M13.600 9.600c2 .5 3.200 1.800 3 3.900M16.600 13.500v3"/>'),
-  nota: trazo('<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>'), oye: trazo('<path d="M5 14v-2a7 7 0 0 1 14 0v2"/><path d="M5 14h2.500v5H6.500A1.500 1.500 0 0 1 5 17.500zM19 14h-2.500v5h1a1.500 1.500 0 0 0 1.500-1.500z"/>'), lapiz: trazo('<path d="M4 20l1-4.200L15.800 5a2.200 2.200 0 0 1 3.200 3.200L8.200 19z"/>'),
+  nota: trazo('<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.500" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>'), lapiz: trazo('<path d="M4 20l1-4.200L15.800 5a2.200 2.200 0 0 1 3.200 3.200L8.200 19z"/>'),
   jugar: trazo('<path d="M8 5.500v13l10.500-6.500z"/>'), obra: trazo('<path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M12 12v5M9.500 14.500h5"/>'),
   ir: trazo('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.400"/>'), hecho: trazo('<path d="M5 12.500l4.500 4.500L19 7.500"/>'), agenda: trazo('<path d="M6 4h11a1.500 1.500 0 0 1 1.500 1.500v13A1.500 1.500 0 0 1 17 20H6z"/><path d="M6 4v16M4 8h3M4 12h3M4 16h3M10 9h5M10 13h3"/>'),
   otro: trazo('<path d="M4 12a8 8 0 0 1 13.700-5.600L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.700 5.600L4 15.500M4 20v-4.500h4.500"/>'), casa: trazo('<path d="M4 11.500 12 5l8 6.500"/><path d="M6.500 10v9h11v-9"/><path d="M10 19v-5h4v5"/>'),
@@ -63,7 +63,7 @@ export function resumen(t) {
 
 // ---------------- En el pueblo ----------------
 // pv: lo que presta la pantalla del pueblo: { root, tarjeta, abre: openTray, cierra: closeTray, cabeza: head, boton: act, coloca(id, sitio), calles(tipo), terreno(), catalogo(cat), pasea(en), deja(): deja el paseo,
-//   cabecera(pulso), concierto(cantando): el del coro en la plaza, nombreCoro(): para cambiárselo, juega(id), juegos(): a la lista de juegos, ir(q): que el personaje vaya a un sitio, entrar(k): si se puede entrar ahí, mini(id): la foto de un edificio, vista(), modo(), fondo(): lo que tapan por abajo los botones del pueblo, aPie(): { x, z, giro } o null }
+//   cabecera(pulso), concierto(): empieza el del coro en la plaza, nombreCoro(): para cambiárselo, juega(id), juegos(): a la lista de juegos, ir(q): que el personaje vaya a un sitio, entrar(k): si se puede entrar ahí, mini(id): la foto de un edificio, vista(), modo(), fondo(): lo que tapan por abajo los botones del pueblo, aPie(): { x, z, giro } o null }
 export function crearDespacho(pv) {
   const { root, tarjeta } = pv, chip = h('button', { class: 'en-chip', type: 'button', hidden: true }), sig = h('button', { class: 'en-sig', type: 'button', hidden: true }); root.append(chip, sig); tap(chip, () => abreDespacho(), 200); tap(sig, () => { const p = E.siguiente(E.alDia()); if (p.k === 'manana') abreDespacho(); else hace(p); }, 300);
   let cerrado = false, espera = 0, sube = null, estreno = null, dibujado = '', faseCoro = null;
@@ -146,15 +146,25 @@ export function crearDespacho(pv) {
     } else if (f === 'gracias') {
       if (!Coro.cobra()) return; pv.cabecera(true); refresca(true); alLado(); quieta(); const p = pagaElena('+');
       muestra({ quien: ELENA, nombre: 'Gracias de Elena', texto: Coro.TXT.gracias(), foto: foto(ELENA, 'g'), cls: 'gracias', mas: h('div', {}, p), fin: sigue, acciones: deConcierto(sigue, '¡De nada!') }); coinRain(p, 3); efecto('final');
-    } else { quieta(); muestra({ quien: ELENA, nombre: nombreElena, texto: Coro.TXT.luego(), foto: foto(ELENA, 'g'), fin: () => suelta(ELENA), acciones: deConcierto(() => suelta(ELENA), 'Hasta luego') }); }
+    } else if (Coro.canta(town())) hablaCoro();
+    else { quieta(); muestra({ quien: ELENA, nombre: nombreElena, texto: Coro.TXT.luego(), foto: foto(ELENA, 'g'), fin: () => suelta(ELENA), acciones: deConcierto(() => suelta(ELENA), 'Hasta luego') }); }
   }
-  const deConcierto = (cierra, adios) => (Coro.canta(town()) ? [[I.nota, 'Cantar en mi sitio', () => { suelta(ELENA); pv.concierto(true); }, 1], [I.oye, 'Escuchar', () => { suelta(ELENA); pv.concierto(false); }], ['', 'Luego', cierra]] : [[SENAL.gracias, adios, cierra, 1]]);
-  // En la agenda: su encargo y, ya hecho, el coro con su nombre
+  // A qué horas canta hoy, con la que toca destacada
+  const lasHoras = () => h('p', { class: 'co-horas' }, ...Coro.horario().horas.map((x) => h('span', { class: x.es }, x.t)));
+  // Han tocado al coro, en la plaza: si Elena tiene algo que decir, habla ella; si no, sus horas y empezar el concierto
+  function hablaCoro() {
+    if (/^(busca|gracias)$/.test(Coro.fase(town()) || '')) { hablaElena(); return; } if (pv.modo()) return; quieta(); ve((v) => v.verCoro && v.verCoro()); const fin = () => suelta(ELENA);
+    muestra({ quien: ELENA, nombre: Coro.nombre(), texto: Coro.TXT.coro(), mas: lasHoras(), foto: foto(ELENA, 'g'), fin, acciones: deConcierto(fin, 'Hasta luego') });
+  }
+  const alConcierto = () => (Coro.mudo() ? 'Elegir qué canta el coro' : Coro.enHora() ? 'Ir al concierto' : 'Empezar ahora el concierto');
+  const deConcierto = (cierra, adios) => (Coro.canta(town()) ? [[I.nota, alConcierto(), () => { suelta(ELENA); pv.concierto(); }, 1], ['', 'Luego', cierra]] : [[SENAL.gracias, adios, cierra, 1]]);
+  // En la agenda: su encargo y, si ya está hecho o canta en la plaza, el coro con su nombre
+  const hayCoro = (t) => Coro.fase(t) === 'hecho' || (Coro.canta(t) && Coro.fase(t) !== 'gracias');
   function filaElena(t) {
-    const f = Coro.fase(t); if (!f || f === 'busca') return null; const c = Coro.falta(t);
-    if (f !== 'hecho') { const b = h('button', { class: 'en-fila' + (f === 'gracias' ? ' lista' : ''), type: 'button' }, foto(ELENA, '', h('i', { class: f, html: SENAL[f] })), h('span', {}, h('b', {}, Coro.TITULO), h('small', {}, `Elena · ${f === 'gracias' ? 'quiere darte las gracias' : `Cuesta ${coinsTxt(E.precio(t, 'plaza'))}${c ? ` · te faltan ${num(c)}` : ''}`}`), pagaElena())); tap(b, () => { pv.cierra(); alLado(); luego(hablaElena, 550); }, 250); return h('div', { class: 'en-row' }, b); }
+    const f = Coro.fase(t), ya = hayCoro(t); if (!ya && (!f || f === 'busca')) return null; const c = Coro.falta(t);
+    if (!ya) { const b = h('button', { class: 'en-fila' + (f === 'gracias' ? ' lista' : ''), type: 'button' }, foto(ELENA, '', h('i', { class: f, html: SENAL[f] })), h('span', {}, h('b', {}, Coro.TITULO), h('small', {}, `Elena · ${f === 'gracias' ? 'quiere darte las gracias' : `Cuesta ${coinsTxt(E.precio(t, 'plaza'))}${c ? ` · te faltan ${num(c)}` : ''}`}`), pagaElena())); tap(b, () => { pv.cierra(); alLado(); luego(hablaElena, 550); }, 250); return h('div', { class: 'en-row' }, b); }
     const ir = (ic, txt, fn, si) => { const b = h('button', { class: si ? 'btn small' : 'btn sec small', type: 'button', html: `${ic}<span>${txt}</span>` }); tap(b, () => { pv.cierra(); fn(); }, 250); return b; };
-    return h('div', { class: 'en-coro' }, foto(ELENA), h('span', {}, h('b', {}, Coro.nombre(t)), h('small', {}, Coro.canta(t) ? 'Está cantando en la plaza' : 'Vuelve a la plaza por Navidad')), h('div', { class: 'gt-acc' }, Coro.canta(t) ? ir(I.nota, 'Ir al concierto', () => pv.concierto(null), 1) : null, ir(I.lapiz, 'Cambiarle el nombre', () => pv.nombreCoro())));
+    return h('div', { class: 'en-coro' }, foto(ELENA), h('span', {}, h('b', {}, Coro.nombre(t)), h('small', {}, Coro.canta(t) ? Coro.horario().dice : 'Vuelve a la plaza por Navidad'), Coro.canta(t) ? lasHoras() : null), h('div', { class: 'gt-acc' }, Coro.canta(t) ? ir(I.nota, alConcierto(), () => pv.concierto(), 1) : null, ir(I.lapiz, 'Cambiarle el nombre', () => pv.nombreCoro())));
   }
 
   // Se ha entrado en un edificio (o, sin 3D, se ha llamado a su puerta)
@@ -245,8 +255,8 @@ export function crearDespacho(pv) {
     const abre1 = m.abre && h('div', { class: 'en-abrira' }, pv.mini(m.abre), h('span', {}, h('b', {}, m.h ? `Se ha abierto ${el(m.abre)}` : `Al cumplirla se abre ${el(m.abre)}`), h('small', {}, m.h ? 'Mañana saldrá otra misión.' : deQuien(m.abre) >= 0 ? SITIO[deQuien(m.abre)].pista : RUMOR[m.abre] || '')));
     pv.abre('despacho', [pv.cabeza('Agenda de la alcaldesa', esc(r.name)), h('div', { class: 'pv-scroll' }, sigue,
       h('h4', {}, 'Misión de hoy del pueblo'), h('ul', { class: 'en-mis' }, ...m.l.map((x) => { const w = m.h ? { ok: true, n: 1 } : tarea(t, x); return h('li', { class: w.ok ? 'ok' : '' }, h('i', { html: w.ok ? I.hecho : '' }), h('span', {}, pideTarea(t, x)), w.n > 1 && !w.ok ? h('small', {}, `${w.v} de ${w.n}`) : null); })), abre1 || h('p', { class: 'pv-small' }, m.h ? 'Cumplida. Mañana saldrá otra.' : `Al cumplirla, ${coinsTxt(m.m)}.`),
-      h('h4', {}, 'Encargos'), Coro.fase(t) === 'hecho' ? null : filaElena(t), ...(s.l.length ? s.l.map((e) => fila(t, e)) : [h('p', { class: 'pv-small' }, !van.size ? 'Aún no conoces a nadie que te pida nada.' : E.quedanHoy(t) ? 'Ahora mismo nadie necesita nada.' : 'Por hoy está todo atendido. Mañana habrá más encargos.')]),
-      ...(Coro.fase(t) === 'hecho' ? [h('h4', {}, 'El coro'), filaElena(t)] : []),
+      h('h4', {}, 'Encargos'), hayCoro(t) ? null : filaElena(t), ...(s.l.length ? s.l.map((e) => fila(t, e)) : [h('p', { class: 'pv-small' }, !van.size ? 'Aún no conoces a nadie que te pida nada.' : E.quedanHoy(t) ? 'Ahora mismo nadie necesita nada.' : 'Por hoy está todo atendido. Mañana habrá más encargos.')]),
+      ...(hayCoro(t) ? [h('h4', {}, 'El coro'), filaElena(t)] : []),
       h('h4', {}, `Tus vecinos: conoces a ${van.size} de ${VECINOS.length}`), h('div', {}, caras, quien),
       h('div', { class: 'en-rango' }, h('i', { html: I.medalla }), h('span', {}, h('b', {}, `${uno(s.hechos, 'encargo atendido', 'encargos atendidos')}`), h('span', { class: 'en-barra' }, h('i', { style: { width: `${r.hasta ? Math.round(((s.hechos - r.desde) / (r.hasta - r.desde)) * 100) : 100}%` } })), r.faltan ? h('small', {}, `Con ${r.faltan} más: «${r.sig}»`) : null)))]);
   }
@@ -270,6 +280,8 @@ export function crearDespacho(pv) {
       if (!VECINOS[q]) return false; const t = town(), e = E.delVecino(t, q); if (!conoce(t, q)) { const r = ve((v) => v.casa && v.casa.visita); if (!alAire(t, q) && !(r && r.k === dondeEsta(t, q))) return false; if (pv.modo()) pv.cierra(); luego(() => presenta(q), 0); return true; }
       if (!e) return false; if (pv.modo()) pv.cierra(); luego(() => abre(E.delVecino(town(), q) || e), 0); return true;
     },
+    // Han tocado al coro
+    coro() { if (!Coro.canta(town())) return false; if (pv.modo()) pv.cierra(); luego(hablaCoro, 0); return true; },
     // Se ha construido algo: ¿alguien tiene ya lo que pedía?
     mira() { const antes = E.cumplidos(town()).length, f = faseCoro, t = refresca(), l = E.cumplidos(t); if (f === 'sigue' && faseCoro === 'gracias') return 'Elena'; return l.length > antes ? E.vecinoDe(l[l.length - 1]).n : ''; },
     // Al entrar en la pantalla: si se vuelve de jugar, al mismo sitio y con quien lo pidió delante

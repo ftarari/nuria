@@ -1,5 +1,5 @@
 {
- "version": "2026.12.23",
+ "version": "2026.12.25",
  "app": "3.0",
  "packs": [
   {
@@ -28,7 +28,7 @@
   },
   {
    "id": "betis",
-   "version": 2,
+   "version": 3,
    "file": "betis.json",
    "title": "Real Betis"
   },
@@ -40,7 +40,7 @@
   },
   {
    "id": "cine",
-   "version": 2,
+   "version": 3,
    "file": "cine.json",
    "title": "Cine clásico"
   },
@@ -54,11 +54,11 @@
    "id": "cuadros",
    "version": 1,
    "file": "cuadros.json",
-   "title": "Cuadros retocados para las diferencias"
+   "title": "Cuadros para las diferencias"
   },
   {
    "id": "articulos",
-   "version": 5,
+   "version": 6,
    "file": "articulos.json",
    "title": "Artículo del día"
   },

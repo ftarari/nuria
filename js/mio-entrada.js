@@ -14,10 +14,14 @@ async function huella(f) {
   const d = crypto.subtle ? new Uint8Array(await crypto.subtle.digest('SHA-256', b)) : new Uint8Array(b).slice(-32);
   return `${f.size}-${[...d.slice(0, 16)].map((x) => x.toString(16).padStart(2, '0')).join('')}`;
 }
-// El nombre del archivo solo sirve si lo ha puesto una persona («Boda de Ana.jpg»), no la cámara («IMG_2034.jpg»)
+// El nombre del archivo solo sirve si lo ha puesto una persona («Boda de Ana.jpg»), no la cámara («IMG_2034.jpg») ni la página de
+// donde se ha bajado («images (3).jpg»). Los únicos números largos que se admiten son años («Copa del Rey 1977», «Temporada 1976-77»)
+const DE_NADIE = /^(img|dsc|dcim|pxl|mvimg|screenshot|captura|received|snapchat|burst|pano|descarga|download|unnamed|sin t[ií]tulo)\b|whatsapp|^(photo|images?|im[aá]gen(es)?|fotos?|picture|oip)[\s\d]*$/i;
+const DE_CAMARA = /^[A-Z]{2,4} ?\d+$/, FECHA = /\d{4} \d\d? \d\d?\b|\b\d\d? \d\d? \d{4}/, ANO = /\b(1[89]\d\d|20[0-3]\d)(\/(\d\d){1,2})?\b/g;
 export function nombreFoto(n) {
-  const s = n.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').replace(/\s*\(\d+\)$/, '').trim();
-  if (/\d{3}|^(img|dsc|dcim|pxl|mvimg|photo|image|imagen|foto|picture|screenshot|captura|whatsapp|received|snapchat|burst|pano|descarga|download|unnamed|sin t[ií]tulo)\b/i.test(s) || !/[a-záéíóúñü]{3}/i.test(s) || s.length > 40) return '';
+  const s = n.normalize('NFC').replace(/\.[a-z0-9]{2,5}$/i, '').replace(/_+/g, ' ').replace(/\b((?:1[89]|20)\d\d)-(\d{4}|\d\d)(?![\d-])/g, '$1/$2').replace(/-+/g, ' ').replace(/\s+/g, ' ').replace(/\s*\(\d+\)$/, '').trim();
+  const sinAno = s.replace(ANO, ' ');
+  if (DE_NADIE.test(s) || DE_CAMARA.test(s) || FECHA.test(s) || /\d{3}/.test(sinAno) || !/[a-záéíóúñü]{3}/i.test(sinAno) || s.length > 40) return '';
   return s[0].toUpperCase() + s.slice(1);
 }
 
@@ -52,6 +56,7 @@ async function foto(f, h) {
   im.close && im.close();
   const id = mio.nuevoId('foto');
   await mio.guarda({ id, tipo: 'foto', nombre: nombreFoto(f.name || ''), t: Date.now(), huella: h, w: g.w, h: g.h, luz, ve, mini: m.b, peso: g.b.size + m.b.size }, [[id, g.b]]);
+  return id;
 }
 async function cancion(f, h) {
   const S = await import('./mio-sonido.js'), c = await S.prepara(f), id = mio.nuevoId('cancion');
@@ -72,9 +77,9 @@ export async function anade(files) {
   const otros = files.length - l.length;
   espera.push(...l); cola.total += l.length;
   if (cola.activa) { res.otros += otros; avisa(); return; }
-  if (!l.length) { avisa({ fotos: 0, canciones: 0, repetidas: 0, pequenas: 0, malas: [], otros, llena: false, parada: false }); return; }
+  if (!l.length) { avisa({ fotos: 0, canciones: 0, repetidas: 0, pequenas: 0, malas: [], otros, llena: false, parada: false, nuevas: [] }); return; }
   Object.assign(cola, { activa: true, hechas: 0, total: l.length }); parar = false;
-  res = { fotos: 0, canciones: 0, repetidas: 0, pequenas: 0, malas: [], otros, llena: false, parada: false };
+  res = { fotos: 0, canciones: 0, repetidas: 0, pequenas: 0, malas: [], otros, llena: false, parada: false, nuevas: [] };
   let luz = null; // que no se apague la pantalla mientras tanto
   try { luz = await navigator.wakeLock.request('screen'); } catch (e) {}
   const ya = mio.huellas();
@@ -85,7 +90,7 @@ export async function anade(files) {
       if (t === 'foto' ? mio.lasFotos().length >= MAXF : mio.lasCanciones().length >= MAXC) { res.tope = t; cola.hechas++; continue; }
       let h; try { h = await huella(f); } catch (e) { throw new Error('no se ha podido abrir'); }
       if (ya.has(h)) res.repetidas++;
-      else { await (t === 'foto' ? foto : cancion)(f, h); ya.add(h); res[t === 'foto' ? 'fotos' : 'canciones']++; }
+      else if (t === 'foto') { res.nuevas.push(await foto(f, h)); ya.add(h); res.fotos++; } else { await cancion(f, h); ya.add(h); res.canciones++; }
     } catch (e) {
       if (e && e.name === 'QuotaExceededError') { res.llena = true; espera = []; break; }
       if (e && e.pequena) res.pequenas++; else { console.warn('lo mío', f.name, e); res.malas.push([f.name || 'Sin nombre', (e && e.message) || 'no se ha podido abrir']); }

@@ -159,12 +159,13 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null, pers
   function conmuta(o) { o.n = encendida(o) ? 0 : 1; view.enciende(o); guarda(); }
 
   // ---------- cuadros y fotos ----------
-  const fotosMias = () => { try { return mio.items(); } catch (e) { return []; } };
+  const fotosMias = () => { try { return mio.items(); } catch (e) { return []; } }; // las que se ponen solas en los marcos: sin las que ha dado a un tema
+  const todasMias = () => [...fotosMias(), ...Object.keys(mio.porTema()).flatMap((t) => mio.items(t))]; // las que se pueden elegir
   async function foto(o, i) { // imagen que va en un marco
     const { carga } = await import('./laminas.js'), id = o.f && o.f[i], it = id && C.byId(id); if (it) { try { return await carga([it.img, it.orig]); } catch (e) { /* sin conexión: va la de reserva */ } } const m = fotosMias(), mias = (o.i === 'fotos' || o.i === 'retrato') && m.length; return carga([mias ? m[(o.u + i) % m.length].img : LOCAL[(o.u + i) % LOCAL.length]]);
   }
   function imagenes(o, hueco = 0, lista = null) {
-    const d = D.mueble[o.i], m = fotosMias(), cual = lista || (o.i === 'fotos' && m.length ? 'mio' : 'pintura'), tabs = el('div', { class: 'pv-tabs', role: 'tablist' }), g = el('div', { class: 'cs-fotos' });
+    const d = D.mueble[o.i], m = todasMias(), cual = lista || (o.i === 'fotos' && m.length ? 'mio' : 'pintura'), tabs = el('div', { class: 'pv-tabs', role: 'tablist' }), g = el('div', { class: 'cs-fotos' });
     for (const [id, n] of [['pintura', 'Pinturas'], ['mio', 'Mis fotos']]) { const b = el('button', { class: 'pv-tab' + (id === cual ? ' on' : ''), type: 'button', role: 'tab', 'aria-selected': id === cual ? 'true' : 'false' }, n); tap(b, () => imagenes(o, hueco, id), 120); tabs.append(b); }
     const l = cual === 'mio' ? m : C.img('pintura'); if (!l.length) g.append(el('p', { class: 'pv-small' }, cual === 'mio' ? 'Aquí saldrán las fotos que añadas en «Lo mío», en la pestaña Juegos.' : 'Las pinturas todavía no se han podido cargar.'));
     for (const it of l) { const on = o.f && o.f[hueco] === it.id, b = el('button', { class: 'cs-foto' + (on ? ' on' : ''), type: 'button', 'aria-label': it.label }, el('img', { alt: '', loading: 'lazy', decoding: 'async', crossorigin: /^https?:/.test(it.img) ? 'anonymous' : null, referrerpolicy: 'no-referrer', src: it.img }), el('span', {}, it.sinNombre ? '' : it.label)); b.querySelector('img').addEventListener('error', () => b.classList.add('mal')); tap(b, () => elige(it), 160); g.append(b); }

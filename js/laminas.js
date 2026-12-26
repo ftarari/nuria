@@ -5,7 +5,7 @@
 //   · las fotos y cuadros de los temas, pero solo los vistosos: una lista elegida y, al cargarlos, se mira además que no
 //     sean oscuros ni grises.
 import ESCENAS from './escenas/indice.js';
-import { C } from './content.js';
+import { C, soloSuyas } from './content.js';
 import { get, set } from './store.js';
 import { shuffle } from './util.js';
 import * as mio from './mio.js';
@@ -16,10 +16,11 @@ const VISTOSAS = {
   semanasanta: ['ss-t-', 'ss-i-(00|01|02|03|04|05|13|14|15|16|18)'],
   betis: ['bet-l-'],
   pintura: ['pin-Q(1133420|3825327|2735507|3035829|6065609|58336269|58371092|6043567|16549709|4892369|151047|549847|2293953|488825|2551625|1217187|2426058|2378567|3531531|61588|15008032|1115613|1759759|19660427|3902309|5977784|965822|1796098|2632688|930137|1720631|2715353|1206860|794077|2528177|185255|951105|2344505|2360329|254923|2030685|328079|1473546|2274267|6119366|2016193)$'],
-  cine: ['cin-'],
+  cine: ['cin-(?!fg-|a-(?!chaplin))'], // ni los fotogramas en blanco y negro ni las fotos de artistas
   musica: ['mus-c-(02|03|06|07|08|16|17|19|22|23|28|31|32|35|36)-', 'mus-l-'],
 };
-const vistosa = (it) => (VISTOSAS[it.theme] || []).some((r) => new RegExp('^' + r).test(it.id));
+// También valen las que el propio paquete marca (vistosa): están miradas una a una, así que al cargarlas no se mide la luz
+const vistosa = (it) => !!it.vistosa || (VISTOSAS[it.theme] || []).some((r) => new RegExp('^' + r).test(it.id));
 
 const deEscena = (e) => ({ id: 'esc-' + e.id, theme: e.theme, label: e.label, esc: e });
 const deCuadro = (c) => ({ id: 'cua-' + c.id, theme: c.theme, label: c.label, caption: c.caption, img: c.img, cua: c });
@@ -31,22 +32,24 @@ export const lamina = (id) => propias().find((x) => x.id === id) || C.byId(id);
 // Láminas de un tema por las que ir probando, en orden: primero las no vistas hace poco. propia: probabilidad de que la
 // primera sea de las nuestras. La última siempre es una escena, que se puede pintar sin conexión.
 export function candidatas(theme, recent, { propia = .35, n = 5 } = {}) {
+  if (mio.elegida()) return [mio.elegida()]; // la foto con la que ha dicho que quiere jugar
   if (theme === 'mio') return deLoMio(recent, n);
   const luz = get('luz', {}), nuevas = (l) => { const f = l.filter((x) => !recent.has(x.id)); return shuffle(f.length ? f : l); };
-  const a = nuevas(propias(theme)), b = nuevas(C.img(theme, (x) => vistosa(x) && luz[x.id] !== 0));
-  const out = Math.random() < propia || !b.length ? [a[0], ...b.slice(0, n - 1)] : [...b.slice(0, n), a[0]];
+  const suyas = C.img(theme, (x) => x.suya), solo = soloSuyas(theme);
+  const b = nuevas([...conLuz(suyas), ...C.img(theme, (x) => !x.suya && vistosa(x) && luz[x.id] !== 0)]), a = solo && b.length ? [] : nuevas(propias(theme));
+  const out = a.length && (Math.random() < propia || !b.length) ? [a[0], ...b.slice(0, n - 1)] : [...b.slice(0, n), a[0]];
   const esc = nuevas(ESCENAS.filter((e) => !theme || e.theme === theme).map(deEscena))[0] || deEscena(ESCENAS[0]);
   return [...new Set([...out.filter(Boolean), esc].map((x) => x.id))];
 }
 
-// De las fotos de Nuria, la que haya elegido; si no, mejor las que tienen luz y color, mientras haya unas cuantas
+// De las fotos de Nuria, mejor las que tienen luz y color, mientras haya unas cuantas
+const conLuz = (l) => { const a = l.filter((x) => x.luz); return a.length >= 4 ? a : l; };
 function deLoMio(recent, n) {
-  if (mio.elegida()) return [mio.elegida()];
-  const l = C.img('mio'), a = l.filter((x) => x.luz), b = a.length >= 4 ? a : l, f = b.filter((x) => !recent.has(x.id));
+  const b = conLuz(C.img('mio')), f = b.filter((x) => !recent.has(x.id));
   return shuffle(f.length ? f : b).slice(0, n).map((x) => x.id);
 }
 // ¿Se puede seguir la partida a medias g? No, si ahora se ha pedido otra temática u otra foto, o si su foto ya no está
-export const sePuedeSeguir = (g, pinned) => (!pinned || g.theme === pinned) && (!mio.elegida() || g.pic === mio.elegida()) && (g.theme !== 'mio' || !!C.byId(g.pic));
+export const sePuedeSeguir = (g, pinned) => (!pinned || g.theme === pinned) && (!mio.elegida() || g.pic === mio.elegida()) && (!String(g.pic).startsWith('mio-') || !!C.byId(g.pic));
 
 // ---- Dibujo de las escenas ----
 const mods = {};
@@ -99,8 +102,8 @@ export async function abre(id) {
     catch (e) { URL.revokeObjectURL(u); throw e; }
   }
   const im = await carga([it.img, it.orig]);
-  const suya = it.theme === 'mio'; // las suyas valen todas, y sin recortar el borde
-  if (!it.cua && !suya) {
+  const suya = !!it.suya; // las suyas valen todas, y sin recortar el borde
+  if (!it.cua && !suya && !it.vistosa) {
     const ok = clara(im), luz = get('luz', {}); // falla si la imagen no se deja leer: se prueba otra
     if (luz[it.id] !== +ok) { luz[it.id] = +ok; set('luz', luz); }
     if (!ok) throw new Error('demasiado oscura');

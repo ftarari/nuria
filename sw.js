@@ -1,7 +1,7 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v11.0-1ff0eb1212';
+const VERSION = 'v11.1-396a6135ed';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
@@ -44,7 +44,7 @@ const FILES = [
   'css/cartelera.css', 'js/temas/campo.js', 'js/temas/cantantes.js', 'js/temas/cartelera.js', 'js/temas/carteles.js', 'js/temas/decorados.js', 'js/temas/equipos.js', 'js/temas/estadio.js', 'js/temas/fachadas.js', 'js/temas/ficha.js', 'js/temas/figuras.js', 'js/temas/funcion.js', 'js/temas/partido.js', 'js/temas/piezas.js', 'js/temas/programa.js', 'js/temas/rotulos.js', 'js/temas/proyector.js', 'js/temas/sala-cine.js', 'js/temas/sala-museo.js', 'js/temas/sala-teatro.js', 'js/temas/sonido-campo.js', 'js/temas/temas3d.js', 'js/temas/visor.js', 'js/temas/mia.js', 'js/temas/visor-mia.js',
   'css/karaoke.css', 'js/karaoke/entrada.js', 'js/karaoke/pantalla.js', 'js/karaoke/canta.js', 'js/karaoke/canciones.js', 'js/karaoke/arreglo.js', 'js/karaoke/banda.js', 'js/karaoke/micro.js', 'js/karaoke/dibujos.js', 'js/karaoke/mias.js', 'js/karaoke/propias.js', 'js/karaoke/letra.js', 'js/karaoke/filtro.js',
   'css/solfeo.css', 'js/solfeo/entrada.js', 'js/solfeo/pantalla.js', 'js/solfeo/avisos.js', 'js/solfeo/dudas.js', 'js/solfeo/lecciones.js', 'js/solfeo/clase.js', 'js/solfeo/grabado.js', 'js/solfeo/tocador.js', 'js/solfeo/frases.js', 'js/solfeo/genera.js', 'js/solfeo/oido.js', 'js/solfeo/pasos.js', 'js/solfeo/practica.js', 'js/solfeo/curso.js', 'js/solfeo/comun.js', 'js/solfeo/teclado.js', 'js/solfeo/etapa2.js', 'js/solfeo/etapa3.js', 'js/solfeo/etapa4.js', 'js/solfeo/etapa5.js', 'js/solfeo/etapa6.js', 'js/solfeo/pauta.js', 'js/solfeo/atril.js', 'js/solfeo/obra.js', 'js/solfeo/obras.js', 'js/solfeo/voces.js', 'js/solfeo/instrumentos.js', 'js/solfeo/almacen.js', 'js/solfeo/alcance.js', 'js/solfeo/taller.js', 'js/solfeo/obrero.js',
-  'css/coro.css', 'icons/elena.webp', 'js/pueblo-coro.js', 'js/coro/adornos.js', 'js/coro/canto.js', 'js/coro/concierto.js', 'js/coro/elenco.js', 'js/coro/encargo.js', 'js/coro/gradas.js', 'js/coro/palco.js', 'js/coro/partitura.js', 'js/coro/partituras.js', 'js/coro/ronda.js', 'js/coro/suyas.js',
+  'css/coro.css', 'icons/elena.webp', 'js/pueblo-coro.js', 'js/coro/adornos.js', 'js/coro/canto.js', 'js/coro/concierto.js', 'js/coro/elenco.js', 'js/coro/encargo.js', 'js/coro/gradas.js', 'js/coro/palco.js', 'js/coro/partitura.js', 'js/coro/partituras.js', 'js/coro/programa.js', 'js/coro/ronda.js', 'js/coro/suyas.js',
   'css/piano.css', 'js/pueblo-modelos6.js', 'js/piano/almacen.js', 'js/piano/casa.js', 'js/piano/musica.js', 'js/piano/panel.js', 'js/piano/sala.js',
   'js/sonido.js', 'js/sintes.js', 'js/melodias.js', 'js/grabaciones.js',
   'fonts/figtree-latin.woff2', 'fonts/figtree-latin-ext.woff2', 'fonts/fraunces-latin.woff2',

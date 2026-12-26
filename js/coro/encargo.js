@@ -3,9 +3,11 @@
 //   · Llega por Navidad, después del primer encargo de un vecino. No es de los treinta y dos: no cuenta entre ellos ni guarda ningún juego.
 //   · Al conocerla, la plaza se puede construir aunque el pueblo sea pequeño. Vale cualquiera, también una dibujada a mano, y también si ya estaba.
 //   · No caduca. Hecho una vez, el coro vuelve a la plaza cada Navidad.
+//   · En la plaza está todo el día, pero solo canta a sus horas (CONCIERTOS), por el reloj del dispositivo, o cuando se empieza un concierto a mano.
 // Va en t.encargos.coro: { d: el día en que se la conoció, g: el día en que dio las gracias, n: cómo se llama el coro }
 import { deHoy } from '../fiestas.js';
 import { dayKey } from '../util.js';
+import { get } from '../store.js';
 import { town, saveTown, byId, price } from '../pueblo-datos.js';
 import { esPlaza } from '../libre/trazado.js';
 import { mide } from '../libre/plazas.js';
@@ -17,7 +19,18 @@ const HUECO = 3.3; // metros libres alrededor del centro para que quepa el coro 
 export const DE = 'Directora del coro', QUIEN = 'una directora de coro', SOBRE = 'Tiene el repertorio en la cabeza y las contraltos en el corazón.';
 
 export const deCoro = (t) => { const c = t.encargos && t.encargos.coro; return c && typeof c === 'object' ? c : {}; };
-export const enNavidad = () => /^(navidad|reyes)$/.test(deHoy() || '');
+export const enNavidad = (fecha) => /^(navidad|reyes)$/.test(deHoy(fecha) || '');
+// Cuándo canta: los minutos del día en que empieza cada concierto, y lo que dura
+const CONCIERTOS = [12 * 60, 18 * 60, 20 * 60 + 30], DURA = 30, reloj = (m) => `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`, minuto = (f) => f.getHours() * 60 + f.getMinutes();
+// ¿Se ha quitado todo del programa? (js/coro/programa.js)
+export const mudo = () => !!get('concierto', {}).nada;
+export const enHora = (fecha = new Date()) => { const m = minuto(fecha); return !mudo() && CONCIERTOS.some((c) => m >= c && m < c + DURA); };
+// { horas: [{ t: '12:00', es: 'ya', 'sig' (el próximo), 'fue' o '' }], dice: cómo va el día, en una frase sin punto }
+export function horario(fecha = new Date()) {
+  const m = minuto(fecha), sig = CONCIERTOS.find((c) => c > m), ya = mudo() ? null : CONCIERTOS.find((c) => m >= c && m < c + DURA), otro = new Date(fecha); otro.setDate(otro.getDate() + 1);
+  return { horas: CONCIERTOS.map((c) => ({ t: reloj(c), es: c === ya ? 'ya' : c === sig && ya == null ? 'sig' : c < m ? 'fue' : '' })), dice: mudo() ? 'No hay nada en su programa' : ya != null ? `Está cantando ahora, hasta las ${reloj(ya + DURA)}` : sig != null ? `Próximo concierto, a las ${reloj(sig)}` : enNavidad(otro) ? `Próximo concierto, mañana a las ${reloj(CONCIERTOS[0])}` : 'Por este año ya no hay más conciertos' };
+}
+export const LAS_HORAS = CONCIERTOS.map((c) => `a las ${reloj(c)}`).join(', ').replace(/, (?=[^,]*$)/, ' y ');
 // ¿Hay ya una plaza donde quepa el coro?
 export const hayPlaza = (t) => t.objs.some((o) => o.b === 'plaza') || (t.calles || []).some((c) => esPlaza(c) && mide(c).hondo >= HUECO);
 const pequena = (t) => !hayPlaza(t) && (t.calles || []).some(esPlaza);
@@ -41,6 +54,7 @@ export const TITULO = 'Una plaza para el coro';
 export const TXT = {
   hola: (t) => `Soy Elena, la directora del coro. ${hayPlaza(t) ? `Buscábamos una plaza para ${concierto()}, y la vuestra es justo lo que hacía falta.` : `Tenemos ensayado ${concierto()}, pero nos falta lo principal: una plaza donde cantarlo. ¿Nos la haces?`} A ti te hemos guardado un sitio entre las contraltos.`,
   pide: (t) => (pequena(t) ? 'Esa plaza es una monada, pero no cabemos ni quitándonos los gorros. Con una un poco más grande nos arreglamos.' : 'Tenemos los villancicos ensayados y las bufandas rojas planchadas. Solo falta una plaza donde dar el concierto.'),
-  gracias: () => `¡Qué plaza tan bonita! Y qué bien suena. ${enNavidad() ? 'El coro ya está en su sitio, y el tuyo te espera entre las contraltos.' : 'En Navidad nos tienes aquí cantando, y tu sitio te espera entre las contraltos.'}`,
-  luego: () => (enNavidad() ? 'Cuando quieras, empezamos. ¿Te quedas a escuchar o cantas con nosotros?' : 'Volveremos a la plaza por Navidad. Guarda bien la bufanda, que te hará falta.'),
+  gracias: () => `¡Qué plaza tan bonita! Y qué bien suena. ${enNavidad() ? `Cantaremos cada día ${LAS_HORAS}, hasta Reyes. Y si no quieres esperar, empezamos ahora: tu sitio está entre las contraltos.` : 'En Navidad nos tienes aquí cantando, y tu sitio te espera entre las contraltos.'}`,
+  coro: () => (mudo() ? 'Nos hemos quedado sin nada en el programa. Elige qué cantamos y empezamos cuando digas.' : `${horario().dice}. ${enHora() ? 'Tu sitio te espera entre las contraltos.' : 'Si no quieres esperar, empieza cuando digas: tu sitio está entre las contraltos.'}`),
+  luego: () => 'Volveremos a la plaza por Navidad. Guarda bien la bufanda, que te hará falta.',
 };

@@ -9,7 +9,7 @@ import { still, wave, wiggle, burst } from '../anim.js';
 import { elegida } from '../mio.js';
 
 
-const pickImg = (C, theme, recent, n = 3) => { if (theme === 'mio' && elegida()) return [C.byId(elegida())]; let pool = C.img(theme); const f = pool.filter((x) => !recent.has(x.id)); if (f.length >= n) pool = f; return sample(pool, n); };
+const pickImg = (C, theme, recent, n = 3) => { if (elegida()) return [C.byId(elegida())]; let pool = C.img(theme); const f = pool.filter((x) => !recent.has(x.id)); if (f.length >= n) pool = f; return sample(pool, n); };
 
 // ======================================================================
 // Cuadro deslizante

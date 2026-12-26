@@ -3,8 +3,9 @@
 // (union/cosas.js). Aquí solo está el almacén; cómo se preparan los archivos al añadirlos está en mio-entrada.js, y las pantallas,
 // en mio-pantalla.js.
 //   cosas: una ficha por foto o canción, con su miniatura   { id, tipo: 'foto' | 'cancion', nombre, t, huella, … }
+//     Una foto puede ser de un tema de la app (tema: 'betis'): entonces sale con las de ese tema, y no en «Lo mío»
 //   datos: lo que pesa: la foto (con el id de la ficha) y los fragmentos de cada canción (id-0, id-1, id-2)
-import { get, set } from './store.js';
+import { get, set, THEMES } from './store.js';
 import { toca, apuntaQuitadas } from './union/avisos.js';
 const BASE = 'nuria-lomio';
 let bd = null;                // base abierta
@@ -55,8 +56,12 @@ export const pesa = () => [...fichas.values()].reduce((a, f) => a + (f.peso || 0
 const SIN = 'Una foto tuya';
 const dir = (clave, blob) => { let u = urls.get(clave); if (!u && blob) urls.set(clave, u = URL.createObjectURL(blob)); return u || ''; };
 export const miniatura = (f) => dir('mini-' + f.id, f.mini);
-const comoItem = (f) => ({ id: f.id, theme: 'mio', kind: 'foto', label: f.nombre || SIN, sinNombre: !f.nombre, luz: f.luz, ve: f.ve, img: dir(f.id, fotos.get(f.id)) });
-export const items = () => lasFotos().filter((f) => fotos.has(f.id)).map(comoItem);
+const comoItem = (f) => ({ id: f.id, theme: f.tema || 'mio', kind: 'foto', suya: true, label: f.nombre || SIN, sinNombre: !f.nombre, luz: f.luz, ve: f.ve, img: dir(f.id, fotos.get(f.id)) });
+// Las de un tema de la app o, sin decirlo, las que no son de ninguno
+export const items = (tema = '') => lasFotos().filter((f) => (f.tema || '') === tema && fotos.has(f.id)).map(comoItem);
+export const sueltas = () => lasFotos().filter((f) => !f.tema);
+// Cuántas hay de cada tema: { betis: 40, … }
+export const porTema = () => lasFotos().reduce((o, f) => { if (f.tema) o[f.tema] = (o[f.tema] || 0) + 1; return o; }, {});
 export const item = (id) => { const f = String(id).startsWith('mio-f-') && ficha(id); return f ? comoItem(f) : undefined; };
 // Quita las que son casi iguales a otra de la lista (las de una ráfaga): juntas en una partida no se distinguirían
 const unos = (v) => { v -= (v >>> 1) & 0x55555555; v = (v & 0x33333333) + ((v >>> 2) & 0x33333333); return (((v + (v >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
@@ -70,7 +75,7 @@ export function distintas(l, n = Infinity) {
   }
   return out;
 }
-export const nDistintas = (n = 40) => distintas(lasFotos(), n).length;
+export const nDistintas = (n = 40) => distintas(sueltas(), n).length;
 // La foto con la que ha dicho que quiere jugar (puzle, colorear o cuadro deslizante). Vale para una partida
 let una = null;
 export const elige = (id) => { una = id; };
@@ -106,6 +111,12 @@ export async function nombra(id, cambios) {
   const b = await abre(), t = b.transaction('cosas', 'readwrite');
   t.objectStore('cosas').put(f); await fin(t); toca();
 }
+// Las pone en un tema (vacío: en ninguno), todas a la vez
+export async function ponTema(ids, tema) {
+  const l = ids.map((id) => fichas.get(id)).filter((f) => f && f.tipo === 'foto' && (f.tema || '') !== tema); if (!l.length) return;
+  const b = await abre(), t = b.transaction('cosas', 'readwrite'), s = t.objectStore('cosas'), nuevas = l.map(({ tema: _, ...f }) => (tema ? { ...f, tema } : f));
+  nuevas.forEach((f) => s.put(f)); await fin(t); nuevas.forEach((f) => fichas.set(f.id, f)); toca();
+}
 // deFuera: se ha quitado en otro dispositivo
 export async function quita(ids, deFuera = false) {
   const b = await abre(), t = b.transaction(['cosas', 'datos'], 'readwrite');
@@ -138,7 +149,8 @@ export async function mete(id, f, partes) {
   await guarda(f.tipo === 'foto' ? { id, ...f, mini: partes[0] } : { id, ...f }, f.tipo === 'foto' ? [[id, partes[1]]] : partes.map((x, i) => [`${id}-${i}`, x]));
   enOrden(); avisa();
 }
-export async function cambiaFicha(id, f) { await nombra(id, f); avisa(); }
+// Llega entera: lo que ya no trae (el tema que se le ha quitado) se va
+export async function cambiaFicha(id, f) { const y = fichas.get(id); if (y && !f.tema) delete y.tema; await nombra(id, f); avisa(); }
 export const enteras = (tipo) => de(tipo).filter((f) => tipo !== 'foto' || fotos.has(f.id));
 export const otroNombre = (id, por) => set('mioOtras', { ...get('mioOtras', {}), [id]: por });
 // Si en otra ventana de la app se ha añadido o quitado algo, se pone al día
@@ -168,6 +180,7 @@ export async function paraCopia() {
 // Lo que trae una copia: solo se da por bueno lo que está completo y tiene la forma esperada
 const texto = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
 const num = (x, d = 0) => (Number.isFinite(x) ? x : d);
+const temaDe = (c) => (typeof c.tema === 'string' && c.tema !== 'mio' && Object.hasOwn(THEMES, c.tema) ? { tema: c.tema } : {});
 export async function leeCopia(zip) {
   const x = zip.get('mio/indice.json'); if (!x) return [];
   const l = JSON.parse(await x.text()).cosas, out = [];
@@ -177,7 +190,7 @@ export async function leeCopia(zip) {
     const base = { id: c.id, nombre: texto(c.nombre, 60), t: num(c.t, Date.now()), huella: texto(c.huella, 90), peso: Math.max(0, num(c.peso)) };
     if (c.tipo === 'foto' && c.id[4] === 'f') {
       const f = zip.get(`mio/fotos/${c.id}.jpg`), m = zip.get(`mio/mini/${c.id}.jpg`);
-      if (f && m) out.push({ f: { ...base, tipo: 'foto', w: num(c.w), h: num(c.h), luz: c.luz ? 1 : 0, ve: /^[0-9a-f]{16}$/.test(c.ve) ? c.ve : '', mini: m.slice(0, m.size, 'image/jpeg') }, datos: [[c.id, f.slice(0, f.size, 'image/jpeg')]] });
+      if (f && m) out.push({ f: { ...base, tipo: 'foto', w: num(c.w), h: num(c.h), luz: c.luz ? 1 : 0, ve: /^[0-9a-f]{16}$/.test(c.ve) ? c.ve : '', ...temaDe(c), mini: m.slice(0, m.size, 'image/jpeg') }, datos: [[c.id, f.slice(0, f.size, 'image/jpeg')]] });
     } else if (c.tipo === 'cancion' && c.id[4] === 'c' && Array.isArray(c.frag) && c.frag.length && c.frag.length <= 3) {
       const d = c.frag.map((_, i) => ['ogg', 'wav'].map((e) => [zip.get(`mio/canciones/${c.id}-${i}.${e}`), e]).find(([z]) => z));
       if (d.every(Boolean)) out.push({ f: { ...base, tipo: 'cancion', autor: texto(c.autor, 60), dur: num(c.dur), iguales: !!c.iguales, frag: c.frag.map((v) => num(v)) }, datos: d.map(([z, e], i) => [`${c.id}-${i}`, z.slice(0, z.size, e === 'wav' ? 'audio/wav' : 'audio/ogg')]) });

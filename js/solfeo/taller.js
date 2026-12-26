@@ -9,6 +9,8 @@ export function pide(que, con, pasa) {
   }
   return new Promise((ok, mal) => { const id = ++n; espera.set(id, [ok, mal]); w.postMessage({ id, que, con }, pasa || []); });
 }
+// Suelta la memoria que ocupa, que es mucha, si no le queda nada por hacer. Olvida la partitura que tuviera puesta
+export function suelta() { if (w && !espera.size) { w.terminate(); w = null; } }
 export const puede = () => typeof Worker === 'function' && typeof WebAssembly === 'object' && typeof DecompressionStream === 'function';
 export async function descomprime(url) {
   const r = await fetch(url); if (!r.ok) throw new Error('red');

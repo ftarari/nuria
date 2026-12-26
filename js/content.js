@@ -1,5 +1,5 @@
 // Carga y actualización del contenido (paquetes JSON + imágenes)
-import { get, set } from './store.js';
+import { get, set, settings } from './store.js';
 import * as mio from './mio.js';
 import { VERSION } from './version.js';
 
@@ -149,13 +149,32 @@ function themeDict(d, theme) {
   };
 }
 
+// ---- Las fotos de Nuria en los temas de la app ----
+// Con menos de estas, los juegos se repetirían o no podrían salir: se completa con algunas de la app, siempre las mismas
+export const LLENO = 20;
+const revuelto = (id) => { let n = 7; for (let i = 0; i < id.length; i++) n = (n * 31 + id.charCodeAt(i)) % 1000003; return n; };
+const nombreDe = (x) => plain(x.label).replace(/[^a-z0-9ñ]+/g, ' ').trim();
+function conLasSuyas(theme, casa) {
+  if (!theme || theme === 'mio') return casa;
+  const suyas = mio.items(theme); if (!suyas.length) return casa;
+  // Si una de la app se llama igual, se queda la suya: dos con el mismo nombre confundirían
+  const nom = new Set(suyas.filter((x) => !x.sinNombre).map(nombreDe)), otras = casa.filter((x) => !nom.has(nombreDe(x)));
+  if (!settings().mias[theme]) return [...otras, ...suyas];
+  const n = mio.distintas(suyas, LLENO).length;
+  return n >= LLENO ? suyas : [...suyas, ...otras.map((x) => [revuelto(x.id), x]).sort((a, b) => a[0] - b[0]).slice(0, LLENO - n).map(([, x]) => x)];
+}
+// ¿Salen solo las suyas en este tema?
+export const soloSuyas = (theme) => !!settings().mias[theme] && mio.items(theme).length > 0;
+
 export const C = {
   get db() { return DB; },
   // «Lo mío» son las fotos de Nuria: no están en los paquetes ni en all(), solo si se pide su tema
   items(theme, f = () => true) { return (theme === 'mio' ? mio.items() : DB.byTheme[theme] || []).filter(f); },
   all(f = () => true) { return DB.items.filter(f); },
-  img(theme, f = () => true) { const b = get('broken', {}); return C.items(theme, (x) => !!x.img && !b[x.id] && f(x)); },
-  allImg(f = () => true) { const b = get('broken', {}); return DB.items.filter((x) => !!x.img && !b[x.id] && f(x)); },
+  // Las de un tema, para jugar: las de la app y las que Nuria haya puesto en él o, si lo ha pedido, solo las suyas
+  img(theme, f = () => true) { return conLasSuyas(theme, C.imgDeCasa(theme)).filter(f); },
+  // Solo las de la app: a distancia, el otro dispositivo no tiene las suyas
+  imgDeCasa(theme, f = () => true) { const b = get('broken', {}); return C.items(theme, (x) => !!x.img && !b[x.id] && f(x)); },
   byId(id) { return DB.byId[id] || mio.item(id); },
   words(theme) { return DB.words[theme] || []; },
   allWords() { return Object.values(DB.words).flat(); },

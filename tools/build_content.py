@@ -8,6 +8,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'data'))
 import lenguaje as L  # noqa: E402
 import temas as T  # noqa: E402
+import betis as B  # noqa: E402
+import cine_fotos as CF  # noqa: E402
 import vocabulario as V  # noqa: E402
 import lecturas as LT  # noqa: E402
 import musica as MU  # noqa: E402
@@ -165,7 +167,23 @@ def pack_pintura():
 # ======================================================================
 # CINE
 # ======================================================================
-NO_POSTER = {'Fellini, ocho y medio', 'Los cuatrocientos golpes'}
+# Sin cartel: el de «Metrópolis» es de Boris Bilinsky, que murió en 1948, y en España puede tener derechos hasta finales de 2028
+NO_POSTER = {'Fellini, ocho y medio', 'Los cuatrocientos golpes', 'Metrópolis'}
+
+
+def fotos_cine():
+    """Fotogramas y fotos de actores (tools/data/cine_fotos.py). Van con la app, en content/img/cine/. El id dice dónde salen: js/laminas.js deja fuera del puzle
+    y de colorear los grises (cin-fg-) y las fotos (cin-a-)."""
+    def una(tipo, id, kind, label, caption, group, autor, web):
+        return item(f'cin-{tipo}-{id}', kind, label, None, None, caption, group, img=f'content/img/cine/{id}.webp', web=web,
+                    credit={k: v for k, v in (('author', autor), ('license', 'Dominio público')) if v})
+    for tipo, fotos in (('fc', CF.COLOR), ('fg', CF.GRIS)):
+        for id, peli, _, _, label, quien in fotos:
+            titulo, y, director, elemento, _ = CF.PELIS[peli]
+            group = 'Fotogramas en blanco y negro' if tipo == 'fg' else 'Fotogramas en color, hasta 1939' if y < 1940 else 'Fotogramas en color, desde 1940'
+            yield una(tipo, id, 'fotograma', label, f'{quien + " en " if quien else ""}«{titulo}», {y}', group, director, 'https://archive.org/details/' + elemento)
+    for id, ficha, _, label, caption, autor, _ in CF.RETRATOS:
+        yield una('a', id, 'retrato', label, caption, 'Fotos de artistas', autor, f'https://www.loc.gov/item/{ficha}/')
 
 
 def pack_cine():
@@ -190,8 +208,9 @@ def pack_cine():
         items.append(item('cin-es-' + slug(title), 'pelicula', title, None, {
             'director': director, 'año': y, 'década': decada(y), 'reparto': reparto, 'protagonista': leads[0], 'origen': 'española',
         }, f'{director}, {y}', decada(y)))
+    items += fotos_cine()
     return {
-        'id': 'cine', 'version': 2, 'theme': 'cine', 'title': 'Cine clásico', 'items': items,
+        'id': 'cine', 'version': 3, 'theme': 'cine', 'title': 'Cine clásico', 'items': items,
         **extras('cine'),
     }
 
@@ -289,11 +308,6 @@ def pack_semanasanta():
 # ======================================================================
 # REAL BETIS
 # ======================================================================
-JUGADOR_FOTO = {
-    'Rafael Gordillo': 'Rgordillo.jpg', 'Joaquín Sánchez': 'Joaquín Sánchez 2022.jpg', 'Rubén Castro': 'Ruben Castro 2012.jpg',
-    'Juanito Gutiérrez': 'Juanito (Betis) 2008 01.jpg',
-    'Marc Bartra': 'Marc Bartra, durante un encuentro con el Real Betis Balompié (cropped).jpg',
-}
 ESTADIO = [
     ('Estadio Benito Villamarín 2018001.jpg', 'Estadio Benito Villamarín'),
     ('Estadio Benito Villamarin 2016002.jpg', 'Estadio Benito Villamarín'),
@@ -306,16 +320,39 @@ ESTADIO = [
 ]
 
 
+def betis_foto(foto):
+    """Archivo y lo que acompaña a una foto de tools/data/betis.py: autoría, foco del recorte y si vale para el puzle."""
+    if not foto:
+        return None, {}
+    file, autor, licencia, foco, *resto = foto
+    extra = {'credit': {'author': autor, 'license': licencia}}
+    if foco:
+        extra['foco'] = foco
+    if B.PUZLE in resto:
+        extra['vistosa'] = True
+    return file, extra
+
+
 def pack_betis():
     items = []
     for k, (txt, y) in enumerate(T.BETIS_EVENTOS):
         items.append(item(f'bet-e-{k:02d}', 'evento', txt, None, {'año': y}, str(y)))
-    for name, pos, epoca in T.BETIS_JUGADORES:
-        items.append(item('bet-j-' + slug(name), 'jugador', name, JUGADOR_FOTO.get(name), {'posicion': pos, 'epoca': epoca}, f'{pos[0].upper() + pos[1:]}, {epoca}', pos))
+    for name, pos, epoca, foto in B.JUGADORES:
+        file, extra = betis_foto(foto)
+        items.append(item('bet-j-' + slug(name), 'jugador', name, file, {'posicion': pos, 'epoca': epoca}, f'{pos[0].upper() + pos[1:]}, {epoca}', pos, **extra))
+    for name, epoca, foto in B.ENTRENADORES:
+        file, extra = betis_foto(foto)
+        items.append(item('bet-t-' + slug(name), 'entrenador', name, file, {'epoca': epoca}, f'Entrenador, {epoca}', 'entrenador', **extra))
+    for name, caption, foto in B.MOMENTOS:
+        file, extra = betis_foto(foto)
+        items.append(item('bet-m-' + slug(name), 'momento', name, file, None, caption, 'momento', **extra))
     for k, (file, lab) in enumerate(ESTADIO):
         items.append(item(f'bet-l-{k:02d}', 'lugar', lab, file, {'tipo': 'estadio'}, 'Heliópolis, Sevilla', 'estadio'))
+    ids = [x['id'] for x in items]
+    if len(set(ids)) != len(ids):
+        raise ValueError('Fichas repetidas en el Betis')
     return {
-        'id': 'betis', 'version': 2, 'theme': 'betis', 'title': 'Real Betis', 'items': items,
+        'id': 'betis', 'version': 3, 'theme': 'betis', 'title': 'Real Betis', 'items': items,
         **extras('betis'),
     }
 

@@ -54,6 +54,15 @@
 .on>.co-ok{background:var(--pb-oro);border-color:var(--pb-oro);color:#33130F}
 .co-ok svg{width:20px;height:20px}
 @media (min-width:760px) and (min-height:521px){.pb-panel.co-panel{left:auto;width:min(46%,470px);box-shadow:-14px 0 44px rgb(0 0 0 / .4)}}
+.co-panel .pb-enlace{text-align:left}
+.co-panel .pb-pie:empty{display:none}
+.co-cambia{min-height:58px;gap:8px}
+.co-cambia .pb-ic{margin-left:3px}
+.co-asa{color:var(--pb-s);touch-action:none;cursor:grab}
+.co-moviendo .pb-fila{transition:transform .16s}
+.co-moviendo .co-va{position:relative;z-index:1;transition:none;background:#7C2A37;box-shadow:0 10px 26px rgb(0 0 0 / .45)}
+.co-va .co-asa{cursor:grabbing}
+.rm .co-moviendo .pb-fila{transition:none}
 .co-op .co-nombre{display:grid;gap:7px;margin:10px 0 2px;font-weight:650}
 .co-nota{margin:0 0 6px;color:var(--muted);line-height:1.4}
 
@@ -63,3 +72,10 @@
 .en-coro small{margin-top:2px;color:var(--muted)}
 .en-coro .gt-acc{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .en-coro .gt-acc .btn{flex:1 1 150px}
+.en-coro .gt-acc .btn:first-child:not(:last-child){flex-basis:100%}
+/* A qué horas canta, en su tarjeta y en la Agenda */
+.gt-tarjeta p.co-horas,.co-horas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.co-horas span{padding:3px 11px;border:1.5px solid var(--line);border-radius:99px;color:var(--ink);font-size:.95rem;font-weight:650;line-height:1.35;font-variant-numeric:tabular-nums}
+.co-horas .fue{color:var(--muted);text-decoration:line-through}
+.co-horas .sig{border-color:var(--green);background:var(--green-soft)}
+.co-horas .ya{border-color:var(--fill);background:var(--fill);color:var(--on)}

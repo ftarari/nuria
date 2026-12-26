@@ -270,7 +270,7 @@ export function createView(host, opts = {}) {
     pie.meta = null; if (enCasa()) { // dentro de una casa: el suelo que se vea, o lo más lejos que se pueda hacia ahí
       rect = canvas.getBoundingClientRect(); hitBox(cx, cy, []); const O = ray.ray.origin, d = ray.ray.direction, algo = casa.toca(O, d); if (algo) { toca2(algo); return; } const y0 = casa.suelo(pie.paseo.e.x, pie.paseo.e.z) ?? O.y - 0.152; let t = Math.min(1.4, d.y < -0.02 ? (y0 - O.y) / d.y : 0.7), x = O.x + d.x * t, z = O.z + d.z * t; for (let i = 0; i < 40 && !pie.mundo.libre(x, z); i++) { t *= 0.94; x = O.x + d.x * t; z = O.z + d.z * t; } if (pie.paseo.ve(x, z)) marca(x, z); return;
     }
-    rect = canvas.getBoundingClientRect(); const su = nombres.toca(cx - rect.left, cy - rect.top), el1 = su && gente.mio(su.id); if (el1) { gente.llama(el1.p); if (pie.cb.vecino) pie.cb.vecino({ nombre: su.nombre, mio: el1.p.mio, n: el1.p.n, quien: el1.p }); return; } const near = todos().filter((r) => Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14 + r.rad); let k = null, best = 14;
+    rect = canvas.getBoundingClientRect(); const su = nombres.toca(cx - rect.left, cy - rect.top), el1 = su && gente.mio(su.id); if (el1) { gente.llama(el1.p); if (pie.cb.vecino) pie.cb.vecino({ nombre: su.nombre, mio: el1.p.mio, n: el1.p.n, quien: el1.p }); return; } if (pie.cb.coro && enCoro(cx, cy, 5) && pie.cb.coro()) { tragaClic(); return; } const near = todos().filter((r) => Math.hypot(r.x - camera.position.x, r.z - camera.position.z) < 14 + r.rad); let k = null, best = 14;
     for (const [t0, r] of hitBox(cx, cy, near)) { if (t0 > best) break; if (r.libre) { best = t0; k = r; continue; } probe.geometry = r.lo.geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < best) { best = q[0].distance; k = r; } }
     if (!k) hitBox(cx, cy, []); const P = ray.ray.origin, d = ray.ray.direction; let g = null; for (let t = 0.1; t < best; t += 0.02 + t * 0.012) if (P.y + d.y * t < pie.mundo.suelo(P.x + d.x * t, P.z + d.z * t)) { g = [P.x + d.x * t, P.z + d.z * t, t]; break; }
     const q = gente.toca(P, d, Math.min(g ? g[2] : best, 5)); let v = null, vd = q ? q.t : g ? g[2] : best; for (const a of agents) { const x = a.x - P.x, y = a.y + 0.05 - P.y, z = a.z - P.z, t = x * d.x + y * d.y + z * d.z; if (t > 0.05 && t < Math.min(vd, 5) && Math.hypot(x - d.x * t, y - d.y * t, z - d.z * t) < 0.06 + t * 0.012) { vd = t; v = a; } }
@@ -629,7 +629,7 @@ export function createView(host, opts = {}) {
     let gentes = 0; for (let i = 0; i < ppl; i++) if (i % 9 === 7) kinds.push(0); else if (i % 19 === 12) kinds.push(1); else gentes++;
     if (desfile) { for (const i of walk) if (pasa(i)) walkSet[i] = 2; } else if (!reduce) { road = road.filter((i) => walkSet[i] === 2); for (let i = 0; i < Math.min(7, Math.floor(road.length / 9)); i++) kinds.push(2 + (i % 3)); }
     if (reduce) gentes = Math.min(20, Math.ceil(pop / 8), Math.ceil((foot.length + aceras.length) / 3)); // quietos, pero están
-    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...alAire()], hueco: fiestas && fiestas.coro ? fiestas.coro.hueco : null, cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
+    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018, recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...alAire()], hueco: fiestas && fiestas.coro ? fiestas.coro.hueco : null, hora: (opts.coro && opts.coro.hora) || (() => true), cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
     const prev = agents; agents = [];
     const cnt = {};
     for (const k of kinds) {
@@ -899,10 +899,17 @@ export function createView(host, opts = {}) {
   const probe = new THREE.Mesh(selGeo, selMat); probe.matrixAutoUpdate = false;
   function tap(cx, cy) {
     const guia = !!opts.guia && opts.guia(), su = nombres.toca(cx - rect.left, cy - rect.top), el1 = su && gente.mio(su.id); if (el1 && !el1.p.mio) { gente.llama(el1.p); if (opts.onVecino) opts.onVecino(el1.p.n); return; }
+    const alCoro = () => !!opts.onCoro && opts.onCoro() && (tragaClic(), true); if (el1 && guia && el1.p.canta && alCoro()) return; // la de quien juega, en su sitio del coro: su letrero lo tapa, y es al coro a quien se toca
     if (el1 && guia && opts.onGente && !(el1.p.mio.yo && opts.espera && opts.espera())) { if (!el1.p.mio.yo) gente.llama(el1.p); opts.onGente(el1.p.mio, [el1.p.x, el1.p.z]); return; } // construyendo, los letreros de los personajes no estorban: se toca lo que tienen detrás. El suyo, tampoco cuando ya se está eligiendo adónde va
-    const placa = placas.toca(cx - rect.left, cy - rect.top); if (guia) { if (placa) opts.alMandar(placa.p ? -1 : placa.k, placa.p || null); else { const { k, p } = enPantalla(cx, cy); opts.alMandar(k, p); } return; }
+    const placa = placas.toca(cx - rect.left, cy - rect.top); if (!placa && enCoro(cx, cy) && alCoro()) return; if (guia) { if (placa) opts.alMandar(placa.p ? -1 : placa.k, placa.p || null); else { const { k, p } = enPantalla(cx, cy); opts.alMandar(k, p); } return; }
     if (placa && opts.onTap) { opts.onTap(placa.p ? { k: -1, x: toCell(placa.p[0] / 10), y: toCell(placa.p[1] / 10), p: placa.p } : { k: placa.k, x: placa.cx, y: placa.cy }); return; }
     const { k, c, p } = enPantalla(cx, cy); if (opts.onTap) opts.onTap({ k, x: c ? c[0] : -1, y: c ? c[1] : -1, p });
+  }
+  // ¿Se ha tocado el coro de la plaza? No, si lo tapa un edificio; la plaza en la que canta no cuenta, que sus farolas y sus árboles son calados. cerca: solo hasta esa distancia
+  function enCoro(cx, cy, cerca = 1e9) {
+    const F = fiestas && fiestas.coro; if (!F || !F.hay) return false; const L = hitBox(cx, cy, recs), t = F.choca(ray.ray.origin, ray.ray.direction, pie ? 0 : cur.dist * 0.004); if (t < 0 || t > cerca) return false;
+    for (const [t0, r] of L) { if (t0 > t) break; if (r.o.b === 'plaza') continue; if (r.libre) return false; probe.geometry = r.lo.geo; probe.matrix.copy(r.m); probe.matrixWorld.copy(r.m); const q = ray.intersectObject(probe, false); if (q.length && q[0].distance < t) return false; }
+    return true;
   }
   // Qué hay en ese punto de la pantalla: { k: edificio o -1, c: casilla, p: punto en metros }
   function enPantalla(cx, cy) {
@@ -1175,14 +1182,14 @@ export function createView(host, opts = {}) {
     },
     // La cámara va al coro, a la plaza
     verCoro() { const c = fiestas && fiestas.coro; return !!c && c.hay && !pie && !palco && deFrente(anteCoro(c.sitio)); },
-    // El concierto del coro (js/coro/concierto.js). como: 'frente', 'sitio' (el de quien juega, que entonces no se ve) o null para dejarlo. false: no hay coro
-    palco(como) {
-      const coro = () => fiestas && fiestas.coro, c = coro(); if (como && (pie || !c || !c.hay || (como === 'sitio' && !c.hueco))) return false;
-      if (como && !palco) { const S = c.sitio, cerca = recs.filter((r) => r.o.b !== 'plaza' && Math.hypot(r.x - S.x, r.z - S.z) < 4 + r.w + r.d); sigue = null; inertia = { x: 0, z: 0, az: 0 }; pts.clear(); gest = null; interacting = false; select(null); gente.masCerca(6, ELENA); gente.aSuSitio();
+    // El concierto del coro (js/coro/concierto.js). entra(): si el personaje de quien juega no estaba con el coro, llega andando, y avisa; sin él, de golpe. como: 'frente', 'sitio' (el de quien juega, que entonces no se ve) o null para dejarlo. false: no hay coro
+    palco(como, entra = null) {
+      const coro = () => fiestas && fiestas.coro, c = coro(); let viene = false; if (como && (pie || !c || !c.hay || (como === 'sitio' && !c.hueco))) return false;
+      if (como && !palco) { const S = c.sitio, cerca = recs.filter((r) => r.o.b !== 'plaza' && Math.hypot(r.x - S.x, r.z - S.z) < 4 + r.w + r.d); sigue = null; inertia = { x: 0, z: 0, az: 0 }; pts.clear(); gest = null; interacting = false; select(null); gente.masCerca(6, ELENA); viene = gente.aSuSitio(entra && c.camino, entra || undefined);
         palco = crearPalco({ cam: camera, cur, goal, coro, quieto: reduce, mide: () => { const k = Math.max(0.3, 1 - insetGoal / size.h); return [Math.tan((baseFov * DEG) / 2) * k, size.w / size.h / k, size.h * k]; }, tapan: tapanVista(S), tapa: (x, y, z) => cerca.some((r) => y < r.y + r.h + 0.03 && enRec(r, x, z, 0.03) && (!r.libre || suelto.casaEn(x, z) === r.o.L)) }); }
-      if (!palco) return true; const era = palco.sentada; if (como) palco.sienta(como === 'sitio'); else { palco = null; gente.masCerca(0); }
+      if (!palco) return true; const era = palco.sentada; if (como) { palco.sienta(como === 'sitio'); if (palco.sentada) gente.aSuSitio(); } else { palco = null; gente.masCerca(0); }
       gente.oculta(como === 'sitio'); applyProjection(); if (era || !como) { const S = c && c.sitio; camera.rotation.order = 'XYZ'; if (S) deFrente(anteCoro(S)); if (era) { Object.assign(cur, goal); placeCamera(); } }
-      binDirty = shadowsDirty = dirty = true; return true;
+      binDirty = shadowsDirty = dirty = true; return viene ? 'entra' : true;
     },
     get enPalco() { return !!palco; }, get dirige() { return gente.entero(ELENA); }, // si a quien dirige ya se le ve de cuerpo entero
     // La cámara va al partido y sigue el balón, desde enfrente de la grada (js/temas/ficha.js)

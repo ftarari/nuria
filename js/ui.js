@@ -54,7 +54,8 @@ export function tap(el, fn, gap = 350) {
 export function img(item, cls = '') {
   if (!item || !item.img) return h('div', { class: 'ph ' + cls }, item ? item.label : '');
   const ph = () => h('div', { class: 'ph ' + cls }, item.label);
-  const el = h('img', { src: item.img, alt: item.alt || item.label, class: cls, loading: 'eager', decoding: 'async', referrerpolicy: 'no-referrer' });
+  // foco: hacia dónde se recorta cuando no cabe entera. En los retratos, la cara (tools/data/betis.py)
+  const el = h('img', { src: item.img, alt: item.alt || item.label, class: cls, loading: 'eager', decoding: 'async', referrerpolicy: 'no-referrer', style: item.foco ? { objectPosition: item.foco } : null });
   let tried = false;
   el.addEventListener('error', () => {
     if (item.orig && !tried) { tried = true; el.src = item.orig; return; }

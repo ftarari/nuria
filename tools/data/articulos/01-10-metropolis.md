@@ -3,8 +3,9 @@ fecha: 2027-01-10
 tema: cine
 titulo: Metrópolis, la película que apareció en Buenos Aires
 entradilla: El 10 de enero de 1927 Berlín estrenó la película más cara de su historia. Muy pronto le cortaron más de una cuarta parte, y todos la dieron por perdida. Estaba en un depósito de Buenos Aires, a doce mil kilómetros.
-imagen: 1927 Boris Bilinski (1900-1948) Plakat für den Film Metropolis, Staatliche Museen zu Berlin.jpg
-pie: Cartel de Boris Bilinski para Metrópolis, 1927.
+imagen: Fritz Lang und Thea von Harbou, 1923 od. 1924.jpg
+pie: Fritz Lang y Thea von Harbou, los autores de Metrópolis, en su casa de Berlín hacia 1923. Foto de Waldemar Titzenthaler.
+foco: 62% 45%
 fuentes:
 - «Metropolis», San Francisco Silent Film Festival | https://silentfilm.org/metropolis/
 - «Metropolis: The Restoration», TCM | https://www.tcm.com/articles/345333/metropolis-the-restoration

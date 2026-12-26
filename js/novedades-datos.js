@@ -12,6 +12,12 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '11.1', cosas: [
+    ['musica', 'Un coro a tu gusto', 'Tócalo: canta a sus horas o cuando digas, y tú eliges el programa.'],
+    ['memoria', 'Mucho más Betis', 'Jugadores, entrenadores y copas, en los juegos de imágenes.'],
+    ['puzle', 'El cine, en fotogramas', 'Audrey Hepburn, Fred Astaire, Buster Keaton… Muchos, en color.'],
+    ['colorear', 'Tus fotos, en su tema', 'En «Lo mío», di de qué son y ponlas en lugar de las de la app.'],
+  ] },
   { v: '11.0', cosas: [
     ['fiesta', 'El coro canta en la plaza', 'Hasta Reyes. Elena, su directora, te busca por el pueblo.'],
     ['casa', 'Usa las cosas de tu casa', 'Toca el piano o la cama y los usas. A tu familia, pídele algo.'],

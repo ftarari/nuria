@@ -57,24 +57,32 @@ function rotula(lienzo, nombre) {
 
 // raiz: de dónde cuelga · mat: el material de los edificios · quieto: «Reducir animaciones» · avisa(): hay algo nuevo que dibujar
 export function crearCoro({ raiz, mat, quieto = false, avisa = () => {} }) {
-  const grupo = new THREE.Group(), geo = {}; raiz.add(grupo); let C = null, L = [], hueco = null, nombre = '', ancho = 0.8, compas = () => null, aplauso = 0, lienzo = null, tex = null, tela = null, telas = null, t = 0;
+  const grupo = new THREE.Group(), geo = {}; raiz.add(grupo); let C = null, L = [], hueco = null, nombre = '', ancho = 0.8, fondo = -0.5, suyo = [0, 0], lado = 1, compas = () => null, aplauso = 0, lienzo = null, tex = null, tela = null, telas = null, t = 0;
   const da = (k, hace) => geo[k] || (geo[k] = hace()), pinta = () => { if (!lienzo) return; rotula(lienzo, nombre || 'El coro del pueblo'); tex.needsUpdate = true; };
   const pon = (m) => { const me = new THREE.Mesh(m.geo, mat); me.castShadow = me.receiveShadow = true; grupo.add(me); };
   const gorro = (k, lado) => da(k + lado, () => ({ geo: k === 'reno' ? cuernosReno() : gorroNoel(lado) })).geo, gradas = crearGradas({ mat, gorros: gorro }); let nivel = 3, coral = null;
   return {
     grupo, get hay() { return !!C; }, get sitio() { return C; },
+    // A qué distancia da en el coro el rayo que sale de o hacia d (con sus gradas, la pancarta y quien dirige), o -1. aire: cuánto se perdona alrededor
+    choca(o, d, aire = 0) {
+      if (!C) return -1; let t0 = 0, t1 = 1e9; const c = Math.cos(C.a), s = Math.sin(C.a), X = o.x - C.x, Z = o.z - C.z, w = ancho / 2 + aire;
+      for (const [p, v, a, b] of [[X * c - Z * s, d.x * c - d.z * s, -w, w], [o.y - C.y, d.y, 0, POSTE + aire], [X * s + Z * c, d.x * s + d.z * c, fondo - aire, 0.24 + aire]]) { const i = 1 / (Math.abs(v) < 1e-9 ? 1e-9 : v), u = (a - p) * i, e = (b - p) * i; t0 = Math.max(t0, Math.min(u, e)); t1 = Math.min(t1, Math.max(u, e)); }
+      return t0 <= t1 ? t0 : -1;
+    },
     // Dónde canta el personaje de Nuria: { x, y, z, a }, en unidades del pueblo
     get hueco() { return hueco; }, get ancho() { return ancho; }, // ancho: el de las gradas con su pancarta
+    // Por dónde llega a él al empezar un concierto: desde su lado del coro, y por delante de la primera fila
+    get camino() { if (!hueco) return null; const x = lado * (ancho / 2 + 0.2); return [[x, 0.3], [suyo[0] + lado * 0.05, suyo[1] + 0.075]].map(([u, v]) => { const q = alli(C, u, 0, v); return [q[0], q[2]]; }); },
     // S: dónde está el belén · nivel: calidad de los personajes · ella: si hay un personaje de quien juega. Devuelve { gente, tramos (luces), estorba: [x, z, medio ancho, medio fondo] en torno a C }
     monta(W, S, n, ella) {
       grupo.clear(); L = []; hueco = coral = null; C = null; nivel = n; const q = sitioDelCoro(W.t, S, W.bulto || (() => 9)); if (!q) return null; C = { x: q.x, z: q.z, a: q.a, y: S && S.plaza ? S.y : W.suelo(q.x, q.z) + 0.016 };
-      const R = coro({ nivel, cabe: q.cabe, falta: ella }), w = Math.max(0.42, R.ancho + 0.04), zp = atrasDe(R.filas), G = []; ancho = w; grupo.position.set(C.x, C.y, C.z); grupo.rotation.y = C.a;
+      const R = coro({ nivel, cabe: q.cabe, falta: ella }), w = Math.max(0.42, R.ancho + 0.04), zp = atrasDe(R.filas), G = []; ancho = w; fondo = zp; grupo.position.set(C.x, C.y, C.z); grupo.rotation.y = C.a;
       pon(da(`t${R.ancho},${R.filas}`, () => tablas(R.ancho + 0.01, R.filas))); pon(da(`p${w},${zp}`, () => postes(w, zp))); grupo.add(gradas.grupo); gradas.pon(R.gradas, plantillas()); coral = gradas.munecos(C);
       if (!lienzo) { lienzo = document.createElement('canvas'); lienzo.width = 1024; lienzo.height = 160; tex = new THREE.CanvasTexture(lienzo); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tela = new THREE.MeshLambertMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0, side: THREE.DoubleSide }); if (document.fonts && document.fonts.load) document.fonts.load('600 60px Fraunces').then(pinta, () => {}); } pinta();
       telas = new THREE.Mesh(da(`l${w}`, () => ({ geo: new THREE.PlaneGeometry(w - 0.012, (w - 0.012) * (160 / 1024)) })).geo, tela); telas.position.set(0, POSTE - 0.012 - ((w - 0.012) * 160) / 2048, zp + 0.0005); telas.castShadow = true; grupo.add(telas);
       const va = (m, mas = {}) => { const [x, y, z] = alli(C, m.x, m.y, m.z), M = m.mira && alli(C, ...m.mira); let corona = null; if (m.tocado) { corona = new THREE.Mesh(gorro(m.tocado, m.x > 0 ? 1 : -1), mat); corona.userData.gorro = 1; } const o = { k: 'fcoro_' + m.k, n: m.n, v: m.v, x, y, z, a: C.a + m.a, ve: M && M.map((v) => v * 10), corona, canta: m.oye ? 0 : 1, ...mas }; G.push(o); L.push({ o, m, a: C.a + m.a, ve: o.ve }); };
-      for (const m of R.gente) va(m, m.k === 'directora' ? { callado: 'está dirigiendo al coro.' } : { callado: 'está cantando con el coro.' }); for (const m of publico(nivel, abriga)) va(m);
-      if (R.hueco) { const [x, y, z] = alli(C, R.hueco.x, 0, R.hueco.z); hueco = { x, y, z, a: C.a + R.hueco.a, ve: alli(C, ...R.hueco.mira).map((v) => v * 10), gorro: gorro('noel', 1), mat }; }
+      for (const m of R.gente) va(m, m.k === 'directora' ? { callado: 'dirige el coro del pueblo.' } : { callado: 'canta en el coro del pueblo.' }); for (const m of publico(nivel, abriga)) va(m);
+      if (R.hueco) { suyo = [R.hueco.x, R.hueco.z]; lado = R.hueco.x < 0 ? -1 : 1; const [x, y, z] = alli(C, R.hueco.x, 0, R.hueco.z); hueco = { x, y, z, a: C.a + R.hueco.a, ve: alli(C, ...R.hueco.mira).map((v) => v * 10), gorro: gorro('noel', 1), mat }; }
       const y = POSTE + 0.002, z = zp + 0.003, luz = (a, b, comba, k, junto = 1) => [alli(C, ...a), alli(C, ...b), comba, k, 0.3, junto], T = [-1, 0, 1].map((i) => luz([((i - 0.5) * w) / 3, y, z], [((i + 0.5) * w) / 3, y, z], 0.012, 4 * (i & 1))); for (const s of [-1, 1]) T.push(luz([(s * w) / 2, y, z], [(s * w) / 2, 0.03, z], 0, 0));
       return { gente: G, tramos: T, estorba: [[0, (zp + 0.03) / 2, R.ancho / 2 + 0.02, (0.03 - zp) / 2], [0, 0.19, 0.03, 0.05]] };
     },

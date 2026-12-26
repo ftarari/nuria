@@ -105,7 +105,7 @@ const solfeo = (b, m, s) => claves(b, m, s, (x, y, z, k) => (k === 'prac' ? clav
 export const DE_CADA_ATRIL = ['talla', 'mic']; // en la Sala de música: el tamaño de la partitura, que depende de la pantalla, y si se usa el micrófono, que pide permiso en cada aparato
 export const DE_CADA_UNO = ['textSize', 'motion', 'reduceMotion', 'haptic', 'sound', 'musica', 'musicaVol', 'efectos', 'fichas'];
 function ajustes(b, m, s, llega) {
-  const out = claves(b, m, s, (x, y, z, k) => (k === 'fav' ? lista(x, y, z) : ['off', 'clock', 'noHelp', 'themes', 'fams', 'modo'].includes(k) ? claves(x, y, z, llega ? (p, q, r) => mia(p, r, q) : mia) : llega ? mia(x, z, y) : mia(x, y, z)));
+  const out = claves(b, m, s, (x, y, z, k) => (k === 'fav' ? lista(x, y, z) : ['off', 'clock', 'noHelp', 'mias', 'themes', 'fams', 'modo'].includes(k) ? claves(x, y, z, llega ? (p, q, r) => mia(p, r, q) : mia) : llega ? mia(x, z, y) : mia(x, y, z)));
   for (const k of DE_CADA_UNO) { const v = (m || {})[k]; if (v === undefined) delete out[k]; else out[k] = v; }
   return out;
 }

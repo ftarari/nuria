@@ -1,0 +1,143 @@
+"""Fotogramas de películas libres y fotos de actores para el tema «Cine clásico».
+
+Cada fotograma se ha sacado de la propia película, en la copia que hay en archive.org. Las fotos de actores son de la Biblioteca del Congreso de Estados
+Unidos. Por qué se puede publicar cada una, en España y en Estados Unidos, está en `libre` y `EN_ESPANA`. Las imágenes las prepara tools/make_cine_fotos.py y
+las fichas las hace build_content.py. Los nombres (`label`) dicen lo que se ve, no la película: el tema es solo ambientación y ningún juego la pregunta.
+"""
+
+# En España, a una obra de fuera de la Unión Europea y de autor que no sea de la Unión se le aplica el plazo de su país de origen (art. 199.4 de la Ley de
+# Propiedad Intelectual): si ya es libre en Estados Unidos, también lo es aquí. Si el autor es de la Unión, cuentan 80 años desde su muerte (murió antes de 1987).
+EN_ESPANA = 'Obra de Estados Unidos, de autores que no son de la Unión Europea: vale el plazo de su país de origen (art. 199.4 LPI)'
+ANTIGUA = 'Publicada antes de 1931: sus 95 años ya han pasado'
+SIN_RENOVAR = 'No se renovó su copyright a los 28 años, que entonces era obligatorio'
+
+# clave: (título en España, año, dirección, elemento de archive.org, por qué es libre en Estados Unidos)
+PELIS = {
+    'charada': ('Charada', 1963, 'Stanley Donen', 'charade-1963_202610', 'Se estrenó sin un aviso de copyright válido, que entonces era obligatorio'),
+    'bodas': ('Bodas reales', 1951, 'Stanley Donen', 'royal-wedding-1951-by-stanley-donen', SIN_RENOVAR),
+    'estrella': ('Ha nacido una estrella', 1937, 'William A. Wellman', 'a-star-is-born-1937-720p-blu-rayx-64', SIN_RENOVAR),
+    'princesa': ('La princesita', 1939, 'Walter Lang', 'the-little-princess-1939-by-walter-lang', SIN_RENOVAR),
+    'mclintock': ('El gran McLintock', 1963, 'Andrew V. McLaglen', 'mclintock-1963-by-andrew-v.-mclaglen', 'No se renovó su copyright en 1991; lo dice la sentencia Batjac contra GoodTimes (160 F.3d 1223, 1998)'),
+    'nubes': ('Hasta que las nubes pasen', 1946, 'Richard Whorf', 'till-the-clouds-roll-by', SIN_RENOVAR),
+    'inspector': ('El inspector general', 1949, 'Henry Koster', 'the-inspector-general_202607', SIN_RENOVAR),
+    'gulliver': ('Los viajes de Gulliver', 1939, 'Dave Fleischer', 'gullivers-travels-1939', SIN_RENOVAR),
+    'luna': ('Luna nueva', 1940, 'Howard Hawks', 'his-girl-friday-1940_202109', SIN_RENOVAR),
+    'juan': ('Juan Nadie', 1941, 'Frank Capra', 'meet-john-doe-1941', SIN_RENOVAR),
+    'angel': ('El ángel y el pistolero', 1947, 'James Edward Grant', 'angel-and-the-badman-1947', SIN_RENOVAR),
+    'pirata': ('El pirata negro', 1926, 'Albert Parker', 'the-black-pirate-1926-by-albert-parker', ANTIGUA),
+    'jazz': ('El rey del jazz', 1930, 'John Murray Anderson', 'king-of-jazz-1930-pdd26', ANTIGUA),
+    'whoopee': ('Whoopee!', 1930, 'Thornton Freeland', 'whoopee-1930', ANTIGUA),
+    'toll': ('The Toll of the Sea', 1922, 'Chester M. Franklin', '1922-the-toll-of-the-sea', ANTIGUA),
+    'imposible': ('Viaje a través de lo imposible', 1904, 'Georges Méliès', 'the-impossible-voyage-georges-melies-1904-orig-color-le-voyage-a-travers-limpossible-subtitled-desc', 'Publicada en 1904, y Méliès murió en 1938: han pasado los 95 años de Estados Unidos y los 80 de España'),
+    'general': ('El maquinista de La General', 1926, 'Buster Keaton y Clyde Bruckman', 'the-general-1926-remastered-1080p-blu-ray.x-265-rarbg', ANTIGUA),
+    'sherlock': ('El moderno Sherlock Holmes', 1924, 'Buster Keaton', 'sherlock-jr.-1924-by-buster-keaton', ANTIGUA),
+    'rio': ('El héroe del río', 1928, 'Charles Reisner', 'steamboat-bill-jr.-reisner-1928-high-quality-1080p-h-2r-np-17ccf-u', ANTIGUA),
+    'mosca': ('El hombre mosca', 1923, 'Fred C. Newmeyer y Sam Taylor', 'safety-last-1923-by-fred-c.-newmeyer-and-sam-taylor', ANTIGUA),
+    'bagdad': ('El ladrón de Bagdad', 1924, 'Raoul Walsh', 'the-thief-of-bagdad-1924-by-raoul-walsh', ANTIGUA),
+    'alas': ('Alas', 1927, 'William A. Wellman', 'wings-1927-by-william-a.-wellman', ANTIGUA),
+    'sangre': ('Sangre y arena', 1922, 'Fred Niblo', 'blood-and-sand-1922-by-dorothy-arzner', ANTIGUA),
+    'caid': ('El hijo del caíd', 1926, 'George Fitzmaurice', 'the-son-of-the-sheik-1926-by-george-fitzmaurice', ANTIGUA),
+    'ello': ('Ello', 1927, 'Clarence G. Badger', 'it-1927_202510', ANTIGUA),
+    'marx': ('El conflicto de los Marx', 1930, 'Victor Heerman', 'animal-crackers-1930', ANTIGUA),
+    'carne': ('El demonio y la carne', 1926, 'Clarence Brown', 'flesh-and-the-devil-1926-by-clarence-brown', ANTIGUA),
+}
+
+# id · película · segundo · dónde se centra el recorte, a lo ancho (0 a 1) · nombre · quién sale (solo si es seguro)
+COLOR = [
+    ('charada-nieve', 'charada', 240, .52, 'Una mesa en la nieve', 'Audrey Hepburn'),
+    ('charada-coche', 'charada', 420, .62, 'El coche con los esquís', 'Audrey Hepburn'),
+    ('charada-leopardo', 'charada', 1440, .62, 'El gorro de leopardo', 'Audrey Hepburn'),
+    ('charada-parque', 'charada', 1560, .55, 'El abrigo rojo en el parque', 'Cary Grant y Audrey Hepburn'),
+    ('charada-helado', 'charada', 4200, .43, 'Un helado junto al Sena', 'Cary Grant y Audrey Hepburn'),
+    ('charada-amarillo', 'charada', 5340, .58, 'El abrigo amarillo', 'Cary Grant y Audrey Hepburn'),
+    ('bodas-trono', 'bodas', 177, .5, 'Un baile ante el trono', 'Jane Powell y Fred Astaire'),
+    ('bodas-barco', 'bodas', 843, .5, 'La despedida en el barco', 'Fred Astaire y Jane Powell'),
+    ('bodas-lila', 'bodas', 1496, .5, 'El vestido lila', 'Jane Powell y Fred Astaire'),
+    ('bodas-descapotable', 'bodas', 2039, .5, 'Paseo en descapotable', 'Peter Lawford y Jane Powell'),
+    ('bodas-cuadros', 'bodas', 3119, .5, 'La chaqueta de cuadros', 'Fred Astaire y Jane Powell'),
+    ('bodas-techo', 'bodas', 4195, .5, 'Bailar en el techo', 'Fred Astaire'),
+    ('estrella-tren', 'estrella', 660, .5, 'La llegada del tren amarillo', None),
+    ('estrella-pamela', 'estrella', 2525, .5, 'La pamela amarilla', 'Janet Gaynor'),
+    ('estrella-cisnes', 'estrella', 4056, .5, 'Un abrazo junto a los cisnes', 'Fredric March y Janet Gaynor'),
+    ('princesa-fiesta', 'princesa', 2456, .5, 'La merienda de las niñas', 'Shirley Temple'),
+    ('princesa-corona', 'princesa', 4198, .5, 'La niña de la corona', 'Shirley Temple'),
+    ('princesa-ballet', 'princesa', 4557, .5, 'El ballet del castillo', 'Shirley Temple'),
+    ('mclintock-tren', 'mclintock', 654, .32, 'La locomotora roja', 'John Wayne'),
+    ('mclintock-caballo', 'mclintock', 1554, .5, 'El vaquero y su caballo', 'John Wayne'),
+    ('mclintock-verde', 'mclintock', 2998, .62, 'La dama de verde', 'Maureen O’Hara'),
+    ('mclintock-coche', 'mclintock', 6723, .4, 'El coche de caballos', None),
+    ('nubes-abanicos', 'nubes', 783, .5, 'Tres abanicos', None),
+    ('nubes-moradas', 'nubes', 959, .5, 'Flores moradas en el pelo', 'Lena Horne'),
+    ('nubes-margaritas', 'nubes', 3422, .5, 'Una ladera de margaritas', None),
+    ('nubes-paraguas', 'nubes', 3961, .5, 'Baile bajo la lluvia', None),
+    ('nubes-platos', 'nubes', 4799, .5, 'Una montaña de platos', 'Judy Garland'),
+    ('nubes-blanco', 'nubes', 8085, .5, 'El cantante de blanco', 'Frank Sinatra'),
+    ('inspector-feriante', 'inspector', 420, .5, 'El vendedor de feria', None),
+    ('inspector-plaza', 'inspector', 2460, .5, 'La plaza en fiestas', None),
+    ('inspector-banda', 'inspector', 2520, .5, 'La banda de música', None),
+    ('pirata-barco', 'pirata', 1737, .5, 'Un galeón en el mar', None),
+    ('pirata-canon', 'pirata', 1975, .5, 'El cañón de cubierta', 'Douglas Fairbanks'),
+    ('pirata-galeria', 'pirata', 2938, .5, 'El pirata en la galería', 'Douglas Fairbanks'),
+    ('gulliver-reyes', 'gulliver', 717, .5, 'Dos reyes de cuento', None),
+    ('gulliver-timon', 'gulliver', 2515, .5, 'El rey en su barco', None),
+    ('gulliver-pueblo', 'gulliver', 2696, .5, 'El gigante y el pueblo', None),
+    ('gulliver-jarras', 'gulliver', 2876, .5, 'El gigante con los brazos en jarras', None),
+    ('gulliver-manos', 'gulliver', 4434, .5, 'Los novios en las manos del gigante', None),
+    ('gulliver-palomas', 'gulliver', 4497, .5, 'La princesa y las palomas', None),
+    ('imposible-viaducto', 'imposible', 476, .5, 'El tren en el viaducto', None),
+    ('imposible-volador', 'imposible', 776, .5, 'El tren volador', None),
+    ('imposible-sol', 'imposible', 836, .5, 'El sol de fuego', None),
+    ('imposible-submarino', 'imposible', 1137, .5, 'El submarino por dentro', None),
+    ('imposible-plaza', 'imposible', 1269, .5, 'La vuelta a casa', None),
+    ('toll-jardin', 'toll', 2637, .5, 'Una mesa en el jardín', 'Anna May Wong, a la derecha,'),
+    ('whoopee-baile', 'whoopee', 294, .5, 'El baile de los vaqueros', None),
+    ('whoopee-pamelas', 'whoopee', 1374, .5, 'Las pamelas blancas', 'Eddie Cantor'),
+    ('jazz-banjo', 'jazz', 415, .5, 'El músico del banjo', None),
+    ('jazz-violines', 'jazz', 540, .5, 'Seis violines', None),
+    ('jazz-plumas', 'jazz', 3234, .5, 'Un mar de plumas verdes', None),
+    ('jazz-piano', 'jazz', 3299, .5, 'El piano gigante', None),
+    ('jazz-tul', 'jazz', 5336, .5, 'Los vestidos de tul', None),
+]
+GRIS = [
+    ('luna-sombrero', 'luna', 241, .5, 'La chaqueta de rayas', 'Rosalind Russell'),
+    ('luna-telefono', 'luna', 4261, .5, 'Una llamada urgente', 'Cary Grant'),
+    ('general-ruedas', 'general', 715, .5, 'Las ruedas de la locomotora', 'Buster Keaton'),
+    ('general-frente', 'general', 3177, .5, 'La locomotora de frente', None),
+    ('sherlock-sueno', 'sherlock', 1081, .5, 'Un sueñecito junto al proyector', 'Buster Keaton'),
+    ('rio-sombreros', 'rio', 1014, .5, 'La tienda de sombreros', 'Buster Keaton'),
+    ('mosca-reloj', 'mosca', 3954, .5, 'Colgado del reloj', 'Harold Lloyd'),
+    ('mosca-abrazo', 'mosca', 4377, .5, 'Un abrazo en la azotea', 'Harold Lloyd'),
+    ('bagdad-alfombra', 'bagdad', 8920, .5, 'La alfombra voladora', None),
+    ('bagdad-bola', 'bagdad', 7859, .5, 'La bola de cristal', None),
+    ('alas-lectura', 'alas', 1737, .5, 'Leer al volante', 'Clara Bow'),
+    ('alas-aviador', 'alas', 7735, .5, 'El aviador', None),
+    ('alas-paris', 'alas', 4143, .5, 'La farola de París', None),
+    ('sangre-saludo', 'sangre', 3057, .5, 'El saludo del torero', 'Rodolfo Valentino'),
+    ('sangre-carruaje', 'sangre', 2762, .5, 'Toreros en coche de caballos', 'Rodolfo Valentino'),
+    ('sangre-guitarra', 'sangre', 1914, .5, 'El guitarrista', None),
+    ('caid-turbante', 'caid', 1974, .5, 'El turbante a rayas', 'Rodolfo Valentino'),
+    ('ello-yate', 'ello', 4078, .5, 'Una tarde en el yate', 'Clara Bow y Antonio Moreno'),
+    ('marx-explorador', 'marx', 660, .5, 'El sombrero del explorador', 'Groucho Marx y Margaret Dumont'),
+    ('marx-arpa', 'marx', 4080, .5, 'El arpista', 'Harpo Marx'),
+    ('juan-boina', 'juan', 656, .5, 'La boina negra', 'Barbara Stanwyck'),
+    ('angel-galope', 'angel', 3715, .5, 'El jinete y las nubes', None),
+    ('angel-cofia', 'angel', 2756, .5, 'La cofia blanca', 'Gail Russell y John Wayne'),
+    ('carne-pensativa', 'carne', 6177, .5, 'Una mirada pensativa', 'Greta Garbo'),
+]
+
+# id · ficha de la Biblioteca del Congreso · recorte (izquierda, arriba, derecha, abajo, de 0 a 1) · nombre · texto · autor · por qué es libre
+VIEJA = 'Foto de Estados Unidos anterior a 1931; la Biblioteca del Congreso no conoce restricciones para publicarla'
+RETRATOS = [
+    ('garbo', '2018704283', (.05, .04, .96, .84), 'La mirada hacia arriba', 'Greta Garbo en 1925', 'Arnold Genthe', 'Genthe murió en 1942: han pasado los 70 años de Estados Unidos y los 80 de España. La Biblioteca del Congreso no conoce restricciones'),
+    ('keaton', '2014710087', (.05, .06, .95, .85), 'La cara seria', 'Buster Keaton, en los años de «El maquinista de La General»', 'Bain News Service', VIEJA),
+    ('swanson', '2014712547', (.06, .06, .92, .70), 'La capa bordada', 'Gloria Swanson, en los años veinte', 'Bain News Service', VIEJA),
+    ('bow', '2014712579', (.13, .083, .88, .625), 'La falda al vuelo', 'Clara Bow, en los años veinte', 'Bain News Service', VIEJA),
+    ('pickford', '2014716424', (.13, .08, .87, .64), 'La mantilla de encaje', 'Mary Pickford en «Rosita», 1923', 'Bain News Service', VIEJA),
+    ('pickford-fairbanks', '2014718196', (.06, .07, .95, .74), 'La pareja del jardín', 'Mary Pickford y Douglas Fairbanks, en los años veinte', 'Bain News Service', VIEJA),
+    ('valentino', '2017648517', (.03, .03, .97, .97), 'La foto firmada', 'Rodolfo Valentino, en los años veinte', None, VIEJA),
+    ('gish', '2014714166', (.06, .09, .95, .78), 'El vestido de encaje', 'Lillian Gish, hacia 1920', 'Bain News Service', VIEJA),
+    ('astaire', '2014715793', (.08, .10, .94, .80), 'Bailando en la cubierta', 'Los hermanos Fred y Adele Astaire, en los años veinte', 'Bain News Service', VIEJA),
+    ('hayworth', '2017699355', (.06, .07, .94, .74), 'El vestido de satén', 'Rita Hayworth en 1941', 'Office of War Information', 'Foto oficial del Gobierno de Estados Unidos, que no tiene copyright'),
+    ('artistas', '2007678308', (.075, .07, .94, .93), 'La firma del contrato', 'D. W. Griffith, Mary Pickford, Charles Chaplin y Douglas Fairbanks fundan United Artists, 1919', None, VIEJA),
+    ('chaplin', '99472703', (.10, .078, .90, .655), 'El violinista del bombín', 'Cartel de «The Vagabond», de Charles Chaplin, 1916', 'Greenwich Litho. Co.', 'Cartel de Estados Unidos de 1916; la Biblioteca del Congreso no conoce restricciones para publicarlo'),
+]

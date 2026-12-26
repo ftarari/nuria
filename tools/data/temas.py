@@ -249,15 +249,3 @@ BETIS_EVENTOS = [
   ("Final de la Conferencia Europa ante el Chelsea en Breslavia", 2025),
   ("Muere Benito Villamarín, presidente del club", 1966),
 ]
-BETIS_JUGADORES = [
-  # nombre, posición, época
-  ("Rafael Gordillo", "defensa", "años 70 y 80"), ("Julio Cardeñosa", "centrocampista", "años 70 y 80"),
-  ("José Ramón Esnaola", "portero", "años 70 y 80"), ("Hipólito Rincón", "delantero", "años 80"),
-  ("Alfonso Pérez", "delantero", "años 2000"), ("Joaquín Sánchez", "centrocampista", "años 2000 y 2010"),
-  ("Rubén Castro", "delantero", "años 2010"), ("Denílson", "centrocampista", "años 90 y 2000"),
-  ("Finidi George", "centrocampista", "años 90"), ("Luis del Sol", "centrocampista", "años 50"),
-  ("Nabil Fekir", "centrocampista", "años 2020"), ("Borja Iglesias", "delantero", "años 2020"),
-  ("Toni Prats", "portero", "años 90"), ("Juanito Gutiérrez", "defensa", "años 2000"),
-  ("Ricardo Oliveira", "delantero", "años 2000"), ("Claudio Bravo", "portero", "años 2020"),
-  ("Marc Bartra", "defensa", "años 2020"), ("Germán Pezzella", "defensa", "años 2020"),
-]

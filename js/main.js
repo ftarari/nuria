@@ -195,7 +195,7 @@ function route(dir = 'fade') {
     else if (r.startsWith('articulos/')) leaveCurrent = articleScreen(r.slice(10));
     else if (r.startsWith('ajustes/') && SUBSETTINGS[r.slice(8)]) SUBSETTINGS[r.slice(8)]();
     else if (CON_PUEBLO.test(r) && unido() && hayNube() && !sinUnion && (!union || union.falta())) esperaUnion(r);
-    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { juegos: () => go('juegos'), casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, volver: (f) => { screenBack = f; }, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, karaoke: () => alKaraoke('pueblo'), visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
+    else ({ inicio: home, mision: () => play('mission'), libre: () => play('free'), juegos: games, lomio: () => { leaveCurrent = mioScreen({ layout, appbar, pager, lrow, go: (x) => { if (x.startsWith('juego/')) origin = 'lomio'; go(x); }, back: () => go('juegos'), icon: (id) => GAME_ICONS[id] || '' }); }, favoritos: () => favScreen(() => go(origin)), monedas: monedasScreen, pueblo: () => { leaveCurrent = townScreen(app, volverDe('Volver', 'inicio'), { juegos: () => go('juegos'), casa: (como) => { entraAndando = como === 'andar'; go('casa'); }, personajes: (id) => { quien = id || null; go('personajes'); }, aPie: saleAndando, sigue: alguien, volver: (f) => { screenBack = f; }, juega: (id) => { origin = 'pueblo'; go('juego/' + id); }, karaoke: () => alKaraoke('pueblo'), visita: () => visitas.abre('pueblo') }); saleAndando = false; alguien = null; }, casa: () => { leaveCurrent = houseScreen(app, volverDe('Volver al pueblo', 'pueblo'), { entrada: entraAndando ? 'andar' : null, alPueblo: () => { saleAndando = true; go('pueblo'); }, personajes: (id) => { quien = id || null; go('personajes'); } }); entraAndando = false; }, personajes: () => { leaveCurrent = peopleScreen(app, volverDe('Volver al pueblo', 'pueblo'), { quien, verlo: (id) => { alguien = id; go('pueblo'); } }); quien = null; }, estadisticas: progress.main, ajustes: settingsScreen, creditos: credits, articulo: () => { leaveCurrent = articleScreen(); }, articulos: archiveScreen }[r] || home)();
     app.dataset.ruta = curRoute();
     armBack(); visitas.llega(curRoute());
     if (contentWaiting()) setTimeout(putContent, 600);
@@ -520,7 +520,7 @@ function play(mode, gameId) {
   let unwatch = () => {};
   // Deja el reto en curso sin terminar. Si se ha jugado un rato, cuenta como uso del juego (no para el acierto)
   const drop = () => { if (!running) return; const { id, watch } = running; running = null; const ms = watch.stop(); if (ms > 15000) recordLeft(id, ms); };
-  if (mio.elegida()) pinned = 'mio'; // ha entrado desde una de sus fotos
+  if (mio.elegida()) pinned = mio.item(mio.elegida()).theme; // ha entrado desde una de sus fotos
   // Lo que un juego deja en marcha (la melodía que suena, lo que mira si cambia de tamaño) se para al quitarlo de la pantalla
   let puesto = null;
   const quita = () => { if (puesto && puesto.fin) { try { puesto.fin(); } catch (e) { console.warn(e); } delete puesto.fin; } puesto = null; };
@@ -1008,7 +1008,7 @@ const fechaCorta = (d) => `${d.getDate()} ${MESES[d.getMonth()].slice(0, 3)}.`;
 
 // «Lo mío» cuenta como temática cuando ya hay algo añadido
 const hayMio = () => mio.lasFotos().length + mio.lasCanciones().length > 0;
-const temas = () => Object.keys(THEMES).filter((k) => k !== 'mio' || hayMio());
+const temas = () => Object.keys(THEMES).filter((k) => k !== 'mio' || mio.sueltas().length + mio.lasCanciones().length);
 function settingsScreen() {
   const s = settings();
   const inst = installButton((x) => go(x)), ver = h('button', { class: 'pillbtn vs-abre', type: 'button', 'aria-label': 'Visita guiada' }, inst ? 'Visita' : 'Visita guiada'); tap(ver, () => visitas.abre('general'));
@@ -1298,7 +1298,7 @@ function backupCard() {
 // ---------------- Créditos ----------------
 async function credits() {
   const w = layout({ bar: appbar({ title: 'Créditos', back: () => go('ajustes/acerca') }), tab: 'ajustes', cls: 'settings' });
-  w.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'Las imágenes proceden de Wikimedia Commons y son de dominio público o tienen licencias libres. Toca un título para ver su página original.'));
+  w.append(h('p', { class: 'muted', style: { marginTop: 0 } }, 'Las imágenes proceden de Wikimedia Commons, y los fotogramas de cine y las fotos de sus artistas, de archive.org y de la Biblioteca del Congreso de Estados Unidos. Son de dominio público o tienen licencias libres. Toca un título para ver su página original.'));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Diccionario de los juegos de palabras'), h('p', { class: 'note' }, 'Lista de palabras basada en wordfreq (Robyn Speer y colaboradores, licencia CC BY-SA 4.0), filtrada con el diccionario ortográfico de español RLA-ES de LibreOffice.')));
   w.append(h('div', { class: 'card' }, h('b', {}, 'Tipografías'), h('p', { class: 'note' }, 'Fraunces, Figtree, Outfit, Nunito, Playfair Display, Literata y Lexend, de sus respectivos autores. Todas con licencia SIL Open Font License 1.1.')));
   // De cada fuente: enlace, licencia y qué fragmentos son suyos (lo piden las licencias CC BY)
@@ -1337,15 +1337,16 @@ async function credits() {
   w.append(h('div', { class: 'card' }, h('b', {}, 'Cuadros retocados y escenas'), h('p', { class: 'note' }, 'En «Las diferencias» hay cuadros de Botticelli, Canaletto, Bellotto y Degas a los que se les ha cambiado algo a propósito. Las fotografías son del Metropolitan Museum of Art de Nueva York, que las cede al dominio público (CC0). Las escenas dibujadas son propias de NurIA.')));
   const list = h('div', { class: 'card credits' });
   w.append(list);
-  const its = C.all((x) => x.img && x.file), files = new Set(its.map((x) => x.file));
+  // Las de Wikimedia llevan el nombre de su archivo; las que van con la app (fotogramas), la dirección de donde salen
+  const its = C.all((x) => x.img && (x.file || x.web)), files = new Set(its.map((x) => x.file));
   for (const a of C.arts) if (a.f <= dayKey() && !files.has(a.file)) its.push({ img: a.img, orig: a.orig, file: a.file, label: a.title, caption: a.caption });
   const cache = get('credits', {});
   const rows = {};
   for (const it of its) {
     const c = it.credit || cache[it.file] || null;
     const lic = h('div', { class: 'autoria' }, c ? `${c.author ? 'Autor: ' + c.author + ' · ' : ''}${c.license || ''}` : 'Cargando autoría…');
-    rows[it.file] = lic;
-    list.append(h('div', { class: 'credit' }, img(it), h('div', {}, h('a', { href: 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(it.file.replace(/ /g, '_')), target: '_blank', rel: 'noopener' }, h('b', {}, it.label)), it.caption ? h('div', {}, it.caption) : null, lic)));
+    if (it.file) rows[it.file] = lic;
+    list.append(h('div', { class: 'credit' }, img(it), h('div', {}, h('a', { href: it.web || 'https://commons.wikimedia.org/wiki/File:' + encodeURIComponent(it.file.replace(/ /g, '_')), target: '_blank', rel: 'noopener' }, h('b', {}, it.label)), it.caption ? h('div', {}, it.caption) : null, lic)));
   }
   const need = its.filter((it) => !it.credit && !cache[it.file]).map((it) => it.file);
   if (!need.length) return;

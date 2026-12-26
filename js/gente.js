@@ -77,7 +77,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
   // ---------------- Qué hace cada uno ----------------
   function plan(p) {
     const r = Math.random(), m = p.mio; if (p.mando) { p.mando = null; p.para = ESPERA; return; } // la han mandado a un sitio: se queda un rato en él
-    if (m && m.yo && W.hueco && !quieto && manda(p, pisable(W.hueco.x * U, W.hueco.z * U, 6), [W.hueco.x * U, W.hueco.z * U], () => alCoro(p))) return; // a cantar
+    if (m && m.yo && W.hueco && W.hora() && !quieto) { if (!p.viendo) { alCoro(p); return; } if (manda(p, pisable(W.hueco.x * U, W.hueco.z * U, 6), [W.hueco.x * U, W.hueco.z * U], () => alCoro(p))) return; } // a cantar: andando, si se la está viendo
     if (p.sigo && Math.random() < 0.35 && reunion(p)) return;
     if (m && casa && (m.yo || m.casa) && Math.random() < 0.3 && manda(p, casa.cel, [casa.x + al(-0.4, 0.4), casa.z], () => { p.quiere = casa.giro + Math.PI; p.para = al(3, 8); })) return; // vuelven a su casa
     if (r < 0.4 && W.frentes.length) { // a la puerta de alguna casa o comercio, no muy lejos
@@ -105,19 +105,31 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
   function apura(p, dt) { const k = Math.max(p.mando, lim(p.dist / 15, 1.25, 7)), n = Math.ceil(k * 1.2); for (let i = 0; i < n && p.pts; i++) { const d = (dt * k) / n; anda(p, d); p.vive(d); suelo(p); } }
   // Lo que ve: a quien pasea, si está cerca, y a los demás al cruzarse. Los de la procesión (puesto.callado) no saludan. dice: 1 si saluda a quien pasea, 2 si a otro vecino (lo recoge js/ambiente.js)
   function atiende(p, dt) {
-    p.visto -= dt; p.dicho -= dt; p.hola -= dt; if (p.atento > 0) p.atento -= dt; else p.ve = (p.puesto && p.puesto.ve) || (p.canta && W.hueco && W.hueco.ve) || null;
+    p.visto -= dt; p.dicho -= dt; p.hola -= dt; if (p.atento > 0) p.atento -= dt; else p.ve = (p.puesto && p.puesto.ve) || (p.canta && !p.llega && W.hueco && W.hueco.ve) || null;
     if (yo && yo.pie && p.dist < MIRA) { const a = Math.abs(corto(Math.atan2(yo.x - p.x, yo.z - p.z) - p.rumbo)); if (a < 1.5 || p.para > 0 && a < 2.2) { if (p.visto < 0) { p.atento = al(1.6, 3.2); p.visto = al(5, 9); } if (p.atento > 0) p.ve = [yo.x, yo.y, yo.z]; if (p.dist < SALUDA && p.dicho < 0 && a < 1.1) { p.dicho = al(35, 70); if (Math.random() < 0.55 && p.k < 2 && !(p.puesto && p.puesto.callado)) { p.saluda(); p.dice = 1; } } return; } }
     if (p.hola < 0 && p.vel > 0.3 && !(p.puesto && p.puesto.callado)) for (const o of W.cerca(p)) if (o !== p && !o.corro) { const ex = o.x - p.x, ez = o.z - p.z, d = Math.hypot(ex, ez); if (d < 3.2 && d > 0.8 && Math.abs(corto(Math.atan2(ex, ez) - p.rumbo)) < 0.9 && Math.abs(corto(o.rumbo + Math.PI - p.rumbo)) < 1.3) { p.hola = al(9, 20); p.atento = 1.7; p.ve = [o.x, o.y + o.alto * OJOS, o.z]; if (Math.random() < 0.3) { p.saluda(); p.dice = 2; } if (o.hola < 0) { o.hola = al(9, 20); o.atento = 1.7; o.ve = [p.x, p.y + p.alto * OJOS, p.z]; } break; } }
   }
 
   // ---------------- El personaje de quien juega, en el coro ----------------
-  // Mientras canta va vestido como los demás (js/coro/elenco.js), y al irse vuelve a lo suyo. No se guarda: es solo lo que se ve
+  // Va a las horas de concierto (W.hora) y cuando se empieza uno a mano. Mientras canta va vestido como los demás (js/coro/elenco.js), y al irse vuelve a lo suyo.
+  // No se guarda: es solo lo que se ve
   function muda(p, f) { p.ficha = f; p.color = libra(deLejos(f)); p.muda = !!p.fig; }
   function alCoro(p) {
     const q = W.hueco; if (!q) return; p.x = q.x * U; p.z = q.z * U; p.rumbo = p.quiere = q.a; p.vel = p.pide = 0; p.pts = p.fin = p.mando = null; p.para = 0; p.pisa = false; if (p.corro) deshace(p.corro);
     if (!p.canta) { p.canta = true; muda(p, deGala(p.mio.f)); p.tocado = new THREE.Mesh(q.gorro, q.mat); p.tocado.userData.gorro = 1; } suelo(p); reparto = 0;
+    const E = p.llega; p.llega = null; if (E) E.fin();
   }
-  function delCoro(p) { if (!p.canta) return; p.canta = false; if (p.tocado) p.tocado.removeFromParent(); p.tocado = null; muda(p, p.mio.f); p.pisa = false; }
+  // Al empezar un concierto llega andando desde un lado del coro, ya vestida: p.llega, { P: los puntos por los que pasa, t: cuánto lleva esperando a que esté hecha su figura, fin() }
+  function llega(p, dt) {
+    const E = p.llega, q = E.P[0], dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz), sola = E.P.length < 2; p.para = 0; if ((!p.fig || p.muda) && (E.t += dt) < 2.5) { p.pide = 0; return; }
+    if (sola && d < 0.3) { const k = 1 - Math.exp(-dt * 6); p.pide = 0; p.x += dx * k; p.z += dz * k; p.quiere = W.hueco.a; if (Math.abs(corto(p.quiere - p.rumbo)) < 0.12 && d < 0.03) alCoro(p); return; } // ya en su sitio, se vuelve hacia la plaza
+    if (!sola && d < 0.5) { E.P.shift(); return; } p.quiere = Math.atan2(dx, dz); p.pide = Math.max(1.4, p.paso()) * (Math.abs(corto(p.quiere - p.rumbo)) > 0.9 ? 0.3 : sola && d < 0.8 ? 0.6 : 1);
+  }
+  // Se acabó de cantar: sale de la fila, andando o de golpe, y luego sigue a lo suyo
+  function sale(p, ya) {
+    delCoro(p); const x = p.x + Math.sin(p.rumbo) * 1.4, z = p.z + Math.cos(p.rumbo) * 1.4; if (ya) { p.x = x; p.z = z; p.para = 3; suelo(p); return; } p.pts = [[x, z]]; p.i = 0; p.atasco = 0; p.fin = () => { p.para = 3; };
+  }
+  function delCoro(p) { p.llega = null; if (!p.canta) return; p.canta = false; if (p.tocado) p.tocado.removeFromParent(); p.tocado = null; muda(p, p.mio.f); p.pisa = false; }
 
   // ---------------- Corrillos ----------------
   // Dos o tres que se paran a charlar a un lado de la calle: uno habla y los demás lo miran y asienten
@@ -137,7 +149,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
   }
 
   // ---------------- El pueblo cambia ----------------
-  // P: { va(i): se puede andar, coches(i): además pasan coches, calles: casillas, suelo(x, z), recs, bancos, puestos, cuantos }. En unidades del pueblo
+  // P: { va(i): se puede andar, coches(i): además pasan coches, calles: casillas, suelo(x, z), recs, bancos, puestos, cuantos, hueco: el sitio en el coro de quien juega, hora(): si el coro está cantando }. En unidades del pueblo
   const casillas = new Map();
   // avisos: los vecinos que quieren algo de la alcaldesa (número → 'nuevo', 'sigue' o 'gracias') y los que aún no conoce ('busca'); en .van, los que ya conoce. Esos salen siempre a la calle
   let avisos = new Map(); const pide = (p) => !p.mio && avisos.has(p.n); // también si está en el belén o en el coro
@@ -149,7 +161,7 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
     // Los que pasean: siguen los que ya estaban si su calle sigue ahí
     const r = P.casa >= 0 && P.recs.find((q) => q.k === P.casa); casa = null; if (r) for (const f of W.frentes) { if (f.k === r.k) { casa = { ...f, d: 0 }; break; } const d = Math.hypot(f.x / U - r.x, f.z / U - r.z); if (f.giro === r.a && d < 2.5 && (!casa || d < casa.d)) casa = { ...f, d }; }
     const M = P.calles.length ? propios.map((q) => { const v = L.find((p) => p.mio && p.mio.id === q.id) || (ausente && q.yo ? ausente : null); if (v) { v.mio = q; return v; } const p = nace(nudo(q.id), q), c = casa && (q.yo || q.casa) ? pisable(casa.x + al(-14, 14), casa.z + al(-14, 14), 6) : -1; const e = q.yo && donde(); if (e) { p.x = e.x; p.z = e.z; p.rumbo = p.quiere = e.rumbo || 0; p.para = 20; p.pisa = false; suelo(p); } else coloca(p, c >= 0 ? c : una(P.calles)); p.recien = true; return p; }) : [];
-    for (const p of M) if (p.mio.yo && p !== ausente) { if (W.hueco && (p.canta || p.recien)) { p.canta = false; if (p.tocado) p.tocado.removeFromParent(); alCoro(p); } else if (!W.hueco) delCoro(p); }
+    for (const p of M) if (p.mio.yo && p !== ausente) { if (W.hueco && (p.canta || p.recien) && (mas || W.hora())) { p.canta = false; if (p.tocado) p.tocado.removeFromParent(); alCoro(p); } else delCoro(p); }
     tropa.cuadra(M); for (const p of M) { if (p.recien && p.jefe) tropa.junta(p, p.jefe); p.recien = false; }
     for (const p of L) if (p.mio && !M.includes(p)) muere(p);
     const papeles = (P.fiesta || []).filter((q) => q.n != null), fuera = new Set(papeles.map((q) => q.n)), piden = [...avisos.keys(), ...(avisos.tambien || [])].filter((n) => !fuera.has(n)), cuantos = P.calles.length ? Math.max(piden.length, P.cuantos - M.length) : 0; W.corros = quieto ? 0 : Math.min(7, Math.ceil((cuantos + M.length) / 7)); let vivos = L.filter((p) => { if (p.puesto || p.mio) return false; if (!fuera.has(p.n) && !oculto(p.n)) return true; muere(p); return false; }); // quien sale en el belén o en el coro no está además paseando
@@ -219,9 +231,10 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
     return { ...q, x: ex, y: ey, borde: Math.atan2(dy, dx) };
   }
 
-  let quietos = false, mas = 0, primero = null, coral = null, velada = false;
+  let quietos = false, cantaban = true, mas = 0, primero = null, coral = null, velada = false;
   return {
-    pueblo, /* durante un concierto, unos cuantos más de cuerpo entero, y antes que nadie, quien dirige */ masCerca(n, q) { mas = n; primero = q; reparto = 0; }, entero(q) { const p = L.find((x) => x.n === q); return !!(p && p.fig); }, coral(l) { coral = l; }, /* mientras se mira desde su sitio, a quien juega no se le ve */ oculta(si) { velada = !!si; }, /* y, si andaba por ahí, vuelve con el coro */ aSuSitio() { const p = L.find((q) => q.mio && q.mio.yo); if (p && W && W.hueco && !p.canta) alCoro(p); }, /* los del coro que cantan en las gradas, cuando solo son muñecos (js/coro/gradas.js) */ get lista() { return L; }, get cuerpos() { return cuerpos; }, get corros() { return corros; },
+    pueblo, /* durante un concierto, unos cuantos más de cuerpo entero, y antes que nadie, quien dirige */ masCerca(n, q) { mas = n; primero = q; reparto = 0; const p = L.find((x) => x.mio && x.mio.yo); if (!n && p && p.canta && !W.hora()) sale(p, true); }, entero(q) { const p = L.find((x) => x.n === q); return !!(p && p.fig); }, coral(l) { coral = l; }, /* mientras se mira desde su sitio, a quien juega no se le ve */ oculta(si) { velada = !!si; }, /* y, si andaba por ahí, vuelve con el coro: de golpe o, con R, andando por esos puntos (en unidades del pueblo) y avisando al llegar. false: ya estaba, o no hay quien vaya */
+    aSuSitio(R = null, fin = () => {}) { const p = L.find((q) => q.mio && q.mio.yo); if (!p || !W || !W.hueco || (p.canta && !p.llega)) return false; alCoro(p); if (!R || quieto) return false; const P = [...R, [W.hueco.x, W.hueco.z]].map((q) => [q[0] * U, q[1] * U]), [a, b] = P; P.shift(); Object.assign(p, { x: a[0], z: a[1], rumbo: Math.atan2(b[0] - a[0], b[1] - a[1]), pisa: false, llega: { P, t: 0, fin } }); p.quiere = p.rumbo; suelo(p); return true; }, /* los del coro que cantan en las gradas, cuando solo son muñecos (js/coro/gradas.js) */ get lista() { return L; }, get cuerpos() { return cuerpos; }, get corros() { return corros; },
     // Los personajes creados en la app
     propios(l) { propios = l || []; if (ultimo) pueblo(ultimo); },
     avisos(m) { avisos = m || new Map(); if (ultimo) pueblo(ultimo); },
@@ -257,10 +270,10 @@ export function creaGente({ grupo, quieto = false, avisa = () => {}, ropa = null
       if (!W || !L.length) { lejos.empieza(); lejos.acaba(); return; }
       ty = Math.tan((cam.fov * Math.PI) / 360) / (cam.zoom || 1); tx = ty * cam.aspect; const e = cam.matrixWorld.elements; yo = { x: cam.position.x * U, y: cam.position.y * U, z: cam.position.z * U, rumbo: Math.atan2(-e[8], -e[10]), pie }; const eran = antes; antes = yo; turno(eran);
       casillas.clear(); for (const p of L) { p.cel = cel(p.x, p.z); for (const d of [0, 1, -1, N, -N, N + 1, N - 1, 1 - N, -1 - N]) { const k = p.cel + d; let l = casillas.get(k); if (!l) casillas.set(k, (l = [])); l.push(p); } }
-      tropa.cuadra(L); if (!quieto) for (const c of corros.slice()) charla(c, dt); reparto -= dt; const toca = reparto <= 0;
+      tropa.cuadra(L); if (!quieto) for (const c of corros.slice()) charla(c, dt); reparto -= dt; const toca = reparto <= 0, cantan = W.hora(); if (cantan && !cantaban) for (const p of L) if (p.mio && p.mio.yo && !p.mando && !p.canta && W.hueco) { if (p.corro) deshace(p.corro); p.pts = p.fin = null; p.para = Math.min(p.para, 1); } cantaban = cantan; // al dar la hora deja lo que esté haciendo y va a cantar
       for (const p of L) {
         if (!quieto || !quietos) { // con «Reducir animaciones» están, pero no se mueven
-          if (p !== ausente) atiende(p, dt); if (p.canta) { p.pide = 0; p.para = 0; p.quiere = p.atento > 0 && p.mirando != null && !W.hueco ? p.mirando : W.hueco ? W.hueco.a + (W.hueco.mece || 0) : p.rumbo; } else if (p.puesto) { p.pide = p.puesto.vel || 0; if (!p.puesto.sienta && p.para > 0) p.quiere = p.mirando; else p.quiere = p.puesto.giro; p.para -= dt; } else if (p.para > 0) { p.para -= dt; p.pide = 0; if (p.para <= 0 && p.entra && !p.viendo && !p.corro) coloca(p, una(W.frentes).cel); p.entra = p.entra && p.para > 0; } else if (p.mando && p.pts) { apura(p, dt); mide(p, cam); continue; } else if (p.jefe && !p.corro && tropa.sigue(p, dt, W.cerca(p))) p.atasco = 0; else if (p.pts) anda(p, dt); else if (!p.corro) plan(p);
+          if (p.canta && !mas && !cantan) sale(p); if (p !== ausente) atiende(p, dt); if (p.llega) llega(p, dt); else if (p.canta) { p.pide = 0; p.para = 0; p.quiere = p.atento > 0 && p.mirando != null && !W.hueco ? p.mirando : W.hueco ? W.hueco.a + (W.hueco.mece || 0) : p.rumbo; } else if (p.puesto) { p.pide = p.puesto.vel || 0; if (!p.puesto.sienta && p.para > 0) p.quiere = p.mirando; else p.quiere = p.puesto.giro; p.para -= dt; } else if (p.para > 0) { p.para -= dt; p.pide = 0; if (p.para <= 0 && p.entra && !p.viendo && !p.corro) coloca(p, una(W.frentes).cel); p.entra = p.entra && p.para > 0; } else if (p.mando && p.pts) { apura(p, dt); mide(p, cam); continue; } else if (p.jefe && !p.corro && tropa.sigue(p, dt, W.cerca(p))) p.atasco = 0; else if (p.pts) anda(p, dt); else if (!p.corro) plan(p);
           p.vive(quieto ? 0 : dt); if (!p.puesto) suelo(p); else if (p.faena && p.quiso) p.faena.paso(quieto ? 0 : dt, quieto);
         } mide(p, cam);
       }

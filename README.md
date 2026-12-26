@@ -19,7 +19,7 @@ nunca hace falta saber nada de antemano.
 - Funciona sin conexión una vez abierta por primera vez. Al abrir el enlace en el navegador del móvil se ofrece instalarla con su icono; si se deja para otro momento, el botón «Instalar NurIA» sigue en Ajustes.
 - Las estadísticas y el pueblo se guardan solo en el móvil. La app no envía datos a ningún sitio.
 - En Ajustes → Copia de seguridad se puede guardar todo el progreso en un archivo y recuperarlo en otro móvil.
-- En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas, que se juega con imágenes o con sonidos. Se guardan en ese móvil, en la copia de seguridad si se quiere y, al unir varios dispositivos, cifradas en la nube para que lleguen a los demás. No están en este repositorio.
+- En Juegos → Lo mío se añaden fotos y canciones propias, muchas a la vez, y salen en los juegos de imágenes y en Parejas, que se juega con imágenes o con sonidos. A las fotos se les puede dar un tema de la app (Betis, Semana Santa…): entonces salen con las de ese tema o, con «Sustituir las de la app», en su lugar. Se guardan en ese móvil, en la copia de seguridad si se quiere y, al unir varios dispositivos, cifradas en la nube para que lleguen a los demás. No están en este repositorio.
 - En Ajustes → Tus dispositivos se unen el móvil, la tableta y el ordenador con un código, y llevan lo mismo: el progreso, las fotos y canciones de «Lo mío», las partituras propias y la música del piano bar y del karaoke. Todo va cifrado en el dispositivo y la llave solo la tienen los que están unidos. No pasan las películas del cine ni los ajustes de cada uno (letra, sonido, animaciones, calidad).
 - Música tranquila de fondo (piano, guitarra y cuarteto) y efectos al jugar. En Ajustes → Sonido hay un interruptor para cada cosa y otro que lo quita todo. La música se calla sola en el pueblo, que tiene sus propios sonidos, y en los juegos de música, y cada pieza se descarga cuando le toca (unos 2 MB).
 - Karaoke, en la pestaña Música y en el piano bar del pueblo: dieciocho canciones de dominio público con la letra a compás, en el tono y a la velocidad que se quiera, y las canciones propias, a las que se pega la letra y se marca una vez cuándo empieza cada verso. Con el micrófono encendido se ve si la voz va afinada; no se graba ni sale del aparato. De dónde sale cada canción: `musica/karaoke/LICENCIAS.txt`.
@@ -205,13 +205,18 @@ plaza, el belén se pone en un sitio libre junto a una calle. No se guarda nada 
 (`nuria.puebloFiesta`), que no va en la copia de seguridad. Para añadir otra fiesta, `FIESTAS` en `js/fiestas.js` y sus adornos
 en `js/pueblo-fiestas.js`.
 
-El coro (`js/pueblo-coro.js` y `js/coro/`) canta en la plaza en Navidad y en Reyes, de negro, con bufanda roja, gorros y cuernos de reno.
-Lo trae Elena, su directora: no es de los treinta y dos vecinos, llega por Navidad, hecho ya el primer encargo, y pide una plaza donde
-dar el concierto (`encargo.js`; vale cualquiera en la que quepan, también una dibujada a mano o que ya estuviera). Al acercarse se le oye
-cantar (`ronda.js`). El concierto (`concierto.js`) se ve desde enfrente o desde el sitio de quien juega, entre las contraltos (`palco.js`),
-con la letra a compás. Suenan seis villancicos a cuatro voces (`partituras.js`, que escribe `tools/coro/arregla.mjs`), las partituras que
-haya en la Sala de música y las grabaciones que ella añada, que se guardan con la música del piano bar (`suyas.js`). Los de la primera fila
-son personajes; los de las gradas, copias de unos pocos, dibujadas de una vez (`gradas.js`), más o menos según la calidad de los gráficos.
+El coro (`js/pueblo-coro.js` y `js/coro/`) canta en la plaza en Navidad y en Reyes, de negro, con bufanda roja, gorros y cuernos de reno. Lo
+trae Elena, su directora: no es de los treinta y dos vecinos, llega por Navidad, hecho ya el primer encargo, y pide una plaza donde dar el
+concierto (`encargo.js`; vale cualquiera en la que quepan, también una dibujada a mano o que ya estuviera). Da tres conciertos al día, de
+media hora, por el reloj del dispositivo (`CONCIERTOS` en `encargo.js`): a esas horas se le oye cantar al acercarse (`ronda.js`) y el
+personaje de quien juega va a cantar con los demás. El resto del día está en la plaza, callado. Al tocarlo (`enCoro` en `pueblo3d.js`), o en
+la Agenda, salen las horas y el botón para empezar un concierto en ese momento: su personaje llega andando a su sitio (`llega` en
+`gente.js`) y entonces empieza. El concierto (`concierto.js`) se ve desde enfrente o desde el sitio de quien juega, entre las contraltos
+(`palco.js`), con la letra a compás. El programa (`programa.js`) es el mismo en el concierto y a sus horas: delante, las partituras que haya
+añadido a la Sala de música y sus grabaciones, que se guardan con la música del piano bar (`suyas.js`), y detrás lo de la app, seis villancicos a
+cuatro voces (`partituras.js`, que escribe `tools/coro/arregla.mjs`) y los corales de Bach. Todo se puede quitar, volver a poner y cambiar de
+orden en «Programa»; se guarda en `nuria.concierto`, en cada dispositivo. Los de la primera fila son personajes; los de las gradas, copias de unos pocos, dibujadas de una vez (`gradas.js`), más o menos según la calidad de
+los gráficos.
 El nombre del coro lo pone ella y sale en la pancarta. En `t.encargos.coro` van el día en que se conoció a Elena (`d`), el día en que dio las
 gracias (`g`) y el nombre del coro (`n`).
 
@@ -322,7 +327,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/visita.js`, `js/visita-datos.js`, `css/visita.css` | Las visitas guiadas: la de la app, que sale al abrirla mientras no se desactive, y la del pueblo, la primera vez que se entra. Qué se enseña está solo en `visita-datos.js` (una línea por parada; arriba explica el formato). Al cambiar una pantalla, conviene mirar si alguna parada la enseña |
 | `js/actualizar.js`, `js/version.js` | El aviso de versión nueva y el cambio a ella; el número de versión |
 | `js/novedades-datos.js`, `js/novedades.js`, `css/novedades.css` | Las novedades: la hoja que se abre sola la primera vez que se entra tras actualizar, y en Ajustes → Acerca de NurIA. Lo que cuenta está solo en `novedades-datos.js`: cada versión nueva lleva allí su línea, arriba del todo |
-| `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
+| `js/mio*.js`, `js/zip.js`, `css/mio.css` | «Lo mío»: almacén (`mio.js`, en IndexedDB; una foto con `tema` sale en `C.img(tema)`, y `settings.mias` dice en qué temas salen solo las suyas: `js/content.js`), preparación de lo que se añade (`mio-entrada.js`, `mio-sonido.js`), pantalla (`mio-pantalla.js`), canciones en Parejas de sonidos (`mio-musica.js`) y el archivo de la copia (`zip.js`) |
 | `js/union/`, `css/union.css` | «Tus dispositivos»: cómo se juntan dos progresos (`mezcla.js`), la caja cifrada de la nube (`caja.js`), las vueltas (`union.js`) y la pantalla (`pantalla.js`). Para fotos, música y partituras: qué hay en cada uno (`indice.js`), de dónde sale y dónde entra cada clase (`estantes.js`), el paso de los trozos (`trozos.js`, `trozos-obrero.js`) y las vueltas (`cosas.js`). Quien guarde algo de una de esas clases tiene que decirlo con `avisos.js` |
 | `js/duelo/` | Partidas a dos y contra el móvil: `nucleo.js` (turnos, marcador, guardado), `juegos.js` (qué necesita cada juego) y un archivo por juego |
 | `js/clasicos/`, `css/clasicos.css` | Los juegos de mesa: `nucleo.js` (quién se sienta, turnos, tiempo, carretes y final), `fichas.js` (la lista), un archivo de reglas y otro de pantalla por juego, y lo que comparten: dados (`dado.js`), fichas que saltan de casilla en casilla (`salta.js`), manos tapadas y consejos de la partida guiada (`mano.js`), la baraja (`baraja.js`) y lo de los juegos de cartas (`cartas.js`), tableros de dos bandos (`tablero.js`) y el rival que calcula jugadas (`busca.js`) |
@@ -417,6 +422,11 @@ una, en `js/piano/casa.js`; se leen en Ajustes → Acerca de NurIA → Créditos
 
 Las imágenes son de Wikimedia Commons, de dominio público o con licencia libre. La app las descarga la primera vez
 y las guarda en el móvil. La autoría y la licencia de cada una se pueden ver en Ajustes → Acerca de NurIA → Créditos.
+Los jugadores, los entrenadores y los momentos del Betis están en `tools/data/betis.py`, con el autor y la licencia de cada foto y hacia dónde
+se recorta para que no se pierda la cara; ahí se explica qué fotos valen.
+
+Los fotogramas de películas y las fotos de actores (`content/img/cine/`) son de dominio público en España y en Estados Unidos. De dónde
+sale cada uno, y por qué es libre, está en `tools/data/cine_fotos.py`; se preparan con `python3 tools/make_cine_fotos.py <carpeta de originales>`.
 
 Los cuadros retocados de «Las diferencias» (`content/packs/cuadros.json` y `content/img/`) se hacen con `python3 tools/retoques.py
 <carpeta con las fotos originales>` a partir de `tools/data/diferencias/cuadros.py`. Las fotos son del Metropolitan Museum of Art

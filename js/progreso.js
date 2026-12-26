@@ -1,7 +1,7 @@
 // Pantallas de «Tu progreso»: resumen, juegos, tipos, temas e historia, y el detalle de cada uno.
 // Todo sale de lo que guarda store.js por días. Los días anteriores a la v2.8 no tienen algunos datos
 // (temática de cada juego, nivel más alto por juego, desde dónde se juega, partidas a medias): se dice desde cuándo cuentan.
-import { lasFotos, lasCanciones } from './mio.js';
+import { sueltas, lasCanciones } from './mio.js';
 import { MIO } from './mio-pantalla.js';
 import { h, tap, ICON } from './ui.js';
 import { get, day, streak, settings, ahora, nivelJuego, THEMES, FAMS } from './store.js';
@@ -159,7 +159,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       })],
       ['Temas', live((p, A) => {
         p.append(periodSeg(redraw));
-        const rows = [...Object.entries(THEMES).filter(([k]) => k !== 'mio' || A.th.mio || lasFotos().length + lasCanciones().length).map(([k, t]) => [k, t.short]), ['sin', 'Sin temática']];
+        const rows = [...Object.entries(THEMES).filter(([k]) => k !== 'mio' || A.th.mio || sueltas().length + lasCanciones().length).map(([k, t]) => [k, t.short]), ['sin', 'Sin temática']];
         p.append(h('div', { class: 'list tight' }, ...rows.map(([k, name]) => { const x = A.th[k] || zero(); return row({ svg: THEME_IC[k] || THEME_IC.sin, tone: THEME_TONE[k] || '', name, x, sub: use(x), to: 'progreso/tema/' + k }); })));
       })],
       ['Semanas', (p) => {

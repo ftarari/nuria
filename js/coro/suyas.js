@@ -1,14 +1,17 @@
 // Lo que Nuria puede dar a cantar al coro del pueblo, además de los villancicos de la app: las partituras que tenga en su Sala de música y
-// sus grabaciones. Todo se lee de este dispositivo. Una partitura queda con la misma forma que en js/coro/partitura.js, en segundos.
+// sus grabaciones. Qué se canta y en qué orden, en js/coro/programa.js. Todo se lee de este dispositivo. Una partitura queda con la misma forma que en js/coro/partitura.js, en segundos.
 import { OBRAS } from '../solfeo/obras.js';
 import { lista, xmlDe, lo } from '../solfeo/almacen.js';
 import { normaliza, musica, lee } from '../solfeo/obra.js';
-import { pide, puede, descomprime } from '../solfeo/taller.js';
+import { pide, puede, descomprime, suelta as sueltaTaller } from '../solfeo/taller.js';
+import { begin, mezcla } from '../sonido.js';
 import * as Piano from '../piano/almacen.js';
 
 const deSerie = () => OBRAS.map((o) => ({ id: o.id, titulo: o.titulo, de: o.autor }));
 // Las suyas primero, tal como están en la Sala de música, y detrás las que trae la app
 export async function partituras() { if (!puede()) return []; return [...(await lista()).map((f) => ({ id: f.id, titulo: f.titulo, de: f.autor || '', suya: true })), ...deSerie()]; }
+
+export { sueltaTaller };
 
 const hechas = new Map();
 export function dePartitura(id) {
@@ -71,15 +74,23 @@ export async function anade() { const r = await Piano.elige(); if (r) await apun
 export const alCambiar = (f) => Piano.alCambiar(f);
 
 // Una grabación con los mismos mandos que js/coro/canto.js. No tiene partitura: ni letra ni voces que destacar
-export function crearGrabacion(id, { vol = 1 } = {}) {
-  const f = Piano.cancion(id) || {}, a = new Audio(); let url = '', va = false, ha = 0, alFin = null, suelto = false, nivel = vol; a.preload = 'auto';
-  const pon = () => { a.volume = Math.max(0, Math.min(1, (f.vol || 0.5) * 1.6 * nivel)); };
+// lejos: se oye en la plaza, y sitio() dice cómo, según dónde se esté. Va por la mezcla de la app, porque en el iPhone el volumen de un <audio> no se puede bajar
+export function crearGrabacion(id, { vol = 1, lejos = false } = {}) {
+  const f = Piano.cancion(id) || {}, a = new Audio(); let url = '', va = false, ha = 0, alFin = null, alFallo = null, suelto = false, nivel = vol, G = null; a.preload = 'auto';
+  const pon = (lado = 0, hz = 18000) => {
+    const v = Math.max(0, Math.min(1, (f.vol || 0.5) * 1.6 * nivel)); if (!G) { a.volume = lejos ? 0 : v; return; } a.volume = 1;
+    const t = G.ac.currentTime; G.vol.gain.setTargetAtTime(v, t, 0.25); G.corte.frequency.setTargetAtTime(Math.min(hz, G.ac.sampleRate * 0.45), t, 0.2); if (G.lado) G.lado.pan.setTargetAtTime(lado, t, 0.2);
+  };
+  function monta() {
+    const ac = begin(); if (!ac) throw new Error('sin sonido'); const de = ac.createMediaElementSource(a), g = ac.createGain(), corte = ac.createBiquadFilter(), lado = ac.createStereoPanner ? ac.createStereoPanner() : null; g.gain.value = 0; corte.type = 'lowpass'; corte.Q.value = 0.4;
+    de.connect(g); g.connect(corte); if (lado) { corte.connect(lado); lado.connect(mezcla()); } else corte.connect(mezcla()); G = { ac, vol: g, corte, lado, L: [de, g, corte, lado].filter(Boolean) };
+  }
   a.addEventListener('ended', () => { va = false; ha = 0; if (alFin) alFin(); });
   return {
     P: { id, titulo: f.titulo, de: f.autor || '', pulso: 60, versos: [], voces: [], largo: f.dur || 0, golpe: 0.8, entra: 0 }, get largo() { return Number.isFinite(a.duration) && a.duration ? a.duration : f.dur || 0; }, seg: 1, acompana: false,
-    async carga() { const b = await Piano.audio(id); if (suelto) return; url = URL.createObjectURL(b); a.src = url; pon(); await new Promise((ok, mal) => { a.addEventListener('canplay', ok, { once: true }); a.addEventListener('error', () => mal(new Error('formato')), { once: true }); a.load(); }); },
-    suena: () => va, toca(p = ha) { if (suelto) return; va = true; if (Math.abs(a.currentTime - p) > 0.3) a.currentTime = p; a.play().catch(() => { va = false; }); }, para() { if (!va) return; ha = a.currentTime; va = false; a.pause(); },
-    alFin(g) { alFin = g; }, salta(p) { ha = p; a.currentTime = p; }, ahora: () => (va ? a.currentTime : ha), destaca() {}, banda() {}, sitio(v) { nivel = v; pon(); },
-    suelta() { suelto = true; a.pause(); a.removeAttribute('src'); a.load(); if (url) URL.revokeObjectURL(url); url = ''; },
+    async carga() { const b = await Piano.audio(id); if (suelto) return; url = URL.createObjectURL(b); a.src = url; if (lejos) monta(); pon(); await new Promise((ok, mal) => { a.addEventListener('canplay', ok, { once: true }); a.addEventListener('error', () => mal(new Error('formato')), { once: true }); a.load(); }); },
+    suena: () => va, toca(p = ha) { if (suelto) return; va = true; if (Math.abs(a.currentTime - p) > 0.3) a.currentTime = p; a.play().catch((e) => { va = false; if (alFallo && !suelto && e.name !== 'AbortError') alFallo(); }); }, para() { if (!va) return; ha = a.currentTime; va = false; a.pause(); },
+    alFin(g) { alFin = g; }, alFallo(g) { alFallo = g; }, salta(p) { ha = p; a.currentTime = p; }, ahora: () => (va ? a.currentTime : ha), destaca() {}, banda() {}, sitio(v, lado, hz) { nivel = v; pon(lado, hz); },
+    suelta() { suelto = true; a.pause(); a.removeAttribute('src'); a.load(); if (url) URL.revokeObjectURL(url); url = ''; if (G) G.L.forEach((x) => x.disconnect()); G = null; },
   };
 }

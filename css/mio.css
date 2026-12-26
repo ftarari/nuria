@@ -90,3 +90,17 @@
 @media (max-width:420px){.ts2 .appbar>.favbtn,.ts3 .appbar>.favbtn{padding:0 11px}.ts3 .appbar>.favbtn:last-child span{display:none}}
 .ts3 .mio-vacio{padding:16px 16px 14px;gap:6px}.ts3 .mio-gran{width:56px;height:56px;border-radius:18px}.ts3 .mio-gran svg{width:32px;height:32px}
 @media (max-height:740px){.list.tight:has(>:nth-child(8)) .pg-row{min-height:49px;padding-block:2px}}
+/* Las fotos en los temas de la app: filtro, tema de cada una y «Sustituir las de la app» */
+.mio-sust{margin-bottom:10px}
+.mio-fil{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 4px;padding:2px}
+.mio-fil::-webkit-scrollbar{display:none}
+.mio-fil button{flex:none;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line2);background:var(--paper);color:var(--ink);font:inherit;font-size:.92rem;font-weight:700}
+.mio-fil button[aria-pressed=true]{background:var(--fill);border-color:var(--fill);color:#fff}
+.mio-cab .mio-corto{white-space:nowrap}.mio-cab b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.mio-x{display:grid;place-items:center;color:var(--muted)}.mio-x svg{width:20px;height:20px}
+.mio-nt{display:flex;gap:8px}.mio-nt .mio-inp{flex:1;min-width:0}
+.mio-tema{flex:none;display:grid;align-content:center;text-align:left;min-height:48px;padding:2px 13px;border:1.5px solid var(--line2);border-radius:14px;background:var(--paper);font:inherit;line-height:1.15}
+.mio-tema small{font-size:.75rem;color:var(--muted)}.mio-tema b{font-size:.92rem;color:var(--green);white-space:nowrap}
+.mio-temas{grid-template-columns:repeat(2,minmax(0,1fr))}.mio-temas>:first-child{grid-column:1/-1}
+.mio-sus .list{margin:10px 0}
+

@@ -15,9 +15,11 @@ function parecidas(pool, n) {
   const l = shuffle(Object.values(g)), solo = l.find((x) => x.length >= n);
   return solo ? solo.slice(0, n) : l.sort((a, b) => b.length - a.length).flat().slice(0, n);
 }
+// Con fotos de Nuria en un tema, nunca dos casi iguales (las de «Lo mío» se reparten aparte)
+const sinRafagas = (l, theme) => (theme !== 'mio' && l.some((x) => x.suya) ? distintas(l) : l);
 // Elige imágenes de un tema; en niveles altos, parecidas entre sí (mismo tipo o autor)
 export function eligeImagenes(C, theme, n, lv, recent, similar = false) {
-  let pool = C.img(theme);
+  let pool = sinRafagas(shuffle(C.img(theme)), theme);
   if (pool.length < n) return null;
   const fresh = pool.filter((x) => !recent.has(x.id));
   if (theme === 'mio') { // primero las no vistas hace poco, y nunca dos casi iguales
@@ -28,7 +30,7 @@ export function eligeImagenes(C, theme, n, lv, recent, similar = false) {
   return similar && lv >= 4 ? parecidas(pool, n) : sample(pool, n);
 }
 // Cuántas imágenes distintas hay para repartir
-export const cuantasHay = (C, t) => (t === 'mio' ? nDistintas() : C.img(t).length);
+export const cuantasHay = (C, t) => (t === 'mio' ? nDistintas() : sinRafagas(C.img(t), t).length);
 const cols = (n) => (n <= 4 ? 2 : n <= 9 ? 3 : 4);
 // Cuadrícula de n imágenes en c columnas. --f: filas; --ca y --ra: columnas y filas en pantalla ancha (css/ancho.css)
 const cuadricula = (n, c, f = n <= 6 ? 1 : n <= 16 ? 2 : 3) => ({ gridTemplateColumns: `repeat(${c},minmax(0,1fr))`, '--ca': Math.ceil(n / f), '--ra': f, '--f': Math.ceil(n / c) });
@@ -65,7 +67,7 @@ const memoria = {
     const m = Math.min(nuevas, av - n), vistas = new Set(), hayNombres = uniqBy(conNombre(todas), (x) => norm(x.label));
     // Las de cada ronda son otras, mientras queden; y a ser posible, de las que hace tiempo que no salen
     const coge = (k) => {
-      const orden3 = (x) => (vistas.has(x.id) ? 2 : recent.has(x.id) ? 1 : 0), l = shuffle(todas).sort((a, b) => orden3(a) - orden3(b));
+      const orden3 = (x) => (vistas.has(x.id) ? 2 : recent.has(x.id) ? 1 : 0), l = sinRafagas(shuffle(todas).sort((a, b) => orden3(a) - orden3(b)), theme);
       if (theme === 'mio') return distintas(l, k);
       const nunca = l.filter((x) => orden3(x) === 0), sin = l.filter((x) => orden3(x) < 2), de = nunca.length >= k * 1.4 ? nunca : sin.length >= k ? sin : l.slice(0, k);
       return lv >= 4 ? parecidas(de, k) : sample(de, k);

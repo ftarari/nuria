@@ -132,9 +132,9 @@ export const parejas = {
   segundos: ({ opts, juegan }) => dura(11 * opts.n, juegan), tiempo: [15, 30, 60], alAgotar,
   opciones: [{ key: 'n', titulo: 'Partida', def: 10, valores: [[8, 'Corta', '16 cartas'], [10, 'Normal', '20 cartas'], [12, 'Larga', '24 cartas']] }],
   tengo: (opts, C) => (opts.s.ids.every((id) => C.byId(id)) ? true : 'A NurIA le faltan en este dispositivo imágenes de esa partida. Ábrela con conexión, espera un momento y vuelve a entrar.'),
-  prepara({ theme, C, opts, recent }) {
-    let pool = C.img(theme), n = opts.n;
-    if (theme === 'mio') { pool = distintas(shuffle(pool)); n = Math.min(n, pool.length); } // si tiene pocas, una partida más corta
+  prepara({ theme, C, opts, recent, lejos }) {
+    let pool = lejos ? C.imgDeCasa(theme) : C.img(theme), n = opts.n; // a distancia, solo las de la app, que están en los dos
+    if (pool.some((x) => x.suya)) { pool = distintas(shuffle(pool)); n = Math.min(n, pool.length); } // si tiene pocas, una partida más corta
     if (pool.length < n || n < 4) return null;
     const fresh = pool.filter((x) => !recent.has(x.id));
     if (fresh.length >= n) pool = fresh;

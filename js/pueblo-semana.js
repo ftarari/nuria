@@ -8,6 +8,7 @@ import { Builder } from './pueblo-modelos.js';
 import { crearLlamas, crearCharco } from './pueblo-luces.js';
 import { crearManchas } from './gente-lejos.js';
 import { hazPaso, hazImagenes, ANCHO, LARGO } from './pueblo-pasos.js';
+import { crearUtiles } from './pueblo-utiles.js';
 import { hermandad } from './semana-santa.js';
 import { LLEVA, nazareno, acolito, capataz, musico, devoto } from './gente-fiestas.js';
 
@@ -16,25 +17,10 @@ const VEL = 0.052, EJE = 0.17, FILA = 0.17, ALZA = 0.013; // unidades por segund
 const lim = (x, a, b) => (x < a ? a : x > b ? b : x);
 const PAREJAS = [5, 6, 8, 9, 10, 11, 12]; // de nazarenos delante de cada paso, por nivel de calidad
 
-// ---------------- Lo que llevan en la mano ----------------
-// En unidades del pueblo, con el origen a los pies de quien lo lleva y mirando a +Z
-const ORO = 0xC79A35, PLATA = 0xC4C9CE, MADERA = 0x4A2D1C;
-const UTILES = {
-  cruz(b) { b.cbox(0.009, 0.2, 0.007, 0, 0.165, 0.034, MADERA, NO); b.cbox(0.098, 0.009, 0.007, 0, 0.226, 0.034, MADERA, NO); for (const [x, y] of [[0, 0.268], [0.051, 0.226], [-0.051, 0.226], [0, 0.063]]) b.ico(0.0075, x, y, 0.034, PLATA, NO); b.cyl(0.012, 0.012, 0.004, 10, 0, 0.226, 0.036, PLATA, { noao: true, rx: PI / 2, center: true }); },
-  farol(b) { b.cyl(0.0016, 0.0016, 0.16, 6, 0, 0.05, 0.034, PLATA, NO); b.cyl(0.011, 0.006, 0.005, 6, 0, 0.208, 0.034, PLATA, NO); b.cyl(0.0125, 0.01, 0.026, 6, 0, 0.213, 0.034, 0xF3DFAE, NO); for (let k = 0; k < 6; k++) { const a = (k / 6) * PI * 2; b.cbox(0.0012, 0.027, 0.0012, Math.sin(a) * 0.0114, 0.226, 0.034 + Math.cos(a) * 0.0114, PLATA, NO); } b.cyl(0.003, 0.015, 0.009, 6, 0, 0.239, 0.034, PLATA, NO); b.ico(0.003, 0, 0.251, 0.034, PLATA, NO); },
-  cirial(b) { b.cyl(0.0014, 0.0016, 0.18, 6, 0, 0.045, 0.034, PLATA, NO); for (const y of [0.1, 0.16, 0.2]) b.sph(0.0042, 7, 5, 0, y, 0.034, PLATA, NO); b.cyl(0.0068, 0.003, 0.012, 8, 0, 0.222, 0.034, PLATA, NO); b.cyl(0.0024, 0.0026, 0.04, 6, 0, 0.234, 0.034, 0xF1E4C4, NO); },
-  corneta(b) { const c = 0xE0B64C, o = { noao: true, rx: PI / 2 - 0.12, center: true }; b.cyl(0.0007, 0.0007, 0.03, 5, 0, 0.1545, 0.029, c, o); b.cyl(0.0007, 0.0007, 0.02, 5, 0, 0.15, 0.03, c, o); b.cyl(0.0046, 0.0018, 0.006, 10, 0, 0.1522, 0.05, c, { ...o, open: 1 }); b.cyl(0.0018, 0.0008, 0.008, 8, 0, 0.1530, 0.043, c, o); for (const z of [0.028, 0.031, 0.034]) b.cyl(0.0007, 0.0007, 0.007, 5, 0, 0.149, z, 0xC79A35, NO); },
-  tambor(b) { b.cyl(0.0205, 0.0205, 0.022, 14, -0.003, 0.082, 0.034, 0x25315A, { noao: true, rx: 0.2 }); for (const y of [0.0815, 0.1035]) b.cyl(0.0215, 0.0215, 0.003, 14, -0.003, y, 0.034 + (y - 0.08) * 0.2, 0xE0B64C, { noao: true, rx: 0.2 }); b.cyl(0.0195, 0.0195, 0.0006, 14, -0.003, 0.107, 0.0386, 0xF1ECDF, { noao: true, rx: 0.2 }); },
-  palma(b) { b.push(-0.026, 0.092, 0.016); const q = new THREE.Matrix4().makeRotationX(0.3); b.m.multiply(q); b.cyl(0.0008, 0.0014, 0.16, 5, 0, 0, 0, 0xD6C06C, NO); for (let k = 0; k < 13; k++) { const t = k / 13; for (const s of [-1, 1]) b.cbox(0.0011, 0.036 * (1 - t * 0.55), 0.0004, s * 0.0065 * (1 - t * 0.6), 0.05 + t * 0.105, 0, k % 2 ? 0xEADB95 : 0xDCC876, { noao: true, rz: s * -0.42 }); } b.pop(); },
-};
-const FUEGO = { farol: [0, 0.224, 0.034, 1.6], cirial: [0, 0.2775, 0.034, 1] };
-// El cirio: de dónde sale y hacia dónde apunta, y de largo, 1,15 m
-const CIRIO = { p: [-0.0235, 0.09, 0.0135], d: new THREE.Vector3(-0.13, 0.86, 0.42).normalize(), l: 0.115 };
-
 // raiz: de dónde cuelga · mat: el material de los edificios · quieto: «Reducir animaciones» · cual: la hermandad · montada: solo se ven sus pasos, parados
 export function crearProcesion({ raiz, mat, quieto, cual, montada }) {
-  const H = hermandad(cual), T = H.tramos, n = T.length, fija = quieto || montada, grupo = new THREE.Group(), S = new THREE.Group(), sombras = crearManchas(n), { g: charcoG, m: charcoM } = crearCharco(), charcos = new THREE.InstancedMesh(charcoG, charcoM, n); raiz.add(grupo); S.scale.setScalar(1 / U); S.add(sombras.malla); grupo.add(S, charcos); charcos.frustumCulled = false; charcos.renderOrder = 1; charcoM.uniforms.uF.value = 0; grupo.visible = false;
-  let ruta = null, salia = '' /* de dónde salía */, nivel = 3, s = 0, prisa = 1, marcha = fija ? 0 : 1, alza = fija ? 0 : 1, anda = !fija, reloj = 24, fi = 0, largo = 0, filas = [], gente = [], mirones = [], vivo = true, tareas = 0, sastre = null; const a = {}, b = {}, M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), E = new THREE.Vector3(1, 1, 1), UNO = new THREE.Vector3(1, 1, 1), Y = new THREE.Vector3(0, 1, 0), CERO = new THREE.Matrix4().makeScale(0, 0, 0);
+  const H = hermandad(cual), T = H.tramos, n = T.length, fija = quieto || montada, grupo = new THREE.Group(), S = new THREE.Group(), sombras = crearManchas(n), { g: charcoG, m: charcoM } = crearCharco(), charcos = new THREE.InstancedMesh(charcoG, charcoM, n); raiz.add(grupo); S.scale.setScalar(1 / U); S.add(sombras.malla); grupo.add(S, charcos); charcos.frustumCulled = false; charcos.renderOrder = 1; charcoM.uniforms.uF.value = 0; grupo.visible = false; const utiles = crearUtiles({ grupo, mat }); // lo que llevan en la mano
+  let ruta = null, salia = '' /* de dónde salía */, nivel = 3, s = 0, prisa = 1, marcha = fija ? 0 : 1, alza = fija ? 0 : 1, anda = !fija, reloj = 24, fi = 0, largo = 0, filas = [], gente = [], mirones = [], vivo = true, tareas = 0, sastre = null; const a = {}, b = {}, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), E = new THREE.Vector3(1, 1, 1), UNO = new THREE.Vector3(1, 1, 1);
 
   // ---- Los pasos ----
   // Tres modelos de cada uno, como las carrozas, y las imágenes, que se visten aparte
@@ -57,19 +43,6 @@ export function crearProcesion({ raiz, mat, quieto, cual, montada }) {
   function calza() {
     let k = 0; if (alza > 0.02) for (const c of PASOS) { if (c.fuera || c.lejos > 3.2) continue; for (let z = 0; z < BANCOS; z++) for (let x = 0; x < COLS; x++) for (const l of [-1, 1]) { const f = fi * 2 + (l > 0 ? PI : 0), p = Math.sin(f) * 0.0085 * marcha, up = Math.max(0, Math.cos(f)) * 0.0035 * marcha; P.set((x - (COLS - 1) / 2) * 0.043 + l * 0.0095, up, (z - (BANCOS - 1) / 2) * 0.076 + p); M.compose(P, Q.identity(), UNO); pies.setMatrixAt(k++, M.premultiply(c.suelo)); } }
     pies.count = k; pies.visible = k > 0; if (k) pies.instanceMatrix.needsUpdate = true;
-  }
-
-  // ---- Lo que llevan ----
-  const cirioG = new THREE.CylinderGeometry(0.0017, 0.0019, CIRIO.l, 7, 1).translate(0, CIRIO.l / 2, 0), cirioM = new THREE.MeshLambertMaterial(), geos = {}; let utiles = {}, cirios = null, llamas = null;
-  function reparteUtiles() {
-    for (const k in utiles) { grupo.remove(utiles[k]); utiles[k].dispose(); } utiles = {}; if (cirios) { grupo.remove(cirios); cirios.dispose(); cirios = null; } if (llamas) { grupo.remove(llamas.malla); llamas.suelta(); llamas = null; } const C = {}; for (const q of gente) if (q.util) { q.num = C[q.util] || 0; C[q.util] = q.num + 1; }
-    for (const k in C) { if (k === 'cirio') { cirios = new THREE.InstancedMesh(cirioG, cirioM, C[k]); const c = new THREE.Color(); for (const q of gente) if (q.util === 'cirio') cirios.setColorAt(q.num, c.set(q.color)); cirios.frustumCulled = false; grupo.add(cirios); continue; } if (!geos[k]) { const q = new Builder(142, 0); q.liso = true; UTILES[k](q); geos[k] = q.build().geo; } utiles[k] = new THREE.InstancedMesh(geos[k], mat, C[k]); utiles[k].frustumCulled = false; grupo.add(utiles[k]); }
-    llamas = crearLlamas(gente.length + 1); if (cal) for (const k of ['uE', 'uPx', 'uT']) llamas.u[k].value = cal[k].value; if (cal) llamas.u.uLejos.value.copy(cal.uLejos.value); grupo.add(llamas.malla);
-  }
-  let cal = null;
-  const DE = [1, -1].map((l) => ({ p: new THREE.Vector3(CIRIO.p[0] * l, CIRIO.p[1], CIRIO.p[2]), q: new THREE.Quaternion().setFromUnitVectors(Y, new THREE.Vector3(CIRIO.d.x * l, CIRIO.d.y, CIRIO.d.z)) })), ESPEJO = new THREE.Vector3(-1, 1, 1); // cada fila lo lleva por fuera
-  function empuna(q, x, y, z, g, alto, fuera) {
-    const m = q.util === 'cirio' ? cirios : utiles[q.util]; if (!m) return; if (fuera) { m.setMatrixAt(q.num, CERO); return; } const e = alto / 1.7; M.compose(P.set(x, y, z), Q.setFromAxisAngle(Y, g), E.setScalar(e)); if (q.util === 'cirio') { const o = DE[q.x > 0 ? 1 : 0]; M2.compose(o.p, o.q, UNO); M2.premultiply(M); m.setMatrixAt(q.num, M2); P.set(0, CIRIO.l + 0.003, 0).applyMatrix4(M2); llamas.pon(P.x, P.y, P.z, 1); } else { if (q.util === 'palma' && q.x > 0) M.scale(ESPEJO); m.setMatrixAt(q.num, M); const f = FUEGO[q.util]; if (f) { P.set(f[0], f[1], f[2]).applyMatrix4(M); llamas.pon(P.x, P.y, P.z, f[3]); } } E.set(1, 1, 1);
   }
 
   // ---- El orden: de la cruz de guía a la banda. d: a qué distancia de la cabeza · x: a qué lado ----
@@ -114,7 +87,7 @@ export function crearProcesion({ raiz, mat, quieto, cual, montada }) {
     monta(W, x, z, postes, calidad) {
       const C = camino(W.red, x, z), sale = `${x},${z}`, era = ruta && sale === salia; salia = sale; ruta = C && traza(C, W.suelo, W.red); grupo.visible = !!ruta; gente = []; mirones = []; nivel = calidad; if (!ruta) return []; forma(ruta.cerrado ? ruta.largo - 1.4 : Math.max(3.2, ruta.largo * 0.8));
       const de = PASOS[0].d - L; if (fija) s = aparca(ruta, PASOS[n - 1].d - PASOS[0].d, L) + PASOS[0].d; else if (!era) s = ruta.en + de - 0.7; s = ruta.cerrado ? ((s % ruta.largo) + ruta.largo) % ruta.largo : fija ? s : ((s % ciclo()) + ciclo()) % ciclo(); coloca();
-      for (const q of filas) { const [X, Y, Z, g] = sitio(q), F = q.util === 'cirio' || q.util === 'palma' ? LLEVA[q.x > 0 ? 'zurdo' : 'cirio'] : q.util === 'corneta' || q.util === 'tambor' ? LLEVA[q.util] : q.util ? LLEVA.vara : null; gente.push({ ...q, k: `s${q.k}`, q, x: X, y: Y, z: Z, a: g, fuerza: F, brazo: q.util ? (q.util === 'corneta' ? 1.5 : 0.75) : 0, callado: 1 }); } reparteUtiles();
+      for (const q of filas) { const [X, Y, Z, g] = sitio(q), F = q.util === 'cirio' || q.util === 'palma' ? LLEVA[q.x > 0 ? 'zurdo' : 'cirio'] : q.util === 'corneta' || q.util === 'tambor' ? LLEVA[q.util] : q.util ? LLEVA.vara : null; gente.push({ ...q, k: `s${q.k}`, q, x: X, y: Y, z: Z, a: g, fuerza: F, brazo: q.util ? (q.util === 'corneta' ? 1.5 : 0.75) : 0, callado: 1 }); } utiles.reparte(gente);
       let m = 0; const cuantos = nivel > 1 ? 16 : 11; for (let k = 0; k < 22 && m < cuantos; k++) for (const lado of [-1, 1]) {
         const h = hash2(k, lado, 63), q = ruta.en + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.17 + (h - 0.5) * 0.07; if (m >= cuantos || h > 0.86 || (!ruta.cerrado && (q < 0.6 || q > ruta.largo - 0.6))) continue; const g1 = rumbo(q + 0.06, 0.06), g2 = rumbo(q - 0.06, 0.06); if (Math.abs(g1 - g2) > 0.15) continue; ruta.punto(q, P);
         const X = P.x + Math.cos(g1) * lado * 0.215, Z = P.z - Math.sin(g1) * lado * 0.215; if (W.map[toCell(Z) * N + toCell(X)] >= 0) continue; const o = devoto(m++, H.luto), p = { k: `sp${k}${lado}`, x: X, y: null, z: Z, a: g1 - (lado * PI) / 2, v: o.v, n: o.n, s: q }; mirones.push(p); gente.push(p);
@@ -127,16 +100,16 @@ export function crearProcesion({ raiz, mat, quieto, cual, montada }) {
       if (!fija) { // andan un rato y paran: bajan el paso, descansan y lo vuelven a levantar. Si quien pasea se pone delante de uno, esperan
         const tapa = yo && PASOS.some((c) => { if (c.fuera) return false; const dx = yo.x - c.malla.position.x, dz = yo.z - c.malla.position.z, k = Math.cos(c.a), m = Math.sin(c.a), f = dx * m + dz * k; return f > 0 && f < L + 0.32 && Math.abs(dx * k - dz * m) < A + 0.05; }); prisa += lim((tapa ? 0 : 1) - prisa, -dt * 1.6, dt * 0.6);
         if ((reloj -= dt) < 0) { anda = !anda; reloj = anda ? 26 + Math.random() * 16 : 9 + Math.random() * 5; } marcha += lim((anda && alza > 0.95 ? 1 : 0) - marcha, -dt * 0.7, dt * 0.5); alza += lim((anda || marcha > 0.05 || reloj < 1.6 ? 1 : 0) - alza, -dt * 0.9, dt * 1.6); const v = marcha * prisa; fi = (fi + dt * 2.7 * v) % (PI * 2); s = (s + VEL * v * dt) % ciclo(); coloca();
-      } calza(); llamas.empieza();
+      } calza(); utiles.empieza();
       for (const q of gente) {
         const p = vecinos.fijo(q.k);
         if (q.s != null) { if (!p) continue; let c = null, cd = 1.5; for (const o of PASOS) { const d = o.fuera ? 9 : Math.hypot(o.malla.position.x - q.x, o.malla.position.z - q.z); if (d < cd) { cd = d; c = o; } } if (c && !quieto) { p.ve = [c.malla.position.x * U, (c.malla.position.y + 0.28) * U, c.malla.position.z * U]; p.atento = Math.max(p.atento, 0.3); } continue; } // miran al paso
-        const [x, y, z, g, fuera] = sitio(q.q); empuna(q, x, y, z, g, p ? p.alto : 1.7, fuera); if (!p) continue; p.fuera = fuera; p.x = x * U; p.y = y * U; p.z = z * U; p.puesto.giro = p.rumbo = p.quiere = g; p.puesto.vel = fija ? 0 : VEL * U * marcha * prisa;
+        const [x, y, z, g, fuera] = sitio(q.q); utiles.empuna(q, x, y, z, g, p ? p.alto : 1.7, fuera); if (!p) continue; p.fuera = fuera; p.x = x * U; p.y = y * U; p.z = z * U; p.puesto.giro = p.rumbo = p.quiere = g; p.puesto.vel = fija ? 0 : VEL * U * marcha * prisa;
       }
-      llamas.acaba(); if (cirios) cirios.instanceMatrix.needsUpdate = true; for (const k in utiles) utiles[k].instanceMatrix.needsUpdate = true;
+      utiles.acaba();
     },
-    luz(u, V) { cal = u; for (const f of [...PASOS.map((c) => c.fuego), ...(llamas ? [llamas] : [])]) { f.u.uE.value = u.uE.value; f.u.uLejos.value.copy(u.uLejos.value); } charcoM.uniforms.uF.value = V.lamp * 0.3; charcos.visible = V.lamp > 0.03; },
-    brilla(u) { for (const f of [...PASOS.map((c) => c.fuego), ...(llamas ? [llamas] : [])]) { f.u.uT.value = u.uT.value; f.u.uPx.value = u.uPx.value; } },
-    suelta() { vivo = false; clearTimeout(tareas); raiz.remove(grupo); for (const c of PASOS) { for (const g of c.geo) if (g) g.dispose(); c.fuego.suelta(); if (c.im) c.im.suelta(); } sombras.suelta(); charcos.dispose(); charcoG.dispose(); charcoM.dispose(); pies.dispose(); pieG.dispose(); for (const k in utiles) utiles[k].dispose(); for (const k in geos) geos[k].dispose(); if (cirios) cirios.dispose(); cirioG.dispose(); cirioM.dispose(); if (llamas) llamas.suelta(); },
+    luz(u, V) { utiles.luz(u); for (const { fuego: f } of PASOS) { f.u.uE.value = u.uE.value; f.u.uLejos.value.copy(u.uLejos.value); } charcoM.uniforms.uF.value = V.lamp * 0.3; charcos.visible = V.lamp > 0.03; },
+    brilla(u) { utiles.brilla(u); for (const { fuego: f } of PASOS) { f.u.uT.value = u.uT.value; f.u.uPx.value = u.uPx.value; } },
+    suelta() { vivo = false; clearTimeout(tareas); raiz.remove(grupo); for (const c of PASOS) { for (const g of c.geo) if (g) g.dispose(); c.fuego.suelta(); if (c.im) c.im.suelta(); } sombras.suelta(); charcos.dispose(); charcoG.dispose(); charcoM.dispose(); pies.dispose(); pieG.dispose(); utiles.suelta(); },
   };
 }

@@ -1,6 +1,7 @@
 // Lo que se cuelga en los balcones. En Semana Santa, colgaduras de damasco con su fleco y palmas atadas a la baranda; en la feria,
-// mantones bordados y tiras de farolillos.
+// mantones bordados y tiras de farolillos; en la coronación, paños azules y blancos con la M de María.
 // Como la Navidad (js/pueblo-navidad.js), son piezas que se añaden al modelo de cada edificio.
+import { PAL, orange } from './pueblo-modelos.js';
 const NO = { noao: true }, ORO = 0xC99A3A, TELAS = [0x7E1626, 0x7E1626, 0x8E2430, 0x4B2573, 0x1F5A3A], PALMA = [0xE2D088, 0xCDB765];
 const suerte = (b, s) => { const e = b.m.elements, k = Math.sin((e[12] + s) * 127.1 + e[13] * 311.7 + e[14] * 74.7) * 43758.5453; return k - Math.floor(k); }; // siempre la misma en el mismo sitio, sin gastar el azar del modelo
 
@@ -37,3 +38,19 @@ export const FERIA = {
 };
 // Y en la romería, solo los mantones en algunos balcones
 export const ROMERIA = { id: 'romeria', balcon(b, w) { if (suerte(b, 9) < 0.6) FERIA.balcon(b, w); } };
+
+// En la coronación, un paño azul o blanco en cada balcón, y la plaza despejada, que es donde se monta el altar (js/pueblo-coronacion.js)
+const PANYO = [[0x2B55A0, 0xF4F0E6], [0xF4F0E6, 0x2B55A0], [0x2B55A0, 0xE6C25E]];
+export const CORONACION = {
+  id: 'coronacion',
+  balcon(b, w) {
+    const s = suerte(b, 9); if (s > 0.92) return; const [c, m] = PANYO[Math.floor(suerte(b, 3) * PANYO.length)], a = Math.min(w * 0.84, 0.32), y1 = 0.128, y0 = -0.05, z = b.lite ? 0.092 : 0.095, q = (x0, x1, a0, a1, col, d) => b.quad([x0, a0, d], [x1, a0, d], [x1, a1, d], [x0, a1, d], col, [0, a0, -1], NO);
+    q(-a / 2, a / 2, y0, y1, c, z); if (b.lite) return; q(-a / 2, a / 2, y0 - 0.011, y0 + 0.004, ORO, z + 0.001); q(-a / 2, a / 2, y1 - 0.012, y1 - 0.007, ORO, z + 0.001); for (const k of [-1, 1]) q(k * a * 0.43 - a * 0.045, k * a * 0.43 + a * 0.045, y0 + 0.004, y1 - 0.012, m, z + 0.0008); // las franjas de los lados
+    const y = 0.032, o = m === 0xE6C25E || c === 0xF4F0E6 ? (c === 0xF4F0E6 ? 0x2B55A0 : ORO) : 0xE6C25E; for (const [x, rz, l] of [[-0.021, 0, 0.044], [0.021, 0, 0.044], [-0.0105, 0.44, 0.048], [0.0105, -0.44, 0.048]]) b.cbox(0.006, l, 0.002, x, y, z + 0.002, o, { ...NO, rz }); // la M
+    b.cbox(0.036, 0.005, 0.002, 0, y + 0.034, z + 0.002, ORO, NO); for (let k = -2; k <= 2; k++) b.cbox(0.0035, 0.014 - Math.abs(k) * 0.002, 0.002, k * 0.008, y + 0.043, z + 0.002, ORO, { ...NO, rz: -k * 0.12 }); // y su corona
+  },
+  plaza(b) {
+    b.plate(1, 1, PAL.piedra, { y: 0.02, n: 8, jit: 0.04, col2: 0xC9B893 }); b.box(0.96, 0.006, 0.96, 0, 0.02, 0, 0xC7B48D, NO); b.plate(0.86, 0.86, 0xD9CBAA, { y: 0.03, n: 6, jit: 0.04 });
+    for (const x of [-0.43, 0.43]) for (const k of [-0.43, 0.43]) { b.box(0.09, 0.012, 0.09, x, 0.03, k, PAL.huerta, NO); b.push(x, 0.03, k); orange(b, 0, 0, 0.72); b.pop(); } for (const [x, k] of [[0, 0.455], [0, -0.455], [0.455, 0], [-0.455, 0]]) { b.push(0, 0.03, 0); b.lamp(x, k, 0.32); b.pop(); }
+  },
+};

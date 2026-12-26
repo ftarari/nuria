@@ -12,7 +12,7 @@ export const ESTILOS = {
   monobajo: [['casco_raya', 'mono_bajo'], 1], monoalto: [['casco_alto', 'mono_alto'], 1], semi: [['semi', 'cola_semi', 'suelta_atras'], 1], rayamedio: [['raya_medio'], 1], ondas: [['ondas'], 1], rayalado: [['lado'], 1], flequillolargo: [['raya_medio', 'flequillo'], 1],
   bobondas: [['bob_ondas'], 1], bobrecto: [['bob_recto'], 1], garcon: [['bob_recto', 'flequillo'], 1], rizos: [['rizos'], 1],
 };
-export const DIBUJOS = ['liso', 'rayas', 'milrayas', 'vichy', 'lunares', 'flores', 'lana', 'marinera', 'topos', 'florones', 'gallo', 'leopardo', 'banda', 'bastones', 'calzon'];
+export const DIBUJOS = ['liso', 'rayas', 'milrayas', 'vichy', 'lunares', 'flores', 'lana', 'marinera', 'topos', 'florones', 'gallo', 'leopardo', 'banda', 'bastones', 'calzon', 'brocado', 'casulla', 'orla'];
 // Prendas que llevan varias piezas. Cada una: [pieza, color, color2, dibujo, brillo], donde 1 y 2 son los colores elegidos, 3 es el segundo si hay dibujo (y, si no, el primero) y 'd' es el dibujo
 const CUERDA = 0xC2A56C, CAREY = 0x4A2412, ORO = 0xD9B45A, HOJA = 0x4E6B3A, SUELA = 0x2A1C14, t = (n, b) => [n, 1, 3, 'd', b], u = (n, b) => [n, 1, 0, 0, b], ROCIERA = [t('falda_volantes_talle'), t('falda_volantes')], HOMBROS = [t('cuerpo_hombros'), t('volante_hombros')];
 export const CONJUNTOS = {
@@ -39,6 +39,7 @@ export const CONJUNTOS = {
   mantoncillo_flecos: [['mantoncillo', 1, 2, 'd'], ['mantoncillo_fleco', 1], ['broche', 2]], cinturon_fino: [u('cinto_fino', 0.2), ['hebilla_fina', ORO, 0, 0, 0.7]], cinturon_ancho: [u('cinto_ancho', 0.2), ['hebilla_ancha', ORO, 0, 0, 0.7]],
   reloj_pulsera: [u('reloj_correa', 0.2), ['reloj', 2, 0, 0, 0.7]], bolso_bandolera: [u('bandolera', 0.2), ['bandolera_correa', 1], ['bandolera_cierre', ORO, 0, 0, 0.7]], bolso_mano: [u('de_mano', 0.3), ['de_mano_cierre', ORO, 0, 0, 0.7]], cesta_mimbre: [['cesta', 1, 0x8A6A3A, 'milrayas']], gorro_noel: [], mochila: [['mochila', 1], ['mochila_correas', 2]],
   abanico: [['abanico', 1, 2, 'd'], ['abanico_varillas', CAREY, 0, 0, 0.4]],
+  regia: [t('sayo'), t('tunica'), ['cingulo', ORO, 0x9A7420, 'milrayas', 0.4]], // la de los Reyes Magos y su séquito: de tela bordada
   habito: [['sayo', 1], ['tunica', 1], ['cingulo', 2]], // el de los nazarenos, con el cíngulo de su color
 };
 const SOMBREROS = /gorra|boina|fedora|cordobes|^gorro_|^pamela|^paja/, TAPAN = /^panuelo$|capirote/; // con esto no se ve el pelo
@@ -77,7 +78,7 @@ export function arma(f) {
 }
 const colorPelo = (f) => hex(typeof f.pelo[1] === 'string' ? PELOS[f.pelo[1]] : f.pelo[1]), tonoDe = (f) => TONOS[f.tono || 'clara'] || f.tono;
 // Los colores con los que se ve de lejos: piel, pelo, lo de arriba, lo de abajo y el calzado; y si lleva falda y cuánto pelo
-const MEZCLA = [0, 0.5, 0.38, 0.5, 0.18, 0.16, 0.45, 0.5, 0.26, 0.34, 0.5, 0.3, 0.25, 0.5, 0], FUERA = /chaque|traje_chaq|rebeca|jersey|manton$|^capa$|abrigo|gabardina|americana_f|punto_largo|torera|plumas$|poncho/, ENTERO = /vestido|^flamenca|traje_flamenca|tunica|habito|^novia|pichi/, ARRIBA = /blusa|camis|remetida|chaleco|tirantes|peto|cuerpo_|manga_larga|cuello_alto|^mono_/, ABAJO = /vaquero|traje_pant|corto_|calzon|falda|peto|^mono_|^ancho$|acampanado|pirata|mallas|bermudas/, GORRO = /gorra|boina|fedora|cordobes|panuelo$|capirote|mantilla|^pamela|^paja|^gorro_|^velo$/, CALZADO = /zapat|mocasin|bailarinas|hebilla|tacon|sandalias|alpargatas|botines|botas|camperas/, LARGA = /tunica|habito|falda_(larga|rociera|raso)|vestido_(volantes|noche|gala|playa)|^novia|^flamenca|traje_flamenca/;
+const MEZCLA = [0, 0.5, 0.38, 0.5, 0.18, 0.16, 0.45, 0.5, 0.26, 0.34, 0.5, 0.3, 0.25, 0.5, 0, 0.34, 0.24, 0.2], FUERA = /chaque|traje_chaq|rebeca|jersey|manton$|^capa$|abrigo|gabardina|americana_f|punto_largo|torera|plumas$|poncho/, ENTERO = /vestido|^flamenca|traje_flamenca|tunica|regia|habito|^novia|pichi/, ARRIBA = /blusa|camis|remetida|chaleco|tirantes|peto|cuerpo_|manga_larga|cuello_alto|^mono_/, ABAJO = /vaquero|traje_pant|corto_|calzon|falda|peto|^mono_|^ancho$|acampanado|pirata|mallas|bermudas/, GORRO = /gorra|boina|fedora|cordobes|panuelo$|capirote|mantilla|^pamela|^paja|^gorro_|^velo$/, CALZADO = /zapat|mocasin|bailarinas|hebilla|tacon|sandalias|alpargatas|botines|botas|camperas/, LARGA = /tunica|regia|habito|falda_(larga|rociera|raso)|vestido_(volantes|noche|gala|playa)|^novia|^flamenca|traje_flamenca/;
 export function deLejos(f) {
   const c = (r) => { if (!r) return [150, 146, 138]; const a = hex(r[1]), b = r[2] == null ? a : hex(r[2]), k = r[3] ? MEZCLA[Math.max(0, DIBUJOS.indexOf(r[3] === 'marinera' ? 'rayas' : r[3]))] : 0; return a.map((x, i) => Math.round(x + (b[i] - x) * k)); };
   const de = (re) => f.ropa.filter((r) => re.test(r[0])), medias = de(/^medias$/)[0], en = de(ENTERO)[0], arr = de(FUERA)[0] || en || de(ARRIBA)[0], aba = en || de(ABAJO)[0], piel = [244, 208, 186].map((x, i) => Math.round((x * tonoDe(f)[i]) / 255));

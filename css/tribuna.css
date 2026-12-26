@@ -1,0 +1,29 @@
+/* Ver de cerca el desfile de una fiesta (js/tribuna.js) */
+.pv-tribuna>:not(.pv-stage):not(.tb){visibility:hidden}
+.tb{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;justify-content:space-between;color:#FBF4E4;pointer-events:none;animation:tb-ve .3s ease-out both}
+@keyframes tb-ve{from{opacity:0}}
+.tb[hidden],.tb [hidden]{display:none!important}
+.tb button{color:inherit;border:0;font:inherit;pointer-events:auto;cursor:pointer}
+.tb svg{width:24px;height:24px}
+.tb-alto{display:flex;align-items:center;gap:10px;padding:calc(10px + var(--safe-t,0px)) max(12px,env(safe-area-inset-right)) 26px max(12px,env(safe-area-inset-left));background:linear-gradient(180deg,rgb(11 15 28 / .62),rgb(11 15 28 / 0))}
+.tb-alto h2{flex:1;min-width:0;margin:0;font:600 1.2rem/1.2 var(--serif);text-shadow:0 1px 8px rgb(0 0 0 / .6);text-wrap:balance}
+.tb-b{flex:none;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%;background:rgb(16 22 40 / .62);transition:transform .1s}
+.tb-mandos .tb-b{background:rgb(255 255 255 / .16)}
+.tb-b:active,.tb-llama:active{transform:scale(.95)}
+.tb-solo{display:flex;align-items:center;gap:7px;height:44px;padding:0 15px 0 12px;border-radius:99px;background:rgb(16 22 40 / .62);font-weight:650}
+.tb-solo.on{background:#F0C95F;color:#33130F}
+.tb-pie{display:grid;justify-items:center;gap:12px;padding:52px max(14px,env(safe-area-inset-right)) calc(14px + var(--safe-b,0px)) max(14px,env(safe-area-inset-left));background:linear-gradient(0deg,rgb(11 15 28 / .84) 46%,rgb(11 15 28 / 0))}
+.tb-quien{display:grid;gap:3px;max-width:560px;text-align:center;text-shadow:0 1px 8px rgb(0 0 0 / .55)}
+.tb-quien b{font:600 clamp(1.4rem,5vmin,1.9rem)/1.15 var(--serif)}
+.tb-quien span{font-size:1.04rem;font-weight:550;line-height:1.35;color:rgb(251 244 228 / .88);text-wrap:balance}
+.tb-llama{display:flex;align-items:center;gap:9px;height:52px;padding:0 24px 0 18px;border-radius:99px;background:#F0C95F;color:#33130F!important;font-weight:700!important;font-size:1.08rem!important;box-shadow:0 8px 22px rgb(0 0 0 / .34);transition:transform .1s}
+.tb-mandos{display:flex;align-items:center;gap:8px;width:min(100%,680px)}
+.tb-chips{position:relative;flex:1;min-width:0;display:flex;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:3px 2px;-webkit-mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent);mask:linear-gradient(90deg,transparent,#000 14px calc(100% - 14px),transparent)}
+.tb-chips::-webkit-scrollbar{display:none}
+.tb-chips button{flex:none;min-height:44px;padding:0 15px;border-radius:99px;background:rgb(255 255 255 / .14);font-weight:600;white-space:nowrap;touch-action:pan-x}
+.tb-chips button:first-child{margin-left:10px}.tb-chips button:last-child{margin-right:10px}
+.tb-chips button.on{background:#FBF4E4;color:#1B2236}
+.tb button:focus-visible{outline:3px solid #F0C95F;outline-offset:2px}
+@media (max-width:480px){.tb-alto h2{font-size:1.1rem}}
+@media (max-height:480px){.tb-pie{grid-template-columns:1fr auto;gap:8px 16px;padding-top:34px;align-items:center}.tb-quien{text-align:left;justify-self:start}.tb-mandos{grid-column:1/-1;width:100%}.tb-quien b{font-size:1.25rem}.tb-quien span{font-size:.95rem}.tb-llama{height:46px}}
+@media (prefers-reduced-motion:reduce){.tb{animation:none}}

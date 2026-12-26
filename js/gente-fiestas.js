@@ -21,22 +21,39 @@ export const ELENCO = {
 };
 
 // ---------------- La cabalgata ----------------
-// c: en qué carroza va, de la primera (la Estrella) a la última · x, y, z: dónde, en ella · pie: va andando, a z de su centro ·
-// rey: cuál de los tres. Los pajes van con túnica y capa del color de su rey
-const rey = (k, c, nombre, f) => ({ k, c, rey: c, x: 0, y: 0.113, z: -0.146, a: 0, sienta: 1, postura: c === 2 ? 'sentada_b' : 'sentada_a', n: 700 + c, v: { nombre, anda: 'normal', quieta: 'neutra', f: { hombre: H, ojos: 0, cejas: 1, cara: { sonrisa: 0.5 }, ...f } } });
-const PAJES = [[0xE6ECF6, 0x5F86C4], [0xE8DDC2, 0x2B4C9B], [0xE8DDC2, 0x1E6B47], [0xF0D9A8, 0x7E1F45]], paje = (k, c, n, x, z, mas) => { const v = vecino(n), [a, b] = PAJES[c]; return { k, c, x, z, n, v: { ...v, quieta: 'neutra', f: { ...v.f, barba: v.f.edad < 0.5 ? 0 : v.f.barba, ropa: [['tunica', a], ['capa', b], ['zapato', 0x4A3022]] } }, ...mas }; };
+// c: en qué carroza va, de la primera (la Estrella) a la última · x, y, z: dónde, en ella · pie: va andando, a z de su centro · d: va andando delante o
+// detrás de todas, a esa distancia de quien abre · rey: cuál de los tres · tocado, armino, lleva: de js/pueblo-galas.js, con sus colores · min: desde qué calidad sale
+const HILO = 0xD9B45A, BOTA = 0x3A2418, MARFIL = 0xF4F1E8, BRAZOS = (a, b, c) => [-1, 1].flatMap((s) => { const l = s > 0 ? '_l' : '_r', k = (v) => [v[0] * s, v[1], v[2]]; return [['upperarm' + l, ...k(a)], ['lowerarm' + l, ...k(b), s * 0.6], ['hand' + l, ...k(c), s]]; });
+const OFRECE = [['upperarm_l', 0.3, -0.86, 0.36], ['lowerarm_l', -0.42, 0.14, 0.9, 0.5], ['hand_l', -0.2, 0.05, 1, 1.5]], EMPUJA = BRAZOS([0.1, -0.72, 0.62], [0.02, -0.12, 1], [0, 0.1, 1]), RONZAL = [['upperarm_r', -0.4, -0.8, -0.3], ['lowerarm_r', -0.25, 0.35, 0.2, -0.6], ['hand_r', -0.1, 0.6, -0.3, -0.6]];
+const rey = (k, c, nombre, lleva, regalo, f) => ({ k, c, rey: c, x: 0, y: 0.1738, z: -0.1575, a: 0, prima: 1, sienta: 1, postura: c === 2 ? 'sentada_b' : 'sentada_a', n: 700 + c, tocado: [k], armino: 1, lleva, fuerza: OFRECE, callado: regalo, v: { nombre, anda: 'normal', quieta: 'neutra', f: { hombre: H, ojos: 0, cejas: 1, cara: { sonrisa: 0.6 }, ...f } } });
+// Los pajes van de brocado, con los colores de su rey: [la tela, el dibujo y el gorro, el adorno, qué gorro]
+const PAJES = [[0xE6ECF6, 0x4F78BC, 0xE3C15A, 'gorra'], [0xEFE6D0, 0x2B4C9B, 0xE3C15A, 'gorra'], [0xEFE6D0, 0x1E6B47, 0xE3C15A, 'gorra'], [0xF0D9A8, 0x7E1F45, 0xE08A3A, 'turbante']];
+const vestido = (n, c, ropa, nombre = 'Paje') => { const v = vecino(n), [a, b, o] = PAJES[c]; return { ...v, nombre, quieta: 'neutra', f: { ...v.f, pelo: PAJES[c][3] === 'turbante' || v.f.pelo[0] === 'mono' ? ['corto', v.f.pelo[1]] : v.f.pelo, barba: v.f.edad < 0.5 ? 0 : v.f.barba, ropa: ropa(a, b, o) } }; }, tocadoDe = (c) => [PAJES[c][3], PAJES[c][1], PAJES[c][2]];
+const paje = (k, c, n, x, z, mas = {}) => ({ k, c, x, z, n, tocado: tocadoDe(c), min: 1, callado: mas.pie ? 'acompaña a los Reyes.' : 'tira caramelos desde la carroza.', v: vestido(n, c, (a, b, o) => (mas.pie ? [['regia', b, o, 'orla'], ['zapato', BOTA]] : [['regia', a, b, 'brocado'], ['zapato', BOTA]])), ...mas });
 // Los primeros números de vecino, desde uno dado, que son niños (o que no lo son)
 const busca = (de, cuantos, nino) => { const L = []; for (let n = de; L.length < cuantos; n++) if (vecino(n).f.edad < 0.5 === nino) L.push(n); return L; };
-const NENES = busca(800, 8, true), GRANDES = busca(900, 8, false);
+const NENES = busca(800, 16, true), GRANDES = busca(900, 26, false), LIBREA = (c) => (a, b, o) => [['jersey_m', c ? b : 0x9A1C28, o, 'brocado'], ['traje_pant', c ? MARFIL : 0x2B2A35], ['botas', BOTA]];
 export const SEQUITO = [
-  rey('melchor', 1, 'Melchor', { edad: 1.9, peso: 0.2, tono: 'clara', pelo: ['larga', 'blanco'], barba: 1, ropa: [['tunica', 0xEADFC4], ['capa', 0x2B4C9B], ['zapato', 0x4A3022]] }),
-  rey('gaspar', 2, 'Gaspar', { edad: 1.35, tono: 'trigo', pelo: ['larga', 'castano'], barba: 1, ropa: [['tunica', 0xDDB95E], ['capa', 0x1E6B47], ['zapato', 0x4A3022]] }),
-  rey('baltasar', 3, 'Baltasar', { edad: 1.3, tono: 'oscura', pelo: ['rapado', 'negro'], barba: 0.5, ropa: [['tunica', 0xE39A44], ['capa', 0x7E1F45], ['zapato', 0x4A3022]] }),
-  ...NENES.map((n, i) => { const lado = i % 2 ? 1 : -1; return paje(`n${i}`, i >> 1, n, lado * 0.076, i % 2 ? 0.19 : 0.02, { y: 0.084, a: lado * 1.25 }); }),
-  ...GRANDES.map((n, i) => { const lado = i % 2 ? 1 : -1, c = Math.max(0, (i >> 1) - 1); return paje(`a${i}`, c, n, lado * 0.075, i < 2 ? 0.43 : -0.49, { pie: 1 }); }),
+  rey('melchor', 1, 'Melchor', 'oro', 'lleva el oro para el Niño.', { edad: 1.9, peso: 0.2, tono: 'clara', ojos: 4, pelo: ['larga', 'blanco'], barba: 1, ropa: [['regia', 0xEADFC4, HILO, 'brocado'], ['capa', 0x2B4C9B, HILO, 'orla'], ['zapato', BOTA]] }),
+  rey('gaspar', 2, 'Gaspar', 'incienso', 'lleva el incienso para el Niño.', { edad: 1.35, tono: 'trigo', ojos: 2, pelo: ['larga', 'castano'], barba: 1, ropa: [['regia', 0xE7C56A, 0x8E1F28, 'brocado'], ['capa', 0x1E6B47, HILO, 'orla'], ['zapato', BOTA]] }),
+  rey('baltasar', 3, 'Baltasar', 'mirra', 'lleva la mirra para el Niño.', { edad: 1.3, tono: 'oscura', pelo: ['rapado', 'negro'], barba: 0.5, ropa: [['regia', 0xE39A44, 0x7E1F45, 'brocado'], ['capa', 0x7E1F45, HILO, 'orla'], ['zapato', BOTA]] }),
+  ...NENES.map((n, i) => { const lado = i % 2 ? 1 : -1, c = (i >> 1) % 4, f = i > 7; return paje(`n${i}`, c, n, lado * (f ? 0.082 : 0.087), f ? 0.152 : 0.06, { y: 0.1055, a: lado * (f ? 1.05 : 1.4), desde: f ? 3 : 0 }); }),
+  ...GRANDES.slice(0, 8).map((n, i) => { const lado = i % 2 ? 1 : -1, c = Math.max(0, (i >> 1) - 1); return paje(`a${i}`, c, n, lado * 0.075, i < 2 ? 0.43 : -0.49, { pie: 1 }); }),
 ];
+// Los que van delante de las carrozas y los que las cierran, con lo que ocupa cada tramo. largo: false, cuando la vuelta es corta y no caben los camellos
+export const CAMELLOS = [[0xC79A62, 0x2B4C9B], [0xB98550, 0x1E6B47], [0xD9B27C, 0x7E1F45]];
+export function cortejo(nivel, largo) {
+  const L = [], g = (i) => GRANDES[8 + i], va = (k, d, x, n, c, ropa, mas) => L.push({ k, d, x, n, pie: 1, v: vestido(n, c, ropa, mas.nombre), ...mas }); let d = 0;
+  for (let f = 0; f < (nivel > 2 && largo ? 2 : 1); f++) { for (const s of [-1, 1]) va(`h${f}${s}`, d, s * 0.072, g(f * 2 + (s > 0 ? 1 : 0)), 1, LIBREA(f), { nombre: 'Heraldo', tocado: ['gorra', f ? 0x2B4C9B : 0x9A1C28, 0xE3C15A], pies: ['trompeta', f ? 0x9A1C28 : 0x2B4C9B], fuerza: LLEVA.corneta, brazo: 1.5, callado: 'anuncia que llegan los Reyes Magos.' }); d += 0.17; }
+  d += 0.17; const cartero = d; L.push({ k: 'cartero', d, x: 0, pie: 1, n: 704, prima: 1, saluda: 1, tocado: ['chambergo', 0x9A1C28, HILO], lleva: 'carta', fuerza: [['upperarm_l', 0.4, -0.7, 0.5], ['lowerarm_l', -0.1, 0.75, 0.6, 0.6], ['hand_l', -0.1, 0.9, 0.3, 1]], callado: 'va recogiendo las últimas cartas.', v: { nombre: 'Cartero Real', anda: 'normal', quieta: 'neutra', f: { hombre: H, edad: 1.6, peso: 0.3, tono: 'clara', ojos: 0, pelo: ['corto', 'blanco'], barba: 0.7, cejas: 1, cara: { sonrisa: 0.7 }, ropa: [['camisa_m', MARFIL], ['traje_pant', 0x2B2A35], ['abrigo_largo', 0x9A1C28, HILO], ['bufanda', MARFIL, 0x17161A, 'topos'], ['botas', 0x2A1C14], ['bandolera', 0x6B4326]] } } });
+  d += 0.24; const buzon = d; va('buzon', d, 0, g(4), 1, (a, b, o) => [['regia', b, o, 'orla'], ['zapato', BOTA]], { nombre: 'Paje', tocado: tocadoDe(1), pies: ['buzon'], ruedas: 1, fuerza: EMPUJA, brazo: 0.7, callado: 'lleva el buzón de los Reyes, lleno de cartas.' }); d += 0.3;
+  const camellos = []; if (largo) for (let i = 0; i < 3; i++) { va(`g${i}`, d, 0.088, g(5 + i), i + 1, (a, b, o) => [['regia', a, b, 'brocado'], ['zapato', BOTA]], { nombre: 'Camellero', tocado: tocadoDe(i + 1), fuerza: RONZAL, callado: `lleva el camello de ${['Melchor', 'Gaspar', 'Baltasar'][i]}, cargado de regalos.` }); camellos.push(d + 0.21); d += 0.46; }
+  return { gente: L, cartero, buzon, camellos, carrozas: d + 0.42 + (largo ? 0 : 0.06) };
+}
+// La banda que la cierra, a partir de d: los tambores y, detrás, las trompetas
+export const cierre = (nivel, d) => { const L = [], f = nivel > 2 ? 4 : 3; for (let j = 0; j < (nivel > 1 ? 2 : 1); j++) for (let k = 0; k < f; k++) { const n = GRANDES[16 + j * 4 + k]; L.push({ k: `t${j}${k}`, d: d + j * 0.125, x: (k - (f - 1) / 2) * 0.066, n, pie: 1, tocado: ['gorra', j ? 0x1E6B47 : 0x7E1F45, 0xE3C15A], pies: [j ? 'corneta' : 'tambor'], fuerza: j ? LLEVA.corneta : LLEVA.tambor, brazo: j ? 1.5 : 0.75, callado: 'toca en la banda de la cabalgata.', v: vestido(n, 1, () => [['jersey_m', j ? 0x1E6B47 : 0x7E1F45, 0xE3C15A, 'brocado'], ['traje_pant', MARFIL], ['botas', BOTA]], 'Músico') }); } return L; };
 // Los que salen a la calle a verla: niños y mayores, abrigados
-const MIRONES = []; export const publico = (i) => { if (!MIRONES.length) { const a = busca(1000, 6, true), b = busca(1100, 9, false); for (let k = 0; k < 15; k++) MIRONES.push(k % 5 === 1 || k % 5 === 3 ? a.shift() : b.shift()); } const n = MIRONES[i % 15]; return { n, v: { ...abriga(vecino(n), n), quieta: i % 2 ? 'neutra' : vecino(n).quieta } }; };
+const MIRONES = []; export const publico = (i) => { if (!MIRONES.length) { const a = busca(1000, 11, true), b = busca(1100, 11, false); for (let k = 0; k < 22; k++) MIRONES.push(k % 2 ? a.shift() : b.shift()); } const n = MIRONES[i % 22]; return { n, v: { ...abriga(vecino(n), n), quieta: i % 2 ? 'neutra' : vecino(n).quieta } }; };
 
 // ---------------- La Semana Santa ----------------
 // Hacia dónde llevan los brazos (js/gente-andares.js): el cirio, al cuadril; las varas largas, con las dos manos; el tambor y la corneta

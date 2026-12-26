@@ -6,18 +6,20 @@ const PASO = 0.025, lim = (x, a, b) => (x < a ? a : x > b ? b : x); // PASO: uni
 let viene = [], lejos, rama, cola;
 const cabe = (red, i) => red.calle(i) && (!red.via(i) || (red.via(i).T.area ? red.ancho(i) : red.via(i).T.f > 2)); // por un callejón no pasa un desfile
 // Desde un punto de la red (js/pueblo-red.js), los demás por orden de cercanía. rama: por cuál de sus vecinos se llega
-function extiende(red, a) {
+function extiende(red, a, pasa) {
   if (viene.length < red.total) [viene, lejos, rama, cola] = [0, 0, 0, 0].map(() => new Int32Array(red.total + 200)); viene.fill(-1); let q = 0, n = 0; cola[n++] = a; viene[a] = a; lejos[a] = 0; rama[a] = -1;
-  while (q < n) { const c = cola[q++]; for (const j of red.vec(c)) { if (viene[j] >= 0 || !cabe(red, j)) continue; viene[j] = c; lejos[j] = lejos[c] + 1; rama[j] = c === a ? j : rama[c]; cola[n++] = j; } }
+  while (q < n) { const c = cola[q++]; for (const j of red.vec(c)) { if (viene[j] >= 0 || !pasa(j)) continue; viene[j] = c; lejos[j] = lejos[c] + 1; rama[j] = c === a ? j : rama[c]; cola[n++] = j; } }
   return n;
 }
 const vuelve = (i, a) => { const L = [i]; while (i !== a) L.push((i = viene[i])); return L; }; // de i hasta a
-// Los puntos por los que pasa y si da la vuelta entera. Prefiere una vuelta de unas 56 que pase por delante del belén
-export function camino(red, x0, z0) {
-  const { X, Z } = red, cerca = red.entorno(x0, z0, 7).filter((i) => cabe(red, i)).map((i) => [Math.hypot(X(i) - x0, Z(i) - z0) / CELL, i]);
+// Los puntos por los que pasa y si da la vuelta entera. Prefiere una vuelta de unas 56 que pase por delante del belén. libre(x, z): false donde hay
+// algo por medio (el belén, en una plaza dibujada a mano). Si así no hay por dónde, pasa igual
+export function camino(red, x0, z0, libre = null) { return (libre && busca(red, x0, z0, libre)) || busca(red, x0, z0, null); }
+function busca(red, x0, z0, libre) {
+  const { X, Z } = red, pasa = (i) => cabe(red, i) && (!libre || libre(X(i), Z(i))), cerca = red.entorno(x0, z0, 7).filter(pasa).map((i) => [Math.hypot(X(i) - x0, Z(i) - z0) / CELL, i]);
   cerca.sort((a, b) => a[0] - b[0]); let m = null, linea = null;
   for (const [d, a] of cerca.slice(0, 14)) {
-    const n = extiende(red, a);
+    const n = extiende(red, a, pasa);
     for (let k = 0; k < n; k++) { const i = cola[k]; for (const j of red.vec(i)) { // las dos ramas que se juntan en i cierran una vuelta
       if (j < i || viene[j] < 0 || viene[i] === j || viene[j] === i || rama[i] === rama[j] || i === a || j === a) continue;
       const largo = lejos[i] + lejos[j] + 1; if (largo < 26 || largo > 100) continue; const pega = Math.abs(largo - 56) * 0.5 + d * 2.2; if (m && pega >= m.pega) continue;

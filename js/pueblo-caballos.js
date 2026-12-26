@@ -1,4 +1,4 @@
-// Los caballos de la feria y de la romería, y los bueyes de las carretas. Los de una clase se dibujan juntos: el paso, la cabeza y la
+// Los caballos de la feria y de la romería, los bueyes de las carretas y los camellos de la cabalgata. Los de una clase se dibujan juntos: el paso, la cabeza y la
 // cola los mueve el programa de la gráfica, y cada uno lleva su capa. Las medidas van en metros, con el morro hacia +z.
 import * as THREE from './lib/three.min.js';
 import { crearManchas } from './gente-lejos.js';
@@ -75,6 +75,36 @@ function buey(fino) {
   return t.acaba();
 }
 
+// Un dromedario de los Reyes, con su manta (del color de las crines), los cofres y los regalos
+function camello(fino) {
+  const t = taller(fino), capa = { de: CAPA }, tela = { de: CRIN }, D = 0xD9A933, ROJO = 0xA3202B;
+  t.piel([[1.52, -0.8, 0.05, 0.08], [1.52, -0.74, 0.16, 0.2], [1.52, -0.56, 0.235, 0.29], [1.52, -0.3, 0.28, 0.36], [1.52, 0, 0.3, 0.4], [1.5, 0.3, 0.285, 0.41], [1.49, 0.54, 0.235, 0.37], [1.51, 0.73, 0.16, 0.26], [1.52, 0.82, 0.05, 0.08]], B, capa).bola(0.3, B, 0, 1.96, -0.06, { ...capa, sx: 0.72, sy: 1.08, sz: 1.12 });
+  const h = { parte: 3, eje: [1.6, 0.62] }, H = { ...capa, ...h };
+  t.piel([[1.56, 0.56, 0.17, 0.31, 0.2], [1.47, 0.8, 0.14, 0.245, 0.1], [1.47, 0.98, 0.122, 0.2, -0.4], [1.58, 1.14, 0.104, 0.16, -0.9], [1.8, 1.27, 0.09, 0.132, -1.2], [2.04, 1.34, 0.08, 0.116, -1.38], [2.24, 1.37, 0.07, 0.1, -1.25]], B, H).piel([[2.3, 1.29, 0.045, 0.055, 0.1], [2.315, 1.37, 0.085, 0.105, 0.12], [2.29, 1.5, 0.083, 0.1, 0.2], [2.235, 1.64, 0.062, 0.078, 0.26], [2.195, 1.76, 0.06, 0.07, 0.26], [2.175, 1.82, 0.032, 0.036, 0.26]], B, H).bola(0.045, 0x6B4A38, 0, 2.185, 1.805, { ...h, sx: 1.05, sy: 0.72 });
+  if (fino) for (let i = 0; i < 7; i++) t.bola(0.05, B, 0, 1.44 + i * 0.03, 0.98 + i * 0.035, { ...H, sx: 0.8, sy: 1.6, tono: 0.8 }); // la papada, de pelo más largo
+  for (const s of [-1, 1]) {
+    t.bola(0.045, B, s * 0.085, 2.405, 1.325, { ...H, sx: 0.55, sy: 1.15, sz: 0.5, rz: s * -0.5 }); if (fino) t.bola(0.02, 0x17120F, s * 0.078, 2.325, 1.475, h).bola(0.03, B, s * 0.07, 2.352, 1.47, { ...H, sy: 0.4, tono: 0.8 });
+    for (const d of [1, -1]) { // los camellos mueven a la vez las dos patas del mismo lado
+      const X = s * 0.15, fase = (s > 0 ? 0 : 0.5) + (d > 0 ? 0.12 : 0), eje = d > 0 ? [1.42, 0.48] : [1.46, -0.5], codo = d > 0 ? [0.76, 0.49] : [0.82, -0.66], a = { ...capa, parte: 1, fase, eje, codo }, b = { ...a, parte: 4 };
+      if (d > 0) t.piel([[1.5, 0.47, 0.095, 0.17, PI / 2], [1.24, 0.48, 0.09, 0.13, PI / 2], [0.98, 0.49, 0.06, 0.074, PI / 2], [0.82, 0.49, 0.06, 0.07, PI / 2], [0.74, 0.49, 0.056, 0.062, PI / 2]], B, a, X).piel([[0.79, 0.49, 0.055, 0.06, PI / 2], [0.66, 0.485, 0.042, 0.046, PI / 2], [0.32, 0.48, 0.036, 0.042, PI / 2], [0.14, 0.485, 0.046, 0.052, PI / 2], [0.06, 0.5, 0.06, 0.075, PI / 2]], B, b, X);
+      else t.piel([[1.58, -0.48, 0.115, 0.25, PI / 2], [1.3, -0.53, 0.11, 0.18, PI / 2], [1.04, -0.62, 0.066, 0.092, PI / 2], [0.88, -0.67, 0.053, 0.066, PI / 2], [0.8, -0.68, 0.05, 0.062, PI / 2]], B, a, X).piel([[0.85, -0.675, 0.05, 0.062, PI / 2], [0.66, -0.665, 0.039, 0.045, PI / 2], [0.32, -0.63, 0.035, 0.04, PI / 2], [0.14, -0.61, 0.046, 0.052, PI / 2], [0.06, -0.59, 0.058, 0.072, PI / 2]], B, b, X);
+      t.bola(0.085, 0x8A6A48, X, 0.035, d > 0 ? 0.53 : -0.56, { ...b, de: FIJO, sx: 0.86, sy: 0.42, sz: 1.2 });
+    }
+  }
+  t.piel([[1.6, -0.78, 0.03, 0.03, -0.5], [1.5, -0.86, 0.026, 0.026, PI / 2], [1.1, -0.88, 0.02, 0.02, PI / 2]], B, { ...capa, parte: 2, eje: [1.58, -0.78] }).bola(0.045, 0x5A3E28, 0, 1.02, -0.88, { parte: 2, eje: [1.58, -0.78], sy: 2.4 });
+  // La manta, que baja por los dos lados, con su cenefa y sus borlas
+  const S = fino ? 20 : 10, arco = (r, l, z, de, col) => t.pon(new THREE.CylinderGeometry(r, r, l, S, 1, true, -1.72, 3.44), col, 0, 1.5, z, { rx: PI / 2, ry: PI, sz: 1.32, ...de });
+  arco(0.335, 1.0, -0.06, tela, B); for (const z of [-0.545, 0.425]) arco(0.341, 0.055, z, {}, D); t.bola(0.325, B, 0, 1.975, -0.06, { ...tela, sx: 0.76, sy: 1.1, sz: 1.14, tono: 0.92 });
+  for (const s of [-1, 1]) { t.caja(0.02, 0.34, 1.0, B, s * 0.338, 1.31, -0.06, { ...tela, rz: s * 0.04 }).caja(0.026, 0.05, 1.01, D, s * 0.346, 1.155, -0.06, { rz: s * 0.04 }); if (fino) { for (let i = 0; i < 11; i++) t.bola(0.02, i % 2 ? D : ROJO, s * 0.348, 1.105, -0.53 + i * 0.094, { sy: 2 }); for (let i = 0; i < 3; i++) t.bola(0.055, D, s * 0.35, 1.32, -0.4 + i * 0.34, { sx: 0.25, rx: PI / 4 }).bola(0.026, ROJO, s * 0.36, 1.32, -0.4 + i * 0.34, { sx: 0.4 }); } }
+  // Un cofre y un regalo a cada lado, y las alfombras enrolladas arriba
+  const regalo = (x, y, z, w, col, lazo, ry) => { t.caja(w, w * 0.9, w, col, x, y, z, { ry }).caja(w * 0.2, w * 0.92, w * 1.03, lazo, x, y, z, { ry }).caja(w * 1.03, w * 0.92, w * 0.2, lazo, x, y, z, { ry }); if (fino) for (const s of [-1, 1]) t.bola(w * 0.17, lazo, x + s * w * 0.15 * Math.cos(ry), y + w * 0.53, z - s * w * 0.15 * Math.sin(ry), { sy: 0.7, sz: 0.6 }); };
+  for (const s of [-1, 1]) { const z = s * 0.02 - 0.3; t.caja(0.2, 0.23, 0.36, 0x6B3A1E, s * 0.46, 1.5, z).pon(new THREE.CylinderGeometry(0.1, 0.1, 0.36, fino ? 12 : 6), 0x7A4524, s * 0.46, 1.615, z, { rx: PI / 2 }); for (const q of [-0.12, 0.12]) t.caja(0.212, 0.24, 0.03, D, s * 0.46, 1.5, z + q).pon(new THREE.CylinderGeometry(0.105, 0.105, 0.03, fino ? 12 : 6), D, s * 0.46, 1.615, z + q, { rx: PI / 2 }); regalo(s * 0.47, 1.5, 0.18, 0.25, s > 0 ? 0xC23A3A : 0x2F6FA8, s > 0 ? 0xF1E6CF : 0xE0B040, s * 0.12); regalo(s * 0.45, 1.71, 0.17, 0.16, s > 0 ? 0x3B8A5A : 0x8A4FA0, s > 0 ? 0xE0B040 : 0xF1E6CF, s * -0.4); }
+  for (const [z, y, c] of [[0.26, 2.0, 0x8E2A34], [0.36, 1.97, 0x2F4A86], [0.31, 2.09, 0xD9A933]]) t.pon(new THREE.CylinderGeometry(0.06, 0.06, 0.7, fino ? 10 : 6), c, 0, y, z, { rz: PI / 2 }); regalo(0, 2.1, -0.47, 0.2, 0xD9698A, 0xF1E6CF, 0.3);
+  // La cabezada, el collar con su campanilla y el ronzal, que cuelga
+  if (fino) { t.pon(new THREE.TorusGeometry(0.078, 0.011, 5, 14), ROJO, 0, 2.225, 1.665, { ...h, rx: 0.26, sy: 1.18 }).pon(new THREE.TorusGeometry(0.098, 0.011, 5, 14), ROJO, 0, 2.3, 1.42, { ...h, rx: 0.1, sy: 1.14 }).pon(new THREE.TorusGeometry(0.125, 0.026, 6, 16), D, 0, 1.68, 1.2, { ...h, rx: PI / 2 - 1.05, sy: 1.3 }).bola(0.05, 0xF0CC62, 0, 1.5, 1.33, h); for (const s of [-1, 1]) { t.caja(0.012, 0.028, 0.26, ROJO, s * 0.084, 2.262, 1.55, { ...h, rx: 0.3 }).bola(0.022, D, s * 0.095, 2.3, 1.42, h); for (let i = 0; i < 3; i++) t.bola(0.02, i % 2 ? D : ROJO, s * 0.1, 2.22 - i * 0.045, 1.42, { ...h, sy: 1.5 }); } for (let i = 0; i < 26; i++) { const u = i / 25; t.bola(0.013, 0x7A4A2A, 0.05 * u, 2.14 - Math.sin(u * PI) * 0.34 - u * 0.42, 1.7 - u * 0.52, { ...h, sy: 2.6, rx: 0.9 - u * 0.9 }); } }
+  return t.acaba();
+}
+
 const VERT = /* glsl */`
 attribute vec4 pz; attribute vec3 pk; attribute vec3 iMov; attribute vec3 iCap; attribute vec3 iCrin; varying vec3 vTi;
 vec2 rota( vec2 p, float a ) { float c = cos( a ), s = sin( a ); return vec2( p.x * c - p.y * s, p.x * s + p.y * c ); }`;
@@ -91,7 +121,7 @@ const MUEVE = /* glsl */`
 // Capas y crines. Los de aquí: tordos, castaños, alazanes y negros
 export const CAPAS = [[0xE4E1DA, 0xC9C5BC], [0x6E3B1E, 0x1B1512], [0x2A2320, 0x14100F], [0x9A5427, 0xB98352], [0xB9B4AC, 0x55504B], [0x4A2817, 0x17110E]], BUEYES = [[0xB9713A, 0xB9713A], [0x9C5A2C, 0x9C5A2C]];
 export const SILLA = 1.5; // a qué altura queda la cadera de quien monta
-const HACE = { caballo: (f) => caballo(f, true), suelto: (f) => caballo(f, false), buey }, SOMBRA = { caballo: [0.52, 1.25], suelto: [0.52, 1.25], buey: [0.6, 1.4] };
+const HACE = { caballo: (f) => caballo(f, true), suelto: (f) => caballo(f, false), buey, camello }, SOMBRA = { caballo: [0.52, 1.25], suelto: [0.52, 1.25], buey: [0.6, 1.4], camello: [0.66, 1.4] };
 // grupo: dónde se cuelgan, en metros · cupo: cuántos de cada clase
 export function crearCuadra(grupo, clases, cupo) {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), c = new THREE.Color(); mat.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + VERT).replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>' + GIRA).replace('#include <begin_vertex>', '#include <begin_vertex>' + MUEVE); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vTi;').replace('#include <color_fragment>', '#include <color_fragment>\n	diffuseColor.rgb *= vTi;'); }; mat.customProgramCacheKey = () => 'cuadra';

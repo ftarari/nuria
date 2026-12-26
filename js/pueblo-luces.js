@@ -79,6 +79,7 @@ void main() {
 	float alto = 0.0062 * k * tiembla, ancho = 0.0019 * k, y = v.y + 0.0012, t = clamp( y / alto, 0.0, 1.0 ), w = ancho * sqrt( max( 0.0, t * 1.6 + 0.12 ) ) * ( 1.0 - t * t ), x = v.x - sin( uT * 3.1 + fase ) * 0.0007 * t * k;
 	float punto = min( 1.0, ancho * 1.3 / px ), llama = y < - px || y > alto + px ? 0.0 : 1.0 - smoothstep( w - px * 0.6, w + px * 0.6, abs( x ) ); llama = mix( ( 1.0 - smoothstep( px * 0.7, px * 1.5, length( v ) ) ) * max( 0.35, punto ), llama, smoothstep( 0.35, 0.8, punto ) );
 	float d = length( v - vec2( 0.0, alto * 0.4 ) ), borde = max( 0.0, 1.0 - d / ( R * 0.98 ) ), halo = borde * borde * ( exp( - d * d / ( 0.00006 * k ) ) * 0.55 + 0.1 ) * ( 0.05 + uE * 0.95 ) * tiembla * mix( 0.16, 1.0, smoothstep( 0.8, 1.0, k ) ), niebla = 1.0 - smoothstep( uLejos.x, uLejos.y, vK.w );
+	float directo = step( 0.6, linearToOutputTexel( vec4( 0.5 ) ).r ); halo = pow( halo, mix( 1.0, mix( 1.0, 2.1, directo ), 1.0 - smoothstep( 0.68, 1.0, uE ) ) ); // sin el acabado se suma ya con el color de la pantalla, y con el cielo claro quemaba
 	vec3 c = mix( vec3( 1.0, 0.52, 0.12 ), vec3( 1.0, 0.9, 0.62 ), smoothstep( 0.1, 0.55, 1.0 - t ) ); gl_FragColor = vec4( ( c * llama * ( 0.95 + uE * 0.7 ) + vec3( 1.0, 0.6, 0.24 ) * halo ) * niebla, llama * niebla * 0.9 );
 	#include <tonemapping_fragment>
 	#include <colorspace_fragment>

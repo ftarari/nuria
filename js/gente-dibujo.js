@@ -47,8 +47,23 @@ varying vec2 vLam; varying vec2 vDib; varying vec3 vT1; varying vec3 vT2; varyin
 float gBrillo, gPelo, gPiel, gTela; vec2 gRel; float gOclu;
 float raya( float x, float a ) { float d = abs( fract( x ) - 0.5 ) * 2.0, w = fwidth( x ) * 2.0; return smoothstep( a - w, a + w, d ) * ( 1.0 - smoothstep( 0.35, 1.0, w ) ) + a * 0.0; }
 float azar( vec2 p ) { return fract( sin( dot( p, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ); }
+// Las telas ricas de los reyes y del clero, bordadas en oro. Las cenefas van por la altura a la que están en el cuerpo (vPosM), no por el dibujo de la prenda
+float rombo( vec2 q, float r, float z ) { return 1.0 - smoothstep( r - z, r + z, abs( q.x ) + abs( q.y ) ); }
+float brocado( vec2 p, float w ) { // malla de rombos con una palmeta en cada uno
+	vec2 q = p * vec2( 8.0, 5.6 ), d = vec2( q.x + q.y, q.x - q.y ), f = fract( d ) - 0.5, e = 0.5 - abs( f ); float z = w * 11.0, li = min( e.x, e.y ), m = max( 1.0 - smoothstep( 0.035 - z * 0.4, 0.035 + z, li ), ( 1.0 - smoothstep( 0.0, 0.025 + z, abs( li - 0.085 ) ) ) * 0.6 );
+	vec2 c = vec2( f.x + f.y, f.x - f.y ) * 0.5; float r = length( c * vec2( 1.25, 1.0 ) ), t = atan( c.x, c.y ), pe = 0.07 + 0.15 * abs( cos( t * 2.0 ) ); m = max( m, ( 1.0 - smoothstep( pe - z * 0.6, pe + z * 0.6, r ) ) * smoothstep( 0.02, 0.03 + z * 0.5, abs( r - 0.065 ) ) ); return mix( m, 0.34, clamp( z * 1.3 - 0.2, 0.0, 1.0 ) ); }
+float cenefa( float y, float x, float w ) { // y: de 0 a 1 a lo ancho de la cenefa; x, a lo largo, en metros
+	float z = w * 14.0, d = min( y, 1.0 - y ); if ( d < 0.0 ) return 0.0; float g = 1.0 - smoothstep( 0.13, 0.15 + z, d ), v = smoothstep( 0.2, 0.22 + z, d ); vec2 q = vec2( fract( x * 15.0 ) - 0.5, ( y - 0.5 ) * 0.9 ); return max( g, v * ( 1.0 - max( rombo( q, 0.4, z ) * ( 1.0 - rombo( q, 0.27, z ) ), rombo( q, 0.13, z ) ) ) ); }
+vec3 gala( vec3 a, vec3 b, float n, vec2 p ) {
+	float w = max( fwidth( p.x ), fwidth( p.y ) ), y = vPosM.y, x = vPosM.x, k;
+	if ( n < 15.5 ) k = max( brocado( p, w ) * 0.8 * step( 0.2, y ), cenefa( ( y - 0.04 ) / 0.15, atan( x, vPosM.z ) * 0.3, w ) ); // brocado, con su cenefa abajo
+	else if ( n < 16.5 ) { k = max( cenefa( ( x + 0.07 ) / 0.14, y, w ), 0.0 ); k = max( k, ( 1.0 - smoothstep( 0.0, 0.004 + w, abs( length( vec2( x, ( y - 1.0 ) * 0.9 ) ) - 0.5 ) - 0.008 ) ) ); k = max( k, brocado( p, w ) * 0.32 * step( 0.075, abs( x ) ) ); } // la casulla: la tira del medio
+	else { k = cenefa( ( y - 0.05 ) / 0.13, atan( x, vPosM.z ) * 0.3, w ); k = max( k, brocado( p * 0.8, w ) * 0.55 * step( 0.18, y ) ); }
+	return mix( a, b * ( 0.86 + 0.14 * sin( p.y * 900.0 ) * ( 1.0 - clamp( w * 300.0, 0.0, 1.0 ) ) ), k );
+}
 vec3 estampa( vec3 a, vec3 b, float n, vec2 p ) { // p en metros
 	if ( n < 0.5 ) return a;
+	if ( n > 14.5 ) return gala( a, b, n, p );
 	if ( n > 13.5 ) { if ( vPosM.y < 0.6 ) discard; return a; } // el calzón, cortado por encima de la rodilla
 	if ( n > 12.5 ) { float x = vPosM.x * 9.0, d = abs( fract( x ) - 0.5 ) * 2.0, z = fwidth( x ) * 2.0; return mix( mix( a, b, smoothstep( 0.5 - z, 0.5 + z, d ) ), ( a + b ) * 0.5, clamp( z - 0.4, 0.0, 1.0 ) ); } // las bandas verdes y blancas, de cinco centímetros y medio
 	if ( n > 11.5 ) { float s = vPosM.z > 0.0 ? 1.0 : -1.0, d = abs( ( vPosM.y - 1.2 ) * 0.74 - vPosM.x * s * 0.67 ), z = fwidth( vPosM.y ); return mix( b, a, max( smoothstep( 0.052 - z, 0.052 + z, d ), step( 0.205, abs( vPosM.x ) ) ) ); } // la banda cruzada de una camiseta de fútbol

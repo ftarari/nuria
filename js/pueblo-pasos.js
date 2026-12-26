@@ -5,7 +5,7 @@ import * as THREE from './lib/three.min.js';
 import { Builder } from './pueblo-modelos.js';
 import { crearPersona } from './gente-vida.js';
 
-const PI = Math.PI, NO = { noao: true }, LISO = { noao: true, sua: 1 };
+const PI = Math.PI, NO = { noao: true }, LISO = { noao: true, sua: 1 }, FINO = { noao: true, fina: 1 };
 export const ANCHO = 1.15, LARGO = 2.45; // medio ancho y medio largo de un paso, en metros: aquí todo va en metros
 // Con qué está hecho cada uno: [color, sombra, realce]
 const ORO = [0xC08C2C, 0x8E6220, 0xE6C25E], CAOBA = [0x55271A, 0x3A190F, 0xBFC4CA], OSCURA = [0x43241A, 0x2C1610, 0xD0A040], PLATA = [0xB9BEC4, 0x868D95, 0xE6E9EC];
@@ -17,22 +17,22 @@ const suerte = (a, b = 0) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758
 const lista = (g) => (g.index ? g.toNonIndexed() : g).attributes.position.array, M4 = new THREE.Matrix4(), V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), CU = new THREE.Quaternion(), EU = new THREE.Euler();
 const BOLA = lista(new THREE.IcosahedronGeometry(1, 0)), ESFERA = lista(new THREE.SphereGeometry(1, 9, 6)), MEDIA = lista(new THREE.SphereGeometry(1, 8, 3, 0, PI * 2, 0, PI / 2).rotateX(PI / 2)), FINA = lista(new THREE.SphereGeometry(1, 16, 11)), TUBOS = {};
 const pon = (b, g, x, y, z, c, o, sx, sy, sz) => b.geo(g, c, M4.compose(V1.set(x, y, z), CU.setFromEuler(EU.set(o.rx || 0, o.ry || 0, o.rz || 0)), V2.set(sx, sy, sz)), o === NO ? LISO : { ...o, noao: true, sua: 1 });
-const esf = (b, r, x, y, z, c, o = NO) => pon(b, r < 0.035 ? BOLA : r > 0.13 || b.rico && r > 0.08 ? FINA : ESFERA, x, y, z, c, o, r * (o.sx || 1), r * (o.sy || 1), r * (o.sz || 1)); // una bola
-const gota = (b, r, x, y, z, c, o = NO) => pon(b, MEDIA, x, y, z, c, o, r * (o.sx || 1), r * (o.sy || 1), r * (o.sz || 1)); // media, pegada a una pared que mira a +Z: los adornos tallados
-function tubo(b, r2, r1, h, seg, x, y, z, c, o = NO) { if (b.lite) seg = Math.min(seg, 5); const k = `${r2},${r1},${seg},${o.tapa ? 1 : 0}`; const g = TUBOS[k] || (TUBOS[k] = lista(new THREE.CylinderGeometry(r2, r1, 1, seg, 1, !o.tapa))); return pon(b, g, x, y + h / 2, z, c, o, 1, h, o.sz || 1); }
+export const esf = (b, r, x, y, z, c, o = NO) => pon(b, r < 0.035 && !(o.fina && b.rico) ? BOLA : r > 0.13 || b.rico && r > 0.08 ? FINA : ESFERA, x, y, z, c, o, r * (o.sx || 1), r * (o.sy || 1), r * (o.sz || 1)); // una bola · fina: redonda aunque sea pequeña
+export const gota = (b, r, x, y, z, c, o = NO) => pon(b, MEDIA, x, y, z, c, o, r * (o.sx || 1), r * (o.sy || 1), r * (o.sz || 1)); // media, pegada a una pared que mira a +Z: los adornos tallados
+export function tubo(b, r2, r1, h, seg, x, y, z, c, o = NO) { if (b.lite) seg = Math.min(seg, 5); const k = `${r2},${r1},${seg},${o.tapa ? 1 : 0}`; const g = TUBOS[k] || (TUBOS[k] = lista(new THREE.CylinderGeometry(r2, r1, 1, seg, 1, !o.tapa))); return pon(b, g, x, y + h / 2, z, c, o, 1, h, o.sz || 1); }
 // Una superficie a partir de una rejilla de puntos, filas de abajo arriba. pinta(i, j): color de cada trozo · dentro: un punto hacia el que no mira
-function lamina(b, R, pinta, dentro) {
+export function lamina(b, R, pinta, dentro) {
   const n = R.length, m = R[0].length, W = R.map((f) => f.map((v) => new THREE.Vector3(v[0], v[1], v[2]).applyMatrix4(b.m))), D = new THREE.Vector3(...dentro).applyMatrix4(b.m), gira = W.every((f) => f[0].distanceToSquared(f[m - 1]) < 1e-10), a = new THREE.Vector3(), c = new THREE.Vector3(), e = new THREE.Vector3();
   const X = W.map((f, i) => f.map((v, j) => { const l = j ? f[j - 1] : gira ? f[m - 2] : v, r = j < m - 1 ? f[j + 1] : gira ? f[1] : v; return new THREE.Vector3().crossVectors(a.subVectors(r, l), c.subVectors(W[Math.min(n - 1, i + 1)][j], W[Math.max(0, i - 1)][j])).normalize(); }));
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < m - 1; j++) { const q = [[i, j], [i, j + 1], [i + 1, j + 1], [i + 1, j]], [A, B, C, E] = q.map(([u, v]) => W[u][v]), col = typeof pinta === 'function' ? pinta(i, j) : pinta; e.copy(A).add(B).add(C).add(E).multiplyScalar(0.25).sub(D); const s = c.crossVectors(a.subVectors(C, A), new THREE.Vector3().subVectors(E, B)).dot(e) < 0 ? -1 : 1; for (const t of s > 0 ? [[0, 1, 2], [0, 2, 3]] : [[0, 2, 1], [0, 3, 2]]) { b.VN[b.P.length / 9] = t.flatMap((k) => { const v = X[q[k][0]][q[k][1]]; return [v.x * s, v.y * s, v.z * s]; }); for (const k of t) { const v = W[q[k][0]][q[k][1]]; b.P.push(v.x, v.y, v.z); b._col(col, 1, NO, 1); } } }
 }
 // Moldura de planta rectangular: [alto, cuánto sale, color] de abajo arriba
-function moldura(b, A, L, P) { for (let i = 0; i < P.length - 1; i++) { const [y0, s0, c] = P[i], [y1, s1] = P[i + 1], q = (y, s) => [[-A - s, y, L + s], [A + s, y, L + s], [A + s, y, -L - s], [-A - s, y, -L - s]], a = q(y0, s0), d = q(y1, s1); for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; b.quad(a[k], a[n], d[n], d[k], c, [0, (y0 + y1) / 2, 0], NO); } } }
+export function moldura(b, A, L, P) { for (let i = 0; i < P.length - 1; i++) { const [y0, s0, c] = P[i], [y1, s1] = P[i + 1], q = (y, s) => [[-A - s, y, L + s], [A + s, y, L + s], [A + s, y, -L - s], [-A - s, y, -L - s]], a = q(y0, s0), d = q(y1, s1); for (let k = 0; k < 4; k++) { const n = (k + 1) % 4; b.quad(a[k], a[n], d[n], d[k], c, [0, (y0 + y1) / 2, 0], NO); } } }
 // Los puntos del contorno, cada paso metros, con hacia dónde mira cada uno
 function contorno(A, L, paso) { const R = []; for (const [n, w, d, a] of [[0, A, L, 0], [1, L, A, PI / 2], [2, A, L, PI], [3, L, A, -PI / 2]]) { const k = Math.round((w * 2) / paso), s = Math.sin(a), c = Math.cos(a); for (let i = 0; i < k; i++) { const u = -w + ((i + 0.5) * w * 2) / k; R.push({ x: u * c + d * s, z: -u * s + d * c, a, u, w, n, i, k }); } } return R; }
 
 // Faldones, respiraderos y, si es de Cristo, la canastilla. Devuelve a qué altura queda el suelo
-function mesa(b, M, tela, { canasta = true, A = ANCHO, L = LARGO } = {}) {
+export function mesa(b, M, tela, { canasta = true, A = ANCHO, L = LARGO } = {}) {
   const [c, s, r] = M; b.box(A * 2 - 0.16, 1, L * 2 - 0.16, 0, 0.12, 0, 0x17120F, NO);
   // El terciopelo, con sus pliegues y su fleco
   const n = b.lite ? 1 : 2, P = contorno(A - 0.03, L - 0.03, b.lite ? 0.6 : 0.16), tono = (k) => new THREE.Color(tela).multiplyScalar(k).getHex(); for (const p of P) { const h = (p.w * 2) / p.k / 2, S = Math.sin(p.a), C = Math.cos(p.a), q = (u, d, y) => [p.x + u * C + d * S, y, p.z - u * S + d * C], o = b.lite ? 0 : 0.028; for (let i = 0; i < n; i++) { const u0 = -h + (i * h * 2) / n, u1 = u0 + (h * 2) / n, d0 = i ? o : 0, d1 = i ? 0 : o; b.quad(q(u0, d0 * 1.5, 0.09), q(u1, d1 * 1.5, 0.09), q(u1, d1, 1.1), q(u0, d0, 1.1), tono(i ? 0.86 : 1.06), [0, 0.6, 0], NO); b.quad(q(u0, d0 * 1.5 + 0.006, 0.07), q(u1, d1 * 1.5 + 0.006, 0.07), q(u1, d1 * 1.5 + 0.006, 0.15), q(u0, d0 * 1.5 + 0.006, 0.15), i ? r : c, [0, 0.6, 0], NO); } }
@@ -52,21 +52,26 @@ function mesa(b, M, tela, { canasta = true, A = ANCHO, L = LARGO } = {}) {
   }
   return 1.92;
 }
-// Un manto de flores. alto(x, z): cuánto levanta
-function flores(b, y, C, alto, { A = ANCHO - 0.2, L = LARGO - 0.2, n = 420, r = 0.052, libre = () => true } = {}) {
+// Una rosa abierta, de radio 1: dos vueltas de pétalos y el cogollo
+const ROSA = (() => { const N = 10, R = [[0.5, -0.55, 0], [1.02, 0.02, 0], [0.62, 0.2, 0], [0.7, 0.5, 1], [0.3, 0.4, 1]], v = (i, j) => { const [r, y, g] = R[i], a = (j / N) * PI * 2, o = Math.cos(a * 5 + g * PI), q = r * (1 + (i % 2 ? 0.16 : 0) * o); return [Math.sin(a) * q, y + (i % 2 ? 0.1 * o : 0), Math.cos(a) * q]; }, L = []; for (let i = 0; i < R.length - 1; i++) for (let j = 0; j < N; j++) L.push(...v(i, j), ...v(i, j + 1), ...v(i + 1, j + 1), ...v(i, j), ...v(i + 1, j + 1), ...v(i + 1, j)); for (let j = 0; j < N; j += 2) L.push(...v(4, j), ...v(4, j + 2), 0, 0.62, 0); return L; })();
+// Un manto de flores. alto(x, z): cuánto levanta · rosas: de cerca, rosas con sus pétalos
+export function flores(b, y, C, alto, { A = ANCHO - 0.2, L = LARGO - 0.2, n = 420, r = 0.052, libre = () => true, rosas = false } = {}) {
   const V = 6, H = 10, R = []; for (let i = 0; i <= H; i++) { const F = []; for (let j = 0; j <= V; j++) { const x = -A + (j / V) * A * 2, z = L - (i / H) * L * 2; F.push([x, y + alto(x, z) - 0.03, z]); } R.push(F); } lamina(b, R, (i, j) => (b.lite ? C[(i * 3 + j) % C.length] : 0x35502F), [0, -5, 0]); if (b.lite) return;
+  if (rosas && b.rico) { // en filas al tresbolillo, casi tocándose, y con hojas entre medias
+    const p = r * 1.62; for (let i = 0, z = -L; z <= L; i++, z += p * 0.87) for (let j = 0, x = -A + (i % 2) * p * 0.5; x <= A; j++, x += p) { const m = i * 31 + j, X = x + (suerte(m, 1) - 0.5) * p * 0.45, Z = z + (suerte(m, 2) - 0.5) * p * 0.45, h = suerte(m, 3); if (!libre(X, Z)) continue; const k = r * (0.86 + h * 0.36), Y = y + alto(X, Z) + (h - 0.4) * 0.03; if (m % 7 === 3) { gota(b, 0.05, X, Y + 0.012, Z, m % 2 ? 0x4A6B40 : 0x5F8450, { noao: true, sx: 0.6, sy: 1.3, sz: 0.25, rx: -1 + h, ry: h * 6 }); continue; } b.geo(ROSA, C[Math.floor(suerte(m, 4) * C.length)], new THREE.Matrix4().compose(new THREE.Vector3(X, Y, Z), new THREE.Quaternion().setFromEuler(new THREE.Euler((suerte(m, 5) - 0.5) * 0.7, h * 6, (suerte(m, 6) - 0.5) * 0.7)), new THREE.Vector3(k, k, k)), { noao: true, jit: 0.03, sua: 1 }); } return;
+  }
   const N = b.rico ? n : n >> 1, k = b.rico ? r : r * 1.35; for (let i = 0; i < N; i++) { const x = (suerte(i, 1) * 2 - 1) * A, z = (suerte(i, 2) * 2 - 1) * L; if (!libre(x, z)) continue; const h = suerte(i, 3); b.geo(BOLA, C[Math.floor(suerte(i, 4) * C.length)], new THREE.Matrix4().compose(new THREE.Vector3(x, y + alto(x, z) + (h - 0.4) * 0.04, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(h * 6, x * 9, 0)), new THREE.Vector3(k, k * 0.75, k)), { noao: true, jit: 0.1 }); }
 }
 // Un cirio o un codal, con su llama apuntada en F
-const vela = (b, F, x, y, z, h, r = 0.02, c = CERA) => { tubo(b, r * 0.92, r, h, 7, x, y, z, c, { noao: true, keep: true }); F.push([x, y + h + r * 1.4 + 0.012, z, Math.max(0.7, r / 0.022)]); };
+export const vela = (b, F, x, y, z, h, r = 0.02, c = CERA) => { tubo(b, r * 0.92, r, h, 7, x, y, z, c, { noao: true, keep: true }); F.push([x, y + h + r * 1.4 + 0.012, z, Math.max(0.7, r / 0.022)]); };
 // Candelabro de guardabrisas: un pie con brazos y una tulipa en cada uno
-function guardabrisas(b, F, x, y, z, M, { n = 6, h = 0.85, R = 0.23 } = {}) {
+export function guardabrisas(b, F, x, y, z, M, { n = 6, h = 0.85, R = 0.23, k: luce = 1.5 } = {}) {
   const [c, s, r] = M; b.push(x, y, z); tubo(b, 0.05, 0.11, 0.1, 10, 0, 0, 0, c, NO); esf(b, 0.065, 0, 0.16, 0, r, NO); tubo(b, 0.022, 0.032, h, 8, 0, 0.1, 0, c, { noao: true, keep: true }); esf(b, 0.05, 0, h * 0.62, 0, r, NO); esf(b, 0.04, 0, h * 0.85, 0, s, NO);
-  const tulipa = (px, py, pz) => { tubo(b, 0.045, 0.02, 0.04, 10, px, py, pz, r, NO); tubo(b, 0.05, 0.036, 0.17, 10, px, py + 0.04, pz, 0xF3E6CC, { noao: true, keep: true }); tubo(b, 0.036, 0.05, 0.03, 10, px, py + 0.21, pz, 0xF8F0DC, NO); F.push([px + x, y + py + 0.15, pz + z, 1.5]); };
+  const tulipa = (px, py, pz) => { tubo(b, 0.045, 0.02, 0.04, 10, px, py, pz, r, NO); tubo(b, 0.05, 0.036, 0.17, 10, px, py + 0.04, pz, 0xF3E6CC, { noao: true, keep: true }); tubo(b, 0.036, 0.05, 0.03, 10, px, py + 0.21, pz, 0xF8F0DC, NO); F.push([px + x, y + py + 0.15, pz + z, luce]); };
   for (let i = 0; i < n; i++) { const a = (i / n) * PI * 2 + 0.4, e = i % 2, q = R * (e ? 1 : 0.86), py = h * (e ? 0.72 : 0.96), px = Math.sin(a) * q, pz = Math.cos(a) * q; let o = [0, h * 0.55, 0]; for (let k = 1; k <= 3 && !b.lite; k++) { const t = k / 3, p = [px * t, h * 0.55 + (py - h * 0.55) * t - Math.sin(t * PI) * 0.07, pz * t]; palo(b, o, p, 0.012, c, NO, 0.012, 5); o = p; } tulipa(px, py, pz); } tulipa(0, h + 0.1, 0); b.pop();
 }
 // Una barra de p a q
-const palo = (b, p, q, r, c, o = NO, r2 = r, seg = 6) => { const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), l = d.length(), M = new THREE.Matrix4().compose(new THREE.Vector3((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)); b.geo(new THREE.CylinderGeometry(r2, r, l, b.lite ? 4 : seg, 1, r < 0.03), c, M, { ...o, sua: 1 }); };
+export const palo = (b, p, q, r, c, o = NO, r2 = r, seg = 6) => { const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), l = d.length(), M = new THREE.Matrix4().compose(new THREE.Vector3((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)); b.geo(new THREE.CylinderGeometry(r2, r, l, b.lite ? 4 : seg, 1, r < 0.03), c, M, { ...o, sua: 1 }); };
 const viga = (b, p, q, w, h, c, o = NO) => { const d = new THREE.Vector3(q[0] - p[0], q[1] - p[1], q[2] - p[2]), l = d.length(), M = new THREE.Matrix4().compose(new THREE.Vector3((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()), new THREE.Vector3(1, 1, 1)); b.geo(new THREE.BoxGeometry(w, l, h), c, M, { ...o, keep: true }); };
 function farol(b, F, x, y, z, M, h = 0.75) {
   const [c, s, r] = M; b.push(x, y, z); tubo(b, 0.05, 0.1, 0.08, 10, 0, 0, 0, c, NO); tubo(b, 0.02, 0.028, h, 8, 0, 0.06, 0, c, { noao: true, keep: true }); esf(b, 0.045, 0, h * 0.5, 0, r, NO); const y0 = h + 0.06; tubo(b, 0.11, 0.05, 0.05, 6, 0, y0, 0, c, NO); tubo(b, 0.13, 0.1, 0.3, 6, 0, y0 + 0.05, 0, 0xF3DFAE, { noao: true, keep: true });
@@ -76,8 +81,8 @@ function farol(b, F, x, y, z, M, h = 0.75) {
 const espinas = (b) => { for (let k = 0; k < 3; k++) b.geo(new THREE.TorusGeometry(0.092 + k * 0.004, 0.0075, 6, 22), k % 2 ? 0x4A3420 : 0x5C452A, new THREE.Matrix4().compose(new THREE.Vector3(0, -0.055 + k * 0.011, -0.004), new THREE.Quaternion().setFromEuler(new THREE.Euler(PI / 2 + (k - 1) * 0.09 + 0.1, (k - 1) * 0.07, 0)), new THREE.Vector3(0.9, 1.12, 1)), NO); for (let i = 0; i < 20; i++) { const a = i * 2.4, r = 0.098; b.cone(0.003, 0.03, 4, Math.sin(a) * r * 0.92, -0.05 + (i % 3) * 0.01, Math.cos(a) * r * 1.12, 0x6B5334, { noao: true, rx: Math.cos(a) * 1.1, rz: -Math.sin(a) * 1.1 }); } };
 const potencias = (b) => { for (const [a, x, z] of [[0, 0, -0.012], [1.15, 0.085, -0.01], [-1.15, -0.085, -0.01]]) for (let k = -2; k <= 2; k++) { const g = a + k * 0.13, l = 0.13 - Math.abs(k) * 0.022, y = a ? -0.075 : -0.012; palo(b, [x, y, z], [x + Math.sin(g) * l, y + Math.cos(g) * l, z], 0.005, k % 2 ? ORO[0] : ORO[2], NO, 0.0015); } };
 // La corona de la Virgen, con su ráfaga
-function coronaReal(b, M) { const [c, , r] = M; b.push(0, 0.03, 0.005, 0, 1.12); tubo(b, 0.095, 0.085, 0.05, 20, 0, -0.045, -0.01, c, { noao: true, open: 1 }); for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; esf(b, 0.013, Math.sin(a) * 0.092, -0.02, -0.01 + Math.cos(a) * 0.092, r, NO); let o = [Math.sin(a) * 0.095, 0.005, -0.01 + Math.cos(a) * 0.095]; for (let i = 1; i <= 4; i++) { const t = i / 4, q = 0.095 + Math.sin(t * PI) * 0.035 - t * 0.09, p = [Math.sin(a) * q, 0.005 + Math.sin((t * PI) / 2) * 0.12, -0.01 + Math.cos(a) * q]; palo(b, o, p, 0.006, i % 2 ? r : c); o = p; } } esf(b, 0.02, 0, 0.145, -0.01, r, NO);
-  for (let i = 0; i < 26; i++) { const a = -2.05 + (i / 25) * 4.1, l = i % 2 ? 0.27 : 0.2, y = 0.02, z = -0.035; palo(b, [Math.sin(a) * 0.12, y + Math.cos(a) * 0.12, z], [Math.sin(a) * l, y + Math.cos(a) * l, z], 0.0055, i % 2 ? r : c, NO, 0.0025); if (i % 2) esf(b, 0.0155, Math.sin(a) * (l + 0.012), y + Math.cos(a) * (l + 0.012), z, r, { noao: true, sz: 0.4 }); } b.pop(); }
+export function coronaReal(b, M) { const [c, , r] = M; b.push(0, 0.03, 0.005, 0, 1.12); tubo(b, 0.095, 0.085, 0.05, 20, 0, -0.045, -0.01, c, { noao: true, open: 1 }); for (let k = 0; k < 8; k++) { const a = (k / 8) * PI * 2; esf(b, 0.013, Math.sin(a) * 0.092, -0.02, -0.01 + Math.cos(a) * 0.092, r, FINO); let o = [Math.sin(a) * 0.095, 0.005, -0.01 + Math.cos(a) * 0.095]; for (let i = 1; i <= 4; i++) { const t = i / 4, q = 0.095 + Math.sin(t * PI) * 0.035 - t * 0.09, p = [Math.sin(a) * q, 0.005 + Math.sin((t * PI) / 2) * 0.12, -0.01 + Math.cos(a) * q]; palo(b, o, p, 0.006, i % 2 ? r : c); o = p; } } esf(b, 0.02, 0, 0.145, -0.01, r, FINO);
+  for (let i = 0; i < 26; i++) { const a = -2.05 + (i / 25) * 4.1, l = i % 2 ? 0.27 : 0.2, y = 0.02, z = -0.035; palo(b, [Math.sin(a) * 0.12, y + Math.cos(a) * 0.12, z], [Math.sin(a) * l, y + Math.cos(a) * l, z], 0.0055, i % 2 ? r : c, NO, 0.0025); if (i % 2) esf(b, 0.0155, Math.sin(a) * (l + 0.012), y + Math.cos(a) * (l + 0.012), z, r, { noao: true, sz: 0.4, fina: 1 }); } b.pop(); }
 // El paño de pureza, ceñido a la cadera (en la postura de reposo del cuerpo)
 function sudario(b, c = LINO) {
   const R = [], N = 30, o = 0xD8CEBB; for (const [y, x, zd, zt, on] of [[0.7, 0.212, 0.165, 0.15, 0.022], [0.76, 0.212, 0.168, 0.165, 0.016], [0.84, 0.206, 0.168, 0.172, 0.012], [0.92, 0.196, 0.158, 0.16, 0.01], [0.985, 0.184, 0.148, 0.14, 0.008], [1.0, 0.176, 0.138, 0.13, 0]]) { const F = []; for (let i = 0; i <= N; i++) { const a = (i / N) * PI * 2, s = Math.sin(a), k = Math.cos(a), q = 1 + Math.sin(a * 9 + y * 26) * on * 2; F.push([s * x * q, y + Math.sin(a + 0.6) * 0.022, k * (k > 0 ? zd : zt) * q]); } R.push(F); }
@@ -109,8 +114,15 @@ function palio(b, F, { col, manto, borda = ORO[0], M = PLATA, tela, flor }) {
   b.push(0, y + PEANA, -0.55); capa(b, manto, borda, 1.42, PEANA - 0.04); b.pop();
 }
 const PEANA = 0.4;
+export const GLORIA = { A: 1.05, L: 1.85 }; // medio ancho y medio largo del paso de gloria
+// Una jarra con varas de nardos y rosas blancas
+function nardos(b, x, y, z, e) {
+  const [c, , r] = ORO; b.push(x, y, z, 0, e); tubo(b, 0.04, 0.065, 0.05, 10, 0, 0, 0, c, NO); esf(b, 0.072, 0, 0.12, 0, r, { noao: true, sy: 1.15 }); tubo(b, 0.066, 0.034, 0.1, 10, 0, 0.18, 0, c, NO); esf(b, 0.13, 0, 0.37, 0, 0x4A6B40, { noao: true, sy: 0.9, keep: true }); if (b.lite) { esf(b, 0.15, 0, 0.5, 0, 0xF6F2E8, { noao: true, sy: 1.4 }); b.pop(); return; }
+  const n = b.rico ? 13 : 7; for (let i = 0; i < n; i++) { const a = i * 2.4, q = 0.04 + suerte(i, 21) * 0.11, h = 0.5 + suerte(i, 22) * 0.26, X = Math.sin(a) * q, Z = Math.cos(a) * q; palo(b, [X * 0.4, 0.3, Z * 0.4], [X * 1.5, h, Z * 1.5], 0.006, 0x6F8F55, NO, 0.004, 4); for (let k = 0; k < 5; k++) { const t = 0.55 + k * 0.11; esf(b, 0.021 - k * 0.0022, X * (0.4 + 1.1 * t) + Math.sin(k * 2.2) * 0.016, 0.3 + (h - 0.3) * t, Z * (0.4 + 1.1 * t) + Math.cos(k * 2.2) * 0.016, k > 3 ? 0xF3DCD2 : 0xFBF8F0, NO); } }
+  for (let i = 0; i < (b.rico ? 16 : 9); i++) { const a = i * 2.4, h = 1 - (i + 0.5) / 9 * 0.9, q = Math.sqrt(Math.max(0.05, 1 - h * h)) * 0.145; esf(b, 0.036, Math.sin(a) * q, 0.36 + h * 0.11, Math.cos(a) * q, i % 4 === 3 ? 0xF7E3DC : 0xFBF8F0, { noao: true, jit: 0.06 }); } b.pop();
+}
 // El manto de la Virgen, desde la cabeza. cola: cuánto llega hacia atrás · baja: lo que hay hasta el suelo por debajo de sus pies
-function capa(b, col, borda, cola = 0.5, baja = 0) {
+export function capa(b, col, borda, cola = 0.5, baja = 0) {
   const R = [], H = 14, N = b.lite ? 10 : 26, y0 = 1.685, osc = new THREE.Color(col).multiplyScalar(0.78).getHex(); // [alto, medio ancho, delante, detrás]
   const P = [[0, 0.03, 0.03, 0.03], [0.012, 0.085, 0.085, 0.075], [0.055, 0.122, 0.105, 0.125], [0.15, 0.138, 0.085, 0.145], [0.25, 0.158, 0.075, 0.16], [0.32, 0.21, 0.06, 0.18], [0.42, 0.29, 0.06, 0.22], [0.6, 0.36, 0.09, 0.28], [0.8, 0.43, 0.12, 0.37], [1, 0.5, 0.13, 0.5], [1.2, 0.57, 0.12, 0.68], [1.42, 0.65, 0.1, 0.9], [1.58, 0.7, 0.08, 1.12], [1.665, 0.72, 0.07, 1.3]];
   for (let i = 0; i < H; i++) { const [y, w, f, d] = P[i], F = [], t = i / (H - 1), k = i < 5 ? 0 : ((i - 5) / (H - 6)) ** 1.6; for (let j = 0; j <= N; j++) { const u = (j / N) * 2 - 1, a = u * (PI * (0.5 + 0.17 * Math.min(1, i / 3))), c = Math.cos(a), s = Math.sin(a), pl = 1 + Math.sin(u * 21) * 0.02 * t * (b.lite ? 0 : 1), atras = c > 0 ? c ** 0.8 * (d * (1 - k) + (d + (cola - 1.3)) * k) : c * f * 1.6; F.push([s * w * pl * (1 + k * 0.22 * Math.max(0, c)), y0 - y - baja * k * Math.max(0, c) ** 0.5, -atras * pl]); } R.push(F); }
@@ -119,12 +131,12 @@ function capa(b, col, borda, cola = 0.5, baja = 0) {
     const p = (u, v) => new THREE.Vector3(...R[u][v]).lerp(new THREE.Vector3(...R[u + 1][v]), 0.5), q = (v, t) => new THREE.Vector3(...R[t][v]).lerp(new THREE.Vector3(...R[t][v + 1]), 0.5), K = [q(j, i), p(i, j + 1), q(j, i + 1), p(i, j)], c = K[0].clone().add(K[2]).multiplyScalar(0.5), f = c.clone().sub(new THREE.Vector3(0, c.y, 0.1)).normalize().multiplyScalar(0.008), E = K.map((k) => k.lerp(c, 0.2).add(f).toArray()); b.quad(...E, borda, [0, c.y, 0.1], NO); } lamina(b, R.map((f) => f.map((v) => [v[0] * 0.985, v[1], v[2] * 0.985 + 0.004])), osc, [0, 1, -9]);
 }
 // El rostrillo: el encaje que le enmarca la cara (con el origen en lo alto de la cabeza)
-function toca(b, c = BLANCO) {
+export function toca(b, c = BLANCO) {
   const N = 28, o = 0xDCD2C0, R = []; for (const [x, y, z, on] of [[0.066, 0.098, 0.082, 0], [0.074, 0.108, 0.098, 0], [0.089, 0.126, 0.094, 0.07], [0.104, 0.142, 0.066, 0.05], [0.112, 0.15, 0.015, 0]]) { const F = []; for (let j = 0; j <= N; j++) { const a = (j / N) * PI * 2, k = Math.cos(a), q = 1 + (j % 2 ? on : 0); F.push([Math.sin(a) * x * q, -0.118 + k * y * q * (k < 0 ? 1.12 : 1), z - (k < 0 ? k * k * 0.012 : k * 0.028)]); } R.push(F); } lamina(b, R, (i, j) => (i === 3 ? o : c), [0, -0.12, -0.3]);
   const P = []; for (let i = 0; i <= 7; i++) { const t = i / 7, F = []; for (let j = 0; j <= 8; j++) { const u = j / 4 - 1; F.push([u * (0.07 + Math.sin(t * PI) * 0.045 - t * 0.02), -0.235 - t * 0.23 - (1 - u * u) * 0.03, 0.082 + Math.sin(t * 2.4) * 0.028 - u * u * 0.05 + (i % 2) * 0.008]); } P.push(F); } P.reverse(); lamina(b, P, (i) => (i % 2 ? c : o), [0, -0.3, -0.5]);
 }
 // La saya, de campana, con su bordado; y el fajín
-function saya(b, col, borda, faja) {
+export function saya(b, col, borda, faja) {
   const N = b.lite ? 12 : 30, R = [], S = [[-0.02, 0.44, 0.33], [0.05, 0.43, 0.32], [0.09, 0.42, 0.31], [0.3, 0.37, 0.27], [0.55, 0.305, 0.225], [0.8, 0.235, 0.18], [0.98, 0.17, 0.145], [1.06, 0.15, 0.135]]; for (const [y, x, z] of S) { const F = []; for (let j = 0; j <= N; j++) { const a = (j / N) * PI * 2, q = 1 + Math.sin(a * 12) * 0.018 * (1.06 - y); F.push([Math.sin(a) * x * q, y, Math.cos(a) * z * q]); } R.push(F); }
   lamina(b, R, (i) => (i === 1 ? borda : col), [0, 0.5, 0]); if (b.lite) return; const en = (a, y) => { let i = 1; while (i < S.length - 1 && S[i][0] < y) i++; const [y0, x0, z0] = S[i - 1], [y1, x1, z1] = S[i], t = (y - y0) / (y1 - y0); return [Math.sin(a) * (x0 + (x1 - x0) * t), y, Math.cos(a) * (z0 + (z1 - z0) * t)]; };
   const hoja = (a, y, r, g, e = 2.2) => { const [x, , z] = en(a, y); b.push(x, y, z, a); gota(b, r, 0, 0, 0.004, borda, { noao: true, sx: 0.42, sy: e * 0.5, sz: 0.14, rz: g, rx: -0.32 }); b.pop(); }; for (let k = 0; k < 7; k++) { hoja(0, 0.2 + k * 0.105, 0.036 - k * 0.002, k % 2 ? 0 : PI / 2, 1.6); for (const s of [-1, 1]) { hoja(s * (0.2 + (k % 2) * 0.05), 0.17 + k * 0.105, 0.045 - k * 0.003, s * -0.8); hoja(s * (0.48 + (k % 3) * 0.05), 0.17 + k * 0.1, 0.046 - k * 0.004, s * 0.7); hoja(s * 0.92, 0.18 + k * 0.1, 0.04 - k * 0.004, s * (k % 2 ? 0.6 : -0.6)); } }
@@ -243,6 +255,22 @@ const w = 0.12, a = [0.24, y + 1.8, 0.66], q = [0.2, y + 0.2, -2.02], v3 = (p) =
   cruz: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x1C5A38, manto: 0x174A30, tela: 0x1C5A38, flor: BLANCAS }), imagenes: [dolorosa(0xEDE6D4, ORO)] },
   amargura: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x1A2850, manto: 0x1B2F69, tela: 0x18244A, flor: BLANCAS }), imagenes: [dolorosa(0xE9DFC8, ORO, { x: -0.12 }), juan(0.62, -0.28, -0.55)] },
   dolores: { alto: 1.38, hace: (b, F) => palio(b, F, { col: 0x8A1622, manto: 0x1B1D3A, tela: 0x8A1622, flor: BLANCAS }), imagenes: [dolorosa(0xF1ECDF, ORO, { x: -0.12 }), juan(0.62, -0.28, -0.55)] },
+  // La Virgen de Guaditoca, de reina, el día de su coronación (js/pueblo-coronacion.js): en un paso de gloria, más corto que los de Semana Santa. La
+  // corona va suelta, porque se la ponen
+  gloria: {
+    alto: 1.92, hace(b, F) {
+      const { A, L } = GLORIA, [c, s, r] = ORO, y = mesa(b, ORO, 0x24488F, GLORIA); for (const x of [-1, 1]) for (const z of [-1, 1]) guardabrisas(b, F, x * (A - 0.2), y, z * (L - 0.2), ORO, { h: 0.8, R: 0.2, k: 0.94 });
+      const libre = (x, z) => Math.hypot(x / 0.62, (z + 0.2) / 0.62) > 1; flores(b, y, [0xFFFDF8, 0xFFFFFF, 0xFFF8EE, 0xFFFDF8, 0xFBE4E2, 0xFFFFFF], (x, z) => 0.05 + 0.2 * Math.max(0, 1 - Math.hypot(x / 0.95, (z + 0.2) / 1.5)), { A: A - 0.1, L: L - 0.1, n: 460, r: 0.066, libre, rosas: true });
+      for (const x of [-1, 1]) for (const z of [-0.62, 0.62]) nardos(b, x * (A - 0.19), y, z, 1); for (const x of [-0.36, 0.36]) nardos(b, x, y + 0.03, L - 0.24, 0.9); // las jarras, con nardos y rosas
+      if (!b.lite) for (const s of [-1, 1]) { b.push(s * 0.6, y + 0.12, 0.5, s * 0.35, 1.1); angel(b); b.pop(); }
+      const z = -0.2; tubo(b, 0.56, 0.62, 0.12, 8, 0, y, z, c, NO); tubo(b, 0.42, 0.5, 0.2, 16, 0, y + 0.12, z, s, NO); tubo(b, 0.5, 0.42, 0.05, 16, 0, y + 0.3, z, r, { noao: true, tapa: 1 }); if (!b.lite) for (let k = 0; k < 10; k++) { const a = (k / 10) * PI * 2; b.push(Math.sin(a) * 0.45, y + 0.215, z + Math.cos(a) * 0.45, a); gota(b, 0.075, 0, 0, 0, k % 2 ? r : c, { noao: true, sy: 1.1, sz: 0.4 }); b.pop(); }
+      b.push(0, y + PEANA - 0.05, z); capa(b, 0x24488F, ORO[2], 1.0, PEANA - 0.09); b.pop();
+    },
+    imagenes: [{ f: { ...virgen(0xF6F2E8), pelo: ['monobajo', 'castano'], ojos: 0, labios: 0.4, cara: { arco: 0.8, inclina: -0.35, cejas: 0.3, ojos: 0.3, nariz: -0.35, boca: -0.2, relleno: 0.3, menton: -0.3, sonrisa: 0.45 } }, extra: (b) => { saya(b, 0xF6F2E8, ORO[0], 0x7FA3D8); }, F: [['upperarm_r', -0.42, -0.72, 0.5], ['lowerarm_r', 0.1, 0.3, 0.95, -0.5], ['hand_r', 0.05, 0.5, 0.85, -0.6], ['upperarm_l', 0.42, -0.78, 0.42], ['lowerarm_l', -0.02, 0.2, 0.98, 0.6], ['hand_l', -0.1, 0.35, 0.9, 1.2]], mira: [0, -0.06], ojos: 0.06, x: 0, y: PEANA - 0.05, z: -0.2, a: 0,
+      cabeza: (b) => { toca(b); for (const l of [-1, 1]) for (let i = 0; i < 5; i++) { const t = i / 4; esf(b, 0.03, l * (0.012 + t * 0.052), -0.034 - t * t * 0.052, 0.072 - t * 0.03, i % 2 ? 0x4A2E1C : 0x553522, { noao: true, fina: 1, sx: 0.95, sy: 0.72, sz: 0.75, rz: l * (-0.35 - t * 0.6) }); } }, corona: (b) => coronaReal(b, ORO), // con raya en medio, por debajo de la toca
+      junto: { hand_r: (b) => { const p = (t) => [-0.02 - t * 0.2, t, 0.045 + t * 0.12], u = p(0.44); palo(b, p(-0.26), u, 0.011, ORO[0], NO, 0.009, 8); for (const t of [-0.26, -0.08, 0.14, 0.34]) esf(b, 0.019, ...p(t), ORO[2], FINO); esf(b, 0.034, ...p(0.46), ORO[2], { noao: true, sy: 1.2, fina: 1 }); const q = p(0.525); b.cbox(0.012, 0.08, 0.01, ...q, ORO[2], { noao: true, rz: 0.2 }); b.cbox(0.046, 0.012, 0.01, q[0], q[1] + 0.006, q[2], ORO[2], { noao: true, rz: 0.2 }); }, // el cetro y, en la otra mano, un rosario
+        hand_l: (b) => { for (let i = 0; i < 22; i++) { const t = i / 21, x = 0.0 + Math.sin(t * PI) * (t < 0.5 ? 0.035 : 0.05), y = 0.0 - Math.sin(t * PI) * 0.17; esf(b, i % 7 === 3 ? 0.0085 : 0.006, x - (t > 0.5 ? 0.03 : 0), y, 0.05 + t * 0.03, ORO[2], NO); } b.cbox(0.008, 0.05, 0.006, 0.02, -0.2, 0.065, ORO[2], NO); b.cbox(0.032, 0.008, 0.006, 0.02, -0.192, 0.065, ORO[2], NO); } } }],
+  },
   // La Virgen de Guaditoca, de pastora y en unas andas que se llevan a hombros (js/pueblo-romeria.js)
   pastora: {
     alto: 1.74, hace(b) {
@@ -275,17 +303,17 @@ export function hazPaso(id, lite) {
   const b = new Builder(140, lite), F = []; b.liso = true; b.rico = lite < 0; if (lite < 1) b.fino = true; b.push(0, 0, 0, 0, 0.1); PASOS[id].hace(b, F); b.pop(); return { geo: b.build().geo, llamas: F.map(([x, y, z, k]) => [x / 10, y / 10, z / 10, k]) };
 }
 // Las figuras de un paso, ya puestas en su sitio. taller: el de los vecinos · mat: el material de los edificios, para coronas y mantos.
-// Lo que llevan puesto va en una sola pieza, y de lejos se quita lo menudo. nivel(k): 0, de cerca; 2, de lejos
+// Lo que llevan puesto va en una sola pieza, y de lejos se quita lo menudo. nivel(k): 0, de cerca; 2, de lejos · corona: la que va suelta, si la hay, ya en su sitio
 export async function hazImagenes(id, taller, matGente, mat, todas) {
   const P = PASOS[id], g = new THREE.Group(), figs = [], R = P.imagenes.filter((q) => todas || !q.detalle), C = await Promise.all(R.map((q) => taller.figura(q.f, matGente))), gordo = new Builder(150, 0), fino = new Builder(151, 0); g.scale.setScalar(0.1);
-  for (const b of [gordo, fino]) { b.liso = b.fino = true; b.rico = true; } const M = new THREE.Matrix4(), D = new THREE.Matrix4(), QU = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
+  for (const b of [gordo, fino]) { b.liso = b.fino = true; b.rico = true; } let corona = null; const M = new THREE.Matrix4(), D = new THREE.Matrix4(), QU = new THREE.Quaternion(), eu = new THREE.Euler(0, 0, 0, 'YXZ');
   R.forEach((q, n) => {
     const { fig, g: cuerpo } = C[n], p = crearPersona(q.f, { quieta: q.q || 'neutra', semilla: 0.3 + n * 0.1 }); p.encarna(fig, cuerpo); Object.assign(p, { fuerza: q.F, mira: q.mira || [0, 0], ojos: q.ojos || 0, t: 1 }); p.dibuja();
     const s = new THREE.Group(); s.position.set(q.x, P.alto + q.y, q.z); s.rotation.order = 'YXZ'; s.rotation.set(q.echado ? -PI / 2 : 0, q.a, 0); s.add(fig.malla); g.add(s); figs.push(fig); D.compose(s.position, QU.setFromEuler(eu.set(s.rotation.x, q.a, 0)), new THREE.Vector3(1, 1, 1));
     // hueso: a cuál va pegada, en su postura · b: si se quita de lejos
     const pieza = (b, hace, hueso, x = 0, y = 0, z = 0) => { b.push(); b.m.multiply(D); if (hueso) b.m.multiply(M.fromArray(p.esq.m, p.esq.nombres[hueso] * 16)); b.push(x, y, z); hace(b); b.pop(); b.pop(); }, J = (h) => { const i = p.esq.nombres[h] * 3; return [cuerpo.J[i], cuerpo.J[i + 1], cuerpo.J[i + 2]]; };
-    if (q.extra) pieza(gordo, q.extra); if (q.cadera) pieza(gordo, q.cadera, 'pelvis'); if (q.cabeza) pieza(fino, q.cabeza, 'head', 0, cuerpo.alto - 0.012, J('head')[2] + 0.02); for (const k in q.manos || {}) pieza(fino, q.manos[k], k, ...J(k)); for (const k in q.junto || {}) { const i = p.esq.nombres[k] * 3; pieza(gordo, q.junto[k], null, ...p.esq.P.subarray(i, i + 3)); }
+    if (q.extra) pieza(gordo, q.extra); if (q.cadera) pieza(gordo, q.cadera, 'pelvis'); const alza = [0, cuerpo.alto - 0.012, J('head')[2] + 0.02]; if (q.cabeza) pieza(fino, q.cabeza, 'head', ...alza); if (q.corona) { const c = new Builder(152, 0); c.liso = c.fino = c.rico = true; q.corona(c); corona = new THREE.Mesh(c.build().geo, mat); corona.matrixAutoUpdate = false; corona.matrix.copy(D).multiply(M.fromArray(p.esq.m, p.esq.nombres.head * 16)).multiply(new THREE.Matrix4().makeTranslation(...alza)); corona.receiveShadow = true; g.add(corona); } for (const k in q.manos || {}) pieza(fino, q.manos[k], k, ...J(k)); for (const k in q.junto || {}) { const i = p.esq.nombres[k] * 3; pieza(gordo, q.junto[k], null, ...p.esq.P.subarray(i, i + 3)); }
   });
   const mallas = [gordo, fino].map((b) => { if (!b.P.length) return null; const m = new THREE.Mesh(b.build().geo, mat); m.receiveShadow = true; g.add(m); return m; });
-  return { g, figs, nivel(k) { for (const f of figs) f.nivel(k); if (mallas[1]) mallas[1].visible = k < 2; }, suelta() { for (const f of figs) f.dispose(); for (const m of mallas) if (m) m.geometry.dispose(); } };
+  return { g, figs, corona, nivel(k) { for (const f of figs) f.nivel(k); if (mallas[1]) mallas[1].visible = k < 2; }, suelta() { for (const f of figs) f.dispose(); for (const m of [...mallas, corona]) if (m) m.geometry.dispose(); } };
 }

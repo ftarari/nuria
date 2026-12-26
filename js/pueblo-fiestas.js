@@ -11,14 +11,15 @@ import { crearCabalgata } from './pueblo-reyes.js';
 import { crearProcesion } from './pueblo-semana.js';
 import { crearFerial } from './pueblo-ferial.js';
 import { crearRomeria } from './pueblo-romeria.js';
+import { crearCoronacion } from './pueblo-coronacion.js';
 import { crearCoro } from './pueblo-coro.js';
-import { SEMANA, FERIA, ROMERIA } from './pueblo-colgaduras.js';
+import { SEMANA, FERIA, ROMERIA, CORONACION } from './pueblo-colgaduras.js';
 import { haNacido } from './fiestas.js';
 import { anexo } from './anexos.js';
 import { paraElBelen, plazaMayor } from './pueblo-plazas.js';
 import { ELENCO } from './gente-fiestas.js';
 
-export const decorado = (id) => (!id ? null : id === 'aparte' ? anexo() && anexo().adornos : id.startsWith('semana') ? SEMANA : id === 'feria' ? FERIA : id.startsWith('romeria') ? ROMERIA : NAVIDAD); // lo que se añade a los edificios (js/pueblo-modelos.js)
+export const decorado = (id) => (!id ? null : id === 'aparte' ? anexo() && anexo().adornos : id.startsWith('semana') ? SEMANA : id === 'feria' ? FERIA : id.startsWith('romeria') ? ROMERIA : id === 'coronacion' ? CORONACION : NAVIDAD); // lo que se añade a los edificios (js/pueblo-modelos.js)
 const PI = Math.PI, NO = { noao: true };
 const ARCOS = [10, 16, 26, 36, 44, 44, 44], TRAMOS = [260, 420, 900, 1800, 3000, 3000, 3000]; // por nivel de calidad
 
@@ -48,10 +49,17 @@ const DE_FERIA = [
   (w) => { const L = [[-w / 2, 0, w / 2, 0, 0, 0], [-w * 0.42, 0, w * 0.42, 0, -0.17, 4], [-w * 0.3, 0, w * 0.3, 0, -0.115, 0], [-w * 0.18, 0, w * 0.18, 0, -0.06, 5]]; for (let i = 1; i < 6; i++) { const x = (i / 6 - 0.5) * 2; L.push([x * w * 0.18, 0.06 * (1 - x * x), x * w * 0.42, 0.17 * (1 - x * x), 0, 6]); } return L; },
 ];
 
+// Los de la coronación: una corona, la M de María y unas ráfagas
+const DE_CORONA = [
+  (w) => { const L = [[-w / 2, 0, w / 2, 0, 0.03, 0], [-0.1, 0.03, 0.1, 0.03, 0, 4], [-0.1, 0.045, 0.1, 0.045, 0, 6]]; for (let k = -2; k <= 2; k++) { const x = k * 0.045, h = 0.125 - Math.abs(k) * 0.012; L.push([x * 0.95, 0.045, x * 1.15, h, 0, 4], ...circulo(x * 1.17, h + 0.012, 0.011, k % 2 ? 6 : 0, 5)); if (k < 2) L.push([x * 1.15, h, (x + 0.045) * 1.15, 0.125 - Math.abs(k + 1) * 0.012, 0.035, 0]); } for (const s of [-1, 1]) L.push([s * w * 0.5, 0.02, s * 0.12, 0.045, -0.04, 6]); return L; },
+  (w) => { const L = [[-w / 2, 0, w / 2, 0, 0, 0], [-w / 2, 0.015, w / 2, 0.015, -0.13, 6]]; for (const s of [-1, 1]) L.push([s * 0.055, 0.03, s * 0.055, 0.14, 0, 4], [s * 0.055, 0.14, 0, 0.06, 0, 4], [s * 0.072, 0.03, s * 0.038, 0.03, 0, 4]); return L; },
+  (w) => { const L = [[-w / 2, 0, w / 2, 0, 0.04, 0], ...estrella(0, 0.09, 0.05, 4)]; for (let i = 0; i < 9; i++) { const a = (i / 8) * PI, r = i % 2 ? 0.15 : 0.12; L.push([Math.cos(a) * 0.07, 0.09 + Math.sin(a) * 0.07 * 0.9, Math.cos(a) * r, 0.09 + Math.sin(a) * r * 0.75, 0, i % 2 ? 6 : 0]); } return L; },
+];
+
 // ---------------- Montaje ----------------
 // id: la fiesta · fx: dónde se cuelga · mat: material de los edificios · quieto: «Reducir animaciones»
 export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) {
-  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz); const [cual, hermandad, montada] = id.split(':'), santa = cual === 'semana', romeria = cual === 'romeria', ferial = cual === 'feria' ? crearFerial({ raiz, mat, quieto }) : cual === 'aparte' && anexo() ? anexo().recinto({ raiz, mat, quieto, avisa }) : null, motivos = ferial ? ferial.motivos || DE_FERIA : MOTIVOS, desfile = cual === 'reyes' ? crearCabalgata({ raiz, mat, quieto }) : santa ? crearProcesion({ raiz, mat, quieto, cual: hermandad, montada: !!montada }) : romeria ? crearRomeria({ raiz, mat, quieto, sube: hermandad === 'sube' }) : null; // desfile: la cabalgata, la procesión o la romería
+  const luces = crearLuces(3600), raiz = new THREE.Group(); raiz.add(luces.malla); fx.add(raiz); const [cual, hermandad, montada] = id.split(':'), santa = cual === 'semana', romeria = cual === 'romeria', ferial = cual === 'feria' ? crearFerial({ raiz, mat, quieto }) : cual === 'aparte' && anexo() ? anexo().recinto({ raiz, mat, quieto, avisa }) : null, corona = cual === 'coronacion', motivos = ferial ? ferial.motivos || DE_FERIA : corona ? DE_CORONA : MOTIVOS, desfile = cual === 'reyes' ? crearCabalgata({ raiz, mat, quieto }) : corona ? crearCoronacion({ raiz, mat, quieto }) : santa ? crearProcesion({ raiz, mat, quieto, cual: hermandad, montada: !!montada }) : romeria ? crearRomeria({ raiz, mat, quieto, sube: hermandad === 'sube' }) : null; // desfile: la cabalgata, la procesión, la coronación o la romería
   const coro = cual === 'navidad' || cual === 'reyes' ? crearCoro({ raiz, mat, quieto, avisa }) : null;
   const poste = (() => { const b = new Builder(80, 0); b.liso = true; b.box(0.03, 0.03, 0.03, 0, 0, 0, 0x3B3D40, NO); b.cyl(0.006, 0.009, 0.5, 6, 0, 0, 0, 0x3B3D40, NO); b.ico(0.011, 0, 0.505, 0, 0xB99A4A, NO); return b.build().geo; })();
   const { g: charcoG, m: charcoM } = crearCharco();
@@ -82,7 +90,7 @@ export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) 
     cruces = L; colgados = []; const n = L.length; if (postes) { raiz.remove(postes, charcos); postes.dispose(); charcos.dispose(); postes = charcos = null; } if (!n) return;
     postes = new THREE.InstancedMesh(poste, mat, n * 2); postes.castShadow = postes.receiveShadow = true; postes.frustumCulled = false; charcos = new THREE.InstancedMesh(charcoG, charcoM, n); charcos.frustumCulled = false; charcos.renderOrder = 1;
     L.forEach((c, i) => {
-      const e = c.w / 2, A = [c.X - c.dx * e, c.Z - c.dy * e], B = [c.X + c.dx * e, c.Z + c.dy * e], ya = W.suelo(...A), yb = W.suelo(...B), alto = Math.max(ya, yb) + 0.47; [[A, ya], [B, yb]].forEach(([r, y], j) => postes.setMatrixAt(i * 2 + j, M.compose(p.set(r[0], y, r[1]), q.identity(), s.set(1, (alto + 0.03 - y) / 0.5, 1))));
+      const e = c.w / 2, A = [c.X - c.dx * e, c.Z - c.dy * e], B = [c.X + c.dx * e, c.Z + c.dy * e], ya = W.suelo(...A), yb = W.suelo(...B), alto = Math.max(ya, yb) + (desfile ? 0.63 : 0.47); /* por debajo pasan las carrozas y el paso */ [[A, ya], [B, yb]].forEach(([r, y], j) => postes.setMatrixAt(i * 2 + j, M.compose(p.set(r[0], y, r[1]), q.identity(), s.set(1, (alto + 0.03 - y) / 0.5, 1))));
       const f = motivos[Math.floor(hash2(Math.round(c.X * 4), Math.round(c.Z * 4), 9) * motivos.length)](c.w), base = alto - 0.07; for (const [x1, y1, x2, y2, comba, k] of f) luces.pon([c.X + c.dx * x1, base + y1, c.Z + c.dy * x1], [c.X + c.dx * x2, base + y2, c.Z + c.dy * x2], comba, k, i * 0.37, 1);
       if (ferial) { const k = Math.max(3, Math.round(c.w / (nivel > 2 ? 0.15 : 0.24))); for (let j = 0; j < k; j++) { const u = (j + 0.5) / k, d = (u - 0.5) * c.w; colgados.push([c.X + c.dx * d, base - 0.012 - 0.05 * 4 * u * (1 - u), c.Z + c.dy * d, i + j]); } luces.pon([A[0], base, A[1]], [B[0], base, B[1]], 0.05, 0, i * 0.2, 0); }
       const h = 0.12, y = W.suelo(c.X, c.Z); nor.set((W.suelo(c.X - h, c.Z) - W.suelo(c.X + h, c.Z)) / (2 * h), 1, (W.suelo(c.X, c.Z - h) - W.suelo(c.X, c.Z + h)) / (2 * h)).normalize(); charcos.setMatrixAt(i, M.compose(p.set(c.X, y + 0.026, c.Z), q2.setFromUnitVectors(Y, nor), s.set(1.5, 1, 1.5)));
@@ -106,10 +114,13 @@ export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) 
   const cuelga = (S, m, x, z, a = 0) => { const me = new THREE.Mesh(m.geo, mat); me.position.set(...alli(S, x, 0, z)); me.rotation.y = S.a + a; me.castShadow = me.receiveShadow = true; raiz.add(me); figuras.push(me); const O = { x: me.position.x, y: me.position.y, z: me.position.z, a: S.a + a }; for (const k of m.props) { const w = new THREE.Vector3(...alli(O, ...k.p)); if (k.t === 'lamp') lamparas.push({ p: w, s: k.s || 0.42, ph: 0 }); else if (k.t === 'smoke' && nivel > 3) humo.push({ p: w, ph: hash2(Math.round(w.x * 9), Math.round(w.z * 9), 3) * 10 }); else if (k.t === 'luces') luces.pon(alli(O, ...k.p), alli(O, ...k.q), k.comba, k.k || 0, 0.2, k.junto); } return O; };
 
   // Lo que no se puede atravesar paseando: [medio ancho, medio fondo] alrededor de un punto del grupo O
-  const estorba = (O, x, z, a, b) => { const [X, , Z] = alli(O, x, 0, z); bultos.push({ x: X, z: Z, c: Math.cos(O.a), n: Math.sin(O.a), a, b }); };
+  const estorba = (O, x, z, a, b) => { const [X, , Z] = alli(O, x, 0, z); bultos.push({ x: X, y: O.y, z: Z, c: Math.cos(O.a), n: Math.sin(O.a), a, b }); };
+  const pisa = (q, x, z, r) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; };
 
   return {
-    id, desfile, ferial, coro, get sitio() { return ferial ? ferial.sitio : sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i) || (!!ferial && ferial.tiene(i)), banda: () => (ferial ? ferial.banda() : desfile && desfile.hay ? desfile.banda() : null), choca: (x, z, r) => (desfile && desfile.choca(x, z, r)) || (ferial && ferial.choca(x, z, r)) || bultos.some((q) => { const dx = x - q.x, dz = z - q.z; return Math.abs(dx * q.c - dz * q.n) < q.a + r && Math.abs(dx * q.n + dz * q.c) < q.b + r; }), toca: (rayo) => !!ferial && !!ferial.toca && ferial.toca(rayo), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
+    id, desfile, ferial, coro, get sitio() { return ferial ? ferial.sitio : sitio; }, get arcos() { return cruces; }, ocupa: (i) => ocupa.has(i) || (!!ferial && ferial.tiene(i)), banda: () => (ferial ? ferial.banda() : desfile && desfile.hay ? desfile.banda() : null), choca: (x, z, r) => (desfile && desfile.choca(x, z, r)) || (ferial && ferial.choca(x, z, r)) || bultos.some((q) => pisa(q, x, z, r)), toca: (rayo) => !!ferial && !!ferial.toca && ferial.toca(rayo), get stats() { return { tramos: luces.n, arcos: postes ? postes.count / 2 : 0, figuras: figuras.length }; },
+    // Lo que se le pone delante a la cámara que acompaña a un desfile: el belén, el puesto de castañas y el árbol
+    tapa: (x, y, z) => bultos.some((q) => y < q.y + 0.42 && pisa(q, x, z, 0.07)),
     // W: { t: el pueblo, recs, map, suelo(x, z) }. Devuelve { lamps, smoke, gente } para añadir a los del pueblo
     monta(W) { this.dbg = { W, raiz };
       const R = W.recs.filter((r) => byId[r.o.b].cat !== 'jardin' && byId[r.o.b].cat !== 'campo'); luces.empieza(); for (const m of figuras) raiz.remove(m); figuras = []; ocupa = new Set(); bultos = []; lamparas = []; humo = []; sitio = null; const gente = [];
@@ -118,6 +129,9 @@ export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) 
       if (romeria) { arcos(W, []); luces.acaba(); return { lamps: [], smoke: [], gente: desfile.monta(W, cx, cz, [], nivel) }; } // va por el campo, de la ermita a la plaza o al revés
       if (santa) { // ni luces ni belén: la procesión, por delante de la iglesia de la que sale
         arcos(W, []); luces.acaba(); const may = iglesiaMayor(W.t), ig = may && R.find((r) => r.o === may), f = ig ? ig.ld / 2 + 0.25 : 0; return { lamps: [], smoke: [], gente: desfile.monta(W, ig ? ig.x + Math.sin(ig.a) * f : cx, ig ? ig.z + Math.cos(ig.a) * f : cz, [], nivel) };
+      }
+      if (corona) { // el altar en la plaza, cerca de la iglesia, y las calles por las que pasa, con sus arcos
+        const may = iglesiaMayor(W.t), ig = may && R.find((r) => r.o === may), f = ig ? ig.ld / 2 + 0.25 : 0, x = ig ? ig.x + Math.sin(ig.a) * f : cx, z = ig ? ig.z + Math.cos(ig.a) * f : cz, L = calles(W, x, z), G = desfile.monta(W, x, z, L.flatMap((c) => [-1, 1].map((k) => [c.X + (k * c.dx * c.w) / 2, c.Z + (k * c.dy * c.w) / 2])), nivel); arcos(W, L.filter((c) => !desfile.choca(c.X, c.Z, 0.35))); luces.acaba(); ocupa = desfile.celdas || new Set(); return { lamps: [], smoke: [], gente: G };
       }
       if (ferial) { // el alumbrado de las calles y, donde quepa, el recinto
         const g = ferial.monta(W, cx, cz, nivel); arcos(W, calles(W, cx, cz)); for (const [p, q, comba, k, fase, junto] of ferial.tramos) luces.pon(p, q, comba, k, fase, junto); ferial.cuelga(colgados); luces.acaba(); return { lamps: g ? ferial.sitio.lamps : [], smoke: g && nivel > 3 ? ferial.sitio.humo : [], gente: g || [] };
@@ -137,7 +151,7 @@ export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) 
         for (let i = -3; i <= 3; i++) for (let j = -3; j <= 4; j++) { const [a, , c] = alli(D, i * 0.12, 0, j * 0.12); ocupa.add(toCell(c) * N + toCell(a)); }
       }
       arcos(W, calles(W, cx, cz));
-      if (desfile) gente.push(...desfile.monta(W, S ? S.x + Math.sin(S.a) * 0.8 : cx, S ? S.z + Math.cos(S.a) * 0.8 : cz, cruces.flatMap((c) => [-1, 1].map((k) => [c.X + (k * c.dx * c.w) / 2, c.Z + (k * c.dy * c.w) / 2])), nivel));
+      if (desfile) gente.push(...desfile.monta({ ...W, despejado: (x, z) => !bultos.some((q) => pisa(q, x, z, 0.24)) }, S ? S.x + Math.sin(S.a) * 0.8 : cx, S ? S.z + Math.cos(S.a) * 0.8 : cz, cruces.flatMap((c) => [-1, 1].map((k) => [c.X + (k * c.dx * c.w) / 2, c.Z + (k * c.dy * c.w) / 2])), nivel));
       // Los aleros: las casas, a suertes; los edificios grandes, siempre
       const tope = TRAMOS[nivel]; for (const r of R.map((r) => [Math.hypot(r.x - cx, r.z - cz), r]).sort((a, b) => a[0] - b[0]).map((x) => x[1])) {
         const L = r.lo.props.filter((k) => k.t === 'luces'); if (!L.length || luces.n >= tope) continue; const casa = r.o.b.startsWith('cas') || r.o.b === 'hilera'; if (casa && R.length > 8 && hash2(r.o.x, r.o.y, 31) > 0.72) continue; const co = pinta(r.o.x, r.o.y), fase = hash2(r.o.x, r.o.y, 5);
@@ -145,7 +159,7 @@ export function crearFiestas({ id, fx, mat, quieto = false, avisa = () => {} }) 
       }
       luces.acaba(); return { lamps: lamparas, smoke: humo, gente };
     },
-    calidad(n, gente = 3) { const c = `${ARCOS[n]}${desfile ? n > 2 : ''}${santa || ferial || romeria ? n : ''}${coro ? 'c' + gente : ''}`; nivel = n; const era = clave; clave = c; return !!era && era !== c; }, // si hay que volver a montar
+    calidad(n, gente = 3) { const c = `${ARCOS[n]}${desfile ? n > 2 : ''}${santa || ferial || romeria || desfile ? n : ''}${coro ? 'c' + gente : ''}`; nivel = n; const era = clave; clave = c; return !!era && era !== c; }, // si hay que volver a montar
     luz(V, niebla) { luces.u.uE.value = Math.max(0, Math.min(1, V.lamp)); luces.u.uLejos.value.set(niebla.near * 1.1, niebla.far); charcoM.uniforms.uF.value = V.lamp * 0.3; charcoM.visible = V.lamp > 0.03; if (coro) coro.luz(V); if (desfile) desfile.luz(luces.u, V); if (ferial) ferial.luz(luces.u, V); },
     // dt: segundos desde la imagen anterior · vecinos: js/gente.js · yo: quien pasea, o null
     paso(t, cam, alto, dt, vecinos, yo) { if (!quieto) luces.u.uT.value = t % 628.3; luces.u.uPx.value = (2 * Math.tan((cam.fov * PI) / 360)) / Math.max(1, alto); if (coro) coro.paso(dt, vecinos); if (desfile) { desfile.brilla(luces.u); desfile.paso(dt, vecinos, cam, yo); } if (ferial) { ferial.brilla(luces.u); ferial.paso(dt, vecinos, cam, yo); } },

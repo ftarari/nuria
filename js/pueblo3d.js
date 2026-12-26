@@ -7,6 +7,7 @@ import { model, modelKey, Builder, PAL, engalana } from './pueblo-modelos.js';
 import { crearFiestas, decorado } from './pueblo-fiestas.js';
 import { crearActo } from './pueblo-actos.js';
 import { crearPalco } from './coro/palco.js';
+import { crearTribuna } from './pueblo-tribuna.js';
 import { crearTemas } from './temas/temas3d.js';
 import { crearRedPueblo } from './pueblo-red.js';
 import { crearErmita } from './pueblo-ermita.js';
@@ -595,7 +596,8 @@ export function createView(host, opts = {}) {
     haloDirty = true; nearProps();
   }
   let haloDirty = true;
-  function placeHalos() { if (!haloM || !haloM.visible) return; camera.getWorldQuaternion(qq); props.lamps.forEach((l, i) => { const s = l.s || (l.warm ? 0.95 : 0.42); haloM.setMatrixAt(i, m4.compose(l.p, qq, sv.set(s, s, s))); }); haloM.instanceMatrix.needsUpdate = true; haloDirty = false; }
+  // Desde la calle, junto a una farola, el halo taparía a quien pasa: se encoge
+  function placeHalos() { if (!haloM || !haloM.visible) return; camera.getWorldQuaternion(qq); props.lamps.forEach((l, i) => { const s = (l.s || (l.warm ? 0.95 : 0.42)) * (palco && palco.pon ? 0.5 * smooth(0.3, 2.6, l.p.distanceTo(camera.position)) : 1); haloM.setMatrixAt(i, m4.compose(l.p, qq, sv.set(s, s, s))); }); haloM.instanceMatrix.needsUpdate = true; haloDirty = false; }
   // humo y ondas de agua: solo los más cercanos a lo que se mira
   const nearest = (list, n) => (list.length <= n ? list : list.map((p) => [Math.hypot(p.p.x - cur.x, p.p.z - cur.z), p]).sort((a, b) => a[0] - b[0]).slice(0, n).map((q) => q[1]));
   function nearProps() {
@@ -637,7 +639,7 @@ export function createView(host, opts = {}) {
     let gentes = 0; for (let i = 0; i < ppl; i++) if (i % 9 === 7) kinds.push(0); else if (i % 19 === 12) kinds.push(1); else gentes++;
     if (desfile) { for (const i of walk) if (pasa(i)) walkSet[i] = 2; } else if (!reduce) { road = road.filter((i) => walkSet[i] === 2); for (let i = 0; i < Math.min(7, Math.floor(road.length / 9)); i++) kinds.push(2 + (i % 3)); }
     if (reduce) gentes = Math.min(20, Math.ceil(pop / 8), Math.ceil((foot.length + aceras.length) / 3)); // quietos, pero están
-    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018 + acto.alza(x, z), recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...deActo, ...alAire()], acto: acto.corro, hueco: elCoro() ? elCoro().hueco : null, hora: (opts.coro && opts.coro.hora) || (() => true), cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
+    gente.pueblo({ red, va: (i) => walkSet[i] > 0, coches: (i) => walkSet[i] > 1 && (pasa(i) || !acera(i)), pasa, calles: walk, suelo: (x, z) => G.at(x, z) + 0.018 + acto.alza(x, z), recs, bancos: props.bancos, puestos: props.gente, fiesta: [...deFiesta, ...deTemas, ...deActo, ...alAire()], muchos: !!fiestas && fiestas.id === 'coronacion', acto: acto.corro, hueco: elCoro() ? elCoro().hueco : null, hora: (opts.coro && opts.coro.hora) || (() => true), cuantos: gentes, casa: opts.casa ? opts.casa() : -1 });
     const prev = agents; agents = [];
     const cnt = {};
     for (const k of kinds) {
@@ -756,6 +758,7 @@ export function createView(host, opts = {}) {
   let lightMode = opts.light || 'auto', L = null, lastLightMin = -1;
   function setLightValues(V, toHost = true) {
     hemi.color.set(V.sky); hemi.groundColor.set(V.gnd); hemi.intensity = V.hemi; if (pie) { hemi.groundColor.lerp(_blanco, 0.35); hemi.intensity *= V.lamp > 0.8 ? 1.15 : 1.3; } // a ras de suelo, las sombras se llenan con lo que rebota en la cal
+    if (palco && palco.pon) { hemi.groundColor.lerp(_blanco, 0.45); hemi.intensity *= V.lamp > 0.5 ? 1.75 : 1.3; } // y de cerca, para que se vean las caras
     sun.color.set(V.sun); sun.intensity = V.sunI;
     const az = V.az * DEG, el = V.el * DEG;
     sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
@@ -992,7 +995,7 @@ export function createView(host, opts = {}) {
     time += dt; uTime.value = time; uSoplo.value = time * 0.004; uViento.value = time;
     let n = 0;
     for (const s of smokeNear) for (let k = 0; k < 4; k++) {
-      const t = (time * 0.16 + s.ph + k / 4) % 1, sc = Math.sin(t * Math.PI) * (0.45 + t * 1.3);
+      const t = (time * 0.16 + s.ph + k / 4) % 1, sc = palco && camera.position.distanceToSquared(s.p) < 6 ? 0 : Math.sin(t * Math.PI) * (0.45 + t * 1.3); // al mirar de cerca, el humo pegado a la cámara lo taparía todo
       smokeM.setMatrixAt(n++, m4.compose(pv.set(s.p.x + Math.sin(t * 4 + s.ph) * 0.03 + t * 0.16, s.p.y + t * 0.5, s.p.z + t * 0.06), qq.identity(), sv.set(sc, sc, sc)));
     }
     if (n) smokeM.instanceMatrix.needsUpdate = true;
@@ -1133,7 +1136,7 @@ export function createView(host, opts = {}) {
     // Pedir algo a quien atiende, usar un asiento y dejarlo. viene(mio): que se vaya haciendo la figura del personaje de Nuria
     pide: (p, q, dice) => !!pie && pideA(p, q, dice), usa: (q, f) => !!pie && usaAsiento(q, f), deja: dejaToma, get desdeFuera() { return !!(pie && pie.toma); }, viene(mio) { if (!pie || !mio) return; if (enCasa()) { if (casa.nuria.mia) casa.nuria.mia.viene(mio); } else gente.viste(); },
     // Lo que tiene cerca quien mira, para el sonido (js/ambiente.js). Las personas, en metros; lo demás, en unidades del pueblo
-    oye: () => ({ t: T, pie: pie && pie.paseo.e, sitio: pie && sitioDe(pie.paseo.e), cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: (pie && casa.banda()) || acto.banda() || (fiestas ? fiestas.banda() : null), campo: temas.campo.suena(), sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
+    oye: () => ({ t: T, pie: pie && pie.paseo.e, sitio: pie && sitioDe(pie.paseo.e), cur, noche: L ? L.lamp : 0, gente: gente.lista, corros: gente.corros, fuentes: props.water, nidos: props.storks, quieto: reduce, banda: (pie && casa.banda()) || acto.banda() || (fiestas ? fiestas.banda() : null), fervor: fiestas && fiestas.desfile && fiestas.desfile.fervor ? fiestas.desfile.fervor() : null, campo: temas.campo.suena(), sueltos: agents.map((a) => ({ cl: KINDS[a.k].cl, x: a.x, z: a.z, quieto: a.wait > 0 })) }),
     // Dónde cae en la pantalla la puerta de un edificio, y a qué distancia: para el letrero de «Tu casa»
     letrero(k) { const r = recs.find((q) => q.k === k); if (!r || !pie) return null; const q = pie.puerta(r) || { x: r.x, z: r.z }, v = new THREE.Vector3(q.x, r.y + 0.27, q.z), d = Math.hypot(q.x - camera.position.x, q.z - camera.position.z); v.applyMatrix4(camera.matrixWorldInverse); const de = v.z < -0.02; v.applyMatrix4(camera.projectionMatrix); return { x: ((v.x + 1) / 2) * size.w, y: ((1 - v.y) / 2) * size.h, de, d, p: q }; },
     setInset(px) { if (pie) return; insetGoal = Math.max(0, px); if (reduce) { inset = insetGoal; applyProjection(); placeCamera(); } binDirty = dirty = true; },
@@ -1208,7 +1211,15 @@ export function createView(host, opts = {}) {
       gente.oculta(como === 'sitio'); applyProjection(); if (era || !como) { const S = c && c.sitio; camera.rotation.order = 'XYZ'; if (S) deFrente(anteCoro(S)); if (era) { Object.assign(cur, goal); placeCamera(); } }
       binDirty = shadowsDirty = dirty = true; return viene ? 'entra' : true;
     },
-    get enPalco() { return !!palco; }, get dirige() { return gente.entero(ELENA); }, // si a quien dirige ya se le ve de cuerpo entero
+    // Ver de cerca el desfile de la fiesta (js/tribuna.js). como: qué se mira, un id de sus planos, o null para dejarlo. Devuelve la cámara (js/pueblo-tribuna.js), o null si no hay desfile
+    tribuna(como) {
+      const des = () => fiestas && fiestas.desfile; if (como && (pie || (palco && !palco.pon) || !des() || !des().planos || !des().hay)) return null;
+      if (como && !palco) { sigue = null; inertia = { x: 0, z: 0, az: 0 }; pts.clear(); gest = null; interacting = false; select(null); gente.masCerca(6, null, true); const era = { ...goal };
+        const alto = (r, x, z) => r.y + r.h + 0.03, dentro = (r, x, y, z) => y < alto(r, x, z) && enRec(r, x, z, 0.03) && (!r.libre || suelto.casaEn(x, z) === r.o.L);
+        palco = crearTribuna({ era, cam: camera, cur, goal, planos: () => (des() && des().hay && des().planos ? des().planos() : []), suelo: height, quieto: reduce, mide: () => { const k = Math.max(0.3, 1 - insetGoal / size.h); return [Math.tan((baseFov * DEG) / 2) * k, size.w / size.h / k]; }, tapa: (x, y, z) => recs.some((r) => r.o.b !== 'plaza' && !r.hide && Math.abs(r.x - x) < r.w + r.d && Math.abs(r.z - z) < r.w + r.d && dentro(r, x, y, z)) || (!!fiestas && fiestas.tapa(x, y, z)) }); }
+      if (como && des().alMirar) des().alMirar(); if (como) palco.pon(como); else if (palco && palco.pon) { const { era } = palco; palco = null; gente.masCerca(0); camera.rotation.order = 'XYZ'; Object.assign(goal, era); clampGoal(); } if (L) setLightValues(L, false); applyProjection(); binDirty = shadowsDirty = dirty = true; return palco;
+    },
+    get enTribuna() { return palco && palco.pon ? palco : null; }, get enPalco() { return !!palco && !palco.pon; }, get dirige() { return gente.entero(ELENA); }, // si a quien dirige ya se le ve de cuerpo entero
     // La cámara va al partido y sigue el balón, desde enfrente de la grada (js/temas/ficha.js)
     verPartido() { const f = temas.campo.foco(), r = temas.campo.rec; if (!f || pie) return false; sigue = 'partido'; rumbo = null; vuelta = 0; Object.assign(goal, { x: f.x, z: f.z, az: goal.az + angDiff(r.a - goal.az), el: 0.4, dist: size.w > size.h ? 2.5 : 2.9 }); clampGoal(); inertia = { x: 0, z: 0, az: 0 }; syncCur(); dirty = true; return true; },
     // Una butaca libre de la grada, para empezar a pasear desde ella: { x, z, giro }; y, ya a pie, sentarse

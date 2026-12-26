@@ -3,7 +3,7 @@
 // La pantalla está en agenda-pantalla.js.
 import { byId, llamado, statusOf, ERMITA } from './pueblo-datos.js';
 import { dayKey, cap, DIAS, MESES } from './util.js';
-import { FIESTAS, deHoy, elegida, fiesta, verDe, lasQueVienen, enEseDia } from './fiestas.js';
+import { FIESTAS, deHoy, elegida, fiesta, verDe, lasQueVienen, enEseDia, granDe, granHoy } from './fiestas.js';
 import { hoy, toca, hayPartido, esDomingo, numeroDeDia, PELIS_DE } from './temas/programa.js';
 import { PELIS, FUNCIONES, EXPOS } from './temas/cartelera.js';
 import { el } from './mision.js';
@@ -39,7 +39,9 @@ export function hoyEn(t, f = new Date()) {
   const mios = delDia(dayKey(f), t).map((a) => deUnActo(t, a, f)), ayer = delDia(dayKey(new Date(f - DIA)), t).filter((a) => estado(a, f) === 'ya').map((a) => deUnActo(t, a, f)); L.push(...ayer, ...mios.filter((a) => a.es !== 'fue'));
   // La fiesta, si es una de las que conoce
   const que = String(deHoy(f) || '').split(':')[0], F = FIESTAS.find((x) => x.id === que), cal = fiesta(f), e = elegida();
-  if (F) { const q = lasQueVienen(f).find((x) => x.id === que && x.ya), ult = q && new Date(q.a - 1); L.push({ id: 'fiesta', ic: 'fiesta', tit: F.nombre, sub: (e === 'auto' || e === cal) && ult ? (dias(f, ult) ? `Hasta ${cuando(ult, f)}. ${F.que}` : F.que) : 'La has elegido tú en los ajustes del pueblo', va: { fiesta: 1 }, boton: verDe(deHoy(f)) }); }
+  const G = granHoy(f), g = F && (e === 'auto' || e === cal) && granDe(que); if (G && !G.ya) L.push({ id: 'gran', ic: G.ic, tit: G.nombre, sub: `Hoy ${G.hora}, ${G.donde}`, gran: true, ...(G.falta ? { sub: FIESTAS.find((x) => x.id === G.id).sin, pide: FIESTAS.find((x) => x.id === G.id).pide } : {}) }); // sale hoy, pero más tarde
+  if (g) L.push({ id: 'fiesta', ic: g.ic, tit: G ? g.nombre : g.sigue[0], sub: G ? `${g.ahora || 'Ahora'}, ${g.donde}` : g.sigue[1], ya: true, gran: true, va: { fiesta: 1 }, boton: g.verla });
+  else if (F) { const q = lasQueVienen(f).find((x) => x.id === que && x.ya), ult = q && new Date(q.a - 1); L.push({ id: 'fiesta', ic: 'fiesta', tit: F.nombre, sub: (e === 'auto' || e === cal) && ult ? (dias(f, ult) ? `Hasta ${cuando(ult, f)}. ${F.que}` : F.que) : 'La has elegido tú en los ajustes del pueblo', va: { fiesta: 1 }, boton: verDe(deHoy(f)) }); }
   else if (cal && e === 'auto') { const x = FIESTAS.find((q) => q.id === cal); L.push({ id: 'fiesta', ic: 'fiesta', tit: x.nombre, sub: x.sin, pide: x.pide }); }
   else if (cal && e === 'no') L.push({ id: 'fiesta', ic: 'fiesta', tit: `Es ${FIESTAS.find((q) => q.id === cal).nombre}`, sub: 'El pueblo no la celebra: lo has elegido en sus ajustes', va: { ajustes: 1 }, boton: 'Cambiarlo' });
   if (Coro.enNavidad(f) && Coro.hayPlaza(t) && Coro.fase(t) !== 'busca') { const ya = Coro.enHora(f); L.push({ id: 'coro', ic: 'concierto', tit: Coro.nombre(t), sub: Coro.mudo() ? 'Elige qué canta y empieza' : `En la plaza. ${Coro.horario(f).dice}`, ya, horas: Coro.mudo() ? null : Coro.horario(f).horas, va: { coro: 1 }, boton: ya ? 'Ir' : Coro.mudo() ? 'Elegir' : 'Empezar' }); }
@@ -55,7 +57,7 @@ export function hoyEn(t, f = new Date()) {
 // ---------------- Un día cualquiera ----------------
 export function enElDia(t, d, f = new Date()) {
   if (dayKey(d) === dayKey(f)) return hoyEn(t, f); const L = delDia(dayKey(d), t).map((a) => deUnActo(t, a, f)), si = (b, fn) => { const k = donde(t, b); if (k >= 0) L.push(fn(en(t.objs[k]))); }, ayer = d < f; 
-  for (const x of enEseDia(d)) L.push({ id: x.id, ic: 'fiesta', tit: x.nombre, sub: dias(d, x.de) === 0 ? 'Empieza este día' : dias(d, new Date(x.a - 1)) === 0 ? 'Es el último día' : `Hasta el ${corta(new Date(x.a - 1))}` });
+  for (const x of enEseDia(d)) if (x.gran) L.push(x.suDia ? { id: x.id, ic: x.gran.ic, tit: x.gran.nombre, sub: `${cap(x.gran.hora)}, ${x.gran.donde}`, gran: true } : { id: x.id, ic: x.gran.ic, tit: x.gran.sigue[0], sub: x.gran.sigue[1] }); else L.push({ id: x.id, ic: 'fiesta', tit: x.nombre, sub: dias(d, x.de) === 0 ? 'Empieza este día' : dias(d, new Date(x.a - 1)) === 0 ? 'Es el último día' : `Hasta el ${corta(new Date(x.a - 1))}` });
   if (ayer) return L; const m = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
   if (enEseDia(d).some((x) => x.id === 'navidad' || x.id === 'reyes') && Coro.hayPlaza(t) && Coro.conocida(t)) L.push({ id: 'coro', ic: 'concierto', tit: Coro.nombre(t), sub: `En la plaza, ${Coro.LAS_HORAS}` });
   if (esDomingo(d)) si('futbol', (s) => ({ id: 'partido', ic: 'partido', tit: 'Guadalcanal - Betis', sub: s }));
@@ -64,18 +66,18 @@ export function enElDia(t, d, f = new Date()) {
   si('teatro', (s) => { const p = toca(FUNCIONES, 'funcion', 1, 0, m); return { id: 'teatro', ic: 'teatro', cartel: { que: 'funcion', x: p }, tit: p.titulo, sub: `${s}. ${p.gen}` }; });
   si('museo', (s) => { const p = toca(EXPOS, 'expo', 7, 0, m); return { id: 'museo', ic: 'museo', cartel: { que: 'expo', x: p }, tit: p.titulo, sub: s }; }); return L;
 }
-// Las casillas de un mes, de lunes a domingo: { d: día o null, k: su clave, hoy, fue, fiesta: su id, acto: cuántos ha convocado, partido }
+// Las casillas de un mes, de lunes a domingo: { d: día o null, k: su clave, hoy, fue, fiesta: su id, gran: el gran acto de ese día, acto: cuántos ha convocado, partido }
 export function mes(t, a, m, f = new Date()) {
   const n = new Date(a, m + 1, 0).getDate(), hueco = (new Date(a, m, 1).getDay() + 6) % 7, h0 = dayKey(f), campo = donde(t, 'futbol') >= 0;
-  return [...Array(hueco).fill(null), ...Array.from({ length: n }, (_, i) => { const d = new Date(a, m, i + 1), k = dayKey(d), q = enEseDia(d); return { d, k, n: i + 1, hoy: k === h0, fue: k < h0, fiesta: q.length ? q[q.length - 1].id : null, acto: delDia(k).length, partido: campo && d.getDay() === 0 }; })];
+  return [...Array(hueco).fill(null), ...Array.from({ length: n }, (_, i) => { const d = new Date(a, m, i + 1), k = dayKey(d), q = enEseDia(d); return { d, k, n: i + 1, hoy: k === h0, fue: k < h0, fiesta: q.length ? q[q.length - 1].id : null, gran: (q.find((x) => x.suDia) || { gran: { nombre: '' } }).gran.nombre, acto: delDia(k).length, partido: campo && d.getDay() === 0 }; })];
 }
 
 // ---------------- Próximamente ----------------
 const DEL = { iglesia: 'una iglesia', [ERMITA]: 'la ermita' };
 // Cada fiesta con lo que falta y lo que pide: { id, nombre, ya, n: días que faltan, fechas, que, pide: { id, n, hay, puede: si ya se puede construir } }
 export function proximas(t, f = new Date()) {
-  return lasQueVienen(f).map((x) => { const u = new Date(x.a - 1), mismo = x.de.getMonth() === u.getMonth(), que = x.id === 'reyes' ? `El ${x.de.getDate()} por la noche y el ${corta(u)}` : `Del ${mismo ? x.de.getDate() : corta(x.de)} al ${corta(u)}`;
-    return { id: x.id, nombre: x.nombre, ya: x.ya, n: dias(f, x.de), anyo: x.de.getFullYear(), fechas: que, que: x.que, pide: x.pide && { id: x.pide, n: DEL[x.pide], hay: !x.falta, puede: statusOf(byId[x.pide], t).ok } }; });
+  return lasQueVienen(f).map((x) => { const u = new Date(x.a - 1), mismo = x.de.getMonth() === u.getMonth(), que = x.gran ? `${cap(DIAS[x.dia.getDay()])} ${corta(x.dia)}, ${x.gran.hora}` : `Del ${mismo ? x.de.getDate() : corta(x.de)} al ${corta(u)}`;
+    return { id: x.id, nombre: x.gran ? x.gran.nombre : x.nombre, gran: x.gran && x.gran.ic, ya: x.ya, n: dias(f, x.de), anyo: x.de.getFullYear(), fechas: que, que: x.que, pide: x.pide && { id: x.pide, n: DEL[x.pide], hay: !x.falta, puede: statusOf(byId[x.pide], t).ok } }; });
 }
 
 // ---------------- Convocar ----------------

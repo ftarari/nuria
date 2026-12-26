@@ -209,9 +209,9 @@ monedas. La app no puede avisar estando cerrada: al abrirla, si hay algo en marc
 ### Fiestas
 
 El pueblo celebra las fiestas en sus fechas. En los ajustes del pueblo se puede dejar que mande el calendario (es lo normal),
-elegir una fiesta en cualquier época o ninguna. Están la Navidad, la Noche de Reyes, la Semana Santa, la romería y la feria. Dos piden un
-edificio: sin una iglesia no hay Semana Santa y sin la ermita no hay romería (`pide`, en `js/fiestas.js`). Si falta, los ajustes lo
-explican y ofrecen construirlo, y la fiesta empieza en cuanto está. En Navidad, desde el 8 de
+elegir una fiesta en cualquier época o ninguna. Están la Navidad, la Noche de Reyes, la Semana Santa, la romería, la feria y, en 2027, la coronación de la Virgen de Guaditoca
+(`solo`, en `js/fiestas.js`: el único año en que la trae el calendario). Tres piden un edificio: sin una iglesia no hay Semana Santa ni
+coronación, y sin la ermita no hay romería (`pide`). Si falta, los ajustes lo explican y ofrecen construirlo, y la fiesta empieza en cuanto está. En Navidad, desde el 8 de
 diciembre, hay arcos de luces en las calles, guirnaldas en los tejados, colgaduras y coronas, un árbol en la plaza, un belén con
 vecinos, un puesto de castañas, todo el mundo abrigado y, en la plaza, el coro. El Niño no está en el pesebre hasta la noche del 24. Si no hay
 plaza, el belén se pone en un sitio libre junto a una calle. No se guarda nada en el pueblo ni cuesta monedas: solo la elección
@@ -233,11 +233,29 @@ los gráficos.
 El nombre del coro lo pone ella y sale en la pancarta. En `t.encargos.coro` van el día en que se conoció a Elena (`d`), el día en que dio las
 gracias (`g`) y el nombre del coro (`n`).
 
-El 5 de enero a las seis de la tarde sale la cabalgata (`js/pueblo-reyes.js`), y sigue hasta el final del día 6: la Estrella y
-las carrozas de Melchor, Gaspar y Baltasar, con pajes y niños que tiran caramelos, y gente que la espera delante del belén. El
-recorrido sale de las calles que haya: busca una vuelta a unas manzanas y, si no la hay, va de punta a punta de la calle más
-larga. Con menos de nueve casillas de calle no hay cabalgata. Al tocar la estrella, la cámara la acompaña hasta que se arrastra
-el mapa. Con «Reducir animaciones» está parada delante del belén.
+El 5 de enero a las seis de la tarde sale la cabalgata (`js/pueblo-reyes.js`), y sigue hasta el final del día 6. Delante van los heraldos con
+sus trompetas, el Cartero Real con el buzón y tres camellos con sus guías; detrás, la Estrella y las carrozas de Melchor, Gaspar y Baltasar,
+con pajes y niños que tiran caramelos, y la banda (quién es quién, en `js/gente-fiestas.js`; coronas, capas de armiño y lo que llevan en las
+manos, en `js/pueblo-galas.js`). El recorrido sale de las calles que haya: busca una vuelta a unas manzanas y, si no la hay, va de punta a
+punta de la calle más larga; si es corto, sin camellos. Con menos de nueve casillas de calle no hay cabalgata. Con «Reducir animaciones»
+está parada delante del belén. Las cuatro carrozas (`js/pueblo-carrozas.js`)
+son una Estrella con su cola de luz sobre nubes, un castillo con un cisne, un templete con un elefante y una jaima con palmeras y un león, cada una
+en tres detalles según lo cerca que se vean. Los caramelos salen a puñados, se quedan un rato en el suelo y los niños del público los recogen.
+
+Al tocar la estrella, o desde la Agenda, se ve de cerca (`js/tribuna.js`): la cámara (`js/pueblo-tribuna.js`) acompaña a cada grupo por la
+calle, buscando un sitio sin casas por medio, y cambia sola cada doce segundos si no se toca nada. Lo que se puede mirar lo dice el desfile en
+`planos()`, y cada plano puede llevar una acción («¡Aquí, Melchor!»). En `js/fiestas.js`, `gran` es el gran acto de una fiesta: sale en la
+Agenda y en la tarjeta de Inicio con su nombre y su hora, y al empezar lo dice una tarjeta, una vez al año. Un plano con `ahora` es algo
+que no hay que perderse: si la cámara va sola, se va a él en cuanto pasa.
+
+El sábado 3 de julio de 2027 es la coronación de la Virgen de Guaditoca (`js/pueblo-coronacion.js`), y se puede ver ese día y el siguiente. El
+altar (`js/pueblo-altar.js`) se pone en la plaza más cercana a la iglesia donde quepa, sea del catálogo o dibujada a mano; si no hay ninguna, en un
+sitio libre junto a ella, y si tampoco lo hay, solo sale la procesión. Primero es la misa: el arzobispo coge la corona, sube la escalera y se la
+pone a la Virgen, repican las campanas, vuelan palomas y caen pétalos, y el pueblo se pone en pie y aplaude. Después sale la procesión, vuelve a la
+plaza y todo empieza otra vez. Quién es quién está en `js/gente-coronacion.js`; el paso, en `js/pueblo-pasos.js` (`gloria`); y los cirios, las
+insignias y los instrumentos, en `js/pueblo-utiles.js`, que también usa la Semana Santa. Los tiempos de cada momento son `K`. Con «Reducir
+animaciones» se ven dos cuadros fijos, el momento de la corona y la procesión, y el botón pasa de uno a otro. La hora y el recorrido no se habían
+publicado al hacerla, así que la Agenda dice solo que es por la tarde, y las calles las elige el pueblo.
 
 En Semana Santa sale cada día la hermandad que le toca en Guadalcanal, con sus colores y sus pasos: la Borriquita, el Costalero, los
 Verdes, los Morados, los Negros, los Blancos y el Resucitado. `js/semana-santa.js` calcula la Pascua de cualquier año y dice quién
@@ -366,7 +384,8 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/paseo.js`, `js/pueblo-pie.js`, `js/pueblo-cerca.js`, `js/andar.js` | El paseo en primera persona: pantalla, por dónde se puede pasar, texturas y hierba que solo se ven de cerca, y la forma de andar, que es la misma dentro de casa |
 | `js/casa.js`, `js/casa-datos.js`, `js/casa3d.js`, `js/casa-muebles.js`, `js/casa-muebles2.js`, `js/casa-muebles3.js`, `js/casa-muebles4.js`, `js/casa-solera.js`, `js/casa-reformas.js`, `js/casa-taller.js`, `js/casa-texturas.js`, `js/casa-dibujos.js`, `js/casa-luz.js`, `css/casa.css` | La casa por dentro, en metros: pantalla, planos, catálogo y reglas de colocación, escena 3D, muebles, techos, materiales y luz. `js/casa-medidas.js` se genera con `node tools/medidas_casa.mjs`: hay que rehacerlo si se cambia o se añade un mueble. Lo que va dibujado (telas, tablas pintadas, azulejo, losas) sale de `js/casa-solera.js`: cada dibujo se pinta y ocupa memoria solo si hay algo puesto que lo lleve |
 | `js/fiestas.js`, `js/semana-santa.js`, `js/pueblo-fiestas.js`, `js/pueblo-navidad.js`, `js/pueblo-colgaduras.js`, `js/pueblo-luces.js`, `js/gente-fiestas.js` | Las fiestas del pueblo: qué se celebra cada día, luces y montaje, adornos y belén, y quién hace de qué y qué ropa lleva |
-| `js/pueblo-reyes.js`, `js/pueblo-semana.js`, `js/pueblo-pasos.js`, `js/pueblo-ruta.js`, `js/ambiente-banda.js` | Lo que recorre las calles: la cabalgata, la procesión y sus pasos, el recorrido y los tambores |
+| `js/pueblo-reyes.js`, `js/pueblo-carrozas.js`, `js/pueblo-coronacion.js`, `js/pueblo-altar.js`, `js/gente-coronacion.js`, `js/pueblo-utiles.js`, `js/pueblo-semana.js`, `js/pueblo-pasos.js`, `js/pueblo-ruta.js`, `js/pueblo-galas.js`, `js/ambiente-banda.js` | Lo que recorre las calles: la cabalgata, la coronación con su altar y su gente, la procesión y sus pasos, el recorrido, lo que lleva puesto quien sale y los tambores |
+| `js/tribuna.js`, `js/pueblo-tribuna.js`, `css/tribuna.css` | Ver un desfile de cerca: los mandos y la cámara |
 | `js/candados.js`, `js/candados-datos.js`, `js/candados-pantalla.js`, `css/candados.css`, `icons/juegos/` | Los juegos que guardan los vecinos: reglas, quién guarda cada uno, su tarjeta y su hoja, y la imagen de cada uno |
 | `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |

@@ -23,7 +23,8 @@ import { avisos } from './encargos.js';
 import { VECINOS } from './encargos-datos.js';
 import * as Coro from './coro/encargo.js';
 import * as Actos from './actos.js';
-import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad, falta, pendiente, saleSiempre, eligeHermandad, LAS_HERMANDADES, romeriaElegida, eligeRomeria, LAS_ROMERIAS } from './fiestas.js';
+import { FIESTAS, elegida, elige, deHoy, verDe, explica, novedad, falta, pendiente, saleSiempre, eligeHermandad, LAS_HERMANDADES, romeriaElegida, eligeRomeria, LAS_ROMERIAS, granDe, granHoy } from './fiestas.js';
+import { abreTribuna } from './tribuna.js';
 import { anexo, alCambiar } from './anexos.js';
 import { COIN, num, coinsTxt } from './monedas.js';
 import { baremo } from './baremo.js';
@@ -128,7 +129,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   const goal = h('button', { class: 'pv-goal', type: 'button', hidden: true });
   // herramientas
   const tool = (icon, label, fn) => { const b = h('button', { class: 'pv-tool', type: 'button', 'aria-label': label, title: label, html: icon }); tap(b, fn, 160); return b; };
-  const bFiesta = tool(I.star, 'Ver la fiesta', () => { if (view && view.verFiesta && view.verFiesta()) hint.hidden = true; }); bFiesta.hidden = true;
+  const bFiesta = tool(I.star, 'Ver la fiesta', () => { if (alDesfile()) return; if (view && view.verFiesta && view.verFiesta()) hint.hidden = true; }); bFiesta.hidden = true;
   const tools = h('div', { class: 'pv-tools pv-dos' },
     tool(I.plus, 'Acercar', () => view && view.zoom(0.66)),
     tool(I.minus, 'Alejar', () => view && view.zoom(1.5)),
@@ -403,7 +404,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   let sentar = 0; function aLaButaca() { let n = 0; clearInterval(sentar); sentar = setInterval(() => { if (closed || !walk || !view || ++n > 80 || view.butaca()) clearInterval(sentar); }, 250); }
   // Lo que se elige en «Hoy en el pueblo»
   function vaAEso(q) {
-    if (q.ajustes) openOptions(); else if (q.coro) alConcierto(false); else if (q.acto) alActo(q.acto); else if (q.fiesta) { if (walk) walk.fuera(); if (view && view.verFiesta && view.verFiesta()) hint.hidden = true; else openOptions(); } else acude(q);
+    if (q.ajustes) openOptions(); else if (q.coro) alConcierto(false); else if (q.acto) alActo(q.acto); else if (q.fiesta) { if (walk) walk.fuera(); if (alDesfile()) return; if (view && view.verFiesta && view.verFiesta()) hint.hidden = true; else openOptions(); } else acude(q);
   }
   // Lo que hay hoy en el cine, el teatro, el museo o el campo
   function openHoy(k) { const o = town().objs[k]; if (!o) return; openTray('hoy', [head(llamado(o), '', null, () => { const antes = va; if (abreGuia()) { va = antes; pintaGuia(); } }), ...fichas.de(o, k)]); }
@@ -693,14 +694,27 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     volver(() => concierto && concierto.cierra()); view.setInset(insetNow());
   }
 
+  // ---------- ver de cerca el desfile de una fiesta (tribuna.js) ----------
+  let tribuna = null;
+  function alDesfile(de = null) {
+    if (tribuna || concierto || !view || walk) return false; celebra(); const D = view.tribuna && view.fiestas && view.fiestas.desfile, g = granDe(opts.fiesta); if (!D || !D.hay || !D.planos || !g) return false;
+    if (mode) closeTray(); tarjeta.cierra(); hint.hidden = true;
+    tribuna = abreTribuna({ raiz: root, vista: () => view, titulo: g.nombre, de, quieto: reduce, alCerrar: () => { tribuna = null; volver(null); if (closed || !view) return; view.setInset(insetNow()); refreshHead(); abajo(); desp.siguiente(); } });
+    if (tribuna) volver(() => tribuna && tribuna.cierra()); return !!tribuna;
+  }
+
   // ---------- los actos que convoca ella (actos.js) ----------
-  // Cada pocos segundos se mira si empieza o se acaba uno. La vista lo monta (pueblo-actos.js) y, si no está con otra cosa, se le dice
+  // Cada pocos segundos se mira si empieza o se acaba uno, o una fiesta del calendario. La vista lo monta (pueblo-actos.js) y, si no está con otra cosa, se le dice
   let actoPuesto = null, actoDicho = null; const quien = (a) => (a ? a.id : '');
   function miraActos() {
     if (closed || !view) return; Actos.olvida(); const f = new Date(), a = Actos.enMarcha(f), p = a || Actos.enMarcha(f, null, true), clave = `${quien(p)}${a ? '!' : ''}`;
     if (clave !== actoPuesto) { const antes = actoPuesto; actoPuesto = clave; if (a) { if (a.k === 'peli') quitaMia(a.s === 'cine' ? 'peli' : 'verano'); if (a.k === 'partido') deNuevo(); } if ((clave || antes) && view.rehazTemas) view.rehazTemas(); desp.refresca(true); }
-    if (a && actoDicho !== a.id && get('actoVisto', '') !== a.id) { if (mode || concierto || tarjeta.abierta || walk && view.desdeFuera || document.documentElement.classList.contains('vs-on')) return; actoDicho = a.id; set('actoVisto', a.id); hint.hidden = true; desp.empieza(a); }
+    const libre = !mode && !concierto && !tribuna && !tarjeta.abierta && !(walk && view.desdeFuera) && !document.documentElement.classList.contains('vs-on');
+    if (a && actoDicho !== a.id && get('actoVisto', '') !== a.id) { if (!libre) return; actoDicho = a.id; set('actoVisto', a.id); hint.hidden = true; desp.empieza(a); return; }
+    if (!libre || !view.andar) return; if (!walk && deHoy() !== opts.fiesta) celebra();
+    const n = novedad(); if (n && n.gran && !n.falta && (walk || conDesfile()) && get('puebloVisto', 0) > 1) { n.visto(); hint.hidden = true; desp.gran(granHoy() ? n.gran : { ...n.gran, sale: n.gran.sigue[0], dice: n.gran.sigue[1] }); } // al día siguiente ya no es noticia
   }
+  const conDesfile = () => !!(view && view.fiestas && view.fiestas.desfile && view.fiestas.desfile.hay && view.fiestas.desfile.planos);
   const relojActos = setInterval(miraActos, 4000);
   function alActo(a) {
     Actos.vaya(a.id); set('actoVisto', a.id); if (a.k === 'concierto') { alConcierto(false); return; } const t = town(), b = a.k === 'partido' ? 'futbol' : a.s;
@@ -766,9 +780,9 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   }
   // Lo que ponga en esta pantalla un añadido (js/anexos.js). Si se abre o se cierra con el pueblo delante, en cuanto no haya nada a medias
   let extra = null, extraT = 0; function asoma() { if (extra) extra.suelta(); extra = anexo() ? anexo().pueblo({ root, vista: () => view, modo: () => (concierto ? 'concierto' : mode) }) : null; }
-  const deAnexo = alCambiar(function otra() { clearTimeout(extraT); if (closed) return; if ((mode && mode !== 'guia') || walk || concierto) { extraT = setTimeout(otra, 3000); return; } celebra(); if (!view || !view.andar) asoma(); });
+  const deAnexo = alCambiar(function otra() { clearTimeout(extraT); if (closed) return; if ((mode && mode !== 'guia') || walk || concierto || tribuna) { extraT = setTimeout(otra, 3000); return; } celebra(); if (!view || !view.andar) asoma(); });
   // Al construir o quitar la iglesia o la ermita empieza o se acaba lo que depende de ellas, después de ver la obra
-  let fiestaT = 0; function porSiCelebra() { clearTimeout(fiestaT); if (view && view.andar && deHoy() !== opts.fiesta) fiestaT = setTimeout(() => { if (closed || mode || walk) return; celebra(); if (opts.fiesta) avisaFiesta(true); }, 1700); }
+  let fiestaT = 0; function porSiCelebra() { clearTimeout(fiestaT); if (view && view.andar && deHoy() !== opts.fiesta) fiestaT = setTimeout(() => { if (closed || mode || walk || tribuna) return; celebra(); if (opts.fiesta) avisaFiesta(true); }, 1700); }
   const hayFiesta = () => { bFiesta.hidden = !(view && view.fiestas && (view.fiestas.sitio || (view.fiestas.desfile && view.fiestas.desfile.hay))); if (!bFiesta.hidden) { bFiesta.title = verDe(view.fiestas.desfile && !view.fiestas.desfile.hay ? 'navidad' : opts.fiesta); /* sin calles no hay cabalgata, pero sí belén */ bFiesta.setAttribute('aria-label', bFiesta.title); } };
 
   // ---------- dificultad, luz y ayuda ----------
@@ -826,6 +840,8 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
         h('p', {}, h('b', {}, 'Encargos: '), 'quien quiere algo lleva una señal dorada encima. Unos encargos son de construir y otros de jugar. Al cumplirlos te dan las gracias con monedas o con un detalle para tu casa, y la primera vez te abren un juego. No caducan, y si uno no te apetece puedes cambiarlo en la Agenda.'),
         h('p', {}, h('b', {}, 'El coro: '), `por Navidad, si hay una plaza donde quepa, canta en ella cada día ${Coro.LAS_HORAS}. Tócalo, o búscalo en la Agenda, para empezar un concierto cuando quieras: tu personaje entra solo y se coloca entre las contraltos. El resto del año sale si convocas un concierto. En «Programa» se elige qué canta: lo tuyo va delante, y cualquier pieza se puede quitar, volver a poner o cambiar de sitio.`),
         h('p', {}, h('b', {}, 'La Agenda: '), 'está arriba a la izquierda, y debajo se ve siempre lo siguiente que puedes hacer: tócalo y te lleva. En «Hoy» sale lo que hay en el pueblo: la película, la función, la exposición, el partido o el coro. Con «Ir», tu personaje va solo, entra y se sienta. En «Calendario» están las fiestas, los días que faltan y lo que hay que construir para cada una.'),
+        h('p', {}, h('b', {}, 'La cabalgata: '), 'el 5 de enero a las 18:00 salen los Reyes Magos, y siguen por las calles todo el día 6. Con la estrella de la derecha, o desde la Agenda, se ven de cerca: ve pasando de un grupo a otro, o deja que cambie sola, y llama a los Reyes para que te saluden y te tiren caramelos.'),
+        h('p', {}, h('b', {}, 'La coronación: '), 'el sábado 3 de julio de 2027 el arzobispo corona a la Virgen de Guaditoca en la plaza y, después, sale en procesión. Se ve de cerca igual que la cabalgata. Hace falta una iglesia, porque el altar se pone cerca de ella.'),
         h('p', {}, h('b', {}, 'Convocar: '), 'en la Agenda, «Convocar algo» sirve para poner tú una verbena, un concierto, una película o un partido, el día y a la hora que quieras. No cuesta monedas, y los vecinos acuden. Si la app está cerrada no puede avisarte: al abrirla verás lo que hay ese día.'),
         h('p', {}, h('b', {}, 'Sonido: '), 'desde arriba se oyen el río, los pájaros, las campanas y lo que has construido, según la hora y lo que tengas a la vista. En primera persona, acércate a un corrillo y oirás de qué hablan. El volumen está en los ajustes del pueblo.'),
         h('p', {}, h('b', {}, 'Mi casa: '), 'es el primero de los accesos directos. Entras en tu casa para amueblarla a tu gusto o mudarte a otra mayor. En «Construir», «Casas», puedes ponerla en el pueblo: es igual por dentro que por fuera, se mueve, se gira y se le cambia la fachada.'),
@@ -921,7 +937,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   // Qué fiesta es hoy y dónde está lo que hay que ver, o qué hay que construir para celebrarla. ya: acaba de empezar porque se ha construido
   function avisaFiesta(ya) {
     const f = novedad(), ir = `Toca la estrella de la derecha para ${bFiesta.title.replace('Ver', 'ver')}`; if (f && f.falta) { hint.innerHTML = `<b>${f.aviso}</b><br>${f.sin}`; hint.hidden = false; f.visto(); return; }
-    if (bFiesta.hidden || (!f && !ya)) return; hint.innerHTML = f ? `<b>${f.aviso}</b><br>${ir}` : ir; hint.hidden = false; if (f) f.visto();
+    if (bFiesta.hidden || (!f && !ya) || (f && f.gran && conDesfile())) return; /* eso lo dice una tarjeta: miraActos */ hint.innerHTML = f ? `<b>${f.aviso}</b><br>${ir}` : ir; hint.hidden = false; if (f) f.visto();
   }
 
   // ---------- primera vez ----------
@@ -937,7 +953,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     coro: { nombre: () => Coro.nombre(), compas: () => ronda && ronda.compas(), hora: () => Coro.enHora() }, // cómo se llama y qué canta: js/coro/
     acto: () => { const f = new Date(), a = Actos.enMarcha(f), p = a || Actos.enMarcha(f, null, true); return p && { ...p, ya: !!a }; }, // lo que haya convocado ella para ahora, o para dentro de un rato: js/actos.js
     reduceMotion: reduce, light: lightMode, fiesta: deHoy(),
-    population: () => population(town()), onTap, propios: () => gente, tapan: () => [...root.querySelectorAll('.pv-top,.pv-modos,.pv-tools,.pv-bottom>*,.en-chip,.en-sig')].filter((e) => e.offsetParent), avisos: () => avisos(town()), titular: (k) => quienEsta(town(), k), alAire: () => { const t = town(); return SITIO.flatMap((s, q) => { const k = alAire(t, q) ? dondeEsta(t, q) : -1; return k < 0 ? [] : [{ q, k }]; }); }, onVecino: (n) => desp.toca(n), onCoro: () => !walk && !concierto && ['', 'info', 'guia', 'catalog'].includes(mode || '') && desp.coro(), casa: () => homeOf(town()), onGente: (p, donde) => { if (mode === 'guia' && donde && !p.yo) { mandala({ p: donde }); return; } if (mode && mode !== 'guia') closeTray(); tocaMio(p); }, guia: () => modo === 'pasear', espera: () => mode === 'guia', alMandar: tocaPaseo, donde: () => { const q = (get('puebloYo', {}) || {})[town().id]; return q && { x: q[0], z: q[1], rumbo: q[2] }; }, onGhost: (x, y, m) => { if (!place) return; if (place.g != null) lleva(m[0], m[1]); else movePlace(x, y, false); }, paint, libre: obra.libre,
+    population: () => population(town()), onTap, propios: () => gente, tapan: () => [...root.querySelectorAll('.pv-top,.pv-modos,.pv-tools,.pv-bottom>*,.en-chip,.en-sig')].filter((e) => e.offsetParent), avisos: () => avisos(town()), titular: (k) => quienEsta(town(), k), alAire: () => { const t = town(); return SITIO.flatMap((s, q) => { const k = alAire(t, q) ? dondeEsta(t, q) : -1; return k < 0 ? [] : [{ q, k }]; }); }, onVecino: (n) => desp.toca(n), onCoro: () => !walk && !concierto && !tribuna && ['', 'info', 'guia', 'catalog'].includes(mode || '') && desp.coro(), casa: () => homeOf(town()), onGente: (p, donde) => { if (mode === 'guia' && donde && !p.yo) { mandala({ p: donde }); return; } if (mode && mode !== 'guia') closeTray(); tocaMio(p); }, guia: () => modo === 'pasear', espera: () => mode === 'guia', alMandar: tocaPaseo, donde: () => { const q = (get('puebloYo', {}) || {})[town().id]; return q && { x: q[0], z: q[1], rumbo: q[2] }; }, onGhost: (x, y, m) => { if (!place) return; if (place.g != null) lleva(m[0], m[1]); else movePlace(x, y, false); }, paint, libre: obra.libre,
     // Hasta dónde llegan, en puntos del pueblo, los botones de arriba a la izquierda y dónde empieza el panel de abajo
     hueco: () => { const o = root.getBoundingClientRect(), q = { x: 0, y: 0, abajo: o.height }; for (const e of root.querySelectorAll('.pv-modos,.en-chip,.en-sig')) { const r = e.getBoundingClientRect(); if (r.width) { q.x = Math.max(q.x, r.right - o.left); q.y = Math.max(q.y, r.bottom - o.top); } } const r = bottom.getBoundingClientRect(); if (r.height) q.abajo = r.top - o.top; return q; },
     onInteract: () => { if (!hint.hidden) { hint.hidden = true; set('puebloVisto', 3); desp.bienvenida(1500); } },
@@ -970,7 +986,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     trayRO.disconnect();
     if (thumbRaf) cancelAnimationFrame(thumbRaf);
     root.removeEventListener('gesturestart', noGesture);
-    if (concierto) { concierto.cierra(); concierto = null; } if (ronda) { ronda.suelta(); ronda = null; }
+    if (concierto) { concierto.cierra(); concierto = null; } if (tribuna) { tribuna.cierra(); tribuna = null; } if (ronda) { ronda.suelta(); ronda = null; }
     if (suena) { suena.suelta(); suena = null; window.__am = null; }
     if (view) { view.destroy(); view = null; window.__pv = null; }
     root.remove();

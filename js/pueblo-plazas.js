@@ -12,6 +12,7 @@ import { sueloCalles } from './libre/suelos.js';
 
 const E = 0.1, PISO = 0.016, NO = { noao: true }; // PISO: a qué altura queda el suelo de la plaza sobre el terreno
 const HUECO = 6.2; // lo que hace falta alrededor para poner el belén en medio
+const CORONA = [9.6, 7.5, 5.9]; // y para el altar de la coronación, en sus tres tamaños (js/pueblo-coronacion.js)
 
 // ---------------- Las piezas ----------------
 const sinLosa = (b, fn) => { b.lamp = () => b; b.plate = (w, d, c, o) => b.losa(w, d, o); fn(); delete b.plate; delete b.lamp; }; // las del catálogo, sin su suelo ni sus farolas
@@ -43,6 +44,10 @@ export function plazaDeMuestra(matSuelo, mat) {
 export function paraElBelen(t) {
   if (t.objs.some((o) => o.b === 'plaza' && !o.m)) return null; let m = null; for (const c of (t.calles || []).filter(esPlaza)) { const q = mide(c); if (q.hondo > HUECO + 0.6 && (!c.f || c.f === 'arbol' || c.f === 'no') && (!m || q.hondo > m.h)) m = { h: q.hondo, c, x: q.c[0], z: q.c[1], a: -q.a }; } return m;
 }
+// Y dónde va el altar de la coronación: { c, x, z, a, h: lo que hay libre alrededor del centro, r: lo que ocupa }. Mejor donde no haya nada en medio; si no, se quita esos días
+export function paraLaCoronacion(t) {
+  let m = null; for (const c of (t.calles || []).filter(esPlaza)) { const q = mide(c), v = q.hondo + (!c.f || c.f === 'arbol' || c.f === 'no' ? 2 : 0); if (q.hondo > CORONA[2] && (!m || v > m.v)) m = { v, h: q.hondo, c, x: q.c[0], z: q.c[1], a: -q.a }; } if (m) m.r = CORONA.find((r) => m.h >= r); return m;
+}
 // El centro de la plaza más grande, en metros, o null
 export function plazaMayor(t) { let m = null; for (const c of (t.calles || []).filter(esPlaza)) if (!m || mide(c).area > mide(m).area) m = c; return m && mide(m).c; }
 export function crearPlazas({ grupo, mat, fiesta = '' }) {
@@ -55,9 +60,9 @@ export function crearPlazas({ grupo, mat, fiesta = '' }) {
     pon(t, viejas, suelo) {
       const P = (t.calles || []).filter(esPlaza); if (!P.length) { if (L.length) quita(); sig = null; return; }
       const puestos = t.objs.filter((o) => !o.L && dePlaza(byId[o.b])).map((o) => { const [w, d] = objDims(o), x = (o.x - N / 2) * 5, z = (o.y - N / 2) * 5; return plantaDe(o) || [[x, z + d * 5], [x + w * 5, z + d * 5], [x + w * 5, z], [x, z]]; }).filter((q) => P.some((c) => q.some((p) => aContorno(eje(c), p[0], p[1]) < 0)));
-      const belen = centro ? paraElBelen(t) : null, s = JSON.stringify([t.calles, puestos, belen && belen.c.id, t.rel, t.st]); if (s === sig) return; sig = s; quita();
+      const altar = fiesta === 'coronacion' && !t.objs.some((o) => o.b === 'plaza' && !o.m) ? paraLaCoronacion(t) : null, belen = centro ? paraElBelen(t) : altar, s = JSON.stringify([t.calles, puestos, belen && belen.c.id, t.rel, t.st]); if (s === sig) return; sig = s; quita();
       const ocupado = (x, z, r) => puestos.some((q) => aContorno([...q, q[0]], x, z) < r - 0.2);
-      for (const c of P) { const e = eje(c), Q = adorna(belen && belen.c === c ? { ...c, f: 'belen' } : c, { calles: t.calles, viejas, ocupado }), m = mide(c); L.push({ c, e, b: cajaDe(e), Q, puestos: puestos.filter((q) => q.some((p) => aContorno(e, p[0], p[1]) < 0)).map((q) => [...q, q[0]]), x: m.c[0] * E, z: m.c[1] * E, r: Math.max(...e.map((p) => dist(p, m.c))) * E, suelo, lejos: malla(modela(c, Q, suelo, 1, navidad)), cerca: null, fino: null }); }
+      for (const c of P) { const e = eje(c), suyo = belen && belen.c === c, Q0 = adorna(suyo ? { ...c, f: altar ? 'no' : 'belen' } : c, { calles: t.calles, viejas, ocupado }), Q = suyo && altar ? [...Q0.filter((q) => Math.hypot(q.x - altar.x, q.z - altar.z) > altar.r + 0.4), { t: 'belen', x: altar.x, z: altar.z, a: 0, s: 1, r: altar.r }] : Q0, m = mide(c); L.push({ c, e, b: cajaDe(e), Q, puestos: puestos.filter((q) => q.some((p) => aContorno(e, p[0], p[1]) < 0)).map((q) => [...q, q[0]]), x: m.c[0] * E, z: m.c[1] * E, r: Math.max(...e.map((p) => dist(p, m.c))) * E, suelo, lejos: malla(modela(c, Q, suelo, 1, navidad)), cerca: null, fino: null }); }
     },
     // Enseña cada una con el detalle que toque: cam, de dónde se mira · hasta: a partir de qué distancia basta con lo sencillo. Devuelve lo que gasta
     mira(cam, hasta, fino) {

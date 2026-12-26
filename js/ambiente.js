@@ -181,11 +181,20 @@ export function crearAmbiente({ vista, saludo }) {
   async function campanas() {
     const d = new Date(), q = d.getHours() * 4 + Math.floor(d.getMinutes() / 15); if (cuarto < 0 || !plano.campana) { cuarto = q; return; } if (q === cuarto) return; cuarto = q; dan(q % 4 ? 1 : d.getHours() % 12 || 12);
   }
+  const deTorre = (n) => { const [x, z] = plano.campana, de = () => { const w = donde(oido.o, x, z); return [(oido.o.pie ? 0.7 / (1 + (w.d / 60) ** 1.4) : 0.95 * lim(1.2 - oido.o.alto * 0.8, 0.5, 1) / (1 + (w.d / (oido.o.r * 2.5)) ** 2)) * lim(1.1 - n * 0.02, 0.7, 1), w.pan * 0.6, lim(12000 * Math.exp(-w.d / 220), 2500, 12000)]; }; return de; };
   async function dan(n) {
-    const [x, z] = plano.campana, de = () => { const w = donde(oido.o, x, z); return [(oido.o.pie ? 0.7 / (1 + (w.d / 60) ** 1.4) : 0.95 * lim(1.2 - oido.o.alto * 0.8, 0.5, 1) / (1 + (w.d / (oido.o.r * 2.5)) ** 2)) * lim(1.1 - n * 0.02, 0.7, 1), w.pan * 0.6, lim(12000 * Math.exp(-w.d / 220), 2500, 12000)]; };
+    const de = deTorre(n);
     // Desde dentro de una iglesia, o de la torre, se oye a través de los muros
     const alli = () => { const q = de(), k = yo && yo.f.campana; return k ? [0.5 * k, 0, k < 1 ? 1500 : 6000] : q; };
     for (let i = 0; i < n && vivo; i++) { const den = yo && yo.dentro === 1 && yo.f.campana; if (!(await toca('pueblo', 'campana', den ? alli : de, den ? { por: sala, hueco: yo.f.eco[1] * 0.6 } : { hueco: 0.35 }))) return; await espera(2300); }
+  }
+
+  // Lo que se celebra en la coronación (fervor(), en js/pueblo-coronacion.js): las campanas a vuelo y los aplausos de la plaza
+  let repican = false, palmean = 0;
+  async function repique() { if (repican || !plano.campana) return; repican = true; for (let i = 0; vivo && oido.v.fervor && oido.v.fervor.repica; i++) { if (!(await toca('pueblo', 'campana', deTorre(5), { rate: [1, 1.26, 0.84, 1.12][i % 4] * al(0.99, 1.01), hueco: 0.35 }))) break; await espera(al(430, 620)); } repican = false; }
+  function celebran(v, habla) {
+    const D = v.fervor; if (!D) return; if (D.repica) repique(); const T = performance.now(); if (T < palmean) return; palmean = T + CLIPS.aplausos[1] * 700;
+    toca('pueblo', 'd:aplausos', () => { const w = donde(oido.o, D.x * U, D.z * U), F = oido.v.fervor; return [(oido.o.pie ? 1 / (1 + (w.d / 22) ** 1.6) : lim(1.25 - oido.o.alto, 0.15, 0.9) / (1 + (w.d / (oido.o.r * 1.4)) ** 2)) * (F ? F.fuerza : 0) * 0.6 * habla, w.pan * 0.5, oido.o.pie ? lim(13000 * Math.exp(-w.d / 60), 1500, 13000) : 9000]; }, { hueco: 0.25 });
   }
 
   // ---------- los tambores de la procesión y de la cabalgata (dónde van: banda(), en js/pueblo-semana.js y js/pueblo-reyes.js) ----------
@@ -253,7 +262,7 @@ export function crearAmbiente({ vista, saludo }) {
     }
     for (const s of sonando) { const q = s.sitio(), c = ac.currentTime; s.g.gain.setTargetAtTime(q[0], c, 0.12); s.f.frequency.setTargetAtTime(q[2], c, 0.15); if (s.l.pan) s.l.pan.setTargetAtTime(lim(q[1], -1, 1), c, 0.12); }
     if (r.o.pie) conversa(v); else if (charlas.size) { calla(); charlas.clear(); }
-    tambores(v, habla); futbol(v, habla); azar(r); campanas(); if (Math.random() < 0.05) limpia();
+    tambores(v, habla); celebran(v, habla); futbol(v, habla); azar(r); campanas(); if (Math.random() < 0.05) limpia();
   }
   document.addEventListener('visibilitychange', alVer); for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(e, despierta, true);
   const yaNoBaja = alDejar(() => caminos()); if (fuerza()) enciende(); reloj = setInterval(paso, PASO); paso();

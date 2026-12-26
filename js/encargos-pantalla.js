@@ -292,6 +292,8 @@ export function crearDespacho(pv) {
     coro() { if (!Coro.canta(town())) return false; if (pv.modo()) pv.cierra(); luego(hablaCoro, 0); return true; },
     // Empieza uno de los actos que ha convocado (actos.js)
     empieza(a) { const c = CLASES[a.k], fin = () => {}; efecto('bien'); muestra({ nombre: c.empieza, texto: AVISO[a.k](a), foto: h('span', { class: 'en-foto g en-med', html: ICONO_ACTO[a.k] }), fin, acciones: [[I.ir, 'Ir', () => pv.va({ acto: a }), 1], ['', 'Luego', fin]] }); },
+    // Empieza lo grande de una fiesta (fiestas.js): la cabalgata, la coronación
+    gran(g) { const fin = () => {}; efecto('bien'); muestra({ nombre: g.sale, texto: g.dice, foto: h('span', { class: 'en-foto g en-med', html: ICONO_ACTO[g.ic] }), fin, acciones: [[I.ir, g.verla, () => pv.va({ fiesta: 1 }), 1], ['', 'Luego', fin]] }); },
     // Se ha construido algo: ¿alguien tiene ya lo que pedía?
     mira() { const antes = E.cumplidos(town()).length, f = faseCoro, t = refresca(), l = E.cumplidos(t); if (f === 'sigue' && faseCoro === 'gracias') return 'Elena'; return l.length > antes ? E.vecinoDe(l[l.length - 1]).n : ''; },
     // Al entrar en la pantalla: si se vuelve de jugar, al mismo sitio y con quien lo pidió delante

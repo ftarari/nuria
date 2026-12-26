@@ -9,6 +9,7 @@ import { C } from './content.js';
 import { carga } from './laminas.js';
 import { hoyEn, enElDia, mes, proximas, leFalta, cines, lasHoras, enPalabras } from './agenda.js';
 import { PELIS } from './temas/cartelera.js';
+import { granHoy } from './fiestas.js';
 import { CLASES, ORDEN, actos, convoca, quita, choca, estado, minuto, reloj } from './actos.js';
 import { enHora, horario, enNavidad, mudo } from './coro/encargo.js';
 
@@ -18,6 +19,7 @@ const I = {
   partido: trazo('<circle cx="12" cy="12" r="8.800"/><path d="M12 8.200l3.600 2.600-1.400 4.200H9.800l-1.400-4.200zM12 3.200v5M20.400 9.400l-4.800 1.400M17.200 19.200 14.200 15M6.800 19.200 9.800 15M3.600 9.400l4.800 1.400"/>'), peli: trazo('<rect x="3.500" y="5" width="17" height="14" rx="1.500"/><path d="M8 5v14M16 5v14M3.500 9.700H8M3.500 14.300H8M16 9.700h4.500M16 14.300h4.500"/>'),
   teatro: trazo('<path d="M4 4.500h16M5.500 4.500v15c2.700-2.500 4.500-7 4.500-15M18.500 4.500v15c-2.700-2.500-4.500-7-4.500-15M3.500 19.500h17"/>'), museo: trazo('<rect x="3.500" y="4.500" width="17" height="15" rx="1"/><path d="M7 15.500l3.200-3.600 2.400 2.300 1.500-1.500 2.900 2.800"/><circle cx="15.500" cy="9" r="1.200"/>'),
   cesta: trazo('<path d="M3.500 10h17l-2 9h-13z"/><path d="M8 10l3-6M16 10l-3-6"/>'), verbena: trazo('<path d="M3 5c5 3.500 13 3.500 18 0"/><path d="M7 7.200v2M12 7.800v2M17 7.200v2"/><path d="M5.300 9.200h3.400v3.600a1.700 1.700 0 0 1-3.400 0zM10.300 9.800h3.400v3.600a1.700 1.700 0 0 1-3.400 0zM15.300 9.200h3.400v3.600a1.700 1.700 0 0 1-3.400 0z"/><path d="M7 14.500V17M12 15.100v2.400M17 14.500V17"/>'),
+  reyes: trazo('<path d="M4 17.500 2.800 8l5 3.800L12 5l4.200 6.800 5-3.800L20 17.500z"/><path d="M4 20.500h16"/><circle cx="12" cy="3.600" r=".9"/><circle cx="2.600" cy="6.600" r=".9"/><circle cx="21.400" cy="6.600" r=".9"/>'), coronacion: trazo('<path d="M5 15.500 4 9.500l4 2.400 4-5.400 4 5.400 4-2.400-1 6z"/><path d="M5 18.500h14"/><path d="M12 1.500v3M10.700 2.800h2.600"/><path d="M5.200 5.600 4 4.400M18.800 5.600 20 4.400"/>'),
   mas: trazo('<path d="M12 5v14M5 12h14"/>'), ant: trazo('<path d="M14.500 6 8.500 12l6 6"/>'), sig: trazo('<path d="M9.500 6l6 6-6 6"/>'), si: trazo('<path d="M5 12.500l4.500 4.500L19 7.500"/>'), otra: trazo('<path d="M20 12a8 8 0 1 1-2.400-5.700"/><path d="M20 4v4.500h-4.500"/>'),
 };
 export { I as ICONOS };
@@ -43,10 +45,10 @@ export function crearAgenda(pv) {
 
   // ---------- una fila: qué es, dónde y «Ir» ----------
   function fila(q, { dia = false } = {}) {
-    const mando = q.pide ? boton('btn small ag-ir', 'Construir', () => { pv.cierra(); pv.construye(q.pide); }) : q.va && !dia ? boton(`btn small ag-ir${q.ya || q.id === 'coro' ? '' : ' sec'}`, q.boton && q.boton.length < 11 ? q.boton : 'Ir', () => sale(q.va)) : null;
+    const mando = q.pide ? boton('btn small ag-ir', 'Construir', () => { pv.cierra(); pv.construye(q.pide); }) : q.va && !dia && !(q.va.fiesta && !(pv.vista() && pv.vista().andar)) ? boton(`btn small ag-ir${q.ya || q.id === 'coro' ? '' : ' sec'}`, q.boton && q.boton.length < 11 ? q.boton : 'Ir', () => sale(q.va)) : null;
     if (mando) mando.setAttribute('aria-label', `${mando.textContent}: ${q.tit}`);
     const a = q.acto && q.es !== 'ya' ? (q.es === 'fue' ? icono('pv-x ag-x', I.otra, `Repetir: ${q.tit}`, () => abreForma({ k: q.acto.k, q: q.acto.q, s: q.acto.s, h: q.acto.h })) : icono('pv-x ag-x', ICON.close, `Quitar: ${q.tit}`, (e) => borra(q.acto, e))) : null;
-    return h('div', { class: `ag-fila${q.ya ? ' ya' : ''}${q.suyo ? ' suyo' : ''}`, role: 'listitem' }, q.cartel ? cartelito(q.cartel) : h('i', { class: `ag-ic ${q.ic}`, html: I[q.ic] }), h('span', { class: 'ag-txt' }, h('b', {}, q.tit), h('small', {}, q.sub), q.horas ? h('span', { class: 'co-horas' }, ...q.horas.map((x) => h('span', { class: x.es }, x.t))) : null), mando, a);
+    return h('div', { class: `ag-fila${q.ya ? ' ya' : ''}${q.suyo ? ' suyo' : ''}${q.gran ? ' gran' : ''}`, role: 'listitem' }, q.cartel ? cartelito(q.cartel) : h('i', { class: `ag-ic ${q.ic}`, html: I[q.ic] }), h('span', { class: 'ag-txt' }, h('b', {}, q.tit), h('small', {}, q.sub), q.horas ? h('span', { class: 'co-horas' }, ...q.horas.map((x) => h('span', { class: x.es }, x.t))) : null), mando, a);
   }
   // Quitar un acto pide un segundo toque
   let borro = null;
@@ -66,11 +68,11 @@ export function crearAgenda(pv) {
     const f = new Date(); if (!ve) ve = [f.getFullYear(), f.getMonth()]; if (!elegido) elegido = dayKey(f); const [a, m] = ve, tope = (a - f.getFullYear()) * 12 + m - f.getMonth();
     const mueve = (n) => () => { const d = new Date(a, m + n, 1); ve = [d.getFullYear(), d.getMonth()]; elegido = ve[0] === f.getFullYear() && ve[1] === f.getMonth() ? dayKey(f) : dayKey(d); repinta(); };
     const cab = h('div', { class: 'ag-mes' }, icono('pv-x', I.ant, 'Mes anterior', mueve(-1)), h('b', { 'aria-live': 'polite' }, `${cap(MESES[m])}${a === f.getFullYear() && tope < 9 ? '' : ` de ${a}`}`), icono('pv-x', I.sig, 'Mes siguiente', mueve(1))); cab.firstChild.disabled = tope <= -2; cab.lastChild.disabled = tope >= 13;
-    const malla = h('div', { class: 'ag-malla' }, ...[1, 2, 3, 4, 5, 6, 0].map((d) => h('span', { class: 'ag-dia', 'aria-hidden': 'true' }, DIAS[d][0].toUpperCase() === 'M' && d === 3 ? 'X' : DIAS[d][0].toUpperCase())), ...mes(t, a, m, f).map((q) => {
-      if (!q) return h('span', {}); const nom = [fechaLarga(q.d), q.hoy ? 'hoy' : '', q.fiesta ? 'fiesta' : '', q.acto ? 'algo convocado por ti' : '', q.partido ? 'partido' : ''].filter(Boolean).join(', ');
-      const b = h('button', { type: 'button', class: ['ag-d', q.hoy && 'hoy', q.fue && 'fue', q.fiesta && 'fiesta', q.k === elegido && 'on'].filter(Boolean).join(' '), 'aria-label': nom, 'aria-pressed': q.k === elegido ? 'true' : 'false' }, h('b', {}, String(q.n)), h('i', {}, q.acto ? h('u', { class: 'acto' }) : null, q.partido ? h('u', { class: 'partido' }) : null)); tap(b, () => { elegido = q.k; repinta(); }, 80); return b;
+    const M = mes(t, a, m, f), malla = h('div', { class: 'ag-malla' }, ...[1, 2, 3, 4, 5, 6, 0].map((d) => h('span', { class: 'ag-dia', 'aria-hidden': 'true' }, DIAS[d][0].toUpperCase() === 'M' && d === 3 ? 'X' : DIAS[d][0].toUpperCase())), ...M.map((q) => {
+      if (!q) return h('span', {}); const nom = [fechaLarga(q.d), q.hoy ? 'hoy' : '', q.gran || (q.fiesta ? 'fiesta' : ''), q.acto ? 'algo convocado por ti' : '', q.partido ? 'partido' : ''].filter(Boolean).join(', ');
+      const b = h('button', { type: 'button', class: ['ag-d', q.hoy && 'hoy', q.fue && 'fue', q.fiesta && 'fiesta', q.gran && 'gran', q.k === elegido && 'on'].filter(Boolean).join(' '), 'aria-label': nom, 'aria-pressed': q.k === elegido ? 'true' : 'false' }, h('b', {}, String(q.n)), h('i', {}, q.acto ? h('u', { class: 'acto' }) : null, q.partido ? h('u', { class: 'partido' }) : null)); tap(b, () => { elegido = q.k; repinta(); }, 80); return b;
     }));
-    const d = parseDay(elegido), L = enElDia(t, d, f), fue = elegido < dayKey(f), leyenda = h('p', { class: 'ag-leyenda' }, h('span', {}, h('i', { class: 'f' }), 'Fiesta'), h('span', {}, h('i', { class: 'a' }), 'Lo convocas tú'), t.objs.some((o) => o.b === 'futbol') ? h('span', {}, h('i', { class: 'p' }), 'Partido') : null);
+    const d = parseDay(elegido), L = enElDia(t, d, f), fue = elegido < dayKey(f), leyenda = h('p', { class: 'ag-leyenda' }, h('span', {}, h('i', { class: 'f' }), 'Fiesta'), M.some((q) => q && q.gran) ? h('span', {}, h('i', { class: 'g' }), 'Gran día') : null, h('span', {}, h('i', { class: 'a' }), 'Lo convocas tú'), t.objs.some((o) => o.b === 'futbol') ? h('span', {}, h('i', { class: 'p' }), 'Partido') : null);
     return [cab, malla, leyenda, h('h4', {}, elegido === dayKey(f) ? `Hoy, ${DIAS[f.getDay()]} ${f.getDate()}` : fechaLarga(d)), L.length ? h('div', { class: 'ag-lista', role: 'list' }, ...L.map((q) => fila(q, { dia: elegido !== dayKey(f) }))) : h('p', { class: 'pv-small ag-nada' }, fue ? 'Ese día no convocaste nada.' : 'Nada previsto todavía.'),
       fue ? null : convocar(elegido === dayKey(f) ? null : elegido), h('h4', {}, 'Próximamente'), h('div', { class: 'ag-prox', role: 'list' }, ...proximas(t, f).map(fiesta1))];
   }
@@ -78,7 +80,7 @@ export function crearAgenda(pv) {
   function fiesta1(q) {
     const p = q.pide, falta = p && !p.hay, b = falta ? boton('btn sec small', p.puede ? `Construir ${p.n}` : 'Ver qué falta', () => { pv.cierra(); pv.construye(p.id); }) : null;
     const mira = h('button', { class: 'ag-cuenta', type: 'button', 'aria-label': `${q.nombre}: ver en el calendario` }, q.ya ? h('b', {}, 'Ya') : h('b', {}, String(q.n)), h('small', {}, q.ya ? 'es' : q.n === 1 ? 'día' : 'días')); tap(mira, () => { const d = q.ya ? new Date() : new Date(Date.now()); if (!q.ya) d.setDate(d.getDate() + q.n); ve = [d.getFullYear(), d.getMonth()]; elegido = dayKey(d); arriba.mes = 0; repinta(); }, 160);
-    return h('div', { class: 'ag-fiesta' + (q.ya ? ' ya' : ''), role: 'listitem' }, mira, h('span', { class: 'ag-txt' }, h('b', {}, q.nombre), h('small', {}, `${q.fechas}${q.anyo > new Date().getFullYear() + 1 ? ` de ${q.anyo}` : ''}`), p ? h('small', { class: p.hay ? 'ag-hay' : 'ag-falta' }, h('i', { html: p.hay ? I.si : I.mas }), p.hay ? `Ya tienes ${p.n}` : `Hace falta ${p.n}`) : null, b));
+    return h('div', { class: 'ag-fiesta' + (q.ya ? ' ya' : '') + (q.gran ? ' gran' : ''), role: 'listitem' }, mira, h('span', { class: 'ag-txt' }, h('b', {}, q.nombre, q.gran ? h('i', { html: I[q.gran] }) : null), h('small', {}, `${q.fechas}${q.anyo > new Date().getFullYear() + 1 ? ` de ${q.anyo}` : ''}`), p ? h('small', { class: p.hay ? 'ag-hay' : 'ag-falta' }, h('i', { html: p.hay ? I.si : I.mas }), p.hay ? `Ya tienes ${p.n}` : `Hace falta ${p.n}`) : null, b));
   }
 
   // ---------- convocar ----------
@@ -138,5 +140,5 @@ export function crearAgenda(pv) {
     convoca: (x) => abreForma(x),
   };
 }
-// Para Inicio: lo que hay convocado para hoy, o ahora mismo
-export function loDeHoy(t) { const f = new Date(), a = actos(t).find((x) => estado(x, f) !== 'fue' && (x.d === dayKey(f) || estado(x, f) === 'ya')); return !a ? '' : estado(a, f) === 'ya' ? `${CLASES[a.k].n.split(' ')[0]} en el pueblo` : `${CLASES[a.k].n.split(' ')[0]} a las ${reloj(a.h)}`; }
+// Para Inicio: lo que hay convocado para hoy, o ahora mismo, y lo grande del calendario
+export function loDeHoy(t) { const f = new Date(), a = actos(t).find((x) => estado(x, f) !== 'fue' && (x.d === dayKey(f) || estado(x, f) === 'ya')), g = granHoy(f); if (g && !g.falta && (!a || g.ya)) return g.ya ? `${g.corto} en el pueblo` : `${g.corto} ${g.hora}`; return !a ? '' : estado(a, f) === 'ya' ? `${CLASES[a.k].n.split(' ')[0]} en el pueblo` : `${CLASES[a.k].n.split(' ')[0]} a las ${reloj(a.h)}`; }

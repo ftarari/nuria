@@ -9,8 +9,10 @@ import { get, set } from '../store.js';
 import { still, flyIn, pop, wave, burst, floatText, countUp, touch as tick } from '../anim.js';
 
 export const PLENO = 25; // premio por colocar las siete fichas en una jugada
-// Valor de cada letra y fichas de la bolsa (reparto propio según la frecuencia en español)
-export const VAL = { a: 1, e: 1, o: 1, i: 1, s: 1, r: 1, n: 1, t: 1, l: 1, u: 1, c: 2, d: 2, m: 3, p: 3, b: 3, g: 3, v: 4, f: 4, h: 4, y: 4, q: 6, j: 6, ñ: 8, x: 8, z: 8, k: 8, w: 8 };
+// Valor de cada letra: cuanto menos sale, más vale, siempre con una sola cifra para que quepa en la ficha. Solo un tercio de las
+// fichas vale un punto. Es también el del juego entre varios: si cambia, hay que subir el `sv` de js/duelo/tablero.js
+export const VAL = { a: 1, e: 1, o: 1, i: 2, s: 2, r: 2, n: 2, t: 3, c: 3, d: 3, l: 3, u: 3, m: 4, p: 4, b: 4, g: 5, v: 5, f: 5, h: 5, y: 5, j: 7, q: 7, z: 8, ñ: 9, x: 9, k: 9, w: 9 };
+// Fichas de la bolsa (reparto propio según la frecuencia en español)
 export const BAG = { a: 10, e: 9, o: 7, i: 5, s: 5, r: 5, n: 4, t: 3, c: 3, d: 3, l: 3, u: 3, m: 2, p: 2, b: 2, g: 1, v: 1, f: 1, h: 1, j: 1, z: 1, q: 1, ñ: 1, x: 1, y: 1 };
 export const ALPHA = 'abcdefghijklmnñopqrstuvwxyz'.split('');
 // Palabras de dos letras admitidas (el diccionario del juego empieza en tres)
@@ -19,19 +21,19 @@ export const TWOPRE = new Set([...TWO, ...[...TWO].map((w) => w[0])]);
 
 // Qué cambia con el nivel (del 1 al 10): lado del tablero, turnos, comodines en la bolsa, pistas y meta de puntos.
 // La meta va por jugada (goal × turnos) para que también valga en la misión, que es más corta.
-// Medida con partidas simuladas: con palabras corrientes salen unos 10 puntos por jugada, y 13 buscando bien, en cualquier nivel
-// (siete de cada diez fichas valen un punto). Por eso no puede subir mucho más.
+// Medida con partidas simuladas: con palabras corrientes salen unos 15 puntos por jugada, y 20 buscando bien, en cualquier nivel.
+// Por eso no puede subir mucho más. Si cambian los valores de las letras hay que volver a medirla.
 const LEVELS = [
-  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 6.5 },
-  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 7.5 },
-  { n: 9, turns: 8, blanks: 2, hints: Infinity, goal: 8.5 },
-  { n: 11, turns: 10, blanks: 2, hints: 5, goal: 9.5 },
-  { n: 11, turns: 10, blanks: 2, hints: 4, goal: 10.5 },
-  { n: 11, turns: 10, blanks: 2, hints: 3, goal: 11.5 },
-  { n: 11, turns: 10, blanks: 1, hints: 3, goal: 12.5 },
-  { n: 13, turns: 12, blanks: 1, hints: 2, goal: 13 },
-  { n: 13, turns: 12, blanks: 1, hints: 1, goal: 14 },
-  { n: 13, turns: 12, blanks: 0, hints: 1, goal: 15 },
+  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 9.5 },
+  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 11 },
+  { n: 9, turns: 8, blanks: 2, hints: Infinity, goal: 12.5 },
+  { n: 11, turns: 10, blanks: 2, hints: 5, goal: 14 },
+  { n: 11, turns: 10, blanks: 2, hints: 4, goal: 15.5 },
+  { n: 11, turns: 10, blanks: 2, hints: 3, goal: 17 },
+  { n: 11, turns: 10, blanks: 1, hints: 3, goal: 18.5 },
+  { n: 13, turns: 12, blanks: 1, hints: 2, goal: 19 },
+  { n: 13, turns: 12, blanks: 1, hints: 1, goal: 20.5 },
+  { n: 13, turns: 12, blanks: 0, hints: 1, goal: 21.5 },
 ];
 export function levelOf(lv, mission = false) {
   const L = LEVELS[clamp(Math.round(lv), 1, 10) - 1];
@@ -422,7 +424,7 @@ const tablero = {
       nextTurn(before < s.goal && total >= s.goal && turn + 1 < s.turns ? `¡Meta conseguida! ${left(s.turns - turn - 1)} para mejorarla.` : ev.pleno ? `¡Pleno! +${ev.total} puntos.` : null);
       const tl = [...lastCells].sort((a, b) => a - b).map((p) => cellEl[p].firstElementChild);
       wave(tl, { step: 60, up: 8 }); floatText(tl[Math.floor(tl.length / 2)], `+${ev.total}`); countUp(stPts, total);
-      if (ev.pleno || ev.total >= 20) burst(tl[Math.floor(tl.length / 2)], { n: 18, spread: 80 });
+      if (ev.pleno || ev.total >= 30) burst(tl[Math.floor(tl.length / 2)], { n: 18, spread: 80 });
     });
     const left = (n) => (n === 1 ? 'Te queda un turno' : `Te quedan ${n} turnos`);
     function nextTurn(msg) {

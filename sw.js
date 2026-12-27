@@ -1,7 +1,7 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v12.4-8c26086be9';
+const VERSION = 'v12.5-7ebbd6a7ec';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a

@@ -23,7 +23,7 @@ const FICHAS = [...Object.entries(BAG).flatMap(([l, n]) => Array(n).fill(l)), ..
 // Las palabras y los puntos los trae la jugada, porque el diccionario no es cosa de las reglas
 const roba = (e, i) => { while (e.racks[i].length < 7 && e.bag.length) e.racks[i].push({ id: ++e.uid, l: e.bag.pop() }); };
 export const reglas = {
-  id: 'tablero', sv: 1,
+  id: 'tablero', sv: 2,
   crea({ n, opts }, azar) {
     const lado = opts.s.n, mid = (lado - 1) / 2, e = nuevo(n, opts, { n: lado, max: opts.t, board: Array(lado * lado).fill(null), bag: azar.baraja(FICHAS), racks: Array.from({ length: n }, () => []), uid: 0, turns: Array(n).fill(0), pi: Array(n).fill(PISTAS), best: Array(n).fill(null), idle: 0, last: null });
     const c0 = Math.floor((lado - opts.s.start.length) / 2);
@@ -313,7 +313,7 @@ export const tablero = {
         const tl = j.f.map((x) => x[0]).sort((a, b) => a - b).map((q) => cellEl[q].firstElementChild), medio = tl[Math.floor(tl.length / 2)];
         if (de) { tl.forEach((t, k) => flyIn(t, de, { ms: 380, delay: k * 130, arc: 20 })); await g.pausa(tl.length * 130 + 320); } else wave(tl, { step: 60, up: 8 });
         g.di(ultimo()); M.puntos(e, p, medio);
-        if (j.f.length === 7 || j.v >= 20) burst(medio, { n: 18, spread: 80 });
+        if (j.f.length === 7 || j.v >= 30) burst(medio, { n: 18, spread: 80 });
         await g.pausa(mia ? 650 : 350);
         if (hide && mia) { covered = true; render(); }
       },

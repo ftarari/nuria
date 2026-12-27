@@ -12,8 +12,11 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '12.5', cosas: [
+    ['tablero', 'Cada letra, lo suyo', 'En el Tablero de palabras, cuanto menos sale una letra, más vale.'],
+  ] },
   { v: '12.4', cosas: [
-    ['tablero', 'Metas más a mano', 'El Tablero de palabras pide menos puntos en todos los niveles.'],
+    ['tablero', 'Metas más a mano', 'Las del Tablero de palabras son más fáciles de alcanzar.'],
   ] },
   { v: '12.3', cosas: [
     ['casa', 'A cocinar', 'Toca la cocina de tu casa y prepara la comida, o un café.'],

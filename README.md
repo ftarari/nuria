@@ -325,7 +325,8 @@ de decidirse, y una vez conseguidas valen para todos los personajes. Lo que un p
 `PRENDAS` (`js/personajes-datos.js`, `p`) y lo conseguido, en `nuria.armario`.
 
 Pasean por las calles con su nombre encima, entre los demás vecinos, que se generan solos con los mismos cuerpos. Se les puede acompañar, saludar e
-invitar. En casa andan entre los muebles, se sientan, miran los cuadros y las ventanas y charlan. Al pasear, quien anda es el personaje
+invitar. En casa andan entre los muebles, se sientan, miran los cuadros y las ventanas, charlan y usan las cosas: guisan, comen, se asean, limpian,
+leen, tocan, ven la tele… En el armario se cambian de ropa. Al pasear, quien anda es el personaje
 de Nuria, así que no se le ve. Se guardan en `nuria.personajes`, valen para todos los pueblos y van en la copia de seguridad.
 
 ## Los artículos del día
@@ -392,7 +393,7 @@ Es una web estática (HTML, CSS y JavaScript, sin compilación; la única librer
 | `js/candados.js`, `js/candados-datos.js`, `js/candados-pantalla.js`, `css/candados.css`, `icons/juegos/` | Los juegos que guardan los vecinos: reglas, quién guarda cada uno, su tarjeta y su hoja, y la imagen de cada uno |
 | `js/encargos.js`, `js/encargos-datos.js`, `js/encargos-pantalla.js`, `css/encargos.css`, `icons/vecinos.webp` | Los encargos de los vecinos: reglas y recompensas, textos, el despacho y las tarjetas, y los retratos |
 | `js/personajes.js`, `js/personajes3d.js`, `js/personajes-datos.js`, `css/personajes.css` | El editor de personajes: pantalla, figura giratoria y qué se puede elegir y cómo se guarda |
-| `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Cómo usan los objetos: en casa, `gente-usos.js` (un uso por cada cosa: a dónde van las manos, qué cogen, qué suena); en la calle y dentro de los edificios, `gente-faena.js`, con el reparto en `visitas/oficios.js`; lo que se lleva en la mano se modela en `casa-enseres.js`. Perros, burro y coches, en `pueblo-animales.js` |
+| `js/gente*.js`, `js/pueblo-animales.js` | Los personajes: cuerpo y ropa (`gente-cuerpo.js`, `gente-fichas.js`, en segundo plano con `gente-obrero.js`), dibujo (`gente-dibujo.js`), movimiento (`gente-andares.js`, `gente-vida.js`) y qué hacen en el pueblo (`gente.js`) y en casa (`gente-casa.js`). Cómo usan los objetos: en casa, `gente-usos.js` (un uso por cada cosa: a dónde van las manos, qué cogen, qué suena) y `gente-usos-casa.js` (lo de todos los días: comer, asearse, limpiar, cambiarse…); en la calle y dentro de los edificios, `gente-faena.js`, con el reparto en `visitas/oficios.js`; lo que se lleva en la mano se modela en `casa-enseres.js`. Perros, burro y coches, en `pueblo-animales.js` |
 | `gente/` | Cuerpos, prendas, texturas y movimientos ya preparados (3 MB). Se hacen con `tools/gente/` |
 | `js/ambiente*.js` | El sonido del pueblo: `ambiente.js` (reproduce y mezcla), `ambiente-mezcla.js` (qué se oye según lo que se ve, la hora y el mes), `ambiente-volumen.js` (el ajuste) `ambiente-lista.js` (índice de los paquetes, que se genera) y, por dentro de los edificios, `ambiente-sitios.js` (a qué suena cada uno, sala por sala: cuánto entra de la calle, el eco, los fondos y lo que se oye de vez en cuando) y `ambiente-sitios-lista.js` (índice de `sonidos/`, que se genera) |
 | `ambiente/` | Los sonidos y las voces ya preparados (5,5 MB). Se hacen con `tools/ambiente/` |

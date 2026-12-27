@@ -3,6 +3,7 @@
 import * as THREE from './lib/three.min.js';
 import { crearPersona, corto } from './gente-vida.js';
 import { altoDePie, dondeHueso } from './gente-andares.js';
+import { sirve } from './gente-usos-casa.js';
 import { USOS, buscaUsos, contexto, dice, NALGAS, asienta, pisa, clavada, acomoda } from './gente-usos.js';
 import { crearTaller, finura } from './gente-taller.js';
 import { crearManchas } from './gente-lejos.js';
@@ -26,6 +27,10 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
     const antes = [...L, ...(ausente ? [ausente] : [])]; ausente = null; L = l.map((q, i) => { const p = antes.find((k) => k.mio.id === q.id); if (p) { if (p.sale) { p.sale = 0; p.pts = p.fin = null; } p.mio = q; } return p || nace(q, i); });
     for (const p of antes) if (!L.includes(p)) seVa(p); if (modo === 'andar' && !fuera) esconde();
     if (antes.length) for (const p of L) if (p.x > 900 && !quieto) { const e = sitios().puerta; p.x = e.x; p.z = e.z; p.rumbo = p.quiere = Math.PI; } // las visitas entran por la puerta de la calle
+  }
+  // Se ha cambiado de ropa: la figura nueva sustituye a la de antes donde esté y como esté
+  async function viste(q) {
+    const p = quien(q.id); if (!p) return; Object.assign(p, { mio: q, ficha: q.f }); if (!p.fig) return; const suyo = taller; try { const { fig, g } = await taller.figura(q.f, mat); if (!vivo || p.muerto || suyo !== taller || p.ficha !== q.f) { fig.dispose(); return; } const a = p.fig, m = fig.malla; Object.assign(m, { material: mat, receiveShadow: true, castShadow: !!vivas }); m.rotation.copy(a.malla.rotation); m.rotation.order = 'YXZ'; m.position.copy(a.malla.position); m.visible = a.malla.visible; while (a.malla.children.length) m.add(a.malla.children[0]); grupo.remove(a.malla); a.dispose(); p.encarna(fig, g); grupo.add(m); avisa(); } catch (e) { /* se queda como estaba hasta que se vuelva a entrar */ }
   }
   // Se despide y se marcha por la puerta; si no se le está viendo, ya no está
   function seVa(p) { const e = sitios().puerta; if (quieto || !p.fig || !p.fig.malla.visible) { muere(p); return; } suelta(p); p.saluda(); p.sale = 1; L.push(p); }
@@ -105,11 +110,14 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
   // ---------------- Usar las cosas ----------------
   // p.uso: { u: qué y dónde (buscaUsos), f: en qué anda (va → pon → hace → sale; en la cama, además, echa y alza), k: cuánto se ha puesto a ello, t: desde cuándo, dura, pide: se lo ha pedido Nuria, c: lo que necesitan sus posturas }
   const cuerpo = (u) => u.cuerpo || u.D.cuerpo, puede = (p, u) => { const ed = p.ficha.edad == null ? 1 : p.ficha.edad; return ed > 0.72 || (!!u.D.nino && ed > 0.2); };
-  const usado = (u, p) => L.some((o) => o !== p && o.uso && (o.uso.u.k === u.k || (o.uso.u.o === u.o && cuerpo(u) !== 'tumba'))) || (!!u.s && !(p && p.silla && p.silla.k === u.s.k) && (p === ausente ? L.some((o) => o.silla && o.silla.k === u.s.k) : ocupada(u.s))) || (yo && yo.pie && p !== ausente && Math.hypot(yo.x - u.x, yo.z - u.z) < 0.5);
+  // cede: quien está de pie con algo por su cuenta se aparta si lo pide Nuria
+  const deja1 = (o) => !o.uso.pide && !o.uso.pareja && /^(pie|rodilla)$/.test(cuerpo(o.uso.u)), usado = (u, p, cede) => L.some((o) => o !== p && o.uso && !(cede && deja1(o)) && (o.uso.u.k === u.k || (o.uso.u.o === u.o && cuerpo(u) !== 'tumba' && !(u.D.varios && o.uso.u.id === u.id)))) || (!!u.s && !(p && p.silla && p.silla.k === u.s.k) && (p === ausente ? L.some((o) => o.silla && o.silla.k === u.s.k) : ocupada(u.s))) || (yo && yo.pie && p !== ausente && Math.hypot(yo.x - u.x, yo.z - u.z) < 0.5);
   // Lo que le apetece hacer en una estancia, según la hora y lo último que hizo. ya: se le va a ver ya puesto a ello
+  // Una cosa con varios sitios (la mesa, el árbol) cuenta una vez, no una por sitio; y lo que ya ha hecho otro hace poco (cada: segundos) casi no apetece
+  const hechas = new Map(); let pasado = 0; // qué se hizo con cada cosa, y cuándo
   function apetece(p, sala, ya) {
-    const h = hora(), l = []; let n = 0; for (const u of sitios().usos) { const D = u.D; if (u.sala !== sala || !puede(p, u) || (ya && D.luego) || usado(u, p) || (D.enciende && !(u.P.fuego && u.P.fuego.visible))) continue; const w = (D.radio ? (u.o.sonando ? 5 : 0) : D.peso || 0) * (D.hora ? D.hora(h) : 1) * (p.hecho === u.id ? 0.15 : 1); if (w > 0) { l.push([u, w]); n += w; } }
-    let x = Math.random() * n; for (const [u, w] of l) if ((x -= w) <= 0) return u; return null;
+    const h = hora(), l = [], S = new Map(), de = (u) => `${u.o.u}:${u.id}`; let n = 0; for (const u of sitios().usos) { const D = u.D; if (u.sala !== sala || !puede(p, u) || (ya && D.luego) || usado(u, p) || (D.enciende && !(u.P.fuego || u.P.tele || {}).visible)) continue; const w = (D.radio ? (u.o.sonando ? 5 : 0) : D.peso || 0) * (D.hora ? D.hora(h) : 1) * (p.hecho === u.id ? 0.15 : 1) * (D.cada && pasado - (hechas.get(de(u)) ?? -1e9) < D.cada ? 0.08 : 1); if (w > 0) { l.push([u, w]); S.set(de(u), (S.get(de(u)) || 0) + 1); } }
+    for (const q of l) n += q[1] /= S.get(de(q[0])); let x = Math.random() * Math.max(n, 1); for (const [u, w] of l) if ((x -= w) <= 0) return u; return null;
   }
   function usa(p, u, o = {}) {
     if (p.uso) quitaUso(p); const c = cuerpo(u), q = { u, f: 'va', k: 0, t: 0, q: 0, dura: o.dura || al(...u.D.dura), pide: !!o.pide, con: o.con || null, c: null, guarda: o.guarda || null };
@@ -129,15 +137,16 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
   const alza = (p) => (p.uso && p.uso.q > 0.6 ? 0.85 : p.alto - (p.baja || 0)); // hasta dónde llega de alto, como esté ahora
   // Que haga algo ahora. Si está sentado o con otra cosa, primero la deja
   function pide(p, u, o = {}) {
+    if (!o.con && o.pide !== false) for (const k of L) if (k !== p && k.uso && k.uso.u.o === u.o && deja1(k)) deja(k);
     if (quieto) return deGolpe(p, u);
-    const f = () => usa(p, u, { pide: true, dura: u.D.luego ? 0 : 240, ...o }); if (p.con) suelta(p); if (p.uso && p.uso.f !== 'va') { p.luego = f; if (p.uso.f === 'hace') { sueltaPareja(p.uso, p); p.uso.f = 'sale'; p.uso.sale = 0; alUsar(p, p.uso, 'deja'); } else if (p.uso.f === 'pon') { quitaUso(p); p.luego = null; return f(); } return true; }
+    const f = () => usa(p, u, { pide: true, dura: u.D.luego || u.D.breve ? 0 : 240, ...o }); if (p.con) suelta(p); if (p.uso && p.uso.f !== 'va') { p.luego = f; if (p.uso.f === 'hace') { sueltaPareja(p.uso, p); p.uso.f = 'sale'; p.uso.sale = 0; alUsar(p, p.uso, 'deja'); } else if (p.uso.f === 'pon') { quitaUso(p); p.luego = null; return f(); } return true; }
     if (p.uso) quitaUso(p); if (p.sentado || p.pasa) { p.luego = f; p.para = Math.min(p.para, 0.05); return true; } suelta(p); p.para = 0; return f();
   }
   // Con «Reducir animaciones» no se mueven: está ya puesto a ello, con lo suyo en la mano y en su asiento, y para dejarlo se le ve ya de pie
   function deGolpe(p, u) {
-    const id = u.D.luego, D = id && USOS[id]; let s = id && sitios().asientos.filter((s) => s.sala === u.sala && !ocupada(s) && pie(s) && (!D.sin || s.libre)).sort((a, b) => dist(a, u) - dist(b, u))[0], b = null; if (id && !s && D.sin) { const g = u.giro + Math.PI; b = [u.x + Math.sin(g) * 0.42, u.z + Math.cos(g) * 0.42]; s = { k: `${u.o.u}:b`, x: u.x, z: u.z, y: 0.46, giro: g, hueco: true, sala: u.sala }; } // no hay dónde: una banqueta
+    const id = u.D.luego, D = id && USOS[id]; let s = id && !D.pista && sitios().asientos.filter((s) => s.sala === u.sala && !ocupada(s) && pie(s) && (!D.sin || s.libre)).sort((a, b) => dist(a, u) - dist(b, u))[0], b = null; if (id && !s && D.sin) { const g = u.giro + Math.PI; b = [u.x + Math.sin(g) * 0.42, u.z + Math.cos(g) * 0.42]; s = { k: `${u.o.u}:b`, x: u.x, z: u.z, y: 0.46, giro: g, hueco: true, sala: u.sala }; } // no hay dónde: una banqueta
     if (p.con) suelta(p); quitaUso(p); p.luego = null;
-    if (!yaUsa(p, id ? { ...u, id, D, k: u.k + '>', pie: b, ...(s ? { s, x: s.x, z: s.z, giro: s.giro, y: s.y, taburete: !!b } : { s: null, cuerpo: 'pie' }) } : u)) return false; p.sala = u.sala; Object.assign(p.uso, { pide: true, dura: 1e9 }); alUsar(p, p.uso, 'hace'); return true;
+    if (!yaUsa(p, id ? { ...u, id, D, k: u.k + '>', pie: b, ...(s ? { s, x: s.x, z: s.z, giro: s.giro, y: s.y, taburete: !!b } : { s: null, cuerpo: 'pie', ...(D.pista ? u.pista : null) }) } : u)) return false; p.sala = u.sala; Object.assign(p.uso, { pide: true, dura: 1e9 }); alUsar(p, p.uso, 'hace'); return true;
   }
   function deja(p) {
     const q = p.uso; p.luego = null; if (!q) return; if (quieto) { const s = p.silla, f = s && pie(s); quitaUso(p); if (s) { p.sentado = 0; suelta(p); if (f) { p.x = f[0]; p.z = f[1]; } } p.postura(p.propia, true); p.para = 9; return; }
@@ -152,7 +161,7 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
     if (q.f === 'alza') { if ((q.q -= dt / ECHARSE) <= 0) { q.q = 0; p.postura('neutra'); levanta(p); } return; }
     if (q.f === 'hace') {
       const o = q.pareja; if (o) { if (q.lleva) o.t += dt; q.t = o.t; o.k = Math.min(1, (o.k || 0) + dt * 0.25); } else q.t += dt; q.k = Math.min(1, q.k + dt / 0.7); if (c !== 'silla' && c !== 'tumba' && !(q.c && q.c.lugar)) { p.quiere = u.giro; const f = Math.min(1, dt * 5); p.x += (u.x - p.x) * f; p.z += (u.z - p.z) * f; }
-      if (u.D.radio && q.pide && q.t > 1.2 && !q.solo) saca(p); if (q.t > q.dura || p.sale) { q.f = 'sale'; q.sale = 0; sueltaPareja(q, p, true); alUsar(p, q, 'deja'); } return;
+      if (u.D.radio && q.pide && q.t > 1.2 && !q.solo) saca(p); if (u.D.juntos && q.pide && q.t > 1.5 && !q.solo) llama(p); if (q.t > q.dura || p.sale) { q.f = 'sale'; q.sale = 0; sueltaPareja(q, p, true); alUsar(p, q, 'deja'); } return;
     }
     q.t += dt; q.sale = (q.sale || 0) + dt; q.k = Math.max(0, q.k - dt / 0.6); if (q.k > 0) return; if (c === 'tumba') q.f = 'alza'; else if (c === 'silla') levanta(p); else acabaUso(p);
   }
@@ -161,11 +170,17 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
     const q = p.uso, u = q.u; q.solo = 1; const mayor = (o) => (o.ficha.edad == null ? 1 : o.ficha.edad) > 0.72; if (!mayor(p)) return; const o = L.filter((k) => k !== p && k.sala === p.sala && mayor(k) && !k.sale && !(k.uso && k.uso.pide)).sort((a, b) => dist(a, p) - dist(b, p))[0]; if (!o) return;
     for (const g of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) { const a = Math.atan2(o.x - u.x, o.z - u.z) + g, x = u.x + Math.sin(a) * 0.55, z = u.z + Math.cos(a) * 0.55; if (mundo.libre(x, z)) { pide(o, { ...u, k: u.k + '+', x, z, giro: a + Math.PI, pie: [x, z] }, { con: p, pide: false }); return; } }
   }
+  // A la mesa, a la partida o a ver la tele: los que hay en la estancia se sientan también, si hay dónde
+  function llama(p) {
+    const q = p.uso, u = q.u; q.solo = 1; const sitio = sitios().usos.filter((v) => v.o === u.o && v.id === u.id && v !== u && !v.taburete && !usado(v, p)), l = L.filter((k) => k !== p && k.sala === p.sala && !k.sale && puede(k, u) && !(k.uso && (k.uso.pide || k.uso.u.id === 'dormir'))).sort((a, b) => dist(a, p) - dist(b, p));
+    for (const k of l.slice(0, u.D.juntos)) { sitio.sort((a, b) => dist(a, k) - dist(b, k)); const v = sitio.shift(); if (!v) return; pide(k, v, { pide: false, dura: al(60, 150) }); }
+  }
   function agarra(p, o) { const c = { uno: p, otro: o, x: p.uso.u.x, z: p.uso.u.z, k: 0, t: 0, alto: Math.min(p.alto, o.alto) }, l = p.ficha.hombre === o.ficha.hombre ? p.alto >= o.alto : p.ficha.hombre > 0.5; p.uso.pareja = o.uso.pareja = c; p.uso.lleva = l; o.uso.lleva = !l; o.uso.dura = p.uso.dura; }
   // Ha terminado; lo que ha cogido (el libro, la taza, la guitarra) se lo lleva a un asiento
   function acabaUso(p) {
-    const q = p.uso, u = q.u, sig = !p.luego && u.D.luego; p.hecho = u.id; const guarda = q.guarda; q.guarda = null; p.uso = null; if (q.c) q.c.suelta(); p.baja = 0; p.para = p.luego ? 0.1 : al(0.4, 1.4); if (!sig || p.sale) { if (guarda) guarda.malla.visible = true; return; }
+    const q = p.uso, u = q.u, sig = !p.luego && u.D.luego; p.hecho = u.id; hechas.set(`${u.o.u}:${u.id}`, pasado); const guarda = q.guarda; q.guarda = null; p.uso = null; if (q.c) q.c.suelta(); p.baja = 0; p.para = p.luego ? 0.1 : al(0.4, 1.4); if (!sig || p.sale) { if (guarda) guarda.malla.visible = true; return; }
     const D = USOS[sig], l = sitios().asientos.filter((s) => !ocupada(s) && (!D.sin || (s.libre && s.sala === p.sala))).map((s) => [s, dist(s, p) + (s.sala === p.sala ? 0 : 12) + (s.comodo ? 0 : 1.2) + Math.random()]).sort((a, b) => a[1] - b[1]); const hazlo = (n, o) => usa(p, { ...u, id: sig, D, k: u.k + '>', ...n }, { dura: q.pide ? 240 : 0, pide: q.pide, guarda, ...o });
+    if (D.pista) { if (!u.pista || !hazlo({ ...u.pista, s: null, cuerpo: 'pie' })) { if (guarda) guarda.malla.visible = true; } return; }
     for (const [s] of l.slice(0, 4)) if (hazlo({ s, x: s.x, z: s.z, giro: s.giro, y: s.y, pie: null, taburete: false, sala: s.sala })) return;
     const g = p.rumbo + Math.PI; if (D.sin) { const s = { k: `${u.o.u}:b`, x: p.x, z: p.z, y: 0.46, giro: g, hueco: true, sala: p.sala }, w = [p.x + Math.sin(g) * 0.42, p.z + Math.cos(g) * 0.42]; if (mundo.libre(...w) && hazlo({ s, x: s.x, z: s.z, giro: g, pie: w, taburete: true })) return; } // no hay dónde: saca una banqueta
     hazlo({ s: null, cuerpo: 'pie', x: p.x, z: p.z, pie: null, giro: g });
@@ -184,7 +199,7 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
     if (q && q.c) {
       const c = q.c, D = q.u.D, B = cuerpo(q.u); Object.assign(c, { t: q.t, dt, k: q.k, manos: {}, tronco: {}, puno: null, pies: null, alto: null, mira: null, ojos: null, miraLado: null, lugar: null, sale: q.f === 'sale' ? q.sale : q.f === 'alza' ? 9 : null });
       if (q.f === 'hace' || (q.f === 'sale' && q.k > 0)) {
-        D.pose(c); if (q.f === 'hace') manos = c.manos; p.ayuda = () => { if (D.tras) D.tras(c); }; T = { ...T, ...c.tronco }; if (c.mira) T.cuello = 0; puno = c.puno; const k = suave(q.k);
+        D.pose(c); if (q.f === 'hace') manos = c.manos; p.ayuda = () => { if (D.tras) D.tras(c); }; T = { ...T, ...c.tronco }; if (q.u.estira) T.cad = (T.cad || 0) + q.u.estira * 1.5 * suave(q.k); if (c.mira) T.cuello = 0; puno = c.puno; const k = suave(q.k);
         if (B === 'silla') pisa(ap, c.pies, k);
         else if (B === 'rodilla') { const a = 0.475 * H + 0.01, dos = c.dos; ap = { alto: pe + (a - pe) * k, w: lim(q.k * 5, 0, 1), pies: { l: dos ? [0.1 * H, -0.36 * H * k, 0, 0.075 * k, 1.05 * k] : [0.1 * H, 0.3 * H * k, 0.12], r: [-0.1 * H, -0.37 * H * k, 0, 0.075 * k, 1.05 * k] }, rodilla: { l: dos ? [0.05, -0.5 * k + 0.25 * (1 - k), 1] : [0.15, 0.3, 1], r: [-0.05, -0.5 * k + 0.25 * (1 - k), 1] } }; p.baja = pe - ap.alto; }
         else if (B !== 'tumba') { if (c.pies) ap = { alto: pe + (c.alto || 0), w: k, pies: c.pies }; if (c.lugar) { const [x, z, g, abs] = c.lugar, f = Math.min(1, dt * 6), X = abs ? x : q.u.x + x, Z = abs ? z : q.u.z + z; p.x += (X - p.x) * f; p.z += (Z - p.z) * f; p.quiere = abs ? g : q.u.giro + g; } }
@@ -224,7 +239,7 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
   // Lo que puede hacer alguien con una cosa (o) o con todas las de la planta: cada cosa una vez, en el sitio que le quede más cerca
   function ofrece(id, o = null) {
     const p = quien(id), a = p && p === ausente ? yo : p, s = a && a.x < 900 && (salaEn(a.x, a.z) || p.sala), M = new Map(); if (!s || p.sale) return [];
-    for (const u of sitios().usos) { if ((o && u.o !== o) || !puede(p, u) || (u.sala.k || 0) !== (s.k || 0) || (p.uso && p.uso.f !== 'va' && p.uso.u.o === u.o) || usado(u, p)) continue; const d = dist(u, a) + (u.sala === s ? 0 : 6), n = dice(u, 't'), m = M.get(n); if (!m || d < m.d) M.set(n, { id: u.id, t: n, u, d, aqui: u.sala === s }); }
+    for (const u of sitios().usos) { if ((o && u.o !== o) || !puede(p, u) || (u.sala.k || 0) !== (s.k || 0) || (u.D.suyo && p.mio.visita) || (p.uso && p.uso.f !== 'va' && p.uso.u.o === u.o) || usado(u, p, true)) continue; const d = dist(u, a) + (u.sala === s ? 0 : 6), n = dice(u, 't'), m = M.get(n); if (!m || d < m.d) M.set(n, { id: u.id, t: n, u, d, aqui: u.sala === s }); }
     return [...M.values()].sort((x, y) => y.aqui - x.aqui || x.d - y.d);
   }
   const haciendo = (id) => { const p = quien(id), q = p && p.uso; return q && q.f !== 'va' && q.f !== 'sale' && q.f !== 'alza' ? { id: q.u.id, g: dice(q.u, 'g'), pide: q.pide } : null; };
@@ -239,7 +254,7 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
     mira(m) { if (m === modo) return; const de = modo; modo = m; if (m === 'andar') esconde(); else if (de === 'andar' && fuera) fuera = false; else if (de === 'andar' && ausente) { const p = ausente; ausente = null; L.unshift(p); p.sentado = 0; p.pasa = null; p.vel = 0; p.postura(p.propia, true); const h = yo && hueco(yo.x, yo.z, 1.5, p); if (h) { p.x = h[0]; p.z = h[1]; p.rumbo = p.quiere = yo.rumbo; p.para = 3; p.sala = salaEn(p.x, p.z); } else p.x = 1e3; } },
     // cam: la cámara, con sus matrices al día · alto: alto de la imagen en puntos · ve(sala): si esa estancia se está viendo
     paso(dt, cam, alto, ve) {
-      const e = cam.matrixWorld.elements; yo = { x: cam.position.x, y: cam.position.y, z: cam.position.z, rumbo: Math.atan2(-e[8], -e[10]), pie: modo === 'andar' && !fuera, alto: 1.65, sentado: 0 }; const K = alto / (2 * Math.tan((cam.fov * Math.PI) / 360)); manchas.empieza(); let vistos = 0; const cs = new Set();
+      pasado += dt; const e = cam.matrixWorld.elements; yo = { x: cam.position.x, y: cam.position.y, z: cam.position.z, rumbo: Math.atan2(-e[8], -e[10]), pie: modo === 'andar' && !fuera, alto: 1.65, sentado: 0 }; const K = alto / (2 * Math.tan((cam.fov * Math.PI) / 360)); manchas.empieza(); let vistos = 0; const cs = new Set();
       for (const p of L) {
         if (p.x > 900) continue; p.sala = salaEn(p.x, p.z) || p.sala;
         if (!quieto && dt > 0) {
@@ -253,7 +268,7 @@ export function creaHabitantes({ escena, mundo, lugares, salaEn, luz, mat: matCo
       } manchas.acaba(); return vistos;
     },
     // Qué se puede usar en la casa (gente-usos.js), si alguien puede, si está cogido, que lo haga y que lo deje
-    get usos() { return sitios().usos; }, puede, usado, pide, deja, yaUsa, quien, ofrece, haciendo, aparece, vuelve,
+    get usos() { return sitios().usos; }, viste, sirve, puede, usado, pide, deja, yaUsa, quien, ofrece, haciendo, aparece, vuelve,
     // Quién hay cerca de un punto, para abrirles las puertas
     cerca: (x, z, r) => L.some((p) => p.x < 900 && Math.hypot(p.x - x, p.z - z) < r && p.vel > 0.05),
     calidad(n, v, rehaz) {

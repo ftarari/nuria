@@ -12,6 +12,12 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '12.3', cosas: [
+    ['casa', 'A cocinar', 'Toca la cocina de tu casa y prepara la comida, o un café.'],
+    ['casa', 'Mucho más que hacer en casa', 'Come, haz la cama, plancha, barre, ve la tele o juega a las cartas.'],
+    ['nuria', 'Cámbiate en el armario', 'Toca tu armario y elige qué te pones, de lo que ya tienes.'],
+    ['mueble', 'Escoba y plancha', 'Dos cosas nuevas en «Amueblar»: en Cocina y en Dormitorio.'],
+  ] },
   { v: '12.2', cosas: [
     ['caso', '¿Quién ha sido?', 'Un juego nuevo: sitúa a cada sospechoso con sus pistas.'],
     ['nonograma', 'Más Mosaico escondido', 'Marca arrastrando, pide pistas por líneas y elige tú el dibujo.'],

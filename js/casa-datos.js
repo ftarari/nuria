@@ -218,6 +218,7 @@ m('arcon', 'Arcón castellano', 180, 'Roble tallado para la ropa blanca.', { col
 m('biombo', 'Biombo', 110, 'De tres hojas, de madera y tela.', { col: con('flores', TE), l1: 'Tela', l2: 'Madera', col2: con('negra', MA), aq: 'dorm' });
 m('galan', 'Galán de noche', 70, 'Con la chaqueta y los zapatos.', { col: con('castano', MA), aq: 'dorm' });
 m('perchero', 'Perchero de pie', 70, 'Con un sombrero olvidado.', { col: MA, aq: 'paso dorm', cj: [-0.24, 0.24, -0.24, 0.24] });
+m('tabla_planchar', 'Tabla de planchar', 70, 'Con la ropa blanca a medio planchar.', { col: con('marino', TE), tapa: [[0.858, 0.3, 0.3]], aq: 'dorm cocina' });
 cat = 'guardar';
 m('aparador', 'Aparador', 220, 'Tres puertas y tres cajones.', { col: con('castano', MA), tapa: [[0.886, 1.5, 0.42]], aq: 'comedor sala' });
 m('ap_cast', 'Aparador castellano', 300, 'De puntas de diamante.', { col: con('oscura', MA), tapa: [[0, 1.7, 0.44]], aq: 'comedor sala' });
@@ -247,6 +248,7 @@ m('frutero', 'Frutero', 25, 'Naranjas, manzanas y un limón.', { t: 'sobre', aq:
 m('cafetera', 'Café recién hecho', 25, 'Cafetera y dos tazas.', { t: 'sobre', aq: 'cocina sala comedor' });
 m('lebrillo', 'Lebrillo', 25, 'De barro vidriado.', { t: 'sobre', aq: 'cocina patio' });
 m('sartenes', 'Cazos de cobre', 70, 'Colgados de mayor a menor.', { t: 'pared', y: 1.65, aq: 'cocina' });
+m('escoba', 'Escoba y recogedor', 25, 'De palma, apoyada en la pared. Para barrer.', { aq: 'cocina paso patio' });
 m('ristra', 'Ajos y guindillas', 20, 'Dos ristras de la matanza.', { t: 'pared', y: 1.6, aq: 'cocina bodega' });
 cat = 'bano';
 m('banera', 'Bañera con patas', 300, 'De hierro esmaltado, con grifo de latón.', { col: ['blanca', 'azul', 'verde'], le: [[0, 0.35, 0]], aq: 'bano' });

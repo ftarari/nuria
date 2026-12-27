@@ -138,7 +138,7 @@ const pueblo = {
       { ruta: 'casa', foco: '.cs-salas', t: 'Tu casa por dentro', x: 'Cada botón es una habitación, y «Toda la casa» la enseña entera.' },
       { ruta: 'casa', foco: '.pv-bar .pv-build', t: 'Amueblar', x: 'Camas, sillas, armarios, lámparas, cuadros, macetas… Al tocar un mueble que ya está, se mueve, se gira o se cambia.' },
       { ruta: 'casa', bandeja: ['.cs-refo', '.pv-tray:not([hidden])'], foco: '.pv-tray', t: 'Hacer reformas', x: 'Suelos, paredes, techos, zócalos y cortinas, en una habitación o en toda la casa.' },
-      { ruta: 'casa', foco: '.cs-anda', sabe: ['casaVista'], t: 'Andar por ella y usar las cosas', x: 'La casa también se recorre en primera persona, y por la puerta se sale a la calle. Toca el piano, la cama o la máquina de coser y los usas. Y a quien esté en casa, tócalo y pídele algo.' },
+      { ruta: 'casa', foco: '.cs-anda', sabe: ['casaVista'], t: 'Andar por ella y usar las cosas', x: 'La casa también se recorre en primera persona, y por la puerta se sale a la calle. Toca la cocina, la mesa, la cama o el armario y los usas. Y a quien esté en casa, tócalo y pídele algo.' },
       { ruta: 'casa', foco: '.pv-title', t: 'Mudarse', x: 'Al tocar aquí salen las demás casas, por si algún día quieres una más grande. Y en «Construir», «Casas», se pone en el pueblo, igual por fuera que por dentro.' },
     ] },
     { id: 'gente', n: 'Personajes', i: I.gente, tresD: 1, paradas: [

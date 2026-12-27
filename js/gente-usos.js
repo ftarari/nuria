@@ -4,10 +4,10 @@ import * as THREE from './lib/three.min.js';
 import { agarre, altoDePie, dondeHueso, muslo } from './gente-andares.js';
 import { enser } from './casa-enseres.js';
 
-const PI = Math.PI, RAD = PI / 180, lim = (x, a, b) => (x < a ? a : x > b ? b : x), al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)], suave = (x) => x * x * (3 - 2 * x), onda = (t, s) => Math.sin((t / s) * 2 * PI);
+const PI = Math.PI, RAD = PI / 180; export const lim = (x, a, b) => (x < a ? a : x > b ? b : x), al = (a, b) => a + Math.random() * (b - a), una = (l) => l[Math.floor(Math.random() * l.length)], suave = (x) => x * x * (3 - 2 * x), onda = (t, s) => Math.sin((t / s) * 2 * PI);
 const ABAJO = [0, -1, -0.25], TECLEA = [0, -0.5, 1];
 // Un vaivén con descansos: 0 → 1 → 0 cada s segundos, quieto arriba y abajo
-const vaiven = (t, s, q = 0.2) => { const f = (((t / s) % 1) + 1) % 1, k = f < 0.5 ? f * 2 : 2 - f * 2; return suave(lim((k - q) / (1 - 2 * q), 0, 1)); };
+export const vaiven = (t, s, q = 0.2) => { const f = (((t / s) % 1) + 1) % 1, k = f < 0.5 ? f * 2 : 2 - f * 2; return suave(lim((k - q) / (1 - 2 * q), 0, 1)); };
 
 // ---------------- Con qué se cuenta en cada momento ----------------
 // p: quien lo hace · u: el uso (buscaUsos) · mat: el material de los muebles
@@ -60,13 +60,15 @@ const BLANCA = [0, 0.5, 1, 1.5, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6], tecla = (m) => { 
 function musica(c) { const s = c.p.uso; if (!s.mus && !s.pide_) { s.pide_ = 1; melodia().then((q) => { if (!s.mus) { s.mus = q; s.t0 = c.t + 0.6; } }).catch(() => {}); } if (!s.mus) return null; const t = c.t - s.t0; if (t > s.mus.fin + 2.5 && !s.suena) { s.mus = null; s.pide_ = 0; return null; } return { t, ev: s.mus.ev }; }
 
 // ---------------- Posturas que comparten varios ----------------
-const dePie = (c, o = {}) => { const H = c.H; c.pies = { l: [0.095 * H, o.zl || 0.02, 0.14], r: [-0.095 * H, o.zr || -0.02, 0.14] }; };
-const bebe = (c, l, s = 7) => { // la taza, de la mitad del pecho a la boca
-  const k = vaiven(c.t + 1.5, s, 0.3), b = c.cara, y = (c.u.s ? c.u.s.y + 0.52 : 1.1) * (c.u.s ? 1 : c.H), q = l === 'r' ? -1 : 1, a = [q * 0.12, y, 0.3]; c.mano(l, [a[0] + (b[0] + q * 0.075 - a[0]) * k, a[1] + (b[1] - 0.075 - a[1]) * k, a[2] + (b[2] + 0.055 - a[2]) * k], { d: [-q * 0.75, 0.25, 0.45], n: [-q * 0.45, 0.1, -0.85], codo: [q * 0.6, -0.8, 0], en: 1 }); c.tronco.cuello = -0.1 * k; return k;
+export const dePie = (c, o = {}) => { const H = c.H; c.pies = { l: [0.095 * H, o.zl || 0.02, 0.14], r: [-0.095 * H, o.zr || -0.02, 0.14] }; };
+// La boca, o un punto junto a ella, siguiendo a la cabeza
+export function boca(c, x = 0, y = 0, z = 0) { if (!c.p.esq || !c.p.fig) return [x, 1.46 * c.H + y, 0.1 + z]; const { p, q: [a, b, d, w] } = dondeHueso(c.p.esq, 'head'), f = Math.min(1, c.H), v = [x * f, (y - 0.043) * f, (z + 0.092) * f], t = [2 * (b * v[2] - d * v[1]), 2 * (d * v[0] - a * v[2]), 2 * (a * v[1] - b * v[0])]; return [p[0] + v[0] + w * t[0] + b * t[2] - d * t[1], p[1] + v[1] + w * t[1] + d * t[0] - a * t[2], p[2] + v[2] + w * t[2] + a * t[1] - b * t[0]]; }
+export const bebe = (c, l, s = 7) => { // la taza, de la mitad del pecho a la boca
+  const k = vaiven(c.t + 1.5, s, 0.3), b = boca(c, (l === 'r' ? -1 : 1) * 0.014, -0.004, 0.0), y = (c.u.s ? c.u.s.y + 0.52 : 1.1) * (c.u.s ? 1 : c.H), q = l === 'r' ? -1 : 1, a = [q * 0.12, y, 0.3]; c.mano(l, [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k], { d: [-q * 0.75, 0.25, 0.45], n: [-q * 0.45, 0.1, -0.85], codo: [q * 0.6, -0.8, 0], en: 1 }); c.tronco.cuello = -0.1 * k; return k;
 };
 
 // ---------------- Los usos ----------------
-// de: a qué muebles les vale · t: cómo se le pide · g: qué está haciendo · cuerpo: pie, silla, tumba o rodilla · dura: segundos cuando lo hace por su cuenta · peso: cuánto le apetece (0: solo si se le pide) · hora(h): y según la hora
+// de: a qué muebles les vale · t: cómo se le pide · g: qué está haciendo · cuerpo: pie, silla, tumba o rodilla · dura: segundos cuando lo hace por su cuenta · peso: cuánto le apetece (0: solo si se le pide) · hora(h): y según la hora · cada: segundos hasta que vuelve a apetecer, a quien sea
 // x, z, a: desde dónde, en las medidas del mueble · cerca: a qué distancia, por el lado que se pueda · nino: también los niños · pose(c), a cada momento · tras(c): las cosas de la mano, ya puestas las manos
 export const dice = (u, k) => { const x = u.D[k]; return typeof x === 'string' ? x : x[u.d.id]; };
 const NOCHE = (h) => (h >= 23 || h < 7 ? 5 : h >= 15 && h < 17.5 ? 2.2 : h >= 21 ? 1.4 : 0.35), COMIDA = (h) => ((h > 11.5 && h < 14.5) || (h > 19.5 && h < 22) ? 2.2 : 0.9), DIA = (h) => (h > 8 && h < 21 ? 1.2 : 0.3);
@@ -107,7 +109,7 @@ export const USOS = {
       c.mano('l', [L[0] + 0.02, L[1] - 0.012, L[2] - 0.04], { d: [-0.35, 0, 1], n: [0, 1, 0], codo: [0.6, -0.9, -0.1], en: 1 }); c.puno = [0.35, 0.55]; c.tronco = { cad: 0.04, lad: onda(c.t, 9) * 0.03, cuello: moja ? 0.2 : 0 }; c.mira = moja ? L : c.F(X * 0.6, 0.985 + Y * 0.6, 0.07);
     },
     tras(c) { const a = c.enMano('paleta', 'l'); a.rotation.set(-0.12, 0.5, -0.05, 'YXZ'); a.position.x -= 0.02; a.position.y += 0.012; a.position.z += 0.06; const m = c.haciaPunto('pincel', 'r', c.m.punta); m.position.set(...c.m.punta).addScaledVector(V2, -0.212); } },
-  guisar: { t: 'Preparar la comida', g: 'guisando', de: /^(fogon|cocina_lena)$/, cuerpo: 'pie', x: 0, z: null, a: 180, dura: [35, 80], peso: 2, hora: COMIDA,
+  guisar: { t: 'Preparar la comida', g: 'guisando', de: /^(fogon|cocina_lena)$/, cuerpo: 'pie', x: 0, z: null, a: 180, dura: [35, 80], peso: 2, hora: COMIDA, prende: 1,
     olla: (c) => (c.u.d.id === 'fogon' ? [-0.14, 0.884, 0.12] : [0.1, 0.842, 0.06]),
     pose(c) {
       const o = USOS.guisar.olla(c), f = c.t % 13, prueba = f > 9.5 && f < 12.3, a = c.t * 4.4, H = c.H; dePie(c, { zl: 0.03 }); c.m.punta = [o[0] + Math.cos(a) * 0.055, o[1] + 0.05, o[2] + Math.sin(a) * 0.05]; const b = c.cara; c.m.prueba = prueba;
@@ -189,6 +191,7 @@ export function buscaUsos(A) {
 const en = (o, x, z) => { const a = (o.a || 0) * RAD, s = Math.sin(a), c = Math.cos(a); return [o.x + x * c + z * s, o.z - x * s + z * c]; };
 function sitiosDe(id, D, P, A) {
   const { o, d } = P, b = A.huella(d), g0 = (o.a || 0) * RAD, base = { id, D, o, d, P, b, i: 0 }, hecho = (q) => ({ ...base, ...q, k: `${o.u}:${id}:${q.i || 0}`, sala: A.salaEn(q.x, q.z) || A.salaEn(o.x, o.z) });
+  if (D.sitios) return D.sitios(P, A, hecho); // los de js/gente-usos-casa.js dicen ellos dónde
   if (D.cuerpo === 'tumba') return (d.le || []).flatMap(([lx, y, lz, g = 0], i) => {
     // Se sienta en el borde y se echa. De través (el diván), solo por delante
     const G = g * RAD, L = Math.max(Math.abs(Math.sin(G)) * (b[1] - b[0]), Math.abs(Math.cos(G)) * (b[3] - b[2])), ds = g ? [[0, 1]] : lx > 0.05 ? [[1, 0]] : lx < -0.05 ? [[-1, 0]] : [[1, 0], [-1, 0]], cab = -L / 2 + (d.id === 'divan' ? 0.76 : 0.94); // de la cabecera a la cadera
@@ -204,11 +207,12 @@ function sitiosDe(id, D, P, A) {
   if (D.pista) { for (const r of [1.1, 1.4, 0.9, 1.8]) for (const g of [0, 0.5, -0.5, 1, -1, 1.5, -1.5, 2.2, -2.2, PI]) { const X = o.x + Math.sin(g0 + g) * r, Z = o.z + Math.cos(g0 + g) * r; if (A.mundo.libre(X, Z, 0.36)) return [hecho({ x: X, z: Z, giro: Math.atan2(o.x - X, o.z - Z), pie: [X, Z] })]; } return []; }
   if (D.cerca) { // por delante si se puede; si no, por donde haya sitio
     const enMesa = o.en ? A.piezas.get(o.en) : null, pared = d.t === 'pared', r0 = D.cuerpo === 'rodilla' ? Math.max(b[1], b[3]) + 0.17 : pared ? b[3] + 0.33 : enMesa ? 0.36 : Math.max(b[1], b[3]) + 0.3, L = (pared ? [0] : [0, 0.5, -0.5, 1, -1, PI / 2, -PI / 2, 2.2, -2.2, PI]), n = d.id === 'estanteria' || /libre|bib/.test(d.id);
-    for (const r of n ? [b[3] + 0.3] : [r0, r0 + 0.12, r0 + 0.24]) for (const g of n ? [0] : L) { const X = o.x + Math.sin(g0 + g) * r, Z = o.z + Math.cos(g0 + g) * r; if (!A.abierto(X, Z)) continue; return [hecho({ x: X, z: Z, giro: Math.atan2(o.x - X, o.z - Z), pie: [X, Z] })]; } return [];
+    for (const r of n ? [b[3] + 0.3] : enMesa ? [r0, r0 + 0.12, r0 + 0.24, r0 + 0.33, r0 + 0.42] : [r0, r0 + 0.12, r0 + 0.24]) for (const g of n ? [0] : L) { const X = o.x + Math.sin(g0 + g) * r, Z = o.z + Math.cos(g0 + g) * r; if (!A.abierto(X, Z)) continue; return [hecho({ x: X, z: Z, giro: Math.atan2(o.x - X, o.z - Z), pie: [X, Z], estira: Math.max(0, r - 0.52) })]; } return [];
   }
   if (D.lado) { for (const s of [1, -1]) { const [X, Z] = en(o, s * (b[1] + 0.24), s * D.z); if (A.abierto(X, Z)) return [hecho({ x: X, z: Z, giro: g0 - (s * PI) / 2, pie: [X, Z], lado: s })]; } return []; }
-  const x = id === 'guisar' ? (d.id === 'fogon' ? -0.08 : 0.12) : D.x || 0, z = D.z == null ? b[3] + 0.26 + (D.lejos || 0) : D.z, [X, Z] = en(o, x, z); if (!A.abierto(X, Z)) return []; return [hecho({ x: X, z: Z, giro: g0 + D.a * RAD, pie: [X, Z] })];
+  const x = id === 'guisar' ? (d.id === 'fogon' ? -0.08 : 0.12) : D.x || 0, z = D.z == null ? b[3] + 0.26 + (D.lejos || 0) : D.z; for (const [dx, dz] of CORRE) { const [X, Z] = en(o, x + dx, z + (dz < 0 && D.lejos ? -D.lejos : dz)); if (A.abierto(X, Z)) return [hecho({ x: X, z: Z, giro: g0 + D.a * RAD, pie: [X, Z] })]; } return [];
 }
+export const CORRE = [[0, 0], [0.12, 0], [-0.12, 0], [0, 0.09], [0, -0.04], [0.21, 0], [-0.21, 0], [0.16, 0.08], [-0.16, 0.08], [0.12, -0.04], [-0.12, -0.04]]; // si el sitio de siempre está cogido, un poco más allá
 const cerca0 = (a) => { a = (a + PI) % (2 * PI); return (a < 0 ? a + 2 * PI : a) - PI; };
 function libreDelante(A, x, z, giro) { for (let r = 0.4; r < 1; r += 0.1) for (const g of [0, 0.4, -0.4, 0.8, -0.8]) { const X = x + Math.sin(giro + g) * r, Z = z + Math.cos(giro + g) * r; if (A.abierto(X, Z)) return [X, Z]; } return null; }
 export const largo = (e) => (e ? muslo(e) : 0.42);

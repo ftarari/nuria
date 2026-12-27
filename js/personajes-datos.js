@@ -215,6 +215,10 @@ export const piernas = (p) => { if (deLargo(p)) { if (op(p.r.arriba).entero) pon
 // Y los pendientes, si el pelo deja las orejas al aire
 export const tapaOrejas = (p) => (/^(larga|rayamedio|rayalado|ondas|flequillolargo|melena|recta|bobondas|bobrecto|garcon|trenza|rizos)$/.test(p.f.pelo[0]) ? 'Con este peinado, el pelo los tapa en parte.' : '');
 
+// Quién hay en casa, contando siempre con quien juega aunque todavía no se haya hecho su personaje (sinHacer), como en el pueblo: sin él no habría quien usara las cosas
+export function enMiCasa(l = personajes()) { const V = enCasa(l); if (l.some((p) => p.yo)) return V; const v = vivo(nuevo('mujer', 1)); return [{ ...v, id: 'yo', f: { ...v.f, casa: 1 }, visita: false, sinHacer: 1 }, ...V].slice(0, 8); }
+// Se pone un traje ya hecho, o la ropa que se diga, desde el armario de casa. Si todavía no tenía personaje, así queda hecho. Devuelve lo que llevaba
+export function cambiate(id, t, r) { const l = personajes(); let p = l.find((x) => x.id === id); if (!p) { if (id !== 'yo' || l.some((x) => x.yo)) return null; p = { ...nuevo('mujer', 1), id: 'yo', donde: 'casa' }; l.unshift(p); } const antes = copia(p.r); if (t) ponTraje(p, t); else p.r = copia(r); guarda(l); return antes; }
 // ---------------- Lo que se consigue con carretes ----------------
 // Lo de siempre está abierto desde el principio. Lo que tiene precio se consigue una vez y ya es de todos los personajes; lo que alguno lleve puesto no se pierde nunca
 export const precio = (id) => (get('armario', {})[id] ? 0 : PRENDAS[id][5].p || 0);

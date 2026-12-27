@@ -19,17 +19,19 @@ export const TWOPRE = new Set([...TWO, ...[...TWO].map((w) => w[0])]);
 
 // Qué cambia con el nivel (del 1 al 10): lado del tablero, turnos, comodines en la bolsa, pistas y meta de puntos.
 // La meta va por jugada (goal × turnos) para que también valga en la misión, que es más corta.
+// Medida con partidas simuladas: con palabras corrientes salen unos 10 puntos por jugada, y 13 buscando bien, en cualquier nivel
+// (siete de cada diez fichas valen un punto). Por eso no puede subir mucho más.
 const LEVELS = [
-  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 8.5 },
-  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 10 },
-  { n: 9, turns: 8, blanks: 2, hints: Infinity, goal: 11 },
-  { n: 11, turns: 10, blanks: 2, hints: 5, goal: 12.5 },
-  { n: 11, turns: 10, blanks: 2, hints: 4, goal: 14 },
-  { n: 11, turns: 10, blanks: 2, hints: 3, goal: 15.5 },
-  { n: 11, turns: 10, blanks: 1, hints: 3, goal: 17 },
-  { n: 13, turns: 12, blanks: 1, hints: 2, goal: 18 },
-  { n: 13, turns: 12, blanks: 1, hints: 1, goal: 19.5 },
-  { n: 13, turns: 12, blanks: 0, hints: 1, goal: 21 },
+  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 6.5 },
+  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 7.5 },
+  { n: 9, turns: 8, blanks: 2, hints: Infinity, goal: 8.5 },
+  { n: 11, turns: 10, blanks: 2, hints: 5, goal: 9.5 },
+  { n: 11, turns: 10, blanks: 2, hints: 4, goal: 10.5 },
+  { n: 11, turns: 10, blanks: 2, hints: 3, goal: 11.5 },
+  { n: 11, turns: 10, blanks: 1, hints: 3, goal: 12.5 },
+  { n: 13, turns: 12, blanks: 1, hints: 2, goal: 13 },
+  { n: 13, turns: 12, blanks: 1, hints: 1, goal: 14 },
+  { n: 13, turns: 12, blanks: 0, hints: 1, goal: 15 },
 ];
 export function levelOf(lv, mission = false) {
   const L = LEVELS[clamp(Math.round(lv), 1, 10) - 1];

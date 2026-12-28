@@ -18,6 +18,8 @@
 .jn-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .jn-cab .lhead{margin:4px 8px}
 .jn-lista .lrow{text-align:left}
+.jn-g{margin:0;padding:10px 16px 4px;font:700 .82rem/1.2 var(--sans);color:var(--muted)}
+.jn-g:not(:first-child){border-top:1px solid var(--line)}
 /* Quitar varias a la vez: con muchas, se desplaza la lista y los botones siguen a la vista */
 .in.jn-quitar{display:flex;flex-direction:column;overflow:hidden}
 .jn-quitar>*{flex:none}
@@ -32,12 +34,37 @@
 .jn-aviso[hidden]{display:none}
 .jn-aviso b{flex:1;min-width:0;color:var(--ink)}
 .jn-aviso .btn{flex:none;width:auto;min-height:44px;padding:0 18px;border-radius:14px;font-size:1rem}
-@media (min-width:760px) and (min-height:521px){.view.home .wrap>.jn-aviso{grid-column:1/3;margin-bottom:16px}}
+.jn-aviso.inv{flex-wrap:wrap;padding:12px 12px 12px 16px}
+.jn-aviso.inv b{flex:1 1 180px}
+.jn-aviso.inv .jn-dos{flex:1 1 230px}
+.jn-aviso.inv .btn{width:100%;padding:0 10px}
+@media (max-height:680px){.jn-aviso.inv{gap:5px 10px;padding:8px 8px 8px 14px}}
+@media (min-width:760px) and (min-height:521px){.view.home .wrap>.jn-aviso{grid-column:1/3;margin-bottom:16px}.jn-aviso.inv .jn-dos{flex:0 0 280px}}
 
 /* En la cabecera de la partida: a quién se espera */
 .jn-est{font-weight:650}
 .jn-est.mio{color:var(--green);font-weight:750}
 .jn-est.mal{color:var(--bad)}
 .jn-avisar[hidden]{display:none}
+.jn-mini{margin:12px 0 0;text-align:center;font-size:.9rem;color:var(--muted)}
+.jn-quien .no span{color:var(--ink);font-weight:650}
+
+/* La revancha, en la hoja del final: pedirla, contestar y quién ha contestado */
 .jn-quiere{margin:4px 0 10px;text-align:center;font-weight:700;color:var(--green)}
-.jn-quiere:empty{display:none}
+.jn-quiere.no{color:var(--ink)}
+.jn-dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.jn-dos .btn{margin:0;padding-inline:10px}
+.jn-rev .jn-quien{margin-bottom:6px}
+.jn-rev .du-note{margin:4px 4px 10px;text-align:center}
+
+/* El aviso que sale arriba, encima de cualquier pantalla (js/juntos/avisos.js) */
+.jn-cartel{position:fixed;z-index:35;top:calc(8px + var(--safe-t,0px));left:50%;width:min(calc(100vw - 16px),430px);margin-left:calc(min(calc(100vw - 16px),430px)/-2);display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:0 12px;padding:12px 12px 12px 14px;border-radius:22px;background:var(--paper);border:1.5px solid var(--green);box-shadow:var(--shadow-lg);line-height:1.25}
+.jn-cartel .lt{min-width:0}
+.jn-cartel .lt b{display:block;color:var(--ink)}
+.jn-cartel .lt small{display:block;color:var(--muted);font-size:.92rem}
+.jn-cara{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:var(--green-soft);color:var(--green);font-weight:750;font-size:1.2rem}
+.jn-x{display:grid;place-items:center;align-self:start;width:44px;height:44px;margin:-6px -6px 0 0;border:0;border-radius:50%;background:none;color:var(--muted)}
+.jn-x svg{width:18px;height:18px}
+.jn-cartel .jn-dos{grid-column:1/-1;margin-top:12px}
+.jn-cartel .jn-dos .btn{min-height:46px;font-size:1rem}
+.jn-cartel .jn-dos .btn:only-child{grid-column:1/-1}

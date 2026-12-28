@@ -143,10 +143,12 @@ const clasicos = (b, m, s, suma) => claves(b, m, s, (x, y, z, k) => {
 function juntos(b, m, s) {
   const de = (x) => new Map(((x && Array.isArray(x.l) && x.l) || []).map((f) => [f.codigo, f])), B = de(b), M = de(m), S = de(s), l = [];
   for (const c of new Set([...M.keys(), ...S.keys()])) {
-    const v = tres(B.get(c), M.get(c), S.get(c), (p, q, r) => { if (!q || !r) return q || r; const a = (q.hora || 0) >= (r.hora || 0) ? q : r; return { ...a, visto: Math.max(q.visto || 0, r.visto || 0), ...(q.cobrada || r.cobrada ? { cobrada: 1 } : {}), mios: q.mios }; });
+    const v = tres(B.get(c), M.get(c), S.get(c), (p, q, r) => { if (!q || !r) return q || r; if (!!q.inv !== !!r.inv) return q.inv ? r : q; const a = (q.hora || 0) >= (r.hora || 0) ? q : r; return { ...a, visto: Math.max(q.visto || 0, r.visto || 0), ...(q.cobrada || r.cobrada ? { cobrada: 1 } : {}), mios: q.mios }; });
     if (v) l.push(v);
   }
-  return { ...s, ...m, l };
+  // Los buzones (js/juntos/buzon.js) se escuchan todos en los dos. De la gente, lo último que se sabe y los buzones de los dos
+  const bz = [...new Set([...((m && m.bz) || []), ...((s && s.bz) || [])])].sort(), gente = claves(null, m && m.gente, s && s.gente, (x, y, z) => (!y || !z ? y || z : { ...(y.h >= z.h ? y : z), b: [...new Set([...(y.h >= z.h ? y : z).b, ...(y.h >= z.h ? z : y).b])].slice(0, 3) }));
+  return { ...s, ...m, l, ...(bz.length ? { bz } : {}), ...(Object.keys(gente || {}).length ? { gente } : {}) };
 }
 
 // ---------------- Pueblos ----------------

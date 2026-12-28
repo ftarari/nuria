@@ -1,7 +1,7 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v12.6-2244ae8bb7';
+const VERSION = 'v12.7-58ab14ec2f';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
@@ -33,7 +33,7 @@ const FILES = [
   'js/escenas/indice.js', 'js/escenas/base.js', 'js/escenas/guadalcanal.js', 'js/escenas/semanasanta.js', 'js/escenas/betis.js', 'js/escenas/pintura.js', 'js/escenas/cine.js', 'js/escenas/musica.js',
   'js/duelo/juegos.js', 'js/duelo/comun.js', 'js/duelo/mesa-motor.js', 'js/duelo/tablero.js', 'js/duelo/escondida.js', 'js/duelo/formar.js',
   'js/duelo/sopa.js', 'js/duelo/hilera.js', 'js/duelo/parejas.js', 'js/duelo/eco.js',
-  'css/juntos.css', 'js/juntos/azar.js', 'js/juntos/nube.js', 'js/juntos/pantalla.js', 'js/juntos/partida.js', 'js/juntos/red.js',
+  'css/juntos.css', 'js/juntos/avisos.js', 'js/juntos/azar.js', 'js/juntos/buzon.js', 'js/juntos/fichas.js', 'js/juntos/nube.js', 'js/juntos/pantalla.js', 'js/juntos/partida.js', 'js/juntos/red.js',
   'css/clasicos.css', 'js/clasicos/nucleo.js', 'js/clasicos/fichas.js', 'js/clasicos/dado.js', 'js/clasicos/salta.js', 'js/clasicos/mano.js', 'js/clasicos/tablero.js', 'js/clasicos/busca.js',
   'js/clasicos/parchis.js', 'js/clasicos/parchis-reglas.js', 'js/clasicos/oca.js', 'js/clasicos/oca-reglas.js', 'js/clasicos/domino.js', 'js/clasicos/domino-mesa.js', 'js/clasicos/domino-reglas.js', 'js/clasicos/damas.js', 'js/clasicos/damas-reglas.js',
   'js/clasicos/obrero.js', 'js/clasicos/ajedrez.js', 'js/clasicos/ajedrez-reglas.js', 'js/clasicos/ajedrez-motor.js', 'js/clasicos/tresraya.js', 'js/clasicos/tresraya-reglas.js', 'js/clasicos/molino.js', 'js/clasicos/molino-reglas.js', 'js/clasicos/zorro.js',

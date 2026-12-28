@@ -17,7 +17,10 @@ export const vale = (c) => c.length === 6 && [...c].every((l) => LETRAS.includes
 const enc = new TextEncoder(), dec = new TextDecoder();
 const a64 = (b) => { let s = ''; for (const x of b) s += String.fromCharCode(x); return btoa(s); };
 const de64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-async function llaves(codigo) {
+// Sacar la clave cuesta a propósito (para que no se puedan probar códigos deprisa), así que se guarda mientras la app está abierta
+const hechas = new Map();
+const llaves = (codigo) => { let x = hechas.get(codigo); if (!x) { x = saca(codigo); hechas.set(codigo, x); x.catch(() => hechas.delete(codigo)); } return x; };
+async function saca(codigo) {
   const k = await crypto.subtle.importKey('raw', enc.encode(codigo), 'PBKDF2', false, ['deriveBits']);
   const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode('nuria-juntos-1'), iterations: 150000 }, k, 384));
   return { id: Array.from(b.slice(0, 16), (x) => x.toString(16).padStart(2, '0')).join(''), clave: await crypto.subtle.importKey('raw', b.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
@@ -45,6 +48,9 @@ export async function pide(ruta, cfg = {}, busca = '', tope = 15000) {
 }
 const AHORA = { '.sv': 'timestamp' };
 const casilla = (k) => String(k).padStart(5, '0');
+// Los sitios van de 0 a 3. En la casilla NO + i dice quien iba a jugar en el sitio i que no puede ({ no: 1 }), o que deja la partida
+// ({ sale: 1 }): la suya no se puede ni borrar ni cambiar
+export const NO = 4;
 // Marca de este aparato, para reconocer lo propio. La pantalla la guarda, para que sea la misma al volver a abrir la app
 let aparato = Array.from(crypto.getRandomValues(new Uint8Array(6)), (x) => x.toString(16).padStart(2, '0')).join('');
 export const marca = (a) => { if (a) aparato = a; return aparato; };
@@ -59,8 +65,8 @@ export async function creaSala(cab) {
   }
 }
 // Devuelve null si no hay ninguna partida con ese código
-// ultima: leer solo la última casilla, para saber cómo va sin abrirla
-export async function entraSala(codigo, { ultima: solo = false } = {}) {
+// ultima: leer solo la última casilla, para saber cómo va sin abrirla · desde: las anteriores a esa ya se han leído (los buzones)
+export async function entraSala(codigo, { ultima: solo = false, desde = 0 } = {}) {
   const { id, clave } = await llaves(codigo);
   const [c, s0, u0, j0] = await Promise.all([pide(`p/${id}/c`), pide(`p/${id}/s`), pide(`p/${id}/u`), pide(`p/${id}/j`, {}, '?orderBy="$key"&limitToLast=1')]);
   if (!c) return null;
@@ -83,7 +89,8 @@ export async function entraSala(codigo, { ultima: solo = false } = {}) {
   await tomaSitios(s0);
   const una = solo || cab.modo === 'estados';
   if (j0 && una) jugadas.length = Number(Object.keys(j0)[0]); // las anteriores quedan sin leer
-  if (j0) await toma(una ? j0 : await pide(`p/${id}/j`));
+  else if (desde) jugadas.length = desde;
+  if (j0) await toma(una ? j0 : await pide(`p/${id}/j`, {}, desde ? `?orderBy="$key"&startAt="${casilla(desde)}"` : ''));
 
   // Mira si hay algo nuevo. Si ya se está mirando, se vuelve a mirar al acabar
   function mira() {
@@ -118,6 +125,8 @@ export async function entraSala(codigo, { ultima: solo = false } = {}) {
     codigo, cab, jugadas, sitios, mira,
     get hora() { return ultima; }, // cuándo se movió por última vez, en milisegundos
     mia: (x) => !!x && x.a === aparato,
+    // ¿Falta el del sitio i? 'no': ha dicho que no puede; 'sale': ha dejado la partida; '': ni una cosa ni la otra. Quien dijo que no y luego entra, juega
+    ausente: (i) => { const x = sitios[NO + i]; return !x ? '' : x.sale ? 'sale' : sitios[i] ? '' : 'no'; },
     // Quita de la nube una partida abandonada. Las normas solo lo dejan pasados 60 días sin movimiento
     borra: () => pide('p/' + id, { method: 'DELETE' }).then(() => true, () => false),
     // f(): ha llegado algo (jugadas o alguien que se ha sentado)
@@ -134,15 +143,15 @@ export async function entraSala(codigo, { ultima: solo = false } = {}) {
         return jugadas[k].a === aparato && JSON.stringify(jugadas[k].j) === JSON.stringify(j);
       }
     },
-    // Quién ha pedido la revancha y su código: { r: código, d: frase }, o null
+    // Quién ha pedido la revancha y su código: { r: código, d: frase, de: nombre (desde la 12.7) }, o null
     get revancha() { return revancha; },
     // Pide la revancha en otra partida ya creada. Devuelve el código que vale: el suyo, o el de quien se haya adelantado
-    async pideRevancha(cod, d) {
-      const k = jugadas.length, c = casilla(k), x = { r: cod, a: aparato, t: -1, d };
+    async pideRevancha(cod, d, de) {
+      const k = jugadas.length, c = casilla(k), x = { r: cod, a: aparato, t: -1, d, de };
       try { await pide('p/' + id, { method: 'PATCH', body: JSON.stringify({ ['j/' + c]: await cifra(clave, 'j' + c, x), u: AHORA }) }); revancha = x; } catch (e) { if (e.que !== 'no') throw e; await mira(); if (!revancha) throw new Fallo('red', 'casilla sin leer'); }
       return revancha.r;
     },
-    // Se sienta en el sitio i. false: ya había alguien
+    // Se sienta en el sitio i, o deja dicho en NO + i que no está. false: ya había alguien
     async ocupa(i, datos) {
       const x = { ...datos, a: aparato };
       try { await pide('p/' + id, { method: 'PATCH', body: JSON.stringify({ ['s/' + i]: await cifra(clave, 's' + i, x), u: AHORA }) }); sitios[i] = x; return true; } catch (e) { if (e.que !== 'no') throw e; await mira(); return !!sitios[i] && sitios[i].a === aparato; }

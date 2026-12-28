@@ -12,6 +12,11 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '12.7', cosas: [
+    ['gente', '¿Jugamos la revancha?', 'Al pedirla, a los demás les sale el aviso, y la aceptan o no.'],
+    ['nuria', 'Invitar sin código', 'A quien ya ha jugado contigo le llega la invitación a su NurIA.'],
+    ['parchis', 'Aquí o a distancia', 'Se elige arriba del todo, antes de empezar la partida.'],
+  ] },
   { v: '12.6', cosas: [
     ['musica', 'Música y efectos, a mano', 'Con el altavoz de arriba los pones y los quitas, también jugando.'],
     ['gente', 'Varias partidas, de una vez', 'En «Partidas a distancia», «Quitar» te deja marcar las que quieras.'],

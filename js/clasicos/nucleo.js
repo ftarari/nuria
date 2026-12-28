@@ -68,7 +68,7 @@ import { VECINOS, sitioFoto } from '../encargos-datos.js';
 import { CLOCK } from '../reloj.js';
 import { semillaNueva, azarDe } from '../juntos/azar.js';
 import { partida } from '../juntos/partida.js';
-import { hayNube, crea, revancha, apunta, hojaCodigo, cabecera, miNombre, deFallo } from '../juntos/pantalla.js';
+import { hayNube, crea, deja, conoce, conocidos, buzonesDe, como, cajaRevancha, apunta, hojaEspera, hojaSola, cabecera, miNombre, mirando } from '../juntos/pantalla.js';
 import { exercise, gameThemes } from '../engine.js';
 import { C } from '../content.js';
 import { ficha as cosaMia } from '../mio.js';
@@ -215,6 +215,14 @@ export function preparaMesa(caja, id, ui, empieza) {
       }
       return g;
     };
+    // Dónde: todos aquí, o cada uno en su dispositivo. Con quien ya se ha jugado así, la invitación le llega sola; si no, hace falta un código
+    if (hayNube()) {
+      const otros = P.filter((i) => i !== miSitio()).map((i) => sitios[i].nombre), si = otros.filter((n) => buzonesDe(n).length), no = otros.filter((n) => !buzonesDe(n).length);
+      const alguien = () => hojaSitio(J.length === 2 || !sitios.includes(null) ? J.find((i) => !esPersona(sitios[i])) : (S.orden || S.nombres.map((_, k) => k)).find((i) => !sitios[i]), true);
+      caja.append(h('section', { class: 'me-parte' }, h('h3', { class: 'section' }, 'Dónde se juega'),
+        elige('du-opt me-donde', [[false, 'Aquí', 'Todos en este dispositivo'], [true, 'A distancia', 'Cada uno en el suyo']], fuera, (v) => { if (v === fuera) return; if (v && P.length < 2) { pinta(); alguien(); return; } aLejos(v); pinta(); }),
+        fuera ? h('p', { class: 'du-about' }, [si.length ? `A ${listaY(si)} le${si.length > 1 ? 's' : ''} llegará la invitación.` : '', no.length ? `Para ${listaY(no)}, saldrá un código al empezar.` : '', 'Se juega por turnos, sin tener que coincidir.'].filter(Boolean).join(' ')) : null));
+    }
     // Los sitios, colocados como en el tablero
     const grid = h('div', { class: 'me-sitios' });
     for (const i of S.orden || S.nombres.map((_, k) => k)) {
@@ -236,10 +244,7 @@ export function preparaMesa(caja, id, ui, empieza) {
     }
     for (const o of D.opciones || []) if (!o.fila && (!o.si || o.si({ juegan: J, varios: P.length > 1 && !fuera }))) parte(o.titulo, elige('du-opt', o.valores, opts[o.key], (v) => { opts[o.key] = v; cambia((x) => { x.opts[id] = { ...(x.opts[id] || {}), [o.key]: v }; }); if (D.sinNivel) pinta(); }));
     const filas = [];
-    if (hayNube()) {
-      filas.push(ui.lrow({ svg: LEJOS, tone: 'green', title: 'Cada uno en su dispositivo', sub: fuera ? 'Al empezar sale un código para los demás' : 'Por turnos, sin tener que coincidir', toggle: { on: fuera, change: (v) => { if (v && P.length < 2) { pinta(); hojaSitio(J.length === 2 || !sitios.includes(null) ? J.find((i) => !esPersona(sitios[i])) : (S.orden || S.nombres.map((_, k) => k)).find((i) => !sitios[i]), true); return; } aLejos(v); pinta(); } } }));
-      if (fuera) filas.push(ui.lrow({ title: 'Tú eres', value: sitios[miSitio()].nombre, onTap: () => ui.choiceSheet('Tú eres', 'En este dispositivo solo se mueve lo tuyo.', P.map((i) => [i, sitios[i].nombre, rotulo(i)]), miSitio(), (i) => { yo = sitios[i].nombre; pinta(); }) }));
-    }
+    if (fuera) filas.push(ui.lrow({ svg: LEJOS, tone: 'green', title: 'Tú eres', value: sitios[miSitio()].nombre, onTap: () => ui.choiceSheet('Tú eres', 'En este dispositivo solo se mueve lo tuyo.', P.map((i) => [i, sitios[i].nombre, rotulo(i)]), miSitio(), (i) => { yo = sitios[i].nombre; pinta(); }) }));
     if (D.tiempo && !fuera) {
       const lab = () => (opts.tt ? corto(opts.tt) : 'Sin límite');
       const r = ui.lrow({ svg: CLOCK, tone: 'night', title: 'Tiempo por turno', value: lab(), onTap: () => ui.choiceSheet('Tiempo por turno', alFin(D, opts), [...D.tiempo.map((t, i) => [t, dura(t), ['Para ir ligeros', 'Lo normal', 'Con calma'][i]]), [0, 'Sin límite', 'Cada turno, lo que haga falta']], opts.tt, (t) => { opts.tt = t; const k = P.length > 1 ? 'v' : 'u'; cambia((x) => { x.tiempo[k] = { ...(x.tiempo[k] || {}), [id]: t }; }); r.querySelector('.lv').textContent = lab(); }) });
@@ -265,14 +270,17 @@ export function preparaMesa(caja, id, ui, empieza) {
 
   // Quién se sienta en el sitio i: una persona, un vecino o nadie. deLejos: se busca con quién jugar en otro aparato
   function hojaSitio(i, deLejos = false) {
-    const s = sitios[i], otros = sitios.filter((_, k) => k !== i), ultima = esPersona(s) && !otros.some(esPersona);
+    const s = sitios[i], lejano = deLejos || (lejos && personas(sitios).length > 1 && i !== miSitio()), otros = sitios.filter((_, k) => k !== i), ultima = esPersona(s) && !otros.some(esPersona);
     const cierra = (nuevo) => { if (deLejos) aLejos(true); sitios[i] = nuevo; guardaSitios(); hideSheet(); pinta(); };
     const x = todo(), libre = (n) => !otros.some((o) => esPersona(o) && norm(o.nombre) === norm(n));
-    const campo = h('input', { type: 'text', maxlength: '12', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', placeholder: deLejos ? 'Escribe su nombre' : 'Escribe el nombre', 'aria-label': 'Nombre', value: esPersona(s) ? s.nombre : '' });
+    const campo = h('input', { type: 'text', maxlength: '12', autocomplete: 'off', autocapitalize: 'words', spellcheck: 'false', enterkeyhint: 'done', placeholder: lejano ? 'Escribe su nombre' : 'Escribe el nombre', 'aria-label': 'Nombre', value: esPersona(s) ? s.nombre : '' });
     const pon = () => { const n = campo.value.trim(); if (!n) { campo.focus(); return; } if (!libre(n)) { toast('Ese nombre ya está en otro sitio.'); return; } cambia((y) => { y.nombres = [...y.nombres.filter((z) => norm(z) !== norm(n)), n].slice(-6); if (norm(n) === 'nuria') y.nombres = [n, ...y.nombres.filter((z) => norm(z) !== 'nuria')]; }); cierra(persona(n)); };
     campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') pon(); });
     const ok = h('button', { class: 'btn small', type: 'button' }, 'Sentar'); tap(ok, pon);
-    const rapidos = x.nombres.filter((n) => libre(n) && !(esPersona(s) && s.nombre === n)).map((n) => { const b = h('button', { class: 'pillbtn', type: 'button' }, n); tap(b, () => cierra(persona(n))); return b; });
+    // Con quien ya se ha jugado a distancia, basta tocar su nombre
+    const amigos = lejano ? conocidos().filter((n) => libre(n) && norm(n) !== norm(yo)).slice(0, 6) : [];
+    const elegir = amigos.map((n) => { const b = h('button', { class: 'choice', type: 'button', 'aria-pressed': String(esPersona(s) && norm(s.nombre) === norm(n)) }, cara(persona(n)), h('span', { class: 'ct' }, h('b', {}, n), h('small', {}, 'Le llega la invitación a su NurIA'))); tap(b, () => cierra(persona(n))); return b; });
+    const rapidos = x.nombres.filter((n) => libre(n) && !amigos.some((a) => norm(a) === norm(n)) && !(esPersona(s) && s.nombre === n)).map((n) => { const b = h('button', { class: 'pillbtn', type: 'button' }, n); tap(b, () => cierra(persona(n))); return b; });
     const vec = h('div', { class: 'me-vecinos' }, ...VECINOS.map((v, q) => {
       const ya = otros.some((o) => o && o.v === q), b = h('button', { type: 'button', disabled: ya, 'aria-pressed': String(!!s && s.v === q) }, cara(vecino(q)), h('span', {}, v.n));
       if (!ya) tap(b, () => cierra(vecino(q))); return b;
@@ -281,7 +289,7 @@ export function preparaMesa(caja, id, ui, empieza) {
     if (quita) tap(quita, () => cierra(null));
     const no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar'); tap(no, hideSheet);
     openSheet(tinta(h('div', { class: 'in me-quien' }, h('h3', {}, deLejos ? '¿Con quién vas a jugar?' : rotulo(i)),
-      deLejos ? h('p', { class: 'ex' }, 'Jugará desde su dispositivo, con el código que salga al empezar.') : h('h4', {}, 'Una persona'), h('div', { class: 'me-nombre' }, campo, ok), rapidos.length ? h('div', { class: 'me-rapidos' }, ...rapidos) : null,
+      lejano && amigos.length ? h('div', { class: 'choices me-amigos' }, ...elegir) : null, deLejos && !amigos.length ? h('p', { class: 'ex' }, 'Jugará desde su dispositivo. La primera vez, con un código que saldrá al empezar; después, le llegará la invitación.') : h('h4', {}, amigos.length ? 'Otra persona, con un código la primera vez' : 'Una persona'), h('div', { class: 'me-nombre' }, campo, ok), rapidos.length ? h('div', { class: 'me-rapidos' }, ...rapidos) : null,
       ...(deLejos ? [] : ultima ? [h('p', { class: 'du-note' }, 'Tiene que jugar al menos una persona.')] : [h('h4', {}, enEste('Un vecino, que lo mueve el móvil')), vec]), quita, no), D, i));
   }
   pinta();
@@ -304,7 +312,7 @@ function paraNube(id, { lv, sitios, opts: elegidas, primero }) {
   const juegan = ocupados(sitios), semilla = semillaNueva(), o = { ...opts, tt: 0, juegan, primero: D.cambiaColor ? 0 : juegan.includes(primero) ? primero : empiezaCon(id, juegan) };
   return { juego: id, nombre: JUEGO(id).name, el: JUEGO(id).el || JUEGO(id).name, sv: D.reglas.sv, lv, opts: o, puestos: sitios, semilla, t: D.reglas.turno(D.reglas.crea({ n: sitios.length, opts: o }, azarDe(semilla, -1))) };
 }
-export const creaLejos = async (id, conf) => ({ ...await crea(paraNube(id, conf), conf.yo), nueva: true });
+export const creaLejos = async (id, conf) => ({ ...await crea(paraNube(id, conf), conf.yo), nueva: true }); // con «avisados»: a quién le ha llegado la invitación
 // ¿Puede esta versión de la app seguir una partida que viene de otro aparato? true, o por qué no
 // opts: las de la partida, para ver si está aquí todo lo que usa (sus palabras, sus imágenes)
 export function sabeMesa(id, sv, opts = {}) {
@@ -331,10 +339,12 @@ function mesaDe(ui, id, conf, otra) {
   if (!opts) { toast('Este juego no se puede preparar ahora mismo. Prueba con otra temática.', 3600); setTimeout(ui.options, 0); return () => {}; }
   const juegan = ocupados(sitios), P = personas(sitios), solo = P.length === 1 ? P[0] : null;
   const mios = sala ? ficha.mios : P, mio = (i) => mios.includes(i); // los sitios que se juegan en este aparato
-  let muerta = false, fin = false, cortada = false, prisa = false, premio = null, enc = null, piden = null;
+  let muerta = false, fin = false, cortada = false, prisa = false, premio = null, enc = null, rev = null, esperan = null; // rev: la caja de la revancha; esperan: pone al día la hoja de espera
   const suerte = !!D.sinNivel && D.sinNivel({ opts }), parejas = !!D.parejas && D.parejas({ opts, juegan });
   const primero = sala ? opts.primero : sv ? sv.primero : D.cambiaColor ? 0 : juegan.includes(conf.primero) ? conf.primero : empiezaCon(id, juegan);
   let turno = primero, T0 = -1, P0 = null; // P0: la partida (js/juntos/partida.js), con sus reglas y sus jugadas
+  // A distancia, la app juega en lugar de quien ha dejado la partida, y de quien ha dicho que no puede, salvo que lo hayan dicho todos
+  const falta = (i) => (sala && esPersona(sitios[i]) && !mio(i) ? sala.ausente(i) : ''), suple = (i) => falta(i) === 'sale' || (falta(i) === 'no' && P.some((q) => !mio(q) && falta(q) !== 'no'));
 
   const salir = () => {
     if (fin) { hideSheet(); ui.back(); return; }
@@ -393,12 +403,21 @@ function mesaDe(ui, id, conf, otra) {
   const pinta = () => { for (const i of juegan) { const t = tarjetas[i].el; t.classList.toggle('on', i === turno && !fin); t.classList.toggle('fin', false); } escena.style.setProperty('--pc', S.colores[turno].c); escena.style.setProperty('--pt', S.colores[turno].t || '#fff'); };
   // A distancia no se guarda la partida, que está en la nube: se apunta en la lista cómo va, hasta dónde se ha visto y lo que falte por mandar
   const gano = (e) => { const f = R.fin(e); return !f ? '' : f.orden.length === 1 ? 'Habéis empatado' : `${f.orden[0].length > 1 ? 'Ganaron' : 'Ganó'} ${listaY(f.orden[0].map((i) => sitios[i].nombre))}`; };
-  const alDia = () => { const cola = P0.pendientes; if (muerta) { apunta(ficha, { cola }); return; } apunta(ficha, { t: P0.turno, d: gano(P0.estado), visto: P0.hechas, cola, rev: false }); };
+  const alDia = () => { const cola = P0.pendientes; if (muerta) { apunta(ficha, { cola }); return; } apunta(ficha, { t: P0.turno, d: gano(P0.estado), visto: P0.hechas, cola, rev: false, ...como(sala, ficha) }); };
+  // Quién ha entrado, quién ha dicho que no y quién lo ha dejado, desde la última vez que se miró
+  const quita2 = () => { deja(ficha.codigo); ui.back(); };
+  let sabido = null;
+  function gente() {
+    const v = P.filter((i) => !mio(i)).map((i) => [i, falta(i) || (sala.sitios[i] ? 'si' : '')]), nuevo = sabido ? v.filter(([, q], k) => q !== sabido[k][1]) : []; sabido = v; conoce(sala, mios);
+    if (muerta || fin || (esperan && esperan()) || !v.length) return;
+    if (v.every(([, q]) => q === 'no')) { if (nuevo.length) { hideSheet(); hojaSola(ficha, listaY(v.map(([i]) => sitios[i].nombre)), v.length, quita2); } return; }
+    for (const [i, q] of nuevo) toast(q === 'si' ? `${sitios[i].nombre} ya está en la partida.` : `${sitios[i].nombre} ${q === 'no' ? 'ahora no puede' : 'ha dejado la partida'}. La app juega en su lugar.`, 3600);
+  }
   const espera = () => { if (!muerta) linea.pon({ turno: P0.turno, mio: mio(P0.turno), bot: P0.turno >= 0 && g.bot(P0.turno), enRed: P0.enRed, sala }); };
   const guarda = () => { if (sala) { alDia(); return; } if (!fin && !muerta) cambia((x) => { x.save[id] = { sv: R.sv, lv, primero, ...P0.guarda(), t: Date.now() }; }); };
   const g = {
     id, R, juegan, opts, lv, mesa, lejos: !!sala, entre: P.length > 1, solo: sala ? mios[0] : solo, primero, escena, personas: mios, lado: (i) => S.lado[i],
-    bot: (i) => !esPersona(sitios[i]), nombre: (i) => sitios[i].nombre, color: (i) => S.colores[i], cara: (i, cls) => cara(sitios[i], cls),
+    bot: (i) => !esPersona(sitios[i]) || suple(i), nombre: (i) => sitios[i].nombre, color: (i) => S.colores[i], cara: (i, cls) => cara(sitios[i], cls),
     tarjeta: (i) => tarjetas[i].el, hueco: (i) => tarjetas[i].hueco, nota: (i, html) => { tarjetas[i].nota.innerHTML = html; }, voz,
     get est() { return P0.estado; },
     viva: () => !muerta && !fin,
@@ -412,7 +431,7 @@ function mesaDe(ui, id, conf, otra) {
   };
   // Ha cambiado algo: el turno, o si ya puede jugar quien lo tiene
   function sigue() {
-    if (sala) { alDia(); espera(); if (fin && piden) piden(); }
+    if (sala) { alDia(); espera(); gente(); if (rev) rev.mira(); }
     if (muerta || fin) return;
     const f = R.fin(P0.estado);
     if (f) { acaba(f); return; }
@@ -436,7 +455,7 @@ function mesaDe(ui, id, conf, otra) {
       if (!sala) delete x.save[id];
       x.primero[id] = primero;
       const c = x.cuenta[id] || (x.cuenta[id] = {});
-      for (const i of P) { const r = c[norm(sitios[i].nombre)] || (c[norm(sitios[i].nombre)] = [0, 0]); r[0]++; if (L.length > 1 && ganan.includes(i)) r[1]++; }
+      for (const i of P) if (!falta(i)) { const r = c[norm(sitios[i].nombre)] || (c[norm(sitios[i].nombre)] = [0, 0]); r[0]++; if (L.length > 1 && ganan.includes(i)) r[1]++; }
     });
     // Carretes: contra los vecinos, según lo cerca que se haya quedado del mejor de ellos; con más personas, gane quien gane
     const rivales = juegan.filter((i) => i !== solo && !(parejas && (i + solo) % 2 === 0));
@@ -454,27 +473,27 @@ function mesaDe(ui, id, conf, otra) {
     ui.setBack(salir);
     const ganan = L[0], nombres = listaY(ganan.map(g.nombre)), bien = ganan.some((i) => esPersona(sitios[i]));
     const tit = L.length === 1 ? '¡Empate!' : solo != null && ganan.includes(solo) ? '¡Has ganado!' : ganan.length > 1 ? `Ganan ${nombres}` : `${bien ? '¡Gana ' + nombres + '!' : 'Esta vez gana ' + nombres}`;
-    const re = h('button', { class: 'btn', type: 'button' }, 'Revancha'), op = h('button', { class: 'btn ghost small', type: 'button' }, 'Opciones'), out = h('button', { class: 'btn ghost small', type: 'button', 'data-back': true }, ui.pueblo ? 'Volver al pueblo' : 'Otros juegos');
+    const op = h('button', { class: 'btn ghost small', type: 'button' }, 'Opciones'), out = h('button', { class: 'btn ghost small', type: 'button', 'data-back': true }, ui.pueblo ? 'Volver al pueblo' : 'Otros juegos');
     const t0 = Date.now(), pulsa = (b, f) => tap(b, () => { if (Date.now() - t0 > 500) f(); });
-    pulsa(re, async () => {
-      if (!sala) { hideSheet(); otra(D.cambiaColor ? { lv, opts, sitios: [sitios[1], sitios[0]], mesa } : { lv, opts, sitios, mesa, primero: g.siguiente(primero) }); return; }
-      re.disabled = true; re.textContent = 'Preparando la partida…';
-      try { const x = await revancha(ficha, sala, () => paraNube(id, { lv, sitios: D.cambiaColor ? [sitios[1], sitios[0]] : sitios, opts, primero: g.siguiente(primero) })); if (!muerta) { hideSheet(); otra(x); } } catch (e) { toast(deFallo(e), 3600); re.disabled = false; re.textContent = 'Revancha'; }
-    });
-    // Alguien la ha pedido ya desde su aparato
-    piden = sala && (() => { const r = sala.revancha; if (r && !sala.mia(r) && !quiere.textContent) { quiere.textContent = `${r.d}.`; re.textContent = 'Jugar la revancha'; pop(quiere); } });
+    let re, mide = () => {};
+    if (!sala) { re = h('button', { class: 'btn', type: 'button' }, 'Revancha'); pulsa(re, () => { hideSheet(); otra(D.cambiaColor ? { lv, opts, sitios: [sitios[1], sitios[0]], mesa } : { lv, opts, sitios, mesa, primero: g.siguiente(primero) }); }); } else {
+      // A distancia se pide, y los demás dicen si quieren. Juegan los mismos, menos quien haya dejado la partida, que ya no está para contestar
+      const van = sitios.map((s, i) => (falta(i) ? null : s)), otros = van.some((s, i) => esPersona(s) && !mio(i));
+      if (rev) rev.quita();
+      rev = !otros ? null : cajaRevancha(ficha, sala, { nueva: () => paraNube(id, { lv, sitios: D.cambiaColor ? [sitios[1], sitios[0]] : ocupados(van).length >= S.min ? van : sitios, opts, primero: g.siguiente(primero) }), alEntrar: (x) => { hideSheet(); otra(x); }, sabe: sabeMesa, alCambiar: () => mide() });
+      re = rev && rev.el;
+    }
     pulsa(op, () => { hideSheet(); ui.options(); });
     pulsa(out, () => { hideSheet(); if (ui.pueblo) ui.back(); else ui.go('juegos'); });
     let puesto = 0;
     const lista = h('ol', { class: 'me-orden' }, ...L.flatMap((l) => { puesto++; const n = puesto; puesto += l.length - 1; return l.map((i) => tinta(h('li', { class: n === 1 ? 'uno' : '' }, h('i', {}, String(n)), cara(sitios[i]), h('b', {}, g.nombre(i)), h('span', { html: detalle[i] || '' })), D, i)); }));
-    const c = cuentaDe(id, sitios), quiere = h('p', { class: 'jn-quiere' });
+    const c = cuentaDe(id, sitios);
     const box = h('div', { class: 'in du-end me-final' + (bien ? '' : ' bad'), role: 'dialog', 'aria-live': 'assertive' }, h('h3', {}, tit), lista, (texto = (api.epilogo && api.epilogo()) || texto) ? h('div', { class: 'ex', html: texto }) : null, c ? h('p', { class: 'du-hist' }, c) : null,
-      premio && (premio.n || solo != null) ? h('div', { html: conMonedas(id) ? rewardBox(premio) : cuadroRetales(premio) }) : null, sala ? quiere : null, enc ? h('div', { html: enc.html }) : null, re, h('div', { class: 'gbar' }, op, out));
+      premio && (premio.n || solo != null) ? h('div', { html: conMonedas(id) ? rewardBox(premio) : cuadroRetales(premio) }) : null, enc ? h('div', { html: enc.html }) : null, re, h('div', { class: 'gbar' }, op, out));
     const vista = escena.closest('.view');
     escena.style.flex = `0 0 ${escena.offsetHeight}px`;
     openSheet(box, { modal: false });
-    if (piden) piden();
-    if (vista) { vista.style.setProperty('--sheet', box.offsetHeight + 'px'); vista.classList.add('has-sheet'); }
+    mide = () => { if (vista && box.isConnected) { vista.style.setProperty('--sheet', box.offsetHeight + 'px'); vista.classList.add('has-sheet'); } }; mide();
     if (premio && premio.n) coinRain(box.querySelector('.reward'), rain(premio), conMonedas(id));
     if (bien) { confetti(); burst(lista.children[0], { n: 18, spread: 90, delay: 200 }); }
   }
@@ -490,7 +509,7 @@ function mesaDe(ui, id, conf, otra) {
     if (!arriba.children.length) arriba.remove();
   }
   P0 = partida(R, sala ? { semilla: cab.semilla, opts, sitios } : sv ? { semilla: sv.semilla, opts: sv.opts, sitios, jugadas: sv.jugadas } : { semilla: semillaNueva(), opts: { ...opts, juegan, primero }, sitios, jugadas: [] }, {
-    mios, sala, muchas: DUELO[id] ? 10 : 40, cambia: sigue, desde: sala ? ficha.visto || 0 : null, cola: sala ? ficha.cola || [] : [],
+    mios, sala, suple, muchas: DUELO[id] ? 10 : 40, cambia: sigue, desde: sala ? ficha.visto || 0 : null, cola: sala ? ficha.cola || [] : [],
     ...(sala ? { cuenta: (antes, j, e) => gano(e), falla: () => { toast('Esta partida no se puede seguir aquí. Mira si hay una versión nueva de NurIA.', 5000); ui.back(); } } : {}),
     piensa: () => g.pausa((still() ? 300 : 380 + rnd(320)) * (D.calma || 1)),
     async pinta(antes, j, e) { if (muerta) return; guarda(); api.activa(null, antes); await api.pinta(antes, j, e); },
@@ -498,10 +517,10 @@ function mesaDe(ui, id, conf, otra) {
   });
   coloca(P0.estado);
   turno = Math.max(0, P0.turno); pinta();
-  if (sala) { alDia(); espera(); }
-  const ya = () => { if (muerta) return; if (conf.nueva && !conf.dicho) hojaCodigo(ficha, sala, () => { if (!muerta) P0.empieza(); }); else P0.empieza(); };
+  if (sala) { mirando.add(ficha.codigo); alDia(); espera(); gente(); }
+  const ya = () => { if (muerta) return; if (conf.nueva && !conf.dicho) esperan = hojaEspera(ficha, sala, conf.avisados, () => { if (!muerta) P0.empieza(); }, quita2); else P0.empieza(); };
   if (sv || conf.dicho || ocultas(id) || (sala && P0.hechas)) ya(); else reglasMesa(ui, id, { opts, sitios }, ya);
-  return () => { muerta = true; P0.cierra(); clearInterval(reloj); for (const e of ['pointerup', 'pointercancel']) window.removeEventListener(e, sube, true); if (api && api.quita) api.quita(); clearFx(); };
+  return () => { muerta = true; P0.cierra(); if (rev) rev.quita(); if (sala) mirando.delete(ficha.codigo); clearInterval(reloj); for (const e of ['pointerup', 'pointercancel']) window.removeEventListener(e, sube, true); if (api && api.quita) api.quita(); clearFx(); };
 }
 
 // Quién empieza: la primera vez, a suertes; después, el siguiente al que empezó la partida anterior

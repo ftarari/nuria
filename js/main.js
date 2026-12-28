@@ -29,7 +29,8 @@ import { cerrado, cerrados, abreJuego, sinEstrenar, estrena, porAbrir } from './
 import { tarjetaCerrada, hojaCerrada, CANDADO } from './candados-pantalla.js';
 import { initFavoritos, isFav, favs, starBtn, favRow, favButton, favScreen } from './favoritos.js';
 import { preparaMesa, abreMesa, reglasMesa, valeMesa, creaLejos, sabeMesa, MESA_HELP } from './clasicos/nucleo.js';
-import { hayNube, abre as abreSala, hojaEntrar, lista as listaLejos, aviso as avisoLejos, deFallo } from './juntos/pantalla.js';
+import { hayNube, abre as abreSala, acepta, rechaza, hojaEntrar, hojaInvitacion, lista as listaLejos, aviso as avisoLejos, refresca as refrescaPartidas, deFallo } from './juntos/pantalla.js';
+import { inicia as iniciaAvisos, cambiaPantalla } from './juntos/avisos.js';
 import { CLASICO } from './clasicos/fichas.js';
 import { DUELO } from './duelo/juegos.js';
 import * as mio from './mio.js';
@@ -204,6 +205,7 @@ function route(dir = 'fade') {
     armBack(); visitas.llega(curRoute());
     if (contentWaiting()) setTimeout(putContent, 600);
     if (abierta && hayNovedades()) setTimeout(novedades, 600);
+    if (hayNube()) cambiaPantalla();
     if (union && dir !== 'quieto') setTimeout(union.llega, 400); if (cosas && dir !== 'quieto') setTimeout(cosas.llega, 600);
   };
   if (dir === 'quieto' || !document.startViewTransition || reduced() || visitas.activa() || document.visibilityState === 'hidden') { render(); return; }
@@ -328,7 +330,7 @@ function home() {
   const bar = h('header', { class: 'appbar home' }, h('div', { class: 'brand' }, brandmark(30), wordmark()), h('div', { class: 'grow' }), racha, prog, salir);
   const w = layout({ bar, tab: 'inicio', cls: 'home' });
   w.append(prepBanner);
-  if (hayNube()) w.append(avisoLejos((f) => { origin = 'inicio'; aDistancia(f); }, () => { verDeMesa(); go('juegos'); }));
+  if (hayNube()) w.append(avisoLejos((f) => { origin = 'inicio'; aDistancia(f); }, () => { verDeMesa(); go('juegos'); }, contesta));
   const art = articleCard();
   if (art) w.append(art);
   // Misión de hoy: tarjeta baja si está el artículo encima; si no, grande
@@ -827,10 +829,23 @@ async function aDistancia(ficha, sala = null) {
   const s = sabeMesa(ficha.juego, sala.cab.sv, sala.cab.opts); if (s !== true) { toast(s, 5000); return; }
   remota = { ficha, sala }; go('juego/' + ficha.juego);
 }
+// Contestar a una invitación o a una revancha: desde Inicio, desde la lista o desde el aviso que sale encima de cualquier pantalla. Al
+// aceptarla se entra en ella; si se está en mitad de un ejercicio, que se perdería, queda en Inicio para después
+async function contesta(f, si) {
+  const de = curRoute();
+  try {
+    if (!si) { await rechaza(f); toast(`Le hemos dicho a ${f.inv.de} que ahora no.`, 3200); } else {
+      const x = await acepta(f, { sabe: sabeMesa });
+      if (curRoute() === de && !app.querySelector('.view.play:not(.clasico):not(.duel)') && !/^(solfeo|karaoke)\/./.test(de)) { if (/^(inicio|pueblo|casa)$/.test(de)) origin = de === 'inicio' ? de : 'pueblo'; aDistancia(x.ficha, x.sala); return; }
+      x.sala.cierra(); toast('Aceptada. La tienes en Inicio, para cuando acabes con esto.', 4200);
+    }
+  } catch (e) { toast(deFallo(e), 4200); }
+  refrescaPartidas();
+}
 const conCodigo = (codigo = '') => hojaEntrar(aDistancia, { codigo, sabe: sabeMesa });
 // Abre una partida con lo elegido. Si es a distancia, primero se crea en la nube, y mientras tanto lo dice el botón (start)
 const abreEn = (id, start, w, antes = null) => async (conf) => {
-  if (conf.yo != null) { // sale un código para los demás
+  if (conf.yo != null) { // cada uno en su dispositivo
     const t = start.firstChild, dice = t.firstChild.data; start.disabled = true; t.firstChild.data = 'Creando la partida…';
     try { conf = await creaLejos(id, conf); } catch (e) { toast(deFallo(e), 3600); start.disabled = false; t.firstChild.data = dice; return; }
     if (!w.isConnected) return; // se ha salido mientras tanto: queda en la lista de partidas
@@ -923,7 +938,7 @@ function games() {
   // Un modo aparte, el primero: no es de ningún grupo
   const azar = h('button', { class: 'gazar', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('span', { class: 'gazar-t' }, h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro, sin tener que elegir')), h('span', { class: 'chev', html: ICON.chev }));
   tap(azar, () => alAzar('juegos'));
-  const lejos = (page) => { if (hayNube()) page.append(listaLejos(aDistancia, () => conCodigo())); };
+  const lejos = (page) => { if (hayNube()) page.append(listaLejos((f) => (f.inv ? hojaInvitacion(f, contesta) : aDistancia(f)), () => conCodigo())); };
   const pagina = ({ id, grupos }) => (page) => {
     if (id === 'mentales') page.append(azar);
     if (id === 'musica' && sound === false) { page.append(sinSonido('juegos')); return; }
@@ -1410,6 +1425,7 @@ async function boot() {
   startNav();
   window.addEventListener('popstate', onPop);
   route(); alCambiar(() => { if (calm()) route('quieto'); });
+  if (hayNube()) iniciaAvisos({ ruta: curRoute, puede: () => abierta && !enEspera && !visitas.activa(), jugando: () => CON_JUEGO.test(curRoute()), abre: aDistancia, contesta });
   if (unido() && hayNube()) empiezaUnion().catch((e) => { sinUnion = true; console.warn('unión', e); });
   Promise.resolve(anexo() && anexo().luego()).then(() => offerInstall(curRoute, go, () => { abierta = true; if (!novedades(ofreceVisita)) ofreceVisita(); }));
   await initVersiones();

@@ -9,13 +9,14 @@
 //   cuenta   (antes, jugada, despues, i) → lo que ha pasado, en una frase, para la lista de partidas
 //   cambia   (): ya se ha enseñado todo lo que había y ha cambiado el turno, la conexión, quién está sentado o si ya se puede jugar (toca)
 //   muchas   con más jugadas atrasadas que estas no se enseñan una a una
+//   suple    (i) → true si por la persona del sitio i juega la app, porque no puede o ha dejado la partida. Puede cambiar a mitad
 //   piensa   milisegundos que tarda un rival automático, o una función que devuelve una promesa
 //   falla    (error): la partida no se puede seguir (por ejemplo, se empezó con otras reglas)
 import { azarDe } from './azar.js';
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export function partida(reglas, datos, { mios = [], sala = null, desde = null, cola = [], pinta = async () => {}, rehecha = () => {}, cambia = () => {}, cuenta = () => '', piensa = 700, relevo = 6000, muchas = 40, falla = (e) => { throw e; } } = {}) {
-  const n = datos.sitios.length, bot = (i) => i >= 0 && datos.sitios[i].tipo === 'movil';
+export function partida(reglas, datos, { mios = [], sala = null, desde = null, cola = [], pinta = async () => {}, rehecha = () => {}, cambia = () => {}, cuenta = () => '', suple = () => false, piensa = 700, relevo = 6000, muchas = 40, falla = (e) => { throw e; } } = {}) {
+  const n = datos.sitios.length, bot = (i) => i >= 0 && (datos.sitios[i].tipo === 'movil' || suple(i));
   const lista = sala ? sala.jugadas : null; // las que ya están en la nube, de todos
   const quien = [], mas = []; // de las jugadas hechas aquí: quién, a quién le toca después y qué ha pasado
   let e, hechas, mandadas, viva = true, ocupada = false, repasar = false, enRed = true, turnoBot = 0, mandando = null;

@@ -193,6 +193,8 @@ export function openSheet(box, { modal = true } = {}) {
   sh.onclick = (e) => { if (e.target !== sh || !sh.classList.contains('modal')) return; const b = sh.querySelector('[data-back]'); if (b) b.click(); else hideSheet(); };
   return sh;
 }
+// ¿Hay algo encima que se ha abierto a propósito? Una hoja modal o el panel del altavoz (boton-sonido.js): el reloj y los turnos esperan
+export const tapada = () => { const sh = $('#sheet'); return (!!sh && !sh.hidden && sh.classList.contains('modal')) || !!$('.son-velo'); };
 export function hideSheet() {
   const sh = $('#sheet'); sh.hidden = true; sh.innerHTML = ''; sh.classList.remove('modal');
   const v = document.querySelector('.view.has-sheet'); if (v) v.classList.remove('has-sheet');

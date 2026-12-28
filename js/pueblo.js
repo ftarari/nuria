@@ -10,6 +10,7 @@ import { hogar, edificio, plano, siSeMueve, miCasa } from './casa-datos.js';
 import { panelGraficos, enBreve } from './graficos.js';
 import { pasear, saludo } from './paseo.js';
 import { VOLUMENES, volumen, ponVolumen, fuerza } from './ambiente-volumen.js';
+import { altavozBtn } from './boton-sonido.js';
 import { calla as callaMusica } from './musica-fondo.js';
 import { efecto } from './efectos.js';
 import { enElPueblo, invita, invitado } from './personajes-datos.js';
@@ -138,7 +139,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     tool(I.rotR, 'Girar a la derecha', () => view && view.rotate(1)),
     tool(I.home, 'Ver todo el pueblo', () => view && view.home()), bFiesta,
     h('i', { class: 'pv-sep' }),
-    tool(I.gear, 'Ajustes y ayuda', () => openOptions()));
+    altavozBtn('pv-tool', true), tool(I.gear, 'Ajustes y ayuda', () => openOptions()));
   // parte de abajo
   const bottom = h('div', { class: 'pv-bottom' });
   const hint = h('div', { class: 'pv-hint', hidden: true });
@@ -152,7 +153,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
   let modo = 'pasear', prestado = false; // prestado: se construye algo suelto (un encargo, la ermita que pide la romería) y al acabar se sigue paseando
   const modos = h('div', { class: 'pv-modos', role: 'group', 'aria-label': 'Qué hace tocar el pueblo' }, ...[['pasear', I.walk, 'Pasear'], ['construir', I.build, 'Construir']].map(([id, icono, n]) => { const b = h('button', { type: 'button', 'data-modo': id, html: `${icono}<span>${n}</span>` }); tap(b, () => ponModo(id), 200); return b; }));
   const cosecha = h('button', { class: 'pa-sitio pa-cosecha', type: 'button' }); tap(cosecha, () => recoge());
-  root.append(stage, top, modos, goal, tools, bottom);
+  root.append(stage, top, modos, goal, tools, bottom, altavozBtn('pv-tool cs-son', true)); // el último, para la vista en primera persona
   app.append(root);
   document.documentElement.classList.add('pv-open');
   const noGesture = (e) => e.preventDefault();
@@ -843,7 +844,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
         h('p', {}, h('b', {}, 'La cabalgata: '), 'el 5 de enero a las 18:00 salen los Reyes Magos, y siguen por las calles todo el día 6. Con la estrella de la derecha, o desde la Agenda, se ven de cerca: ve pasando de un grupo a otro, o deja que cambie sola, y llama a los Reyes para que te saluden y te tiren caramelos.'),
         h('p', {}, h('b', {}, 'La coronación: '), 'el sábado 3 de julio de 2027 el arzobispo corona a la Virgen de Guaditoca en la plaza y, después, sale en procesión. Se ve de cerca igual que la cabalgata. Hace falta una iglesia, porque el altar se pone cerca de ella.'),
         h('p', {}, h('b', {}, 'Convocar: '), 'en la Agenda, «Convocar algo» sirve para poner tú una verbena, un concierto, una película o un partido, el día y a la hora que quieras. No cuesta monedas, y los vecinos acuden. Si la app está cerrada no puede avisarte: al abrirla verás lo que hay ese día.'),
-        h('p', {}, h('b', {}, 'Sonido: '), 'desde arriba se oyen el río, los pájaros, las campanas y lo que has construido, según la hora y lo que tengas a la vista. En primera persona, acércate a un corrillo y oirás de qué hablan. El volumen está en los ajustes del pueblo.'),
+        h('p', {}, h('b', {}, 'Sonido: '), 'desde arriba se oyen el río, los pájaros, las campanas y lo que has construido, según la hora y lo que tengas a la vista. En primera persona, acércate a un corrillo y oirás de qué hablan. Con el botón del altavoz se quita o se cambia el volumen.'),
         h('p', {}, h('b', {}, 'Mi casa: '), 'es el primero de los accesos directos. Entras en tu casa para amueblarla a tu gusto o mudarte a otra mayor. En «Construir», «Casas», puedes ponerla en el pueblo: es igual por dentro que por fuera, se mueve, se gira y se le cambia la fachada.'),
         h('p', {}, h('b', {}, 'Personajes: '), 'haz el tuyo y todos los que quieras: su cara, su peinado, su ropa y su forma de andar. Pasean por el pueblo con su nombre encima. Tócalos para que te saluden, acompañarlos o invitarlos a casa.'),
         h('p', {}, h('b', {}, 'Fiestas: '), 'el pueblo celebra las de verdad en sus fechas, que están en la Agenda. Si te apetece otra, o ninguna, elígela en los ajustes del pueblo. Para la Semana Santa hace falta una iglesia (si hay varias, en la ficha de cada una puedes hacer que las procesiones salgan de ella), y para la romería, la ermita, que va en medio del campo. La estrella te lleva a lo que hay que ver.'),
@@ -965,7 +966,7 @@ export function townScreen(app, back, { casa: irACasa = null, personajes: irAGen
     window.__pv = view; if (view.caida) toast('La última vez, la app se cerró con la calidad que habías elegido. La he puesto en automático.', 6000);
     import('./coro/ronda.js').then((r) => { if (!closed && view) ronda = window.__co = r.crearRonda({ vista: () => (view && view.coro ? view : null), hora: () => Coro.enHora(), mudo: () => Coro.mudo() }); }).catch((e) => console.warn('Coro sin sonido:', e && e.message));
     // El sonido va por su cuenta: si no se puede, el pueblo sigue igual, en silencio
-    import('./ambiente.js').then((a) => { if (closed || !view) return; suena = window.__am = a.crearAmbiente({ vista: () => view && view.oye(), saludo }); if (fuerza() && !get('puebloOido', 0)) setTimeout(function avisa() { if (closed) return; if (!hint.hidden || tarjeta.abierta || document.querySelector('.vs')) { setTimeout(avisa, 2500); return; } set('puebloOido', 1); toast('El pueblo ya tiene sonido. El volumen está en los ajustes del pueblo.', 5000); }, 2500); }).catch((e) => console.warn('Pueblo sin sonido:', e && e.message));
+    import('./ambiente.js').then((a) => { if (closed || !view) return; suena = window.__am = a.crearAmbiente({ vista: () => view && view.oye(), saludo }); if (fuerza() && !get('puebloOido', 0)) setTimeout(function avisa() { if (closed) return; if (!hint.hidden || tarjeta.abierta || document.querySelector('.vs')) { setTimeout(avisa, 2500); return; } set('puebloOido', 1); toast('El pueblo ya tiene sonido. Con el botón del altavoz se quita o se cambia el volumen.', 5000); }, 2500); }).catch((e) => console.warn('Pueblo sin sonido:', e && e.message));
   }).catch(async (e) => {
     const { planoLlano } = await import('./pueblo-plano.js'); if (closed) return;
     root.classList.add('pv-flatmode');

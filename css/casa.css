@@ -119,6 +119,12 @@
 .cs-dentro .pv-more{display:none}
 .cs-dentro .pv-title{pointer-events:none}
 
+/* el altavoz, en primera persona: sus botones no están, y este va suelto donde empezaban */
+.cs-son{display:none;position:absolute;right:12px;top:calc(78px + var(--safe-t))}
+.cs-dentro>.cs-son,.pv-pie>.cs-son{display:grid}
+.pv-pie:has(>.cs-afina)>.cs-son{top:calc(134px + var(--safe-t))}
+.pv-pie.pv-afina>.cs-son{display:none}
+
 /* por las calles */
 .pv-ir{display:flex;gap:8px;justify-content:center}
 .pv-ir[hidden]{display:none}

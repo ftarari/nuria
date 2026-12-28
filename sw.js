@@ -1,7 +1,7 @@
 // Service worker de NurIA: la app funciona sin conexión y se actualiza entera, de una vez.
 // La línea siguiente la escribe tools/sellar.py a partir de los archivos de la app: si no cambia, los móviles no se enteran
 // de que hay una versión nueva.
-const VERSION = 'v12.5-7ebbd6a7ec';
+const VERSION = 'v12.6-2244ae8bb7';
 const SHELL = 'nuria-shell-' + VERSION;
 const IMG = 'nuria-img';
 // Cuerpos, ropa y movimientos de los personajes: 3 MB que casi nunca cambian. Van en una caja aparte, que solo se vuelve a
@@ -27,7 +27,7 @@ const FILES = [
   'js/calidad.js', 'js/graficos.js', 'js/acabado.js',
   'js/ambiente.js', 'js/ambiente-banda.js', 'js/ambiente-lista.js', 'js/ambiente-mezcla.js', 'js/ambiente-volumen.js',
   'js/ambiente-sitios.js', 'js/ambiente-sitios-lista.js',
-  'js/altavoz.js', 'js/efectos.js', 'js/musica-fondo.js', 'js/musica-lista.js', 'js/ajustes-sonido.js',
+  'js/altavoz.js', 'js/efectos.js', 'js/musica-fondo.js', 'js/musica-lista.js', 'js/ajustes-sonido.js', 'js/boton-sonido.js',
   'js/pueblo-modelos5.js', 'js/dulces.js',
   'css/personajes.css', 'css/encargos.css', 'css/agenda.css', 'css/candados.css', 'js/candados.js', 'js/candados-datos.js', 'js/candados-pantalla.js', 'js/encargos.js', 'js/encargos-datos.js', 'js/mision-datos.js', 'js/mision.js', 'js/encargos-pantalla.js', 'js/actos.js', 'js/agenda.js', 'js/agenda-pantalla.js', 'js/pueblo-actos.js', 'js/personajes.js', 'js/personajes3d.js', 'js/personajes-datos.js', 'js/parentesco.js', 'js/familias.js', 'js/gente-familia.js', 'js/gente.js', 'js/gente-andares.js', 'js/gente-casa.js', 'js/gente-cuerpo.js', 'js/gente-dibujo.js', 'js/gente-faena.js', 'js/gente-fichas.js', 'js/gente-lejos.js', 'js/gente-obrero.js', 'js/gente-taller.js', 'js/gente-tarjeta.js', 'js/gente-usos.js', 'js/gente-usos-casa.js', 'js/gente-vecinos.js', 'js/gente-vida.js', 'js/pueblo-animales.js',
   'js/escenas/indice.js', 'js/escenas/base.js', 'js/escenas/guadalcanal.js', 'js/escenas/semanasanta.js', 'js/escenas/betis.js', 'js/escenas/pintura.js', 'js/escenas/cine.js', 'js/escenas/musica.js',

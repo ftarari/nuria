@@ -87,7 +87,10 @@
 .copia-mio{margin:2px 0 14px;border:1px solid var(--line);box-shadow:none}
 @media (max-height:760px){.choices:has(>:nth-child(8)){gap:5px}.choices:has(>:nth-child(8)) .choice{min-height:48px;padding-block:5px}}
 /* Letra muy grande en un móvil estrecho: que quepan el título y los dos botones de Juegos */
-@media (max-width:420px){.ts2 .appbar>.favbtn,.ts3 .appbar>.favbtn{padding:0 11px}.ts3 .appbar>.favbtn:last-child span{display:none}}
+@media (max-width:420px){.ts2 .appbar>.favbtn,.ts3 .appbar>.favbtn{padding:0 11px}}
+/* con el altavoz en la cabecera, en los móviles estrechos «Favoritos» se queda en su estrella */
+@media (max-width:399px){.appbar>.favbtn:last-child{padding:0 12px}.appbar>.favbtn:last-child span{display:none}}
+@media (max-width:480px){:is(.ts2,.ts3) .appbar>.favbtn:last-child{padding:0 12px}:is(.ts2,.ts3) .appbar>.favbtn:last-child span{display:none}}
 .ts3 .mio-vacio{padding:16px 16px 14px;gap:6px}.ts3 .mio-gran{width:56px;height:56px;border-radius:18px}.ts3 .mio-gran svg{width:32px;height:32px}
 @media (max-height:740px){.list.tight:has(>:nth-child(8)) .pg-row{min-height:49px;padding-block:2px}}
 /* Las fotos en los temas de la app: filtro, tema de cada una y «Sustituir las de la app» */

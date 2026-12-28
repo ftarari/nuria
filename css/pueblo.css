@@ -169,8 +169,9 @@ html.pv-open .toast{width:max-content;max-width:min(92vw,460px)}
   .pv-tools{gap:5px}
   .pv-thumb{width:54px;height:54px}
 }
+@media (max-height:800px){.pv-dos{gap:5px}.pv-dos .pv-tool{width:44px;height:44px}}
 /* en pantallas bajas, los botones de la derecha en dos columnas: en una no caben */
-@media (max-height:640px){
+@media (max-height:640px),(max-height:785px) and (max-width:759px){
   .pv-dos{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);direction:rtl}
   .pv-dos .pv-sep{display:none}
   .pv-goal{max-width:min(calc(100% - 128px),420px)}

@@ -12,6 +12,10 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '12.6', cosas: [
+    ['musica', 'Música y efectos, a mano', 'Con el altavoz de arriba los pones y los quitas, también jugando.'],
+    ['gente', 'Varias partidas, de una vez', 'En «Partidas a distancia», «Quitar» te deja marcar las que quieras.'],
+  ] },
   { v: '12.5', cosas: [
     ['tablero', 'Cada letra, lo suyo', 'En el Tablero de palabras, cuanto menos sale una letra, más vale.'],
   ] },

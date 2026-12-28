@@ -12,6 +12,7 @@ import { ponPalo, LEJOS } from './andar.js';
 import { personajes, guarda as guardaGente, enMiCasa as enCasa, invita, despide, trajesDe, trajePuesto, precioTraje, cambiate } from './personajes-datos.js';
 import { frase, crearTarjeta, LAPIZ } from './gente-tarjeta.js';
 import { saludo } from './paseo.js';
+import { altavozBtn } from './boton-sonido.js';
 import { panelGraficos, enBreve } from './graficos.js';
 
 const svg = (d, w = 2.2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -32,13 +33,13 @@ export function houseScreen(app, volver, { alPueblo = null, entrada = null, pers
   const root = el('div', { class: 'pv cs' }), stage = el('div', { class: 'pv-stage' }), loading = el('div', { class: 'pv-loading' }, el('div', { class: 'pv-spin' }), el('span', {}, 'Abriendo la puerta…')); stage.append(loading);
   const title = el('b', { class: 'pv-tname' }), sub = el('span', { class: 'pv-sub' }), coins = el('div', { class: 'pv-coins' }), tbtn = el('button', { class: 'pv-title', type: 'button' }, title, sub, el('span', { class: 'pv-more', html: I.abajo })), top = el('div', { class: 'pv-top' }, volver, tbtn, coins);
   const tool = (ic, label, fn) => { const b = el('button', { class: 'pv-tool', type: 'button', 'aria-label': label, title: label, html: ic }); tap(b, fn, 160); return b; };
-  const tPlano = tool(I.plano, 'Ver toda la casa', () => irA(null)), tools = el('div', { class: 'pv-tools' }, tPlano, el('i', { class: 'pv-sep' }), tool(I.rotL, 'Girar a la izquierda', () => gira(-1)), tool(I.rotR, 'Girar a la derecha', () => gira(1)), el('i', { class: 'pv-sep' }), tool(I.gear, 'Luz, mudanza y ayuda', () => abreAjustes()));
+  const tPlano = tool(I.plano, 'Ver toda la casa', () => irA(null)), tools = el('div', { class: 'pv-tools' }, tPlano, el('i', { class: 'pv-sep' }), tool(I.rotL, 'Girar a la izquierda', () => gira(-1)), tool(I.rotR, 'Girar a la derecha', () => gira(1)), el('i', { class: 'pv-sep' }), altavozBtn('pv-tool'), tool(I.gear, 'Luz, mudanza y ayuda', () => abreAjustes()));
   const salas = el('div', { class: 'cs-salas', role: 'tablist', 'aria-label': 'Estancias' }), bAm = el('button', { class: 'pv-build', type: 'button', html: `${I.sofa}<span>Amueblar</span>` }), bAn = el('button', { class: 'pv-harvest cs-anda', type: 'button', html: `${I.ojos}<span>En primera persona</span>` }), bRe = el('button', { class: 'pv-harvest cs-refo', type: 'button', html: `${I.brocha}<span>Reformas</span>` }), bar = el('div', { class: 'pv-bar cs-bar' }, bAm, bRe, bAn), hint = el('div', { class: 'pv-hint', hidden: true }), tray = el('div', { class: 'pv-tray', hidden: true, role: 'dialog' }), bottom = el('div', { class: 'pv-bottom' }, hint, salas, bar, tray);
   // con ratón, la rueda desplaza de lado las filas que no caben
   bottom.addEventListener('wheel', (e) => { const f = e.target.closest('.pv-tabs,.cs-salas,.cs-obra,.cs-colores,.cs-grupos,.cs-huecos'); if (!f || f.scrollWidth <= f.clientWidth + 1 || e.deltaX || e.ctrlKey) return; f.scrollLeft += e.deltaY; e.preventDefault(); }, { passive: false });
   // en primera persona
   const palo = el('div', { class: 'cs-palo', 'aria-hidden': 'true' }, el('i', {})), bDec = el('button', { class: 'pv-build', type: 'button', html: `${I.sofa}<span>Decorar</span>` }), bLev = el('button', { class: 'pv-harvest', type: 'button', hidden: true }, 'Levantarse'), bSal = el('button', { class: 'pv-harvest', type: 'button', hidden: true, html: `${I.calle}<span>Salir a la calle</span>` }), bEsc = el('button', { class: 'pv-harvest', type: 'button', hidden: true }), bLejos = el('button', { class: 'pv-harvest', type: 'button', hidden: true, html: LEJOS }), bDeja = el('button', { class: 'pv-harvest cs-deja', type: 'button' }, 'Dejarlo'), hud = el('div', { class: 'cs-hud', hidden: true }, palo, el('div', { class: 'cs-hudr' }, bDeja, bLejos, bLev, bEsc, bSal, bDec));
-  root.append(stage, top, tools, bottom, hud); app.append(root); document.documentElement.classList.add('pv-open'); const noGesto = (e) => e.preventDefault(); root.addEventListener('gesturestart', noGesto);
+  root.append(stage, top, tools, bottom, hud, altavozBtn('pv-tool cs-son')); app.append(root); document.documentElement.classList.add('pv-open'); const noGesto = (e) => e.preventDefault(); root.addEventListener('gesturestart', noGesto);
 
   let view = null, cerrada = false, modo = null, nuevo = null, sel = null, obra = null, seguro = false, cat = get('casaCat', 'sillas'), luz = get('puebloLuz', 'auto'), prevSala = p.salas[0].id; if (!LUCES.some((l) => l[0] === luz)) luz = 'auto';
   // ---------- quién hay en casa ----------

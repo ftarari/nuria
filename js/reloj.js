@@ -1,8 +1,7 @@
 // Reloj de un reto. Cuenta solo el tiempo de juego: se para con la aplicación en segundo plano o mientras
 // hay una hoja abierta encima (salir, cambiar de nivel). onTick recibe los milisegundos, para enseñarlos.
-import { $ } from './ui.js';
+import { tapada } from './ui.js';
 
-const covered = () => { const sh = $('#sheet'); return !!sh && !sh.hidden && sh.classList.contains('modal'); };
 export function stopwatch(onTick = null, { sheets = true } = {}) {
   let acc = 0, last = performance.now(), on = true, live = true, shown = -1;
   const step = () => {
@@ -10,7 +9,7 @@ export function stopwatch(onTick = null, { sheets = true } = {}) {
     const t = performance.now();
     if (on) acc += t - last;
     last = t;
-    on = !document.hidden && !(sheets && covered());
+    on = !document.hidden && !(sheets && tapada());
     if (onTick && Math.floor(acc / 1000) !== shown) { shown = Math.floor(acc / 1000); onTick(acc); }
   };
   const iv = setInterval(step, 200);

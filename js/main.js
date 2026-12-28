@@ -1,5 +1,5 @@
 // NurIA — aplicación principal
-import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning } from './ui.js';
+import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning, tapada } from './ui.js';
 import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
 import { loadContent, C, missingImages, precacheImages, fetchContent, contentWaiting, lazyPack } from './content.js';
 import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress, abreLoJugado, juegoDe, nivelJuego } from './store.js';
@@ -20,6 +20,7 @@ import { begin as audioBegin, screen as audioScreen, end as audioEnd, stopAll as
 import { anim, deal, pop, burst, confetti, countUp, coinRain, clearFx, enter, watchPhases, buzz, canBuzz } from './anim.js';
 import { empieza as empiezaMusica, calla as callaMusica } from './musica-fondo.js';
 import { enBreve as sonidoEnBreve, pantallaSonido } from './ajustes-sonido.js';
+import { ponAltavoz, cierraAltavoz, alVolverElSonido } from './boton-sonido.js';
 import { stopwatch, fmtClock, canClock, CLOCK } from './reloj.js';
 import { progressScreens } from './progreso.js';
 import { offerInstall, installButton } from './instalar.js';
@@ -143,6 +144,7 @@ function alLlegar(claves) {
   applyTheme(settings()); if (enEspera || !calm() || curRoute() === 'ajustes/aparatos' || (curRoute() === 'solfeo' && claves && !claves.includes('solfeo'))) return;
   const l = () => [...app.querySelectorAll('.view,.page')], y = l().map((x) => x.scrollTop); route('quieto'); l().forEach((x, i) => { x.scrollTop = y[i] || 0; });
 }
+alVolverElSonido(() => alLlegar()); // vuelven los juegos de música a la lista
 async function avisaDobles(seguir) { const l = dobles; dobles = []; const { hojaDobles } = await import('./union/pantalla.js'); hojaDobles(l, seguir); }
 async function empiezaUnion() {
   if (union) { if (cosas) cosas.ponAlDia(); return; }
@@ -178,7 +180,7 @@ function novedades(despues = () => {}) {
 let vt = null;
 function route(dir = 'fade') {
   const render = () => {
-    hideSheet();
+    hideSheet(); cierraAltavoz();
     screenBack = null;
     if (leaveCurrent) { const f = leaveCurrent; leaveCurrent = null; f(); }
     audioEnd();
@@ -248,11 +250,14 @@ function appbar({ title, sub, back, right, cls = '' }) {
   if (right) bar.append(...[].concat(right).filter(Boolean));
   return bar;
 }
-// Monta la pantalla y devuelve el contenedor del contenido
+// Monta la pantalla y devuelve el contenedor del contenido. La cabecera lleva el altavoz (boton-sonido.js), menos en Ajustes, que tiene su
+// apartado, y en la Sala de música y el karaoke, donde no hay ni música de fondo ni efectos
+const SIN_ALTAVOZ = /^(ajustes|creditos|solfeo|karaoke)/;
 function layout({ bar, tab, cls = '' }) {
   const view = h('main', { class: 'view ' + cls });
   const wrap = h('div', { class: 'wrap' });
   view.append(wrap);
+  if (!SIN_ALTAVOZ.test(curRoute())) ponAltavoz(bar);
   app.append(bar, view);
   if (tab) app.append(...[avisoVersion(), tabbar(tab)].filter(Boolean));
   view.addEventListener('scroll', () => bar.classList.toggle('lifted', view.scrollTop > 2), { passive: true });
@@ -395,7 +400,7 @@ async function lookForNews() {
   await buscaVersion();
 }
 // El contenido nuevo solo se pone en las pantallas con pestañas. Si llega durante un juego o una lectura, espera a que termine
-const calm = () => !!app.querySelector(':scope>.tabbar') && $('#sheet').hidden && !(anexo() && anexo().tapada);
+const calm = () => !!app.querySelector(':scope>.tabbar') && $('#sheet').hidden && !tapada() && !(anexo() && anexo().tapada);
 let putting = false;
 async function putContent() {
   if (putting || !contentWaiting() || !calm()) return;

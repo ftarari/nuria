@@ -22,7 +22,7 @@ const aparato = () => { const a = get('aparato', ''); if (a) marca(a); else set(
 export const fichas = () => datos().l.slice().sort((a, b) => b.hora - a.hora);
 export const ficha = (codigo) => datos().l.find((x) => x.codigo === codigo) || null;
 const guarda = (f) => cambia((d) => { d.l = [f, ...d.l.filter((x) => x.codigo !== f.codigo)]; });
-export const olvida = (codigo) => cambia((d) => { d.l = d.l.filter((x) => x.codigo !== codigo); });
+export const olvida = (...codigos) => cambia((d) => { d.l = d.l.filter((x) => !codigos.includes(x.codigo)); });
 export const apunta = (f, x) => { Object.assign(f, x, { hora: Date.now() }); const g = ficha(f.codigo); if (g) guarda({ ...g, ...x, hora: f.hora }); };
 export const miNombre = () => datos().yo;
 
@@ -181,24 +181,42 @@ export function aviso(alAbrir, alVer) {
     el.replaceChildren(h('b', {}, t.texto), b);
   });
 }
+const enOrden = () => fichas().sort((a, b) => (meToca(b) - meToca(a)) || ((b.t >= 0) - (a.t >= 0)));
 // Lista de partidas, con «Tengo un código». Sin ninguna, solo queda esa fila. alEntrar: abre la hoja del código
 export function lista(alAbrir, alEntrar) {
   const el = h('div', { class: 'jn-lista' });
   return vigila(el, () => {
-    const l = fichas().sort((a, b) => (meToca(b) - meToca(a)) || ((b.t >= 0) - (a.t >= 0)));
+    const l = enOrden();
     const fila = (cls, titulo, sub, valor, f) => { const b = h('button', { class: 'lrow nav ' + cls, type: 'button' }, h('span', { class: 'lt' }, h('b', {}, titulo), sub ? h('small', {}, sub) : null), valor ? h('span', { class: 'lv' }, valor) : null, h('span', { class: 'chev', html: ICON.chev })); tap(b, f); return b; };
-    const quita = l.length ? h('button', { class: 'pillbtn', type: 'button' }, 'Quitar una') : null; if (quita) tap(quita, () => hojaQuitar(pinta));
+    const quita = l.length ? h('button', { class: 'pillbtn', type: 'button' }, 'Quitar') : null; if (quita) tap(quita, () => hojaQuitar(pinta));
     const pinta = () => { if (el.isConnected) { const n = lista(alAbrir, alEntrar); el.replaceWith(n); } };
     el.replaceChildren(...(l.length ? [h('div', { class: 'jn-cab' }, h('h3', { class: 'lhead' }, 'Partidas a distancia'), quita)] : []),
       h('div', { class: 'list' }, ...l.map((f) => fila(meToca(f) ? 'jn-toca' : '', `${f.nombre}, con ${con(f)}`, detalle(f), estado(f), () => alAbrir(f))),
         fila('', 'Tengo un código', l.length ? '' : 'Para jugar con quien está en otro dispositivo', '', alEntrar)));
   });
 }
-// Quitar una partida de la lista de este aparato (los demás la siguen teniendo)
+// Quitar partidas de la lista de este aparato (los demás las siguen teniendo): se marcan y se quitan todas a la vez
 function hojaQuitar(hecho) {
-  const l = h('div', { class: 'choices' }), no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar'); tap(no, hideSheet);
-  for (const f of fichas()) { const b = h('button', { class: 'choice', type: 'button' }, h('span', { class: 'ct' }, h('b', {}, `${f.nombre}, con ${con(f)}`), h('small', {}, `${estado(f)}. Código ${separa(f.codigo)}`))); tap(b, () => { olvida(f.codigo); hideSheet(); hecho(); }); l.append(b); }
-  openSheet(h('div', { class: 'in jn', role: 'dialog', 'aria-label': 'Quitar una partida' }, h('h3', {}, '¿Cuál quieres quitar?'), h('p', { class: 'ex' }, 'Desaparece de este dispositivo, pero los demás la siguen teniendo. Con su código puedes volver a entrar.'), l, no));
+  const l = enOrden(), una = l.length === 1, marcadas = new Set(una ? [l[0].codigo] : []), acabadas = l.filter((f) => f.t < 0 && !f.rev);
+  const filas = l.map((f) => {
+    const b = h('button', { class: 'choice', type: 'button' }, h('span', { class: 'ct' }, h('b', {}, `${f.nombre}, con ${con(f)}`), h('small', {}, `${estado(f)}. Código ${separa(f.codigo)}`)), h('span', { class: 'ck', html: ICON.check }));
+    tap(b, () => { if (!marcadas.delete(f.codigo)) marcadas.add(f.codigo); pinta(); }, 60); return b;
+  });
+  const marcaSolo = (que) => { const ya = que.length === marcadas.size && que.every((f) => marcadas.has(f.codigo)); marcadas.clear(); if (!ya) for (const f of que) marcadas.add(f.codigo); pinta(); };
+  const todas = h('button', { class: 'pillbtn', type: 'button' }, 'Todas'), fin = h('button', { class: 'pillbtn', type: 'button' }, acabadas.length === 1 ? 'La terminada' : 'Las terminadas');
+  tap(todas, () => marcaSolo(l), 60); tap(fin, () => marcaSolo(acabadas), 60);
+  const ok = h('button', { class: 'btn', type: 'button' }, ''), no = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Cancelar');
+  const pinta = () => {
+    const n = marcadas.size, son = (que) => String(n === que.length && que.every((f) => marcadas.has(f.codigo)));
+    filas.forEach((b, i) => b.setAttribute('aria-pressed', String(marcadas.has(l[i].codigo)))); todas.setAttribute('aria-pressed', son(l)); fin.setAttribute('aria-pressed', son(acabadas));
+    ok.disabled = !n; ok.textContent = !n ? 'Quitar' : n === 1 ? 'Quitar una partida' : `Quitar ${n} partidas`;
+  };
+  tap(no, hideSheet); tap(ok, () => { const n = marcadas.size; olvida(...marcadas); hideSheet(); hecho(); toast(n === 1 ? 'Partida quitada.' : `${n} partidas quitadas.`); });
+  pinta();
+  openSheet(h('div', { class: 'in jn jn-quitar', role: 'dialog', 'aria-label': 'Quitar partidas' }, h('h3', {}, una ? '¿Quitar esta partida?' : '¿Cuáles quieres quitar?'),
+    h('p', { class: 'ex' }, una ? 'Desaparece de este dispositivo, pero los demás la siguen teniendo. Con su código puedes volver a entrar.' : 'Marca todas las que quieras. Desaparecen de este dispositivo, pero los demás las siguen teniendo.'),
+    una ? null : h('div', { class: 'jn-marca', role: 'group', 'aria-label': 'Marcar de una vez' }, todas, acabadas.length && acabadas.length < l.length ? fin : null),
+    h('div', { class: 'choices' }, ...filas), ok, no));
 }
 
 // ---------------- Mientras se juega ----------------
@@ -211,7 +229,7 @@ export function cabecera(f) {
   const pon = ({ turno, mio, bot, enRed, sala }) => {
     const n = turno >= 0 ? f.puestos[turno].nombre : '', falta = turno >= 0 && !mio && !bot && !sala.sitios[turno];
     que = !enRed || turno < 0 || mio || bot ? '' : falta ? 'codigo' : 'avisa';
-    texto.textContent = !enRed ? 'Sin conexión' : turno < 0 ? 'Partida terminada' : mio ? 'Te toca' : bot ? `Juega ${n}` : falta ? `${n} no ha entrado` : `Le toca a ${n}`;
+    texto.textContent = !enRed ? 'Sin conexión' : turno < 0 ? 'Partida terminada' : mio ? 'Te toca' : bot ? `Juega ${n}` : falta ? `Falta ${n}` : `Le toca a ${n}`;
     boton.textContent = que === 'codigo' ? 'Código' : 'Avisar'; boton.setAttribute('aria-label', que === 'codigo' ? `Enviar el código a ${n}` : `Avisar a ${n} de que le toca`); boton.hidden = !que;
     texto.className = 'jn-est' + (!enRed ? ' mal' : mio ? ' mio' : '');
   };

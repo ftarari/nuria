@@ -58,7 +58,7 @@
 //  g.recuerda(k, v) guarda la opción k para las próximas partidas (quitar los consejos de la partida guiada)
 //  g.pausa(ms)      espera; se detiene con una hoja abierta o con la app en segundo plano, y va deprisa si se ha tocado la pantalla
 //                   mientras juegan los rivales. g.ritmo(): 1, o menos si hay prisa · g.viva(): false si se ha salido
-import { h, tap, toast, openSheet, hideSheet, $ } from '../ui.js';
+import { h, tap, toast, openSheet, hideSheet, tapada } from '../ui.js';
 import { get, set, settings, saveSettings, recentSet, THEMES } from '../store.js';
 import { norm, rnd, esc, listaY, weighted, enEste } from '../util.js';
 import { anim, pop, burst, confetti, clearFx, coinRain, still } from '../anim.js';
@@ -314,7 +314,6 @@ export function sabeMesa(id, sv, opts = {}) {
   return x.juego.tengo ? x.juego.tengo(opts, C) : true;
 }
 
-const tapado = () => { const sh = $('#sheet'); return !!sh && !sh.hidden && sh.classList.contains('modal'); };
 
 // conf: lo que da preparaMesa(), { resume: true } para seguir la que está a medias, o { sala, ficha } para una a distancia
 // ui: { app, layout, closeBtn, lrow, go, back, pueblo, setBack, options, encargo }
@@ -380,7 +379,7 @@ function mesaDe(ui, id, conf, otra) {
   }
   function tic() {
     const t = performance.now(), dt = Math.min(t - antes, 1000); antes = t;
-    if (!corre || P0.toca == null || muerta || fin || tapado() || document.hidden || (api.espera && !api.espera())) return;
+    if (!corre || P0.toca == null || muerta || fin || tapada() || document.hidden || (api.espera && !api.espera())) return;
     if (queda > 0) { queda -= dt; pintaT(); }
     if (queda > 0 || (dedo && t - dedo < GESTO)) return;
     if (tocado) quietos = 0; else if (++quietos > 1) { pausada(); return; }
@@ -405,7 +404,7 @@ function mesaDe(ui, id, conf, otra) {
     viva: () => !muerta && !fin,
     ritmo: () => (prisa ? .3 : 1),
     siguiente: (i) => juegan[(juegan.indexOf(i) + 1) % juegan.length],
-    pausa: (ms) => new Promise((ok) => { const paso = () => { if (muerta || cortada) return; if (tapado() || document.hidden) { setTimeout(paso, 200); return; } ok(); }; setTimeout(paso, ms * g.ritmo()); }),
+    pausa: (ms) => new Promise((ok) => { const paso = () => { if (muerta || cortada) return; if (tapada() || document.hidden) { setTimeout(paso, 200); return; } ok(); }; setTimeout(paso, ms * g.ritmo()); }),
     di(html, cls = '') { for (const v of voces) { v.innerHTML = html; v.classList.toggle('aviso', cls === 'aviso'); v.classList.remove('guia'); if (html) pop(v, { from: .98, ms: 160 }); } },
     empieza() { if (T) { queda = T + MARGEN; antes = performance.now(); pintaT(); } }, // el turno se cuenta desde ahora: para lo que hay que destapar
     recuerda: (k, v) => cambia((x) => { x.opts[id] = { ...(x.opts[id] || {}), [k]: v }; }), // cambia una opción para las próximas partidas

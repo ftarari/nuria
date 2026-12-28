@@ -53,6 +53,7 @@ const general = {
       { ruta: 'inicio', foco: '.hero', t: 'La misión de hoy', x: 'Unos cuantos retos variados, cada uno de un juego y distintos cada día. Si la dejas a medias, luego sigue en el mismo punto, y al completarla da monedas de más.' },
       { ruta: 'inicio', foco: '.tiles .tile.tt', t: 'Tu pueblo', x: 'Con las monedas que ganas jugando se construye un pueblo de la sierra. Es tan grande que tiene su propia visita: sale al entrar en él.' },
       { ruta: 'inicio', foco: '.pillbtn.streak', t: 'Los días seguidos', x: 'Cuántos días llevas jugando o leyendo sin saltarte ninguno. Al lado está el botón de tu progreso.' },
+      { ruta: 'inicio', foco: '.appbar .sonbtn', sabe: ['musicaDicho'], t: 'Música y efectos, a mano', x: 'Con el altavoz se ponen y se quitan en cualquier momento, también en mitad de un juego.' },
     ] },
     { id: 'juegos', n: 'Juegos', i: I.juegos, paradas: [
       { ruta: 'juegos', pestana: 'Mentales', foco: '.segtabs', t: 'Todos los juegos, en su sitio', x: 'Mentales, de mesa y de música: cada juego está en una sola pestaña. Se cambia tocándola o pasando el dedo hacia un lado.', xr: 'Mentales, de mesa y de música: cada juego está en una sola pestaña. Pulsa una para ver los suyos.' },
@@ -94,7 +95,7 @@ const general = {
     ] },
     { id: 'ajustes', n: 'Ajustes', i: I.ajustes, paradas: [
       { ruta: 'ajustes/aspecto', foco: { junto: ['.segtabs', '@>*'] }, t: 'A tu gusto', x: 'Los colores, el modo oscuro, el tipo de letra y su tamaño, el dibujo de fondo y cuánto se mueven las cosas. Se ve al momento.' },
-      { ruta: 'ajustes/sonido', foco: '.son', sabe: ['musicaDicho'], t: 'Música y sonidos', x: 'La música de fondo, los efectos y los sonidos del pueblo, cada uno con su interruptor. El de arriba lo apaga todo.' },
+      { ruta: 'ajustes/sonido', foco: '.son', sabe: ['musicaDicho'], t: 'Música y sonidos', x: 'La música de fondo, los efectos y los sonidos del pueblo, cada uno con su interruptor. El de arriba lo apaga todo. Es lo mismo que cambia el altavoz de las demás pantallas.' },
       { ruta: 'ajustes/opciones', foco: '.list.howto', t: 'Cómo se juega', x: 'Cuántos retos trae la misión, si las imágenes de memoria se tapan solas, si se ve el tiempo… Cada opción explica lo que hace.' },
       { ruta: 'ajustes', foco: { junto: [['.lrow', 'Temas'], ['.lrow', 'Tipos de ejercicio'], ['.settings .lrow', 'Juegos']] }, t: 'Qué sale y qué no', x: 'Aquí se decide qué temas salen más o menos y se quitan los juegos que no gusten. En «Juegos» también se pueden abrir todos los que llevan candado.' },
       { ruta: 'ajustes/aparatos', foco: { junto: ['.un-que .btn'] }, t: 'En más de un dispositivo', x: 'Si usas también la tableta o el ordenador, únelos aquí con un código y llevarán lo mismo: pueblos, monedas, niveles, y también tus fotos, tus canciones y tus partituras. Las películas del cine y los ajustes de cada uno no pasan.' },

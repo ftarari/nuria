@@ -18,6 +18,14 @@
 .jn-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .jn-cab .lhead{margin:4px 8px}
 .jn-lista .lrow{text-align:left}
+/* Quitar varias a la vez: con muchas, se desplaza la lista y los botones siguen a la vista */
+.in.jn-quitar{display:flex;flex-direction:column;overflow:hidden}
+.jn-quitar>*{flex:none}
+.jn-quitar .choices{flex:0 1 auto;min-height:0;margin:10px -20px 0;padding:0 20px 14px;overflow:auto;overscroll-behavior:contain;align-content:start}
+@media (max-height:480px){.in.jn-quitar{display:block;overflow:auto}.jn-quitar .choices{overflow:visible}}
+.jn-quitar .choices+.btn{margin-top:8px}
+.jn-marca{display:flex;gap:8px}
+.jn-marca .pillbtn[aria-pressed=true]{border-color:var(--green);background:var(--green-soft);color:var(--green)}
 
 /* Aviso de Inicio: te toca */
 .jn-aviso{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:7px 7px 7px 16px;border-radius:18px;background:var(--green-soft);line-height:1.25}

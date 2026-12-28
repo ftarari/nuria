@@ -150,9 +150,9 @@ function anuncia() {
   if (!di || porDecir || !suena || get('musicaDicho', 0)) return;
   if (sinAviso()) { if (!alSalir) { alSalir = true; addEventListener('hashchange', () => { alSalir = false; anuncia(); }, { once: true }); } return; }
   porDecir = setTimeout(() => {
-    porDecir = 0; if (!suena) return;
+    porDecir = 0; if (!suena || get('musicaDicho', 0)) return; // o ya ha dado con el altavoz por su cuenta
     if (sinAviso()) { anuncia(); return; }
-    set('musicaDicho', 1); di('Suena una música tranquila de fondo. Se cambia o se quita en Ajustes, en «Sonido».', 6000);
+    set('musicaDicho', 1); di('Suena una música tranquila de fondo. Se quita cuando quieras con el botón del altavoz.', 6000);
   }, 900);
 }
 export function empieza(toast) {

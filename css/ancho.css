@@ -236,7 +236,7 @@ body:has(.stage:not(.ex-diferencias)>:is(.fit,.kmat,.du-w-hold)) .toast{top:68px
 .gs-body{display:block;columns:2;column-gap:44px}
 .gs-body>*{break-inside:avoid}.gs-body>.section{break-after:avoid}.gs-body>.lvends{break-before:avoid}
 .gamestart .gs-body>.section:first-child{margin-top:0}.gamestart .section{font-size:1.3rem;margin:0 0 12px}
-.gamestart .gs-body>*+.section{margin-top:22px}.gs-body>.lvinfo{break-before:avoid}
+.gamestart .gs-body>*+.section{margin-top:22px}.gs-body>:is(.lvinfo,.lvmed){break-before:avoid}
 .gs-th{gap:10px}.gs-th button{min-height:60px;font-size:1.05rem}
 .gamestart .lvpick{gap:10px}.gamestart .lvb{min-height:60px;font-size:1.25rem}
 :is(.gamestart,.freestart,.summary-view) .wrap>.btn,.sumbtns{width:100%;max-width:460px;margin-inline:auto}

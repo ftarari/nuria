@@ -4,11 +4,13 @@ import { pick, shuffle } from '../util.js';
 import { vistas } from './lecciones.js';
 import { VALE } from './frases.js';
 import { lo, pon } from './almacen.js';
+import { alcance, topa, dePractica } from './alcance.js';
 
 const C = (l) => pick(l), CUATRO = [4, 4], TRES = [3, 4], DOS = [2, 4], SEIS = [6, 8];
 const canta = (gen, n = 4, mas = {}) => [{ que: 'entona', gen, n, pulso: 69, ...mas }];
 const bach = (banco, mas = {}) => [{ que: 'entona', banco, n: 4, pulso: 60, ...mas }];
-const palmas = (nivel, compases, pulso) => () => Array.from({ length: 5 }, () => { const compas = C(compases); return { que: 'ritmo', gen: { nivel, compases: compas === SEIS || compas === CUATRO ? 2 : 3 }, compas, pulso: compas === SEIS ? 50 : pulso }; });
+// El seis por ocho no sale hasta que se ha visto en su lección
+const palmas = (nivel, compases, pulso) => () => Array.from({ length: 5 }, () => { const compas = C(compases.filter((c) => c !== SEIS || lo().lec.seisocho)); return { que: 'ritmo', gen: { nivel, compases: compas === SEIS || compas === CUATRO ? 2 : 3 }, compas, pulso: compas === SEIS ? 50 : pulso }; });
 const oido = (...l) => () => l.map(([tipo, n, mas]) => (OIDOS.includes(tipo) ? { que: 'oido', tipo, n, ...mas } : { que: 'intervalos', oir: 1, n, cual: tipo.split(' '), ...mas }));
 const OIDOS = ['modo', 'miembro', 'final', 'choca', 'crece', 'compas', 'abajo', 'grado', 'grados'], PASO = { nom: { '2m': 'Semitono', '2M': 'Tono' }, juntas: false };
 const dicta = (gen, n, fichas, compas = CUATRO, pulso = 72) => () => [{ que: 'dicta', gen, n, pulso: 72 }, { que: 'dictaritmo', fichas: fichas.split(','), compas, compases: compas === CUATRO ? 1 : 2, n: 2, pulso }];
@@ -74,15 +76,17 @@ export const nivelDe = (id) => Math.max(1, Math.min(8, +(lo().prac || {})[id] ||
 export const ponNivel = (id, n) => pon({ prac: { ...(lo().prac || {}), [id]: n } });
 // Una tanda, como si fuera una lección
 export function tanda(id) {
-  if (id === 'mezcla') { // un poco de cada: lo primero de cada tanda, más corto
-    const pasos = shuffle(AREAS.slice()).slice(0, 5).flatMap((a) => { const l = a.niveles[nivelDe(a.id) - 1][1]().slice(0, a.id === 'ritmo' ? 2 : 1); return l.map((p) => (p.n ? { ...p, n: Math.max(1, Math.round(p.n * 0.4)) } : p)); });
+  if (id === 'mezcla') { // un poco de cada: lo primero de cada tanda, más corto. Solo de lo que ya se ha visto en las lecciones, si hay algo; cuantas menos clases, más de cada una
+    const hasta = (a) => alcance(dePractica(a.id)), ya = AREAS.filter(hasta), l5 = shuffle(ya.length ? ya : AREAS.slice()).slice(0, 5), parte = Math.min(1, 2 / l5.length);
+    const pasos = l5.flatMap((a) => { const l = a.niveles[(ya.length ? Math.min(nivelDe(a.id), hasta(a)) : nivelDe(a.id)) - 1][1]().slice(0, a.id === 'ritmo' ? Math.ceil(5 * parte) : 1); return l.map((p) => (p.n ? { ...p, n: Math.max(1, Math.round(p.n * parte)) } : p)); });
     return { id: 'practica', area: id, nivel: 0, n: 'Un poco de todo', pasos };
   }
   const a = area(id); if (!a) return null; const n = nivelDe(id); return { id: 'practica', area: id, nivel: n, n: `${a.n} · nivel ${n}`, pasos: a.niveles[n - 1][1]() };
 }
-// Al acabar: sube si ha ido muy bien, baja si se ha atragantado. Devuelve lo que ha pasado: 1, -1 o 0
+// Al acabar: sube si ha ido muy bien, baja si se ha atragantado. Devuelve lo que ha pasado: 1, -1 o 0; o «espera», si subiría a un nivel que
+// pide lecciones sin hacer: entonces se queda en el que está
 export function valora(l, r) {
-  if (!r.de) return 0; const p = r.bien / r.de, n = clampN(l.nivel + (p >= 0.85 ? 1 : p < 0.5 ? -1 : 0)); if (n !== l.nivel) ponNivel(l.area, n); return n - l.nivel;
+  if (!r.de) return 0; const p = r.bien / r.de, n = clampN(l.nivel + (p >= 0.85 ? 1 : p < 0.5 ? -1 : 0)); if (topa(dePractica(l.area), l.nivel, n)) return 'espera'; if (n !== l.nivel) ponNivel(l.area, n); return n - l.nivel;
 }
 const clampN = (n) => Math.max(1, Math.min(8, n));
 // El repaso de las notas ya vistas en las lecciones, con más de las que se resisten

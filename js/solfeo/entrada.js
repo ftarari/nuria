@@ -1,6 +1,7 @@
 // La puerta del solfeo: su recuadro de Inicio y la pantalla, que se carga al entrar. Es lo único que conoce js/main.js
 import { h, tap } from '../ui.js';
 import { get } from '../store.js';
+import { CON_LECCIONES } from './alcance.js';
 
 // El renglón sigue por los dos lados del dibujo: así llena la franja, sea como sea de ancha. La nota verde es la de su voz
 const cabeza = (x, y, c = '') => `<ellipse${c} cx="${x}" cy="${y}" rx="8.6" ry="6.2" transform="rotate(-20 ${x} ${y})"/>`;
@@ -23,6 +24,13 @@ export function solfeoScreen(sub, ctx) {
   preparaSolfeo().then((m) => { if (!fuera) sal = m.pantalla(sub, ctx); }).catch((e) => { console.warn('solfeo', e); });
   return () => { fuera = true; if (sal) sal(); };
 }
+// Si un nivel de un juego de música está a la medida de las lecciones hechas o va por delante (medida.js). Nada, en los que no las piden
+export function avisoNivel(clave, nivel, go = null) {
+  if (!CON_LECCIONES.includes(clave)) return null; const caja = h('div', { class: 'sol-medc' }), pon = (m) => caja.replaceChildren(m.aviso(clave, nivel, go));
+  if (lista) pon(lista); else preparaSolfeo().then(pon).catch(() => {}); return caja;
+}
+// Al acabar una partida, por qué no se sube a ese nivel todavía
+export const esperaNivel = (clave, nivel) => (lista ? `<p>Para el nivel ${nivel}, ${lista.antesDe(clave, nivel)}.</p>` : '');
 // Lo que va en la pantalla de Créditos
 export function solfeoCreditos() {
   const e = (url, t) => h('a', { href: url, target: '_blank', rel: 'noopener' }, t);

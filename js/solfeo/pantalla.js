@@ -12,6 +12,8 @@ import { pide, puede, descomprime } from './taller.js';
 import { repasa } from './dudas.js';
 import { falla, noVale, miraPdf, porQuePdf, queSirve, explica, enlace, pinta, pintaVarias } from './avisos.js';
 import { enEste } from '../util.js';
+import { marca } from './medida.js';
+export { aviso, antesDe } from './medida.js'; // para la puerta (entrada.js)
 
 const dib = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const PAPEL = dib('<path d="M7 3.5h7l4 4V19a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19V5a1.5 1.5 0 0 1 1-1.5z"/><path d="M11 16.2V10l3.5-1v5.8"/><circle cx="9.7" cy="16.3" r="1.3"/><circle cx="13.2" cy="15" r="1.3"/>');
@@ -38,7 +40,7 @@ function portada(ctx) {
   const { layout, appbar, pager, go, karaoke } = ctx;
   const w = layout({ bar: appbar({ title: 'Sala de música', right: karaokeBoton(karaoke, go) }), tab: 'solfeo', cls: 'fill solfeo' });
   let vivo = true;
-  const p = pager(w, [['Aprender', (x) => aprender(x, { go, partituras: () => p.show(3, true) })], ['Practicar', (x) => practicar(x, { go })], ['Jugar', ctx.jugar], ['Partituras', partituras]], 'solfeo');
+  const p = pager(w, [['Aprender', (x) => aprender(x, { go, partituras: () => p.show(3, true) })], ['Practicar', (x) => practicar(x, { go })], ['Jugar', (x) => ctx.jugar(x, marca)], ['Partituras', partituras]], 'solfeo');
 
   async function partituras(pg) {
     const entra = h('input', { type: 'file', multiple: true, hidden: true, 'aria-hidden': 'true', tabindex: '-1' });

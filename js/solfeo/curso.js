@@ -4,10 +4,12 @@ import { LECCIONES, ETAPAS, deEtapa, leccion } from './lecciones.js';
 import { AREAS, area, nivelDe, ponNivel, tanda, valora, repaso } from './practica.js';
 import { clase } from './clase.js';
 import { lo, pon } from './almacen.js';
+import { alcance, dePractica } from './alcance.js';
+import { marca, aviso, pide, antesDe } from './medida.js';
 import { confetti } from '../anim.js';
 
 const boton = (t, fn, cls = '') => tap(h('button', { class: 'btn ' + cls, type: 'button' }, t), fn, 300);
-const minus = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+const minus = (t) => (/^Bach/.test(t) ? t : t.charAt(0).toLowerCase() + t.slice(1));
 const etapaDe = (l) => ETAPAS.findIndex((e) => e.bloques.some(([b]) => b === l.b));
 let abierta = null; // la etapa desplegada, mientras no se cierre la app
 
@@ -41,16 +43,19 @@ const ICONOS = {
 };
 const COLOR = { notas: '', cantar: 'gold', ritmo: 'night', oido: 'plum', dictado: '', seguir: 'gold' };
 export function practicar(pg, { go }) {
-  const filas = h('div', { class: 'list' }, ...AREAS.map((a) => tap(h('button', { class: 'lrow nav', type: 'button' }, h('span', { class: 'lic ' + COLOR[a.id], html: ICONOS[a.id] }), h('span', { class: 'lt' }, h('b', {}, a.n), h('small', {}, `Nivel ${nivelDe(a.id)} · ${minus(a.niveles[nivelDe(a.id) - 1][0])}`)), h('span', { class: 'chev', html: ICON.chev })), () => elige(a, go))));
-  pg.append(h('section', { class: 'card sol-sube' }, h('b', {}, 'Un poco cada día'), h('p', {}, 'Ejercicios nuevos cada vez, con melodías recién inventadas y frases de los corales de Bach. El nivel sube solo cuando va saliendo bien.'), boton('Un poco de todo', () => go('solfeo/practica/mezcla'))),
+  const filas = h('div', { class: 'list' }, ...AREAS.map((a) => tap(h('button', { class: 'lrow nav', type: 'button' }, h('span', { class: 'lic ' + COLOR[a.id], html: ICONOS[a.id] }), h('span', { class: 'lt' }, h('span', { class: 'sol-tit' }, h('b', {}, a.n), marca(dePractica(a.id), nivelDe(a.id))), h('small', {}, `Nivel ${nivelDe(a.id)} · ${minus(a.niveles[nivelDe(a.id) - 1][0])}`)), h('span', { class: 'chev', html: ICON.chev })), () => elige(a, go))));
+  // Sin nada a la medida todavía, se dice con qué lección empieza a haberlo
+  const hay = AREAS.some((a) => alcance(dePractica(a.id))), primera = Math.min(...AREAS.map((a) => pide(dePractica(a.id), 1)));
+  pg.append(h('section', { class: 'card sol-sube' }, h('b', {}, 'Un poco cada día'), h('p', {}, hay ? 'Ejercicios nuevos cada vez, con melodías recién inventadas y frases de los corales de Bach. El nivel sube solo si va saliendo bien, hasta donde llegan tus lecciones.' : `Ejercicios nuevos cada vez, para afianzar lo que se ve en «Aprender». Lo mejor es empezar por ahí: con la lección ${primera} ya habrá alguno a tu medida.`), boton('Un poco de todo', () => go('solfeo/practica/mezcla'))),
     h('h3', { class: 'lhead' }, 'O lo que más te apetezca'), filas);
 }
 function elige(a, go) {
-  let n = nivelDe(a.id); const num = h('b'), que = h('p', { class: 'ex' }), puntos = h('div', { class: 'sol-niv', 'aria-hidden': 'true' }, ...a.niveles.map(() => h('i')));
+  let n = nivelDe(a.id); const clave = dePractica(a.id), num = h('b'), que = h('p', { class: 'ex' }), dice = h('div', { class: 'sol-medc', 'aria-live': 'polite' }), puntos = h('div', { class: 'sol-niv', 'aria-hidden': 'true' }, ...a.niveles.map((x, i) => h('i', { class: i < alcance(clave) ? '' : 'mas' })));
+  const ir = (r) => { hideSheet(); go(r); }, empieza = boton('Empezar', () => { ponNivel(a.id, n); hideSheet(); go('solfeo/practica/' + a.id); });
   const menos = tap(h('button', { class: 'btn sec', type: 'button', 'aria-label': 'Bajar de nivel' }, '−'), () => pon1(n - 1), 60), mas = tap(h('button', { class: 'btn sec', type: 'button', 'aria-label': 'Subir de nivel' }, '+'), () => pon1(n + 1), 60);
-  const pon1 = (x) => { n = Math.max(1, Math.min(a.niveles.length, x)); num.textContent = `Nivel ${n}`; que.textContent = `${a.niveles[n - 1][0]}.`; [...puntos.children].forEach((p, i) => p.classList.toggle('on', i < n)); menos.disabled = n === 1; mas.disabled = n === a.niveles.length; };
+  const pon1 = (x) => { n = Math.max(1, Math.min(a.niveles.length, x)); num.textContent = `Nivel ${n}`; que.textContent = `${a.niveles[n - 1][0]}.`; [...puntos.children].forEach((p, i) => p.classList.toggle('on', i < n)); menos.disabled = n === 1; mas.disabled = n === a.niveles.length; dice.replaceChildren(aviso(clave, n, ir)); empieza.textContent = pide(clave, n) ? 'Empezar igualmente' : 'Empezar'; };
   pon1(n);
-  openSheet(h('div', { class: 'in sol-elige' }, h('h3', {}, a.n), h('p', { class: 'at-con' }, `${a.d}.`), h('div', { class: 'sol-selec' }, menos, h('div', { 'aria-live': 'polite' }, num, puntos), mas), que, boton('Empezar', () => { ponNivel(a.id, n); hideSheet(); go('solfeo/practica/' + a.id); }), tap(h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Ahora no'), hideSheet)));
+  openSheet(h('div', { class: 'in sol-elige' }, h('h3', {}, a.n), h('p', { class: 'at-con' }, `${a.d}.`), h('div', { class: 'sol-selec' }, menos, h('div', { 'aria-live': 'polite' }, num, puntos), mas), que, dice, empieza, tap(h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, 'Ahora no'), hideSheet)));
 }
 
 // ---------------- Una lección, un repaso o una tanda de práctica ----------------
@@ -61,8 +66,8 @@ export function deClase(l, ctx) {
     const van = r.de ? `Has acertado ${r.bien} de ${r.de} a la primera. ` : '', aire = h('div', { class: 'grow' });
     if (l.id === 'repaso') { pinta(sello('Repaso hecho', van), aire, pie(b('Terminar', volver))); return; }
     if (l.id === 'practica') {
-      const c = l.area === 'mezcla' ? 0 : valora(l, r), a = area(l.area), n = l.nivel + c;
-      const x = c > 0 ? `Pasas al nivel ${n}: ${minus(a.niveles[n - 1][0])}.` : c < 0 ? `La próxima, un nivel menos, para coger confianza: ${minus(a.niveles[n - 1][0])}.` : a && l.nivel === a.niveles.length && r.bien >= r.de * 0.85 ? 'Es el nivel más alto.' : '';
+      const v = l.area === 'mezcla' ? 0 : valora(l, r), c = v === 'espera' ? 0 : v, a = area(l.area), n = l.nivel + c;
+      const x = v === 'espera' ? `Este nivel ya te sale. Para el ${n + 1} (${minus(a.niveles[n][0])}), ${antesDe(dePractica(a.id), n + 1)}.` : c > 0 ? `Pasas al nivel ${n}: ${minus(a.niveles[n - 1][0])}.${pide(dePractica(a.id), n) ? ' Va por delante de tus lecciones.' : ''}` : c < 0 ? `La próxima, un nivel menos, para coger confianza: ${minus(a.niveles[n - 1][0])}.` : a && l.nivel === a.niveles.length && r.bien >= r.de * 0.85 ? 'Es el nivel más alto.' : '';
       pinta(sello(c > 0 ? 'Subes de nivel' : 'Práctica hecha', van + x), aire, pie(b('Otra tanda', () => go(`solfeo/practica/${l.area}`)), b('Dejarlo por hoy', volver, 'ghost'))); if (c > 0) confetti(24); return;
     }
     const nueva = !lo().lec[l.id]; pon({ lec: { ...lo().lec, [l.id]: Math.max(1, lo().lec[l.id] || 0, Math.round(100 * r.bien / Math.max(1, r.de))) } });

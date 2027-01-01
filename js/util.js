@@ -21,7 +21,7 @@ export function uniqBy(a, f) { const s = new Set(); return a.filter((x) => { con
 export const byLevel = (lv, a, b) => Math.round(a + (b - a) * (clamp(lv, 1, 10) - 1) / 9);
 // Tabla por nivel: devuelve tabla[lv-1] (con tope)
 // Los niveles fáciles: solo en ellos se atenúa lo que ya está completo y bien (sudoku, problema lógico, ¿Quién ha sido?)
-export const esFacil = (lv) => Math.round(lv) <= 5;
+export const esFacil = (lv) => Math.round(lv) <= 25;
 export const tier = (lv, table) => table[clamp(Math.round(lv), 1, table.length) - 1];
 export function weighted(items, w) {
   const ws = items.map(w); const tot = ws.reduce((s, x) => s + x, 0);

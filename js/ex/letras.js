@@ -2,16 +2,18 @@
 // Las piezas de las dos, `fichas` y `cuadro`, las usa también la partida entre varios (js/duelo/formar.js).
 import { h, tap, toast, sinToast, fit, rules } from '../ui.js';
 import { gbar, gbtn, borrar, terminar } from '../botones.js';
-import { pick, shuffle, tier, esc, rnd, listaY } from '../util.js';
+import { pick, shuffle, esc, rnd, listaY } from '../util.js';
+import { escalera, peldano, entre } from '../niveles.js';
 import { drawWords } from './vocab.js';
 import { UP, randLetter } from './palabras.js';
 import { deal, flip, flyIn, ghostFly, pop, wave, burst, trail, touch } from '../anim.js';
 
-// En cada nivel: rondas, palabras que se piden en cada una, letras como mínimo y, además, cuántas de ellas tienen que ser largas y de
-// cuántas letras. El número que se pide es una meta: siempre se pueden formar muchas más
-export const NIVELES = [[2, 3, 3], [2, 4, 3], [2, 4, 4], [3, 3, 4, 1, 5], [3, 4, 4, 1, 5], [3, 4, 4, 2, 5], [3, 4, 4, 1, 6], [3, 5, 4, 1, 6], [3, 5, 4, 2, 6], [3, 5, 5, 2, 6]];
-export const cuantasFichas = (lv) => (lv <= 2 ? [6, 7] : [7, 8]);
-export const ladoCuadro = (lv) => (lv <= 4 ? 4 : 5);
+// r: rondas · p: palabras que se piden entre todas · m: letras como mínimo · q: rondas en las que se pide una letra más · g: cuántas de las
+// palabras tienen que ser largas, y k, de cuántas letras · f: fichas como poco (o una más) · c: lado del cuadro · a: cuántas palabras corrientes
+// se pueden formar por cada una que se pide (en el cuadro, el doble). Lo que se pide es una meta: siempre se pueden formar más
+export const NIVELES = escalera({ r: 2, p: 6, m: 3, q: 0, g: 0, k: 5, f: 6, c: 4, a: 4 }, `
+  a-.5 p a-.5 p q                 a-.25 m=4,q=0 a-.25 f=7 g       g p r=3,a+.25 g a-.25       p p a-.15 p c=5            g a-.15 g a-.1 g
+  k=6,g=2 g a-.1 g a-.1           p a-.05 p g p                    g a-.05 q a-.05 q           q a-.05 q=0,m=5 g a-.05    g p k=7,g=4 g`);
 const NUM = ['', 'Una', 'Dos', 'Tres'];
 
 // ---------------- Preparar una ronda ----------------
@@ -200,31 +202,35 @@ export const formar = {
   id: 'formar', fam: 'lang', name: 'Formar palabras', themed: 'elegida', long: true,
   gen({ lv, theme, mix, C, recent, mode }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
-    const [r, meta, minLen, largas = 0, k = 0] = tier(lv, NIVELES), R = mode === 'mission' ? 2 : r;
-    const sirven = (l) => l.length >= meta + 3 && l.filter((w) => w.length >= k).length >= largas + 1;
+    const E = peldano(lv, NIVELES), [P, G] = [entre(E.p, E.r), entre(E.g, E.r)], van = shuffle(P.map((meta, i) => ({ meta, largas: G[i], minLen: E.m + (i >= E.r - E.q ? 1 : 0), k: E.k })));
+    if (mode === 'mission') van.length = 2; // en la misión, las mismas pero solo dos
     // De las dos clases, sin que se sepa cuál toca
-    const tipos = shuffle(['fichas', 'cuadro', ...(R > 2 ? [pick(['fichas', 'cuadro'])] : [])]), vistas = new Set(recent), rondas = [];
-    for (const t of tipos) {
-      const o = { C, theme, mix, recent: vistas, minLen, sirven }, x = t === 'fichas' ? sacaFichas({ ...o, lados: cuantasFichas(lv) }) : sacaCuadro({ ...o, n: ladoCuadro(lv) });
+    const tipos = shuffle(['fichas', 'cuadro', ...(van.length > 2 ? [pick(['fichas', 'cuadro'])] : [])]), vistas = new Set(recent), rondas = [];
+    for (const [i, t] of tipos.entries()) {
+      const { meta, largas, minLen, k } = van[i], A = meta * E.a * (t === 'fichas' ? 1 : 2); let v = 0;
+      // Las primeras veces se busca que se puedan formar las que tocan en el nivel; si no salen, con que se pueda cumplir basta
+      const sirven = (l) => { const n = l.length, x = v++ < 14 ? 1.25 : v < 26 ? 1.7 : 99; return n >= Math.max(meta + 2, A / x) && n <= Math.max(meta + 4, A * x) && l.filter((w) => w.length >= k).length >= (largas ? largas + 1 : 0); };
+      const busca = (sirve) => { const o = { C, theme, mix, recent: vistas, minLen, sirven: sirve }; return t === 'fichas' ? sacaFichas({ ...o, lados: [E.f, E.f + 1] }) : sacaCuadro({ ...o, n: E.c }); };
+      const x = busca(sirven) || busca((l) => l.length >= meta + 2 && l.filter((w) => w.length >= k).length >= largas);
       if (!x) return null;
-      x.items.forEach((i) => vistas.add(i)); rondas.push(x);
+      x.items.forEach((j) => vistas.add(j)); rondas.push({ ...x, ...van[i] });
     }
-    return { rondas, meta, minLen, largas, k, items: rondas.flatMap((x) => x.items) };
+    return { rondas, items: rondas.flatMap((x) => x.items) };
   },
   mount(el, s, done, { C, clocked }) {
-    const dict = C.dict(), R = s.rondas.length, { meta, minLen, largas } = s, puntos = h('div', { class: 'rondas', 'aria-hidden': 'true' }, ...s.rondas.map(() => h('i', {})));
+    const dict = C.dict(), R = s.rondas.length, puntos = h('div', { class: 'rondas', 'aria-hidden': 'true' }, ...s.rondas.map(() => h('i', {})));
     let k = 0, total = 0, todas = 0, demas = 0, escondida = false, avisado = false;
     const ronda = () => {
-      const r = s.rondas[k], valen = new Set(r.words || []), found = []; let fuera = false;
+      const r = s.rondas[k], { meta, minLen, largas } = r, valen = new Set(r.words || []), found = []; let fuera = false;
       [...puntos.children].forEach((p, i) => p.classList.toggle('ahora', i === k)); el.replaceChildren(puntos);
       rules(el, r.tipo === 'fichas' ? `Forma ${meta} palabras con estas fichas` : `Forma ${meta} palabras uniendo letras que se toquen`, r.tipo === 'fichas' ? 'En cada palabra, cada ficha se usa una vez.' : 'También valen en diagonal. Toca las letras o arrastra el dedo.');
       const T = r.tipo === 'fichas' ? fichas(r.letters, { libre: () => !fuera }) : cuadro(r.n, r.grid, { libre: () => !fuera, alSoltar: () => { const w = T.palabra(); if (w.length >= minLen && !found.includes(w) && vale(w)) envia(); } });
-      const vale = (w) => valen.has(w) || dict.accepts(w), faltan = () => Math.max(0, largas - found.filter((w) => w.length >= s.k).length), lista = () => found.length >= meta && !faltan();
+      const vale = (w) => valen.has(w) || dict.accepts(w), faltan = () => Math.max(0, largas - found.filter((w) => w.length >= r.k).length), lista = () => found.length >= meta && !faltan();
       // Lo que se lleva y lo que se pide
       const a = h('b'), a2 = h('small', {}, `De ${minLen} letras o más`), b = h('b'), b2 = h('small'), cab = h('div', { class: 'foundhead' }, h('div', {}, a, a2), h('div', {}, b, b2));
       const cuenta = () => {
         const n = found.length, f = faltan(); a.textContent = `Tus palabras: ${n}`; b.textContent = lista() ? 'Meta conseguida' : `Se piden ${meta}`; cab.classList.toggle('ok', lista());
-        b2.textContent = lista() ? (n > meta ? `${n - meta} más de las que se piden` : '') : f ? (n >= meta ? `Falta${f > 1 ? 'n' : ''} ${NUM[f].toLowerCase()} de ${s.k} letras` : `${NUM[f]}, de ${s.k} letras o más`) : largas ? 'Las largas ya están' : 'Se pueden formar muchas más';
+        b2.textContent = lista() ? (n > meta ? `${n - meta} más de las que se piden` : '') : f ? (n >= meta ? `Falta${f > 1 ? 'n' : ''} ${NUM[f].toLowerCase()} de ${r.k} letras` : `${NUM[f]}, de ${r.k} letras o más`) : largas ? 'Las largas ya están' : 'Se pueden formar muchas más';
       };
       // La palabra escondida es un extra, aparte de la meta: por eso va en su propio recuadro y con ese nombre
       const extra = h('b', {}, `Extra: palabra escondida de ${r.planted ? r.planted.length : 0} letras`), pista = r.hint ? h('div', { class: 'hint extra' }, extra, `Pista: ${r.hint}`) : null;
@@ -251,7 +257,7 @@ export const formar = {
         total += nota; todas += found.length; demas += mas; const p = puntos.children[k]; p.className = lista() ? 'si' : nota >= 0.4 ? 'medio' : 'no'; pop(p, { to: 1.5 });
         const clave = r.seed || r.planted, otras = r.nice.filter((w) => !found.includes(w) && w !== clave).sort((x, y) => y.length - x.length).slice(0, 5).map(UP);
         const dice = [clave && !found.includes(clave) && (r.seed ? `Con todas las fichas se podía formar <b>${esc(UP(r.shown))}</b>.` : `La palabra escondida era <b>${esc(UP(r.plantedShown))}</b>.`), otras.length && `${clave && !found.includes(clave) ? 'Otras posibles' : 'También se podía'}: ${esc(listaY(otras))}.`].filter(Boolean);
-        if (k === R - 1) { done({ score: total / R, more: demas, hidden: escondida, text: [`Has formado ${todas} ${todas === 1 ? 'palabra' : 'palabras'}; se pedían ${meta * R}.`, ...dice].join('<br>') }); return; }
+        if (k === R - 1) { done({ score: total / R, more: demas, hidden: escondida, text: [`Has formado ${todas} ${todas === 1 ? 'palabra' : 'palabras'}; se pedían ${s.rondas.reduce((a, x) => a + x.meta, 0)}.`, ...dice].join('<br>') }); return; }
         k++; if (clocked) { ronda(); return; }
         const sig = h('button', { class: 'btn', type: 'button' }, 'Siguientes letras'), t = h('div', { class: 'explica', html: dice.map((x) => `<p>${x}</p>`).join('') });
         tap(sig, ronda, 250); el.replaceChildren(puntos, h('div', { class: 'instr' }, lista() ? '¡Ronda conseguida!' : `Has formado ${found.length} de ${meta}`), chips, t, sig); deal([t, sig], { step: 60 });

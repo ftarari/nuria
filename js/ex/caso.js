@@ -6,14 +6,15 @@ import { zoomable } from '../zoom.js';
 import { arrastra } from '../arrastre.js';
 import { gbar, gbtn, borrar, terminar, dudosas } from '../botones.js';
 import { deal, pop, wave, burst, wiggle } from '../anim.js';
-import { pick, sample, tier, esFacil, cap, norm, esc } from '../util.js';
+import { pick, sample, esFacil, cap, norm, esc } from '../util.js';
+import { peldano } from '../niveles.js';
 import { crea, siguiente, cumple, deQuien, nombra } from './caso-motor.js';
 import { MUEBLES, OBJETOS, SUELOS, ELENCO, CARAS, UNICOS, SITIOS } from './caso-datos.js';
 
 // ---------------- Niveles ----------------
 // n: casillas de lado y fichas · k: habitaciones · pesos: qué pistas salen y cuánto · lo demás, en crea() (caso-motor.js)
 const BASE = { fila: 2, col: 2, con: 1.5, solo: 1.5, vacia: 1, hay: 1 };
-export const NIVELES = [
+const CLASES = [
   { n: 4, k: [3, 4], pesos: { zona: 3, sobre: 3, junto: 3, borde: 2 }, tec: 1, v: [1, 4], dos: 1, sueltas: 0, cosa: 1, lleno: 0.34 },
   { n: 5, k: [4, 4], pesos: { zona: 3, sobre: 3, junto: 4, borde: 2, fila: 1, col: 1 }, tec: 1, v: [2, 5], dos: 1, sueltas: 0, cosa: 1, lleno: 0.36 },
   { n: 5, k: [4, 5], pesos: { zona: 2, noz: 1, sobre: 3, junto: 4, borde: 2, fila: 2, col: 2, con: 1 }, tec: 1, v: [3, 6], dos: 1, sueltas: 1, cosa: 1, lleno: 0.36 },
@@ -25,6 +26,8 @@ export const NIVELES = [
   { n: 8, k: [6, 8], pesos: { ...BASE, fila: 1.5, col: 1.5, noz: 1, oz: 1.5, sobre: 2, junto: 4, nojunto: 1, unico: 1.5, borde: 0.8, esq: 0.6, sube: 2, izq: 2, sin: 0.7, nadie: 0.8, lejos: 0.8 }, tec: 3, v: [10, 22], dos: 4, sueltas: 2, lleno: 0.4 },
   { n: 9, k: [7, 8], pesos: { ...BASE, fila: 1.5, col: 1.5, noz: 1, oz: 1.5, sobre: 2, junto: 4, nojunto: 1, unico: 1.5, borde: 0.8, esq: 0.6, sube: 2, izq: 2, sin: 0.7, nadie: 0.8, lejos: 0.8 }, tec: 3, v: [12, 28], dos: 5, sueltas: 3, lleno: 0.4 },
 ];
+// Cinco niveles por cada una: los mismos plano y pistas, con cada vez más vueltas que darles (v), de las pocas a las muchas
+export const NIVELES = CLASES.flatMap((N) => [0, 1, 2, 3, 4].map((i) => { const [a, b] = N.v, p = (b - a) / 6; return { ...N, v: [a + p * i, a + p * (i + 2)] }; }));
 
 // ---------------- Cómo se dice cada cosa ----------------
 const contrae = (t) => t.replace(/\b([Aa]) el /g, '$1l ').replace(/\b([Dd])e el /g, '$1el ');
@@ -68,9 +71,8 @@ function frase(l, s, plural) {
 }
 
 // ---------------- El caso ----------------
-function gen({ lv, theme, mode, recent }) {
-  if (mode === 'mission') lv = Math.min(lv, 4); // en la misión, de los que se hacen en unos minutos
-  const N = tier(lv, NIVELES), l = SITIOS.filter((x) => x.tema === theme), suyos = (l.length ? l : SITIOS).flatMap((sitio) => sitio.casos.map((caso) => ({ sitio, caso })));
+function gen({ lv, theme, recent }) {
+  const N = peldano(lv, NIVELES), l = SITIOS.filter((x) => x.tema === theme), suyos = (l.length ? l : SITIOS).flatMap((sitio) => sitio.casos.map((caso) => ({ sitio, caso })));
   const frescos = suyos.filter((x) => !recent || !recent.has('cs:' + x.caso.id)), { sitio, caso } = pick(frescos.length ? frescos : suyos);
   const ajuar = (k) => { const I = sample([...sitio.zonas.keys()], k); return Object.assign(I.map((z) => sitio.zonas[z][3].split(' ').map((i) => ({ t: MUEBLES[i][1], i, si: !!MUEBLES[i][2], uno: UNICOS.has(i) }))), { zonas: I }); };
   const g = crea(N, ajuar); if (!g) return null;
@@ -240,5 +242,5 @@ function mount(el, s, done) {
   deal(fic, { from: 'abajo', step: 40 }); deal(cel.map((b) => b.querySelector('.qh-m')).filter(Boolean), { from: 'crece', step: 16 });
 }
 
-export default [{ id: 'caso', fam: 'razon', name: '¿Quién ha sido?', themed: true, long: true, sirve: (C, t) => SITIOS.some((x) => x.tema === t), gen, mount }];
+export default [{ id: 'caso', fam: 'razon', name: '¿Quién ha sido?', themed: true, long: true, cabe: 20, sirve: (C, t) => SITIOS.some((x) => x.tema === t), gen, mount }];
 export { dice, frase };

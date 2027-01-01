@@ -1,7 +1,8 @@
 // Sinónimos y antónimos: dos tableros de palabras revueltas. En el primero hay que emparejar las que significan lo mismo y en el segundo,
-// las contrarias. Desde el nivel 2 sobran algunas, puestas para despistar.
+// las contrarias. Casi siempre sobran algunas, puestas para despistar.
 import { h, tap } from '../ui.js';
-import { pick, sample, shuffle, tier } from '../util.js';
+import { pick, sample, shuffle } from '../util.js';
+import { escalera, peldano, entre } from '../niveles.js';
 import { deal, pop, flip, flyIn, wiggle, burst, touch } from '../anim.js';
 import { gbar, terminar } from '../botones.js';
 import { BANCO, PARIENTES } from './sinonimos-banco.js';
@@ -13,12 +14,15 @@ for (const l of PARIENTES.split('\n').filter(Boolean).map(lista)) for (const g o
 // ¿Pueden salir juntos dos grupos? No, si tratan de lo mismo o comparten una palabra
 const juntos = (a, b) => !a.lejos.has(b.id) && ![...a.todas].some((w) => b.todas.has(w));
 
-// Parejas, palabras que sobran, dificultad de los grupos y fallos que se permiten en cada tablero
-export const NIVELES = [[4, 0, [1], 5], [5, 1, [1], 5], [6, 1, [1, 1, 2], 5], [6, 2, [1, 2, 2], 5], [6, 3, [2], 4], [7, 3, [2, 2, 2, 3], 4], [7, 3, [2, 3], 4], [7, 4, [2, 3, 3, 3], 4], [8, 4, [3], 4], [8, 4, [3], 3]];
+// Entre los dos tableros: p, parejas · s, palabras que sobran · m y d, parejas de palabras menos corrientes y de las raras · f, fallos que se permiten
+export const NIVELES = escalera({ p: 8, s: 0, m: 0, d: 0, f: 10 }, `
+  p s p s m                   p m p m m                   s m m s m+2                 s m+2 f- m+2,s f-           p,m d,m- p,m d,m- d,m-
+  d,m- d,m- d,m- d,m- s       d,m- d,m- s d,m- d,m-       p,m d,m- d,m- p,m d,m-      f- d,m- d,m- f- s           s f- s f-`);
+// ts: la dificultad de cada pareja del tablero
 function tablero(modo, [n, d, ts, vidas], fuera, recent) {
   const elegidos = [];
   for (let t = 0; t < 600 && elegidos.length < n; t++) {
-    const dif = pick(ts), l = GRUPOS.filter((g) => g.t === dif && !fuera.has(g.id) && !elegidos.includes(g) && elegidos.every((x) => juntos(x, g))), frescos = l.filter((g) => !recent.has('sa:' + g.id));
+    const dif = ts[elegidos.length], l = GRUPOS.filter((g) => g.t === dif && !fuera.has(g.id) && !elegidos.includes(g) && elegidos.every((x) => juntos(x, g))), frescos = l.filter((g) => !recent.has('sa:' + g.id));
     if (l.length) elegidos.push(pick(frescos.length ? frescos : l));
   }
   if (elegidos.length < n) return null;
@@ -42,8 +46,9 @@ function cruces(modo, fichas) {
 export const sinonimos = {
   id: 'sinonimos', fam: 'lang', name: 'Sinónimos y antónimos', themed: false,
   gen({ lv, recent }) {
-    const niv = tier(lv, NIVELES);
-    for (let t = 0; t < 60; t++) { const a = tablero('igual', niv, new Set(), recent), b = a && (tablero('contrario', niv, new Set(a.ids), recent) || tablero('contrario', niv, new Set(a.ids), recent)); if (b) return { tableros: [a, b], items: [...a.ids, ...b.ids].map((x) => 'sa:' + x) }; }
+    const E = peldano(lv, NIVELES), [P, S] = [entre(E.p, 2), entre(E.s, 2)], V = [Math.ceil(E.f / 2), Math.floor(E.f / 2)], ts = shuffle(Array.from({ length: E.p }, (_, i) => (i < E.d ? 3 : i < E.d + E.m ? 2 : 1)));
+    const niv = (i) => [P[i], S[i], i ? ts.slice(P[0]) : ts.slice(0, P[0]), V[i]];
+    for (let t = 0; t < 60; t++) { const a = tablero('igual', niv(0), new Set(), recent), b = a && (tablero('contrario', niv(1), new Set(a.ids), recent) || tablero('contrario', niv(1), new Set(a.ids), recent)); if (b) return { tableros: [a, b], items: [...a.ids, ...b.ids].map((x) => 'sa:' + x) }; }
     return null;
   },
   mount(el, s, done) {

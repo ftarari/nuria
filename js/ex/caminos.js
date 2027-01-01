@@ -3,7 +3,8 @@
 import { h, toast, sinToast, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, borrar, terminar } from '../botones.js';
-import { pick, shuffle, tier } from '../util.js';
+import { pick, shuffle } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import { still, anim, deal, pop, burst, touch } from '../anim.js';
 
 // Esmaltes y, para no depender solo del color, un adorno distinto en cada pareja (dibujado en 24 × 24)
@@ -36,24 +37,29 @@ function hamiltonPath(n) {
   }
   return path;
 }
+// Llena el tablero con k caminos de tres casillas o más
+function reparte(n, k) {
+  const path = hamiltonPath(n), L = path.length;
+  for (let t = 0; t < 200; t++) {
+    const cuts = shuffle([...Array(L - 1).keys()].map((i) => i + 1)).slice(0, k - 1).sort((a, b) => a - b), bounds = [0, ...cuts, L];
+    if (bounds.every((b, i) => !i || b - bounds[i - 1] >= 3)) return Array.from({ length: k }, (_, i) => path.slice(bounds[i], bounds[i + 1]));
+  }
+  return null;
+}
+// Lo que se apartan los caminos de ir derechos de un azulejo a su pareja: cuanto más, menos se ve cuáles son
+const rodeo = (segs, n) => segs.reduce((t, sg) => { const a = sg[0], b = sg[sg.length - 1]; return t + sg.length - 1 - Math.abs(Math.floor(a / n) - Math.floor(b / n)) - Math.abs((a % n) - (b % n)); }, 0);
+// n: lado · k: colores · r: rodeos de los caminos, de 0 (los más derechos) a 100 (los que más vueltas dan)
+export const NIVELES = escalera({ n: 5, k: 4, r: 0 }, `
+  r+25 r+25 r+25 r+25 n=6,k=5,r=10    r+20 r+20 r+20 r+20 k=6,r=20           r+20 r+20 r+20 r+20 n=7,r=10     r+15 r+15 r+15 r+15 r+15        r+15 k=7,r=30 r+15 r+15 r+10
+  r+10 r+10 r+10 n=8,r=10 r+10        r+10 r+10 r+10 r+10 r+10               r+10 r+10 r+10 k=8,r=30 r+10     r+10 r+10 r+10 r+10 r+10        r+5 r+5 n=9,r=40 r+30`);
 export const caminos = {
   id: 'caminos', fam: 'coord', name: 'Caminos de colores', themed: false,
   gen({ lv }) {
-    const n = tier(lv, [5, 6, 6, 6, 7, 7, 7, 8, 8, 8]);
-    const k = tier(lv, [4, 5, 5, 6, 6, 6, 7, 7, 8, 8]);
-    const path = hamiltonPath(n);
-    // Cortes en k tramos de longitud >= 3
-    const L = path.length;
-    for (let t = 0; t < 200; t++) {
-      const cuts = shuffle([...Array(L - 1).keys()].map((i) => i + 1)).slice(0, k - 1).sort((a, b) => a - b);
-      const bounds = [0, ...cuts, L];
-      let ok = true;
-      for (let i = 0; i < k; i++) if (bounds[i + 1] - bounds[i] < 3) { ok = false; break; }
-      if (!ok) continue;
-      const segs = Array.from({ length: k }, (_, i) => path.slice(bounds[i], bounds[i + 1]));
-      return { n, pairs: segs.map((sg) => [sg[0], sg[sg.length - 1]]), sol: segs, items: [] };
-    }
-    return null;
+    const { n, k, r } = peldano(lv, NIVELES), l = []; for (let i = 0; i < 11; i++) { const x = reparte(n, k); if (x) l.push(x); }
+    if (!l.length) return null;
+    l.sort((a, b) => rodeo(a, n) - rodeo(b, n)); const sol = l[Math.round((l.length - 1) * r / 100)];
+    shuffle(sol).forEach((sg, i) => { sol[i] = sg; });
+    return { n, pairs: sol.map((sg) => [sg[0], sg[sg.length - 1]]), sol, items: [] };
   },
   mount(el, s, done) {
     const { n } = s;

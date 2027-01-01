@@ -2,7 +2,7 @@
 // Trabaja con mapas de bits: para cada longitud, uno por posición y letra («las de cinco letras con una A en la tercera»).
 // Coloca siempre en el hueco al que le quedan menos palabras posibles y, tras cada una, descarta en los demás las que ya no caben.
 import { REJILLAS } from './crucigrama-rejillas.js';
-import { pick } from '../util.js';
+import { pick, shuffle } from '../util.js';
 
 // lista: [[palabra, peso]…]. Las de más peso se prueban antes
 export function banco(lista) {
@@ -108,8 +108,11 @@ export function rellena(filas, B, { intentos = 120, fijas = {} } = {}) {
 
 // Una rejilla de las del nivel, a veces del revés: así de cada una salen cuatro. Siempre más ancha que alta, porque en el móvil
 // lo que falta es altura; las cuadradas pueden salir también tumbadas
-export function rejilla(lv) {
-  let f = pick(REJILLAS[Math.max(1, Math.min(10, lv)) - 1]).split('/');
+// t: cuántas letras se quieren en el cuadro; sale una de las que más se acercan. mas: entre cuántas se elige
+const TODAS = [...new Set(REJILLAS.flat())].map((x) => ({ x, n: x.replace(/[#/]/g, '').length }));
+const cerca = (t, mas) => shuffle(TODAS).sort((a, b) => Math.abs(a.n - t) - Math.abs(b.n - t)).slice(0, mas);
+export function rejilla(t, mas = 6) {
+  let f = pick(cerca(t, mas)).x.split('/');
   if (f.length > f[0].length || (f.length === f[0].length && Math.random() < 0.5)) f = [...f[0]].map((_, c) => f.map((r) => r[c]).join(''));
   if (Math.random() < 0.5) f = f.map((r) => [...r].reverse().join(''));
   if (Math.random() < 0.5) f = f.slice().reverse();

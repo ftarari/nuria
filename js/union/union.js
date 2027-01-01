@@ -65,7 +65,7 @@ function aplica(data) {
 }
 
 // Lo que se ha hecho en total: al unirse, en lo que no puede haber dos (el pueblo abierto, los colores) manda quien tenga más
-const peso = (d) => [d.pueblo, ...(d.pueblos || [])].reduce((a, t) => a + (t ? (t.total || 0) + (t.objs || []).length : 0), 0) + Object.values(d.days || {}).reduce((a, x) => a + 5 * (x.n || 0), 0);
+const peso = (d) => [d.pueblo, ...(d.pueblos || [])].reduce((a, t) => a + (t ? (t.total || 0) + (t.objs || []).length : 0), 0) + [...Object.values(d.days || {}), ...Object.values(d.dias || {})].reduce((a, x) => a + 5 * (x.n || 0), 0);
 // «Guadalcanal (tableta)»: el pueblo que se guarda aparte lleva el nombre del aparato de donde viene
 const LARGO = 24; // el de los nombres de los pueblos (pueblo-datos.js)
 const nombra = (otro) => (t, usados, mio) => { const de = mio ? queAparato() : otro; for (let i = 1; ; i++) { const fin = ` (${de.toLowerCase()}${i > 1 ? ' ' + i : ''})`, n = String(t.name || 'Pueblo').slice(0, LARGO - fin.length).trim() + fin; if (!usados.includes(n)) return n; } };

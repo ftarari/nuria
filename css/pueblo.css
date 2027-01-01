@@ -286,7 +286,6 @@ button.pv-coins{font:inherit;cursor:pointer}
 .monlink>svg{width:17px;height:17px;flex:none}
 .monlink>svg:last-child{width:13px;height:13px;margin-left:-2px}
 @media (max-width:345px){.monlink>svg{display:none}}
-@media (max-height:680px){.ts3 .fs-que span{display:none}}
 
 /* los dos modos, arriba y siempre a la vista: qué hace tocar el pueblo */
 .pv-modos{position:absolute;left:12px;top:calc(76px + var(--safe-t));z-index:1;display:flex;gap:3px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:var(--shadow)}

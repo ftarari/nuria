@@ -5,19 +5,23 @@ import { h, tap, toast, fit, openSheet, hideSheet, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar } from '../botones.js';
 import { esc, pick, shuffle } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
+import { aMedias } from '../medias.js';
 import { plain } from '../content.js';
 import { deal, pop, wave, burst } from '../anim.js';
 import { keyboard } from './palabras.js';
 import { bank } from './vocab.js';
-import { THEMES, get, set, del } from '../store.js';
+import { THEMES, set, del } from '../store.js';
 import { BANCO } from './crucigrama-banco.js';
 import { TEMAS } from './crucigrama-temas.js';
 import { banco, huecos, rellena, rejilla } from './crucigrama-motor.js';
 
 const UP = (w) => w.toUpperCase();
 const flecha = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"/></svg>`;
-// Parte de las definiciones que salen rebuscadas en cada nivel
-const PICARDIA = [0, 0, 0.1, 0.25, 0.4, 0.5, 0.65, 0.8, 0.9, 1];
+// t: letras del cuadro · d: de cada cien definiciones, cuántas son rebuscadas · p: letras que están ya puestas al empezar
+export const NIVELES = escalera({ t: 21, d: 0, p: 2 }, `
+  p- p- t=23 t=24 t=26,d=5      t=37,p=9 p-3 p-2 t=42 p-2         t=45 p- t=47,d=15 p- t=50,d=20    d=25 t=51 d=30 t=52 d=35         t=54 d=40 t=57 d=45 t=60
+  d=50 t=62 d=55 t=64 d=60      t=67 d=65 t=70 d=70 d=75          t=71 d=80 t=72 d=85 t=74          t=76 d=90 t=77 d=95 t=80         t=83 d=100 t=86 t=88`);
 
 let corrientes = null;
 export function delBanco() {
@@ -48,10 +52,10 @@ const FAMILIA = {};
 const gemelas = (a, b) => (FAMILIA[a] && FAMILIA[a] === FAMILIA[b]) || (a.length > 3 && ((a.length === b.length && a.length > 4 && a.slice(0, -1) === b.slice(0, -1)) || (b.length <= a.length && [b + 's', b + 'es'].includes(a))));
 
 function gen({ lv, theme, C, recent, mode, pinned }) {
-  // Uno a medias se sigue donde se dejó, salvo que ahora se pida otra temática u otro nivel
-  const g = mode === 'game' ? get('crucigrama', null) : null;
-  if (g && g.lv === lv && (!pinned || g.theme === pinned)) return { ...g.s, sigue: g, tema: g.theme, lv, guarda: true };
-  const tam = mode === 'mission' ? Math.min(lv, 2) : lv; // en la misión, un cuadro pequeño
+  // Uno a medias se sigue donde se dejó, salvo que ahora se pida otra temática
+  const g = mode === 'game' ? aMedias('crucigrama') : null;
+  if (g && (!pinned || g.theme === pinned)) return { ...g.s, sigue: g, tema: g.theme, lv: g.lv, viejo: g.viejo, guarda: true };
+  const E = peldano(lv, NIVELES);
   const mio = delBanco(), tema = deTema(C, theme);
   // Del tema elegido son las que tienen una definición suya; algo menos, las del banco que el diccionario relaciona con él
   const suyas = new Set(theme ? tema.keys() : []), cerca = new Set(theme ? C.related(theme).map((o) => plain(o.w)) : []);
@@ -69,7 +73,7 @@ function gen({ lv, theme, C, recent, mode, pinned }) {
     const pasado = performance.now() - t0;
     if (mejor && (!theme || pasado > 200)) break;
     if (pasado > 4000) break;
-    const f = rejilla(pasado > 2500 ? tam + 1 : tam);
+    const f = rejilla(E.t, pasado > 2500 ? 16 : pasado > 1200 ? 10 : 6);
     // Cuantas más palabras del tema se fijan de antemano, menos veces sale: se prueba desde cuatro hasta ninguna
     const s = rellena(f, B, { fijas: theme ? siembra(f, [...suyas], recent, pasado > 900 ? k % 2 : MAXTEMA - k % (MAXTEMA + 1)) : {} });
     const n = s ? nota(s.palabras) : -1;
@@ -90,9 +94,10 @@ function gen({ lv, theme, C, recent, mode, pinned }) {
   const defs = (w) => {
     const m = mio.get(w), t = tema.get(w), de = theme && t ? THEMES[theme].short : '';
     if (t && (theme || !m)) return { shown: t.shown, de, d: pick(t.d) };
-    return { shown: m.shown, d: pick(m.dura.length && Math.random() < PICARDIA[lv - 1] ? m.dura : m.facil) };
+    return { shown: m.shown, d: pick(m.dura.length && Math.random() < E.d / 100 ? m.dura : m.facil) };
   };
-  return { ...montar(mejor.filas, defs), tema: theme, lv, guarda: mode === 'game' };
+    const s = montar(mejor.filas, defs), casillas = [...mejor.filas.join('')].flatMap((c, i) => (c === '#' ? [] : [i]));
+  return { ...s, dadas: shuffle(casillas).slice(0, E.p), tema: theme, lv, guarda: mode === 'game' };
 }
 // Hasta n palabras del tema en los huecos más largos, aunque se crucen, si coinciden en la letra
 function siembra(filas, palabras, recent, n) {
@@ -134,8 +139,9 @@ function mount(el, s, done) {
   const words = s.placed.map((p, i) => ({ ...p, i, cells: [...p.w].map((ch, j) => { const id = (p.r + (p.dir === 'v' ? j : 0)) * W + p.c + (p.dir === 'h' ? j : 0); sol[id] = ch; return id; }) }));
   const order = ['h', 'v'].flatMap((dir) => words.filter((w) => w.dir === dir).sort((a, b) => a.n - b.n));
   let sel = order[0], pos = 0, ended = false, hints = 0, checks = 0;
+  for (const id of s.dadas || []) { val[id] = sol[id]; fixed[id] = true; }
   if (s.sigue) { Object.assign(val, s.sigue.val); Object.assign(fixed, s.sigue.fixed); hints = s.sigue.hints; checks = s.sigue.checks; }
-  const guarda = () => { if (s.guarda && !ended) set('crucigrama', { lv: s.lv, theme: s.tema, s: { H, W, placed: s.placed, items: s.items }, val, fixed, hints, checks }); };
+  const guarda = () => { if (s.guarda && !ended) set('crucigrama', { lv: s.lv, v: s.viejo ? 1 : 2, theme: s.tema, s: { H, W, placed: s.placed, items: s.items }, val, fixed, hints, checks }); };
 
   const grid = h('div', { class: 'cw', style: { gridTemplateColumns: `repeat(${W},1fr)`, '--w': W } });
   for (let id = 0; id < H * W; id++) {
@@ -263,4 +269,4 @@ function mount(el, s, done) {
   draw(); deal(Object.values(cellEl), { from: 'crece', step: 6 });
 }
 
-export default [{ id: 'crucigrama', fam: 'lang', name: 'Crucigrama', themed: 'elegida', long: true, guarda: true, gen, mount }];
+export default [{ id: 'crucigrama', fam: 'lang', name: 'Crucigrama', themed: 'elegida', long: true, guarda: true, cabe: 6, gen, mount }];

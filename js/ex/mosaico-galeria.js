@@ -3,14 +3,19 @@
 // Se guardan en «mosaicos»: { 'f:betis:3': 1 } es que en los fáciles se ha resuelto el dibujo betis:3
 import { h, tap, openSheet, hideSheet } from '../ui.js';
 import { get, set } from '../store.js';
+import { escalera, peldano } from '../niveles.js';
 import { motivoSvg } from '../motivos.js';
 import { dibujo, hayDibujos } from './mosaico-banco.js';
 import { numeros } from './mosaico-lineas.js';
 
-const LADOS = [8, 8, 9, 10, 10, 11, 12, 13, 14, 15]; // casillas de lado en cada nivel
-export const ladoMos = (lv) => LADOS[Math.min(9, Math.max(0, Math.round(lv) - 1))];
-const nivelDe = (n) => LADOS.lastIndexOf(n) + 1;
-// Clave, nombre, uno solo y tamaños. Los fáciles son los mismos que en el resto de la app: hasta el nivel 5 (esFacil, en js/util.js)
+// n: casillas de lado · q: de los dibujos de ese tamaño, puestos de más a menos fácil, por dónde se busca (0, los primeros; 100, los últimos)
+export const NIVELES = escalera({ n: 8, q: 0 }, `
+  q+12 q+12 q+12 q+12 q+12         q+12 q+12 q+16 n=9,q=0 q+20          q+20 q+20 q+20 q+20 n=10,q=0         q+14 q+14 q+14 q+14 q+14     q+14 q+16 n=11,q=0 q+20 q+20
+  q+20 q+20 q+20 n=12,q=0 q+20     q+20 q+20 q+20 q+20 n=13,q=0         q+25 q+25 q+25 q+25 n=14,q=0         q+25 q+25 q+25 q+25 n=15,q=0 q+25 q+25 q+25 q+25`);
+export const ladoMos = (lv) => peldano(lv, NIVELES).n;
+// El nivel que le toca a un dibujo elegido en la galería, para sus monedas: el de en medio de los de su tamaño
+const nivelDe = (n) => { const l = NIVELES.flatMap((e, i) => (e.n === n ? [i + 1] : [])); return l[Math.floor(l.length / 2)]; };
+// Clave, nombre, uno solo y tamaños. Los fáciles son los mismos que en el resto de la app: hasta el nivel 25 (esFacil, en js/util.js)
 const GRUPOS = [['f', 'Fáciles', 'fácil', [8, 9, 10]], ['m', 'Medios', 'medio', [11, 12]], ['d', 'Difíciles', 'difícil', [13, 14, 15]]];
 const grupoDe = (n) => GRUPOS.findIndex((g) => g[3].includes(n));
 export const dificultad = (lv) => GRUPOS[grupoDe(ladoMos(lv))][2];

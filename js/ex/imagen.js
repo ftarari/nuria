@@ -2,7 +2,8 @@
 import { h, tap, bgImage, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar, setLab } from '../botones.js';
-import { pick, sample, tier, clamp } from '../util.js';
+import { pick, sample, clamp } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import diferencias from './diferencias.js';
 import colorear from './colorear.js';
 import { still, wave, wiggle, burst } from '../anim.js';
@@ -14,18 +15,21 @@ const pickImg = (C, theme, recent, n = 3) => { if (elegida()) return [C.byId(ele
 // ======================================================================
 // Cuadro deslizante
 // ======================================================================
+// n: piezas por lado · m: movimientos con los que se ha desordenado · u: piezas que llevan su número
+export const NIV_DESLIZANTE = escalera({ n: 3, m: 12, u: 8 }, `
+  m+2 u-2 m+2 u-2 m+2             u-2 m+2 u-2 m+2 m+2          m+2 m+2 m+2 m+2 m+2           m+2 m+2 m+2 m+2 m+4            m+4 m+4 n=4,m=24,u=15 m+4 u-3
+  m+4 u-3 m+4 u-3 m+4             u-3 m+4 u-3 m+4 m+4          m+4 m+4 m+4 m+4 m+4           m+4 m+4 m+4 m+4 m+4            m+5 m+5 m+5 m+5`);
 const deslizante = {
-  id: 'deslizante', fam: 'coord', name: 'Cuadro deslizante', themed: true, needsImages: true, mio: 1,
-  gen({ lv, theme, C, recent, mode }) {
+  id: 'deslizante', fam: 'coord', name: 'Cuadro deslizante', themed: true, needsImages: true, mio: 1, cabe: 23,
+  gen({ lv, theme, C, recent }) {
     const its = pickImg(C, theme, recent, 1);
     if (!its.length) return null;
-    const n = lv >= 6 && mode !== 'mission' ? 4 : 3;
-    const m = tier(lv, [14, 18, 24, 30, 40, 40, 50, 60, 80, 100]);
+    const { n, m, u } = peldano(lv, NIV_DESLIZANTE);
     const N = n * n;
     let st = [...Array(N).keys()], empty = N - 1, last = -1;
     const nb = (p) => { const r = Math.floor(p / n), c = p % n; return [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < n && b < n).map(([a, b]) => a * n + b); };
     for (let i = 0; i < m || st.every((v, k) => v === k); i++) { const q = pick(nb(empty).filter((x) => x !== last)); [st[empty], st[q]] = [st[q], st[empty]]; last = empty; empty = q; }
-    return { id: its[0].id, n, state: st, m, nums: lv <= 1, items: [its[0].id] };
+    return { id: its[0].id, n, state: st, m, nums: sample([...Array(N - 1).keys()], u), items: [its[0].id] };
   },
   mount(el, s, done, { C }) {
     const it = C.byId(s.id);
@@ -38,7 +42,7 @@ const deslizante = {
     const N = n * n;
     const tiles = [];
     for (let v = 0; v < N - 1; v++) {
-      const t = h('button', { class: 'stile', type: 'button', style: { width: 100 / n + '%', height: 100 / n + '%', backgroundSize: `${n * 100}% ${n * 100}%`, backgroundPosition: `${((v % n) / (n - 1)) * 100}% ${(Math.floor(v / n) / (n - 1)) * 100}%` } }, s.nums ? h('i', {}, String(v + 1)) : null);
+      const t = h('button', { class: 'stile', type: 'button', style: { width: 100 / n + '%', height: 100 / n + '%', backgroundSize: `${n * 100}% ${n * 100}%`, backgroundPosition: `${((v % n) / (n - 1)) * 100}% ${(Math.floor(v / n) / (n - 1)) * 100}%` } }, s.nums.includes(v) ? h('i', {}, String(v + 1)) : null);
       bgImage(t, it);
       t.style.backgroundSize = `${n * 100}% ${n * 100}%`;
       tap(t, () => move(v), 60);
@@ -65,7 +69,7 @@ const deslizante = {
     probe.onload = () => { const ar = clamp(probe.naturalWidth / probe.naturalHeight, 0.7, 1.4); board.style.aspectRatio = String(ar); fbox.style.setProperty('--ar', String(ar)); };
     probe.src = it.img;
     const peekBtn = gbtn('Ver el cuadro', () => { peek.classList.toggle('on'); setLab(peekBtn, peek.classList.contains('on') ? 'Ocultar el cuadro' : 'Ver el cuadro'); }, 'ghost', 'ver');
-    el.append(fbox, gbar(peekBtn, terminar(() => { if (ended) return; ended = true; const ok = st.filter((x, k) => x === k).length; done({ score: 0.5 * ok / N, text: 'Así era el cuadro.', item: it }); })));
+    el.append(fbox, gbar(peekBtn, terminar(() => { if (ended) return; ended = true; const ok = st.filter((x, k) => x === k).length; done({ score: 0.55 * ok / N, text: 'Así era el cuadro.', item: it }); })));
     scatter();
   },
 };

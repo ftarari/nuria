@@ -4,6 +4,7 @@ import { h, tap, rules, toast, fit, adapta } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { mtool, setLab, borrar, terminar } from '../botones.js';
 import { shuffle, clamp, listaY } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import { drawWords, THEME_WORD } from './vocab.js';
 import { get, set } from '../store.js';
 import { still, flyIn, pop, wave, burst, floatText, countUp, touch as tick } from '../anim.js';
@@ -19,26 +20,16 @@ export const ALPHA = 'abcdefghijklmnñopqrstuvwxyz'.split('');
 export const TWO = new Set('ah al as ay da de di do ea eh el en es fa fe ha he id ir ja la le lo me mi mu ni no oh os re se si so ta te ti tu uf un va ve vi ya yo'.split(' '));
 export const TWOPRE = new Set([...TWO, ...[...TWO].map((w) => w[0])]);
 
-// Qué cambia con el nivel (del 1 al 10): lado del tablero, turnos, comodines en la bolsa, pistas y meta de puntos.
-// La meta va por jugada (goal × turnos) para que también valga en la misión, que es más corta.
-// Medida con partidas simuladas: con palabras corrientes salen unos 15 puntos por jugada, y 20 buscando bien, en cualquier nivel.
+// n: lado del tablero · t: turnos · b: comodines en la bolsa · h: pistas (9: sin límite) · m: meta de puntos por jugada, para que también valga en
+// la misión, que es más corta.
+// La meta está medida con partidas simuladas: con palabras corrientes salen unos 15 puntos por jugada, y 20 buscando bien, en cualquier nivel.
 // Por eso no puede subir mucho más. Si cambian los valores de las letras hay que volver a medirla.
-const LEVELS = [
-  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 9.5 },
-  { n: 9, turns: 8, blanks: 3, hints: Infinity, goal: 11 },
-  { n: 9, turns: 8, blanks: 2, hints: Infinity, goal: 12.5 },
-  { n: 11, turns: 10, blanks: 2, hints: 5, goal: 14 },
-  { n: 11, turns: 10, blanks: 2, hints: 4, goal: 15.5 },
-  { n: 11, turns: 10, blanks: 2, hints: 3, goal: 17 },
-  { n: 11, turns: 10, blanks: 1, hints: 3, goal: 18.5 },
-  { n: 13, turns: 12, blanks: 1, hints: 2, goal: 19 },
-  { n: 13, turns: 12, blanks: 1, hints: 1, goal: 20.5 },
-  { n: 13, turns: 12, blanks: 0, hints: 1, goal: 21.5 },
-];
+const LEVELS = escalera({ n: 9, t: 8, b: 3, h: 9, m: 9.5 }, `
+  m+.3 m+.3 m+.3 m+.3 m+.3       m+.3 m+.3 m+.3 m+.3 b-,m+.3     m+.5 h=7 m+.5 h=5 n=11,t=10,m+.5     m+.4 m+.4 m+.4 h- m+.3     m+.5 m+.5 m+.3 h- m+.2
+  m+.5 m+.5 m+.3 b- m+.2         m+.2 m+.2 h- m+.1 n=13,t=12     m+.4 m+.4 m+.4 h- m+.3                m+.3 m+.3 b- m+.2 m+.2     h- m+.3 m+.3 m+.3`);
 export function levelOf(lv, mission = false) {
-  const L = LEVELS[clamp(Math.round(lv), 1, 10) - 1];
-  const turns = mission ? 6 : L.turns;
-  return { mission, n: mission ? Math.min(11, L.n) : L.n, turns, blanks: L.blanks, hints: L.hints, goal: Math.round(L.goal * turns / 5) * 5 };
+  const L = peldano(lv, LEVELS), turns = mission ? 6 : L.t;
+  return { mission, n: mission ? Math.min(11, L.n) : L.n, turns, blanks: L.b, hints: L.h > 8 ? Infinity : L.h, goal: Math.round(L.m * turns) };
 }
 
 // Casillas de premio de cada tablero: diseño propio, simétrico. Cada par [fila, columna] se repite en los cuatro lados
@@ -201,9 +192,9 @@ const tablero = {
     let sel = -1, swapMode = false, swapSel = new Set();
     let turn = 0, total = 0, hints = 0, ended = false, last = null, best = null;
     const lastCells = new Set();
-    // Récord de este nivel: con otro tamaño y otros turnos no se podría comparar. En la misión no se apunta
-    const recKey = s.theme ? `${lv}-${s.theme}` : String(lv); // un récord por nivel, y aparte con cada temática
-    const rec = s.mission ? 0 : (get('best', {}).tableroLv || {})[recKey] || 0;
+    // Récord de este tamaño de tablero: con otros turnos no se podría comparar. En la misión no se apunta
+    const recKey = s.theme ? `${s.n}-${s.theme}` : String(s.n); // y aparte con cada temática
+    const rec = s.mission ? 0 : (get('marcas', {}).tablero || {})[recKey] || 0;
 
     // Interfaz
     const stTurn = h('b'), stPts = h('b'), stGoal = h('div', { class: 'mgoal' }, h('span', {}, 'Puntos'), stPts, h('span', {}, `de ${s.goal}`));
@@ -463,14 +454,14 @@ const tablero = {
       recall();
       render();
       const score = clamp(total / s.goal - hints * 0.03, 0.25, 1);
-      const b = get('best', {});
+      const b = get('marcas', {});
       const isRec = !s.mission && total > rec;
-      if (isRec) { b.tableroLv = { ...b.tableroLv, [recKey]: total }; b.tablero = Math.max(b.tablero || 0, total); set('best', b); }
+      if (isRec) set('marcas', { ...b, tablero: { ...b.tablero, [recKey]: total } });
       const played = Math.min(turn, s.turns);
       const parts = [`${total} ${total === 1 ? 'punto' : 'puntos'} en ${played} ${played === 1 ? 'turno' : 'turnos'}${total >= s.goal ? `, y la meta eran ${s.goal}. ¡Conseguida!` : `; la meta eran ${s.goal}.`}`];
       if (best) parts.push(`Tu mejor jugada: ${UP(best.w)}, ${best.pts} puntos.`);
-      if (isRec && rec) parts.push(`¡Nuevo récord en el nivel ${lv}!`);
-      else if (rec && !isRec) parts.push(`Tu récord en el nivel ${lv} sigue en ${rec}.`);
+      if (isRec && rec) parts.push(`¡Nuevo récord en el tablero de ${s.n} × ${s.n}!`);
+      else if (rec && !isRec) parts.push(`Tu récord en el tablero de ${s.n} × ${s.n} sigue en ${rec}.`);
       setTimeout(() => done({ score, text: parts.join(' ') }), natural ? 900 : 400);
     }
     render();

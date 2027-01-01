@@ -166,30 +166,40 @@ html.rm .sol-cuenta.va{opacity:.9}
 .sol-dentro{padding:0 0 6px}.sol-dentro .lhead{margin:8px 16px 2px}
 .sol-dentro .list{margin:0;border:0;border-radius:0;box-shadow:none;background:transparent}
 @media (min-width:900px){.sol-dentro .list:has(>:nth-child(2)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.sol-dentro .list>:nth-child(2){border-top:0}}
-.sol-elige .ex{min-height:3em;margin:12px 0}
-.sol-selec{display:grid;grid-template-columns:58px 1fr 58px;align-items:center;gap:12px;margin-top:14px;text-align:center}
-.sol-selec .btn{min-height:58px;padding:0;font-size:1.7rem}.sol-selec b{font-size:1.24rem}
-.sol-niv{display:flex;justify-content:center;gap:5px;margin-top:8px}.sol-niv i{width:16px;height:7px;border-radius:4px;background:var(--line2)}.sol-niv i.on{background:var(--fill)}
-/* A la medida de las lecciones hechas, o por delante (js/solfeo/medida.js): la etiqueta y el aviso */
-.sol-niv i.mas{background:transparent;box-shadow:inset 0 0 0 1.5px var(--gold-fill)}.sol-niv i.mas.on{background:var(--gold-fill)}
+/* Lo que pide más lecciones de las que se dominan (js/solfeo/medida.js): la etiqueta y el aviso */
 .sol-tit{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px}
 .sol-mar{display:inline-flex;align-items:center;gap:4px;padding:3px 8px 3px 6px;border-radius:999px;background:var(--gold-soft);color:var(--gold-ink);font-size:.76rem;font-weight:750;line-height:1.2;white-space:nowrap}
-.sol-mar.ok{background:var(--ok-soft);color:var(--ok-ink)}
 .sol-mar i,.sol-med>i{flex:none;display:block;line-height:0}.sol-mar svg{width:13px;height:13px}
 .sol-med{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:start;padding:10px 14px;border-radius:14px;background:var(--gold-soft);text-align:left;font-size:.94rem;line-height:1.36}
 .sol-med p{margin:0}.sol-med b{color:var(--gold-ink)}.sol-med>i{color:var(--gold-ink);margin-top:1px}.sol-med>i svg{width:20px;height:20px}
-.sol-med.ok{background:var(--ok-soft)}.sol-med.ok b,.sol-med.ok>i{color:var(--ok-ink)}
 .sol-med .sol-enlace{grid-column:2;width:auto;min-height:40px;margin:0 0 -6px;padding:0;text-align:left;font-size:.94rem}
-.sol-elige .sol-medc{min-height:7.4em;margin-bottom:12px}
 .sheet .sol-medc,.gamestart .sol-medc{margin:8px 0 12px}
 .gcard .sol-mar{position:absolute;z-index:1;left:8px;bottom:-9px;padding:3px 7px 3px 5px;font-size:min(.74rem,3.3vw,13px);line-height:1;font-weight:800;box-shadow:0 0 0 1.5px var(--paper)}
-@media (max-width:384px){.gcard .sol-mar.ok{padding-left:7px}.gcard .sol-mar.ok i{display:none}.gcard:has(.sol-mar) .gplus{font-size:min(.74rem,3.3vw,13px)}}
-@media (max-height:680px){.sol-elige .ex{min-height:2.7em;margin:8px 0}.sol-elige .sol-medc{min-height:6.6em;margin:6px 0 10px}.ts3 .sol-elige>.at-con{display:none}.ts3 .sol-elige .ex{min-height:0}.ts3 .sol-elige .sol-enlace{min-height:34px;margin-bottom:-4px}.ts3 .sol-elige .sol-selec{margin-top:6px}.ts3 .sol-elige .btn.mt{margin-top:8px}}
+@media (max-width:384px){.gcard:has(.sol-mar) .gplus{font-size:min(.74rem,3.3vw,13px)}}
 .sol-ley{align-self:center;margin:0;padding:2px 4px;color:var(--muted);font-size:.86rem;line-height:1.34}.sol-ley b{color:var(--ok-ink)}
-/* Los niveles que piden lecciones sin hacer, donde se elige y en la partida */
-.lvb.mas{position:relative}.lvb.mas::after{content:"";position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--gold-fill)}
-.lvb.mas[aria-pressed=true]::after{box-shadow:0 0 0 1.5px #fff}
-.chip.lvchip.mas{background:var(--gold-soft);color:var(--gold-ink)}
+
+/* Lo que toca, lo que se domina y lo que aún está cerrado */
+.sol-aparte{margin:12px 0 0}
+.sol-lec.no .sol-num{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2)}.sol-lec.no :is(b,small){color:var(--muted)}.sol-lec .chev.can{color:var(--faint)}.sol-lec .chev.can svg{width:19px;height:19px}
+.sol-lec.rep .sol-num svg{width:18px;height:18px}.sol-lec.rep:not(.ok,.sig,.no) .sol-num,.sol-lec.rep.no .sol-num{color:var(--gold-ink)}
+.sol-etapa.cerrada .sol-num{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--muted)}
+/* Ejercicios que cuentan: arriba, uno por cada uno; los que no han salido, en dorado */
+.sol-pasos.ex{gap:3px}.sol-pasos.ex i.on{background:var(--ok)}.sol-pasos.ex i.on.no{background:var(--gold-fill)}
+.sol-queda{margin:6px 0 0;text-align:center;color:var(--muted);font-size:.93rem;font-weight:600}
+.sol-atajo{color:var(--muted);font-weight:650;font-size:.96rem;min-height:44px}.sol-paso.justo .sol-atajo{min-height:38px;margin-top:0}
+.sol-paso.justo .sol-fin{padding:8px 0 0}.sol-paso.justo .sol-sello{width:50px;height:50px}.sol-paso.justo .sol-sello svg{width:28px;height:28px}.sol-paso.justo .sol-fin .sol-x{margin:0 0 5px}
+.sol-fin.casi .sol-sello{background:var(--gold-soft);color:var(--gold-ink);box-shadow:none}.sol-fin .sol-x{max-width:30em;margin:2px 0 8px}
+
+/* Cómo vas (js/solfeo/progreso.js) */
+.sol-k{grid-template-columns:repeat(2,minmax(0,1fr))}@media (min-width:640px){.sol-k{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card>.note{margin:4px 0 0}
+.sol-int{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.sol-int li{display:grid;grid-template-columns:4.4em 1fr 3.4em;align-items:center;gap:10px;font-size:.93rem}.sol-int span:first-child{color:var(--muted)}.sol-int b{text-align:right;font-variant-numeric:tabular-nums}
+.pg-tab.sol-h{grid-template-columns:auto minmax(36px,1fr) auto auto}
+.sol-pl>summary{display:flex;align-items:center;gap:11px;min-height:62px;padding:8px 10px 8px 14px;cursor:pointer;list-style:none}.sol-pl>summary::-webkit-details-marker{display:none}.sol-pl .chev{color:var(--faint);transition:transform .2s}.sol-pl .chev svg{width:20px;height:20px;display:block}.sol-pl[open]>summary .chev{transform:rotate(90deg)}
+.list>.sol-pl+.sol-pl,.list>.pg-row+.sol-pl{border-top:1px solid var(--line)}
+.sol-pl-d{padding:0 14px 14px}.sol-pl-d>.note{margin:0 0 10px}.sol-pl-d h4{margin:14px 0 8px;font-size:.96rem}.sol-pl-d>.pg-row{margin:0 -14px;width:calc(100% + 28px);border-top:1px solid var(--line)}
+.sol-sub{margin:0 8px 6px;color:var(--gold-ink);font-weight:700;font-size:.93rem}
+.sol-pl-d>h4{margin-top:20px}.sol-tras{width:100%;max-width:26em;margin-top:6px}.sol-tras:empty{display:none}.sol-tras .nv-espera{margin:8px 0 0;color:var(--muted);line-height:1.4}
 
 /* Atril */
 .view.atril .wrap{max-width:1100px;padding-inline:0;padding-top:0}

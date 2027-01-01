@@ -6,12 +6,13 @@
 import { h, tap, toast, sinToast, fit, rules, openSheet, hideSheet } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, borrar, terminar, dudosas, BI } from '../botones.js';
-import { pick, shuffle, esFacil } from '../util.js';
+import { pick, esFacil } from '../util.js';
 import { settings, saveSettings } from '../store.js';
 import { motivo } from '../motivos.js';
 import { dibujo, hayDibujos } from './mosaico-banco.js';
 import { clueOf, lineOf, mira, hechos, numeros } from './mosaico-lineas.js';
-import { ladoMos, resuelto, apunta } from './mosaico-galeria.js';
+import { NIVELES, resuelto, apunta } from './mosaico-galeria.js';
+import { peldano } from '../niveles.js';
 import { deal, pop, wave, burst, touch, wiggle } from '../anim.js';
 
 const TINTAS = ['#1F4E8C', '#0B6B45', '#A8443A', '#6B3A63', '#1F3A68', '#8A5A2B']; // color de las casillas mientras se resuelve
@@ -26,16 +27,18 @@ const PISTAS = 15; // por dibujo
 // se llena de cruces; rojo: avisar de las líneas que ya no pueden cuadrar; obvias: empezar con las líneas evidentes puestas
 const gustos = () => ({ num: 'solos', cruces: true, rojo: true, obvias: false, ...(settings().mosaico || {}) });
 
+// Los dibujos de un tamaño, de más a menos fácil
+const listas = {}, porReto = (n) => listas[n] || (listas[n] = Array.from({ length: hayDibujos(n) }, (_, i) => dibujo(n, i)).map((d) => [numeros(d).reto, d]).sort((a, b) => a[0] - b[0]).map(([, d]) => d));
+
 export const nonograma = {
   id: 'nonograma', fam: 'razon', name: 'Mosaico escondido', themed: false, galeria: true,
   // pide: el dibujo elegido en la galería, { n, i }
   gen({ lv, recent, pide = null }) {
     const listo = (d) => ({ ...d, ...numeros(d), tenue: esFacil(lv), tinta: pick(TINTAS), items: ['mo:' + d.id] });
     if (pide) return { ...listo(dibujo(pide.n, pide.i)), elegido: true };
-    // Uno al azar: mejor de los que no han salido hace poco y, de esos, de los que aún no se han resuelto. Entre unos cuantos, en los
-    // niveles bajos el más sencillo y en los altos el que da más que pensar
-    const n = ladoMos(lv), l = shuffle([...Array(hayDibujos(n)).keys()]).map((i) => dibujo(n, i)), menos = (a, f) => { const b = a.filter(f); return b.length ? b : a; };
-    return menos(menos(l, (d) => !recent || !recent.has('mo:' + d.id)), (d) => !resuelto(n, d.id)).slice(0, lv >= 8 ? 5 : 3).map(listo).sort((a, b) => (lv >= 6 ? b.reto - a.reto : a.reto - b.reto))[0];
+    // Uno al azar de los de su tamaño y su dificultad: mejor de los que no han salido hace poco y, de esos, de los que aún no se han resuelto
+    const { n, q } = peldano(lv, NIVELES), l = porReto(n), k = Math.max(8, Math.round(l.length / 4)), de = Math.round((l.length - k) * q / 100), menos = (a, f) => { const b = a.filter(f); return b.length ? b : a; };
+    return listo(pick(menos(menos(l.slice(de, de + k), (d) => !recent || !recent.has('mo:' + d.id)), (d) => !resuelto(n, d.id))));
   },
   mount(el, s, done) {
     const { n } = s, nn = n * n, m = (n - 1) / 2, F = (p) => Math.floor(p / n), C = (p) => p % n;

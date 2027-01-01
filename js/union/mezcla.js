@@ -12,7 +12,8 @@
 // La regla es la misma en todo: lo que solo ha cambiado uno, vale como lo tiene él (también si ha borrado algo). Solo cuando han
 // cambiado los dos hay que juntar: lo que se cuenta (monedas, retos, partidas), se suma; los récords, el mejor; las listas, todo lo de
 // las dos; y lo que no se puede partir (lo construido en un pueblo, un personaje), se guarda dos veces.
-import { sanea } from '../parentesco.js'; // tampoco toca nada: datos y nada más
+import { sanea } from '../parentesco.js'; // tampoco tocan nada: datos y nada más
+import { nuevo } from '../niveles.js';
 
 const obj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 // Igual por dentro, sin mirar el orden de las claves ni lo que no está puesto
@@ -67,6 +68,7 @@ const tiempos = (b, m, s, suma) => claves(b, m, s, (x, y, z) => claves(x, y, z, 
   const { una } = cuenta(suma), mejor = q.b <= r.b ? q : r;
   return { ...mejor, n: una(p && p.n, q.n, r.n), s: una(p && p.s, q.s, r.s) };
 }));
+const mejores = (b, m, s) => claves(b, m, s, (p, q, r) => (obj(q) && obj(r) ? claves(p, q, r, mayor) : mayor(p, q, r))); // las marcas: la mejor de los dos
 const recientes = (m, s) => { const v = new Map(); for (const [id, t] of [...(m || []), ...(s || [])]) v.set(id + '|' + t, [id, t]); return [...v.values()].sort((a, z) => a[1] - z[1]).slice(-600); };
 // Listas sin repetidos: lo de aquí, más lo que ha añadido el otro, menos lo que ha quitado
 const lista = (b, m, s) => { const B = b || [], S = s || []; return [...(m || []).filter((x) => S.includes(x) || !B.includes(x)), ...S.filter((x) => !B.includes(x) && !(m || []).includes(x))]; };
@@ -77,12 +79,21 @@ function hoy(b, m, s) {
   if (m.date !== s.date) return m.date > s.date ? m : s;
   const va = (d) => (d.mission ? (d.mission.done ? 1000 : 0) + (d.mission.idx || 0) : 0), x = va(s) > va(m) ? s : m; // la misión que va más adelantada
   const B = b && b.date === m.date ? b : null;
-  return { ...x, top: Math.max(m.top || 0, s.top || 0), free: cuenta(true).una(B ? B.free || 0 : undefined, m.free || 0, s.free || 0) };
+  return { ...x, free: cuenta(true).una(B ? B.free || 0 : undefined, m.free || 0, s.free || 0) };
 }
+
+// ---------------- Los niveles ----------------
+// El nivel más alto de los dos, con las partidas de ambos en orden. Las rachas son las del que ha jugado el último
+const niveles = (b, m, s) => claves(b, m, s, (x, y, z) => {
+  if (!y || !z) return y || z;
+  const h = new Map(); for (const p of [...(y.h || []), ...(z.h || [])]) h.set(p.join(), p);
+  const l = [...h.values()].sort((a, c) => a[0] - c[0]).slice(-20), ult = (e) => ((e.h || []).at(-1) || [0])[0];
+  return { ...nuevo(), ...(ult(z) > ult(y) ? z : y), n: Math.max(y.n || 1, z.n || 1), h: l };
+});
 
 // ---------------- Logros, carretes, artículos, solfeo ----------------
 const logros = (b, m, s) => claves(b, m, s, (x, y, z, k) => {
-  if (k === 'nv' || k === 'rec') return claves(x, y, z, mayor);
+  if (/^(nv|rec)(50)?$/.test(k)) return claves(x, y, z, mayor);
   // los días en que cada juego ha dado monedas: los de los dos, sin contar dos veces los que ya estaban
   if (k === 'us') return claves(x, y, z, (p, q, r) => { const falta = (p || []).slice(), nuevos = (r || []).filter((d) => { const i = falta.indexOf(d); if (i < 0) return true; falta.splice(i, 1); return false; }); return [...(q || []), ...nuevos].sort().slice(-4); });
   return mia(x, y, z);
@@ -97,8 +108,16 @@ const articulos = (b, m, s) => claves(b, m, s, (x, y, z, k) => {
   if (k === 'hoy') return y && z ? (y.d >= z.d ? y : z) : y || z;
   return mia(x, y, z);
 });
-// lec: las lecciones hechas; prac: el nivel de cada práctica
-const solfeo = (b, m, s) => claves(b, m, s, (x, y, z, k) => (k === 'prac' ? claves(x, y, z, mayor) : k === 'lec' ? claves(x, y, z, (p, q, r) => (typeof q === 'number' && typeof r === 'number' ? Math.max(q, r) : obj(q) && obj(r) ? claves(p, q, r, mayor) : mia(p, q, r))) : mia(x, y, z)));
+// El curso y la práctica (solfeo/camino.js y cuenta.js). De lo que dice cómo se va ahora (el nivel de una clase, cuándo se vio una lección), lo
+// último; de los intentos, los de los dos
+const ultima = (e) => (obj(e) && Array.isArray(e.h) && e.h.length ? e.h[e.h.length - 1][0] : 0), DE_SOLFEO = {
+  v: mayor, lec: (b, m, s) => claves(b, m, s, mayor), vis: (b, m, s) => claves(b, m, s, mayor), reps: (b, m, s) => claves(b, m, s, mayor),
+  prac: (b, m, s) => claves(b, m, s, (x, y, z) => (!y || !z ? y || z : ultima(z) > ultima(y) ? z : y)),
+  rep: (b, m, s) => claves(b, m, s, (x, y, z) => (!y || !z ? y || z : z[0] > y[0] || (z[0] === y[0] && z[3] > y[3]) ? z : y)),
+  hab: (b, m, s) => claves(b, m, s, (x, y, z) => (!y || !z ? y || z : z[1] > y[1] ? z : y)),
+  his: (b, m, s) => { const ya = new Set(), l = []; for (const x of [...(m || []), ...(s || [])]) { const k = `${x[0]} ${x[1]}`; if (!ya.has(k)) { ya.add(k); l.push(x); } } return l.sort((x, y) => x[0] - y[0]).slice(-120); },
+};
+const solfeo = (b, m, s) => claves(b, m, s, (x, y, z, k) => (DE_SOLFEO[k] || mia)(x, y, z));
 
 // ---------------- Ajustes ----------------
 // De cada aparato: lo que depende de la pantalla, del altavoz o de lo que puede mover
@@ -241,7 +260,7 @@ function pueblos(b, m, s, { suma, llega, nombra, ids }) {
 export function parientes(m, s) {
   const ids = (x) => new Set([...(x.pueblo ? [x.pueblo] : []), ...(x.pueblos || []), ...((x.personajes && x.personajes.lista) || [])].map((t) => t && t.id).filter(Boolean)), a = ids(m), z = ids(s);
   if ([...a].some((id) => z.has(id))) return true;
-  return Object.keys(m.days || {}).some((k) => m.days[k].ms > 0 && s.days && s.days[k] && s.days[k].ms === m.days[k].ms && s.days[k].n === m.days[k].n);
+  return ['days', 'dias'].some((c) => Object.entries(m[c] || {}).some(([k, x]) => { const y = (s[c] || {})[k]; return x.ms > 0 && y && y.ms === x.ms && y.n === x.n; }));
 }
 
 // Los juegos que han abierto los vecinos (js/candados.js): los de uno y los de otro. Estrenado en uno, estrenado en todos
@@ -254,9 +273,9 @@ export function mezcla(base, mio, suyo, { nombra = (t) => t.name + ' 2', llega =
   const b = base || null, m = mio || {}, s = suyo || {}, suma = b ? true : !unidos && !parientes(m, s), data = {}; mismaCopia = !suma;
   const P = { ...VACIAS, ...pueblos(b, m, s, { suma, llega, nombra, ids }) };
   const F = {
-    settings: (x, y, z) => ajustes(x, y, z, llega), days: (x, y, z) => dias(x, y, z, suma), best: (x, y, z) => claves(x, y, z, (p, q, r) => (obj(q) && obj(r) ? claves(p, q, r, mayor) : mayor(p, q, r))),
+    settings: (x, y, z) => ajustes(x, y, z, llega), days: (x, y, z) => dias(x, y, z, suma), dias: (x, y, z) => dias(x, y, z, suma), best: mejores, marcas: mejores, niveles,
     recent: (x, y, z) => recientes(y, z), day: hoy, gameLv: (x, y, z) => claves(x, y, z, (p, q, r) => (!q || !r ? q || r : (q.level || 0) >= (r.level || 0) ? q : r)),
-    times: (x, y, z) => tiempos(x, y, z, suma), logros, articulos, clasicos: (x, y, z) => clasicos(x, y, z, suma), juntos, personajes, retales: (x, y, z) => retales(x, y, z, suma), armario: (x, y, z) => ({ ...z, ...y }), mosaicos: (x, y, z) => ({ ...z, ...y }), solfeo, abiertos,
+    times: (x, y, z) => tiempos(x, y, z, suma), tiempos: (x, y, z) => tiempos(x, y, z, suma), logros, articulos, clasicos: (x, y, z) => clasicos(x, y, z, suma), juntos, personajes, retales: (x, y, z) => retales(x, y, z, suma), armario: (x, y, z) => ({ ...z, ...y }), mosaicos: (x, y, z) => ({ ...z, ...y }), solfeo, abiertos,
   };
   for (const k of new Set([...Object.keys(m), ...Object.keys(s)])) {
     if (k === 'pueblo' || k === 'pueblos') continue;

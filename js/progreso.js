@@ -1,16 +1,19 @@
 // Pantallas de «Tu progreso»: resumen, juegos, tipos, temas e historia, y el detalle de cada uno.
-// Todo sale de lo que guarda store.js por días. Los días anteriores a la v2.8 no tienen algunos datos
-// (temática de cada juego, nivel más alto por juego, desde dónde se juega, partidas a medias): se dice desde cuándo cuentan.
+// Todo sale de lo que guarda store.js por días, que empezó de cero en la 13.0, con los cincuenta niveles. Por qué se está en un nivel lo
+// cuenta porque.js.
 import { sueltas, lasCanciones } from './mio.js';
 import { MIO } from './mio-pantalla.js';
 import { h, tap, ICON } from './ui.js';
-import { get, day, streak, settings, ahora, nivelJuego, THEMES, FAMS } from './store.js';
+import { get, streak, settings, ahora, nivelJuego, THEMES, FAMS } from './store.js';
+import { porque, tablaNiveles } from './porque.js';
+import { alcance } from './solfeo/alcance.js';
+import { musicaProgreso } from './solfeo/entrada.js';
 import { EXERCISES, exercise, opcionesDe } from './engine.js';
 import { dayKey, addDays, parseDay, fmtPct, clamp, MESES } from './util.js';
 import { fmtClock } from './reloj.js';
 
 const PERIODS = [['7', '7 días'], ['30', '30 días'], ['todo', 'Siempre']];
-const SORTS = [['uso', 'Más jugados'], ['nuevo', 'Últimos jugados'], ['acierto', 'Más acierto'], ['menos', 'Menos acierto'], ['nivel', 'Nivel más alto'], ['nombre', 'Por nombre']];
+const SORTS = [['uso', 'Más jugados'], ['nuevo', 'Últimos jugados'], ['acierto', 'Más acierto'], ['menos', 'Menos acierto'], ['nivel', 'Nivel más alto'], ['bajo', 'Nivel más bajo'], ['nombre', 'Por nombre']];
 const FAM_TONE = { lang: '', mem: 'night', razon: 'gold', coord: 'plum' };
 const FAM_SHORT = { lang: 'Lenguaje', mem: 'Memoria', razon: 'Razonamiento', coord: 'Coordinación' };
 const line = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -47,7 +50,7 @@ function sum(days, keys) {
     A.dur += D.dur || 0;
     for (const [id, v] of Object.entries(D.ex || {})) { put(A.ex, ahora(id), v, k); put(A, 'all', v, k); }
     for (const [id, v] of Object.entries(D.fam || {})) put(A.fam, id, v, k);
-    // Lo que no lleva temática es el resto (antes de la v2.8 no se apuntaba)
+    // Lo que no lleva temática es el resto
     const rest = { n: 0, s: 0, l: 0, t: 0, mx: 0 };
     for (const v of Object.values(D.ex || {})) { rest.n += v.n; rest.s += v.s; rest.l += v.l || 0; rest.t += v.t ?? v.ms ?? 0; }
     for (const [id, v] of Object.entries(D.th || {})) {
@@ -90,16 +93,10 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
   // Lo que se ha elegido en la pantalla se recuerda mientras la aplicación siga abierta
   let period = '30', sort = 'uso', only = 'todos', showIdle = false, listTop = 0;
 
-  const all = () => get('days', {});
+  const all = () => get('dias', {});
   const keysOf = (days, p = period) => { const ks = Object.keys(days).sort(); if (p === 'todo') return ks; const from = addDays(dayKey(), 1 - +p); return ks.filter((k) => k >= from); };
-  // Primer día con los datos nuevos, solo si antes ya se había jugado
-  function since(days, keys) {
-    const act = keys.filter((k) => days[k].n > 0);
-    if (!act.some((k) => days[k].v !== 2)) return '';
-    const first = Object.keys(days).sort().find((k) => days[k].v === 2);
-    return first && first !== dayKey() ? `el ${parseDay(first).getDate()} de ${MESES[parseDay(first).getMonth()]}` : 'hoy';
-  }
-  const sinceNote = (what, s) => (s ? h('p', { class: 'note pg-note' }, `${what} desde ${s}, cuando NurIA empezó a apuntarlo.`) : null);
+  // El nivel que se lleva en un juego; si tiene dos opciones, en la que va más alta
+  const nivelDe = (id) => Math.max(...[{ clave: id }, ...opcionesDe(id)].map((e) => nivelJuego(e.clave).n));
   const sec = (t) => h('h3', { class: 'section' }, t);
   const periodText = () => (period === 'todo' ? 'todavía' : `en los últimos ${period} días`);
   const periodSeg = (onChange) => { const s = seg(PERIODS, period, (v) => { period = v; onChange(); }); s.classList.add('pg-period'); return s; };
@@ -137,7 +134,7 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
 
   // ---------- Pantalla principal ----------
   function main() {
-    const days = all(), best = get('best', {}), today = dayKey(), st = streak();
+    const days = all(), best = get('best', {}), marcas = get('marcas', {}), today = dayKey(), st = streak();
     const w = layout({ bar: appbar({ title: 'Tu progreso', sub: 'Solo lo ves tú', back: () => go('inicio') }), tab: 'inicio', cls: 'fill progress' });
     const pages = [];
     const redraw = () => pages.forEach((f) => f());
@@ -146,9 +143,10 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
     pager(w, [
       ['Resumen', (p) => {
         const T = sum(days, Object.keys(days));
-        p.append(h('div', { class: 'kpis' }, kpi(st, st === 1 ? 'día seguido' : 'días seguidos'), kpi((days[today] || { n: 0 }).n, 'retos hoy'), kpi(Math.floor(day().level), 'nivel de hoy')));
+        p.append(h('div', { class: 'kpis' }, kpi(st, st === 1 ? 'día seguido' : 'días seguidos'), kpi((days[today] || { n: 0 }).n, 'retos hoy'), kpi((days[today] || {}).su || 0, (days[today] || {}).su === 1 ? 'nivel subido hoy' : 'niveles subidos hoy')));
         p.append(sec('Minutos de juego por día'), minutes(days, today));
-        p.append(sec('Desde el principio'), h('div', { class: 'kpis small' }, kpi(T.all.n.toLocaleString('es-ES'), T.all.n === 1 ? 'reto' : 'retos'), kpi(T.all.n ? fmtPct(acc(T.all)) : '—', 'de acierto'), kpi(fmtT(T.dur), 'de juego')));
+        p.append(sec('En total'), h('div', { class: 'kpis small' }, kpi(T.all.n.toLocaleString('es-ES'), T.all.n === 1 ? 'reto' : 'retos'), kpi(T.all.n ? fmtPct(acc(T.all)) : '—', 'de acierto'), kpi(fmtT(T.dur), 'de juego')));
+        if (Object.keys(get('days', {})).length) p.append(h('p', { class: 'note pg-note' }, 'Se cuenta desde que hay cincuenta niveles. Los días seguidos vienen de antes.'));
       }],
       ['Juegos', live((p, A, keys) => gamesPage(p, A, keys, redraw))],
       ['Tipos', live((p, A) => {
@@ -162,17 +160,18 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
         const rows = [...Object.entries(THEMES).filter(([k]) => k !== 'mio' || A.th.mio || sueltas().length + lasCanciones().length).map(([k, t]) => [k, t.short]), ['sin', 'Sin temática']];
         p.append(h('div', { class: 'list tight' }, ...rows.map(([k, name]) => { const x = A.th[k] || zero(); return row({ svg: THEME_IC[k] || THEME_IC.sin, tone: THEME_TONE[k] || '', name, x, sub: use(x), to: 'progreso/tema/' + k }); })));
       })],
+      ['Música', (p) => musicaProgreso(p, { go })],
       ['Semanas', (p) => {
         p.append(sec('Semana a semana'), weekly((A) => A.all));
-        p.append(sec('Máximos personales'), h('div', { class: 'kpis small' }, kpi(best.maxLevel || 0, 'nivel más alto'), kpi(Math.max(best.bestStreak || 0, st), 'días seguidos'), kpi(best.mostInDay || 0, 'retos en un día')));
-        p.append(h('p', { class: 'note pg-note' }, `Sesión más larga: ${fmtT(best.longestSession || 0)}.`));
+        p.append(sec('Máximos personales'), h('div', { class: 'kpis small' }, kpi(marcas.maxLevel || 0, 'nivel más alto'), kpi(Math.max(best.bestStreak || 0, st), 'días seguidos'), kpi(marcas.mostInDay || 0, 'retos en un día')));
+        p.append(h('p', { class: 'note pg-note' }, `Sesión más larga: ${fmtT(marcas.longestSession || 0)}.`));
       }],
       ['Mes', (p) => {
         const T = sum(days, keysOf(days, '30'));
         p.append(sec('Últimas cinco semanas'), calendar(days, today));
         const M = [['mission', 'Misión'], ['free', 'Al azar'], ['game', 'Elegidos']].map(([k, l]) => [l, T.md[k] || zero()]);
         const tot = M.reduce((a, [, x]) => a + x.n, 0);
-        if (tot) p.append(sec('Cómo has jugado'), h('div', { class: 'card' }, h('div', { class: 'bars' }, ...M.map(([l, x]) => bar(l, x.n / tot, fmtPct(x.n / tot))))), ...[sinceNote('Se cuenta', since(days, keysOf(days, '30')))].filter(Boolean));
+        if (tot) p.append(sec('Cómo has jugado'), h('div', { class: 'card' }, h('div', { class: 'bars' }, ...M.map(([l, x]) => bar(l, x.n / tot, fmtPct(x.n / tot))))));
       }],
     ], 'progreso');
     const list = w.querySelectorAll('.page')[1];
@@ -200,9 +199,9 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       pill('Orden', SORTS.find(([k]) => k === sort)[1], () => choiceSheet('Ordenar los juegos', null, SORTS, sort, (v) => { sort = v; listTop = 0; redraw(); })),
       pill('Tipo', only === 'todos' ? 'Todos' : FAM_SHORT[only], () => choiceSheet('Qué juegos se ven', null, [['todos', 'Todos'], ...Object.entries(FAMS).map(([k, f]) => [k, f.name])], only, (v) => { only = v; listTop = 0; redraw(); }))));
     const list = EXERCISES.filter((e) => only === 'todos' || e.fam === only).map((e) => ({ e, x: A.ex[e.id] || zero() }));
-    const by = { uso: (a, b) => b.x.n - a.x.n || played(b.x) - played(a.x), nuevo: (a, b) => b.x.last.localeCompare(a.x.last) || b.x.n - a.x.n, acierto: (a, b) => acc(b.x) - acc(a.x) || b.x.n - a.x.n, menos: (a, b) => acc(a.x) - acc(b.x) || b.x.n - a.x.n, nivel: (a, b) => lvl(b.x) - lvl(a.x), nombre: (a, b) => a.e.name.localeCompare(b.e.name, 'es') }[sort];
+    const by = { uso: (a, b) => b.x.n - a.x.n || played(b.x) - played(a.x), nuevo: (a, b) => b.x.last.localeCompare(a.x.last) || b.x.n - a.x.n, acierto: (a, b) => acc(b.x) - acc(a.x) || b.x.n - a.x.n, menos: (a, b) => acc(a.x) - acc(b.x) || b.x.n - a.x.n, nivel: (a, b) => nivelDe(b.e.id) - nivelDe(a.e.id) || b.x.n - a.x.n, bajo: (a, b) => nivelDe(a.e.id) - nivelDe(b.e.id) || b.x.n - a.x.n, nombre: (a, b) => a.e.name.localeCompare(b.e.name, 'es') }[sort];
     const yes = list.filter(({ x }) => x.n || x.ab).sort(by), no = list.filter(({ x }) => !x.n && !x.ab).sort((a, b) => a.e.name.localeCompare(b.e.name, 'es'));
-    const mk = ({ e, x }) => row({ svg: gsvg(e.id), tone: FAM_TONE[e.fam], name: e.name, x, sub: x.n ? `${plural(x.n, 'vez', 'veces')} · nivel ${dec(lvl(x))} · ${ago(x.last)}` : x.ab ? 'Sin terminar todavía' : 'Sin jugar', to: 'progreso/juego/' + e.id });
+    const mk = ({ e, x }) => row({ svg: gsvg(e.id), tone: FAM_TONE[e.fam], name: e.name, x, sub: x.n ? `Nivel ${nivelDe(e.id)} · ${plural(x.n, 'vez', 'veces')} · ${ago(x.last)}` : x.ab ? 'Sin terminar todavía' : 'Sin jugar', to: 'progreso/juego/' + e.id });
     if (yes.length) p.append(h('div', { class: 'list' }, ...yes.map(mk)));
     else p.append(empty(`No has jugado ${only === 'todos' ? '' : 'a juegos de este tipo '}${periodText()}.`));
     if (no.length) {
@@ -232,37 +231,44 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
     const live = (build) => (p) => { const f = () => { const ks = keysOf(days); p.innerHTML = ''; build(p, sum(days, ks), ks); }; pages.push(f); f(); };
     w.append(periodSeg(() => pages.forEach((f) => f())));
 
-    const tabs = [['Resumen', live((p, A, ks) => {
+    const tabs = [['Resumen', live((p, A) => {
       const x = pickX(A) || zero();
-      const cur = kind === 'juego' && games.includes(id) ? nivelJuego(id).level : null;
+      const cur = kind === 'juego' && games.includes(id) ? nivelDe(id) : null;
       const last = ago((pickX(T) || zero()).last);
       p.append(h('div', { class: 'kpis small six' },
         kpi(x.n.toLocaleString('es-ES'), kind === 'juego' ? (x.n === 1 ? 'partida' : 'partidas') : (x.n === 1 ? 'reto' : 'retos')),
         kpi(x.n ? fmtPct(acc(x)) : '—', 'de acierto'),
         kpi(fmtT(played(x)), 'de juego'),
         kpi(x.n ? dec(lvl(x)) : '—', 'nivel medio'),
-        cur != null ? kpi(Math.floor(cur), 'nivel ahora') : kpi(x.mx || '—', 'nivel más alto'),
+        cur != null ? kpi(cur, 'nivel ahora') : kpi(x.mx || '—', 'nivel más alto'),
         kpi(last.replace('hace ', ''), last.startsWith('hace') ? 'desde la última' : 'última vez')));
       p.append(sec('Semana a semana'), weekly(pickX));
       const extra = [];
-      const s0 = x.n ? since(days, ks) : '';
-      if (cur != null && x.mx) extra.push(`Nivel más alto que te ha salido bien${s0 ? ` desde ${s0}` : ''}: ${x.mx}.`);
-      else if (s0) extra.push(`El nivel más alto se cuenta desde ${s0}.`);
-      if (cur != null) for (const e of opcionesDe(id).slice(1)) if (get('gameLv', {})[e.clave]) extra.push(`${e.rotulo} vas por el nivel ${Math.floor(nivelJuego(e.clave).level)}.`);
+      if (cur != null && x.mx) extra.push(`Nivel más alto que te ha salido bien: ${x.mx}.`);
       if (x.ab) extra.push(`${plural(x.ab, 'partida dejada', 'partidas dejadas')} a medias.`);
-      if (id === 'tablero' && kind === 'juego' && get('best', {}).tablero) extra.push(`Récord de puntos: ${get('best', {}).tablero}.`);
+      if (id === 'tablero' && kind === 'juego') { const r = Math.max(0, ...Object.values(get('marcas', {}).tablero || {})); if (r) extra.push(`Récord de puntos: ${r}.`); }
       if (extra.length) p.append(h('p', { class: 'note pg-note' }, extra.join(' ')));
     })]];
 
-    if (kind === 'juego' && ex.themed && !ex.mioSon) tabs.push(['Temas', live((p, A, ks) => {
+    // Por qué se está en ese nivel y cómo ha ido en cada uno, sea de cuando sea. Si el juego tiene dos opciones, cada una con el suyo
+    if (kind === 'juego' && games.includes(id)) tabs.splice(1, 0, ['Nivel', (p) => {
+      const ops = opcionesDe(id).filter((e, i) => !i || nivelJuego(e.clave).h.length || settings().sound !== false), lv = {};
+      for (const D of Object.values(days)) for (const k in D.lv || {}) for (const [n, [q, s]] of Object.entries(D.lv[k])) { const c = (lv[k] ||= {})[n] ||= [0, 0, 0]; c[0] += q; c[1] += s; c[2] += q; }
+      for (const e of ops) {
+        const t = tablaNiveles(lv[e.clave]); if (ops.length > 1) p.append(sec(e.rotulo));
+        p.append(h('div', { class: 'card' }, porque(nivelJuego(e.clave), { tope: Math.max(1, alcance(e.clave)) })));
+        if (t) p.append(sec('Cómo ha ido en cada nivel'), h('div', { class: 'card' }, t));
+      }
+    }]);
+
+    if (kind === 'juego' && ex.themed && !ex.mioSon) tabs.push(['Temas', live((p, A) => {
       const X = A.xt[id] || {};
       const rows = Object.entries(THEMES).filter(([k]) => k !== 'mio' || X.mio).map(([k, t]) => [k, t.short, X[k] || zero()]);
       if (rows.some(([, , x]) => x.n)) p.append(sec('Acierto con cada temática'), h('div', { class: 'card' }, h('div', { class: 'pg-tab' }, h('span', { class: 'hd' }, ''), h('span', { class: 'hd' }, 'Acierto'), h('span', { class: 'hd' }, ''), h('span', { class: 'hd r' }, 'Veces'), h('span', { class: 'hd r' }, 'Nivel'), ...rows.flatMap(([, l, x]) => [h('span', {}, l), meter(acc(x)), h('b', { class: 'r' }, x.n ? fmtPct(acc(x)) : '—'), h('span', { class: 'r' }, x.n ? String(x.n) : '·'), h('span', { class: 'r' }, x.n ? dec(lvl(x)) : '·')]))));
       else p.append(empty(`Aquí verás cómo te va en este juego con cada temática. No hay partidas apuntadas ${periodText()}.`));
-      const nt = sinceNote('La temática de cada partida se cuenta', since(days, ks)); if (nt) p.append(nt);
     })]);
 
-    if (kind !== 'juego') tabs.push(['Juegos', live((p, A, ks) => {
+    if (kind !== 'juego') tabs.push(['Juegos', live((p, A) => {
       const list = kind === 'tipo'
         ? EXERCISES.filter((e) => e.fam === id).map((e) => ({ e, x: A.ex[e.id] || zero() }))
         : id === 'sin' ? EXERCISES.filter((e) => !e.themed || e.themed === 'elegida').map((e) => ({ e, x: plainOf(A, e.id) }))
@@ -270,11 +276,10 @@ export function progressScreens({ layout, appbar, pager, kpi, seg, choiceSheet, 
       const yes = list.filter(({ x }) => x.n).sort((a, b) => b.x.n - a.x.n);
       if (yes.length) p.append(h('div', { class: 'list' }, ...yes.map(({ e, x }) => row({ svg: gsvg(e.id), tone: FAM_TONE[e.fam], name: e.name, x, sub: `${plural(x.n, 'vez', 'veces')} · nivel ${dec(lvl(x))}`, to: 'progreso/juego/' + e.id }))));
       else p.append(empty(`No hay partidas apuntadas ${periodText()}.`));
-      if (kind === 'tema' && id !== 'sin') { const nt = sinceNote('Qué juegos se juegan con cada temática se cuenta', since(days, ks)); if (nt) p.append(nt); }
     })]);
 
     // Los tiempos: si el juego tiene dos opciones, los de cada una
-    const times = kind === 'juego' ? (opcionesDe(id).length ? opcionesDe(id) : [{ clave: id }]).map((e) => [e.rotulo, get('times', {})[e.clave]]).filter(([, t]) => t) : [];
+    const times = kind === 'juego' ? (opcionesDe(id).length ? opcionesDe(id) : [{ clave: id }]).map((e) => [e.rotulo, get('tiempos', {})[e.clave]]).filter(([, t]) => t) : [];
     if (times.length) tabs.push(['Reloj', (p) => {
       for (const [rotulo, t] of times) p.append(sec(rotulo ? `Tiempos con reloj, ${rotulo.toLowerCase()}` : 'Tiempos con reloj'), h('div', { class: 'card' }, h('div', { class: 'pg-tab clock' }, ...['Nivel', 'Mejor', 'Medio', 'Veces'].map((t, i) => h('span', { class: 'hd' + (i ? ' r' : '') }, t)),
         ...Object.entries(t).sort((a, b) => a[0] - b[0]).flatMap(([lv, x]) => [h('span', {}, `Nivel ${lv}`), h('b', { class: 'r' }, fmtClock(x.b)), h('span', { class: 'r' }, fmtClock(x.s / x.n)), h('span', { class: 'r' }, String(x.n))]))));

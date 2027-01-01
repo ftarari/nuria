@@ -2,7 +2,8 @@
 import { h, tap, openSheet, hideSheet, toast, ICON } from '../ui.js';
 import { karaokeBoton } from '../karaoke/entrada.js';
 import { pasan } from '../union/avisos.js';
-import { aprender, practicar, deClase, suelta } from './curso.js';
+import { aprender, practicar, deClase, cerrada } from './curso.js';
+import { musica } from './progreso.js';
 import { atril } from './atril.js';
 import { normaliza } from './obra.js';
 import { OBRAS } from './obras.js';
@@ -21,9 +22,10 @@ const boton = (t, fn, cls = '') => tap(h('button', { class: 'btn ' + cls, type: 
 const una = (fn) => { try { return fn(); } catch (e) { console.warn('solfeo', e); return null; } };
 
 export function pantalla(sub, ctx) {
-  const [que, id] = sub.split('/');
-  if (que === 'leccion' || que === 'practica') { const l = suelta(que, id); if (l) return deClase(l, ctx); }
+  const [que, id, parte] = sub.split('/');
+  if (/^(leccion|repaso|practica)$/.test(que)) { const f = deClase(que, id, parte, ctx); if (f && !f.cerrada) return f; if (f) { const sal = portada(ctx); cerrada(f.cerrada, ctx.go); return sal; } }
   if (que === 'obra') return deObra(id, ctx);
+  if (que === 'progreso') { const w = ctx.layout({ bar: ctx.appbar({ title: 'Cómo vas', back: () => ctx.go('solfeo') }), cls: 'solfeo' }); musica(w, ctx); return () => {}; }
   return portada(ctx);
 }
 

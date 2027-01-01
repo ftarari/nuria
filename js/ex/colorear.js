@@ -7,13 +7,16 @@ import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar, setLab } from '../botones.js';
 import { candidatas, sePuedeSeguir, abre, primera, cubre, ficha } from '../laminas.js';
 import { dibujo } from '../zonas.js';
-import { get, set, del } from '../store.js';
-import { tier, clamp, pick } from '../util.js';
+import { set, del } from '../store.js';
+import { clamp, pick } from '../util.js';
+import { suave } from '../niveles.js';
+import { aMedias } from '../medias.js';
 import { still, anim, pop, burst, touch } from '../anim.js';
 
 // Por nivel: detalle del dibujo (celdas del lado largo), zonas que se buscan, colores y radio mínimo de una zona
-export const FINO = [[200, 60, 12, 1.7], [200, 75, 14, 1.7], [220, 95, 16, 1.7], [240, 120, 18, 1.7], [260, 150, 20, 1.4], [280, 185, 22, 1.4], [300, 225, 25, 1.4], [320, 270, 28, 1.4], [340, 320, 31, 1.4], [360, 380, 34, 1.4]];
-const CORTO = [170, 45, 10, 1.7]; // en la misión
+// (de cinco en cinco niveles; en los de en medio, lo que toca entre uno y otro)
+const DETALLE = [170, 200, 220, 240, 260, 280, 300, 320, 340, 360], ZONAS = [45, 75, 95, 120, 150, 185, 225, 270, 320, 380], COLORES = [10, 14, 16, 18, 20, 22, 25, 28, 31, 34];
+export const fino = (lv) => [Math.round(suave(DETALLE, lv)), Math.round(suave(ZONAS, lv)), Math.round(suave(COLORES, lv)), lv <= 20 ? 1.7 : 1.4];
 const PAPEL = '#FFFDF7', MAX = 6;
 
 // El dibujo se prepara en segundo plano; si el navegador no puede, aquí mismo
@@ -30,14 +33,14 @@ function prepara(d, w, h2, o) {
 }
 
 export default {
-  id: 'colorear', fam: 'mem', name: 'Colorear por números', themed: true, long: true, guarda: true, mio: 1,
+  id: 'colorear', fam: 'mem', name: 'Colorear por números', themed: true, long: true, guarda: true, mio: 1, cabe: 7,
   gen({ lv, theme, recent, mode, pinned }) {
-    const f = mode === 'mission' ? CORTO : tier(lv, FINO);
+    const f = fino(lv);
     // Un dibujo a medias se sigue donde se dejó
-    const g = mode === 'game' ? get('colorear', null) : null;
-    if (g && g.lv === lv && g.z.join() === f.join() && sePuedeSeguir(g, pinned)) return { pics: [g.pic], z: f, sigue: g, tema: g.theme, lv, guarda: true, items: [g.pic] };
+    const g = mode === 'game' ? aMedias('colorear') : null;
+    if (g && sePuedeSeguir(g, pinned)) return { pics: [g.pic], z: g.z, sigue: g, tema: g.theme, lv: g.lv, viejo: g.viejo, guarda: true, items: [g.pic] };
     // Las escenas dibujadas, con contornos limpios, salen más; los cuadros, sobre todo en los niveles altos
-    const pics = candidatas(theme, recent, { propia: lv <= 3 ? .75 : lv <= 6 ? .55 : .4 });
+    const pics = candidatas(theme, recent, { propia: lv <= 15 ? .75 : lv <= 30 ? .55 : .4 });
     return { pics, z: f, tema: theme, lv, guarda: mode === 'game', items: [pics[0]] };
   },
   mount(el, s, done) {
@@ -148,7 +151,7 @@ export default {
       if (dib) traza();
     }
     const dice = (t = '') => { const T = D.n, f = T - n(); cuenta.innerHTML = `<b>${f} de ${T} zonas</b>${t ? ` · ${t}` : ''}`; clearTimeout(msg); if (t) msg = setTimeout(() => D && !fin && dice(), 2600); };
-    const guarda = () => { if (s.guarda) set('colorear', { pic: it.id, lv: s.lv, theme: s.tema, z: s.z, n: D.n, f: hechas.join('') }); };
+    const guarda = () => { if (s.guarda) set('colorear', { pic: it.id, lv: s.lv, v: s.viejo ? 1 : 2, theme: s.tema, z: s.z, n: D.n, f: hechas.join('') }); };
 
     // ---- Tocar ----
     hoja.addEventListener('click', (e) => {

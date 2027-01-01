@@ -1,10 +1,11 @@
 // Memoria con imágenes: ¿Qué recuerdas?, que va por rondas y pregunta por cualquiera de las cosas que se han visto
-import { h, tap, img, instr, markAnswer, memorize, rules } from '../ui.js';
+import { h, tap, img, instr, markAnswer, memorize } from '../ui.js';
 import { gbar, gbtn } from '../botones.js';
-import { sample, shuffle, tier, uniqBy, norm } from '../util.js';
+import { sample, shuffle, uniqBy, norm } from '../util.js';
+import { escalera, peldano, entre, azar } from '../niveles.js';
 import { zoomable } from '../zoom.js';
 import { orderPicker, orderScore } from './common.js';
-import { anim, flyIn, pop, wave, wiggle, burst } from '../anim.js';
+import { anim, flyIn, pop, wiggle, burst } from '../anim.js';
 import { distintas, nDistintas } from '../mio.js';
 import { arrastra } from '../arrastre.js';
 // Aciertos y fallos de un tablero, marcados a la vez
@@ -18,8 +19,8 @@ function parecidas(pool, n) {
 }
 // Con fotos de Nuria en un tema, nunca dos casi iguales (las de «Lo mío» se reparten aparte)
 const sinRafagas = (l, theme) => (theme !== 'mio' && l.some((x) => x.suya) ? distintas(l) : l);
-// Elige imágenes de un tema; en niveles altos, parecidas entre sí (mismo tipo o autor)
-export function eligeImagenes(C, theme, n, lv, recent, similar = false) {
+// Elige imágenes de un tema. similar: parecidas entre sí (mismo tipo o autor)
+export function eligeImagenes(C, theme, n, recent, similar = false) {
   let pool = sinRafagas(shuffle(C.img(theme)), theme);
   if (pool.length < n) return null;
   const fresh = pool.filter((x) => !recent.has(x.id));
@@ -28,7 +29,7 @@ export function eligeImagenes(C, theme, n, lv, recent, similar = false) {
     return l.length < n ? null : shuffle(l);
   }
   if (fresh.length >= n * 1.5) pool = fresh;
-  return similar && lv >= 4 ? parecidas(pool, n) : sample(pool, n);
+  return similar ? parecidas(pool, n) : sample(pool, n);
 }
 // Cuántas imágenes distintas hay para repartir
 export const cuantasHay = (C, t) => (t === 'mio' ? nDistintas() : sinRafagas(C.img(t), t).length);
@@ -39,21 +40,22 @@ const cuadricula = (n, c, f = n <= 6 ? 1 : n <= 16 ? 2 : 3) => ({ gridTemplateCo
 // ---------- ¿Qué recuerdas? ----------
 // Salen unas imágenes de una en una, cada una con su nombre, y se quedan en su sitio de un tablero. Luego se pregunta, sin saber antes por
 // qué: cuáles eran, dónde estaban, en qué orden han salido o cómo se llamaban.
-// En cada nivel: imágenes por ronda, rondas y preguntas en cada ronda
-export const MEMORIA = [[4, 3, 1], [5, 3, 1], [6, 3, 1], [6, 4, 1], [8, 4, 1], [8, 3, 2], [9, 3, 2], [10, 3, 2], [12, 3, 2], [12, 4, 2]];
-// Y en cada pregunta: imágenes nuevas entre las que hay que reconocer las vistas, sitios que se preguntan, imágenes que hay que
-// ordenar, nombres que se preguntan y respuestas que hay para cada nombre
-const DE = [[3, 2, 4, 2, 4], [3, 2, 4, 2, 4], [4, 3, 4, 3, 5], [4, 3, 5, 3, 6], [5, 3, 5, 3, 6], [5, 3, 5, 3, 6], [6, 3, 6, 3, 8], [7, 4, 6, 4, 8], [8, 4, 6, 4, 8], [8, 5, 6, 4, 10]];
-export const callaCuantas = (lv) => lv >= 6; // no se dice cuántas eran
+// n: imágenes por ronda · r: rondas · q: preguntas en total · t: décimas de segundo que se ve cada imagen · p: parte de las rondas en que se
+// parecen entre sí · i: a veces se dice el nombre y hay que señalar la imagen · c: no se dice cuántas eran
+// Y en cada pregunta, m: imágenes nuevas entre las que reconocer las vistas · s: sitios · o: imágenes que ordenar · b: nombres · a: respuestas para cada nombre
+export const MEMORIA = escalera({ n: 3, r: 2, q: 2, t: 30, p: 0, i: 0, c: 0, m: 1, s: 2, o: 3, b: 1, a: 2 }, `
+  m r,q b a t=27                  n=4 a m t=24 o               m s n a t=22                  q n o a p=.5
+  r t=20 i,p=1 n n                m q c r-,q t=18.5            m n o a a                     t=17 n m s b
+  n n m q r,q                     a s t=16 t=15`);
 const casillas = (n) => (n <= 4 ? [2, 2] : n <= 6 ? [3, 2] : n <= 9 ? [3, 3] : [4, 3]);
 // Las que tienen nombre: a las fotos de Nuria no se lo pone nadie si no se lo pone ella
 const conNombre = (l) => l.filter((x) => x.label.length <= 42 && !x.sinNombre);
 const TIPOS = ['cuales', 'donde', 'orden', 'nombre'];
 // Qué se pregunta en cada ronda: de tres clases por lo menos, y repartidas sin que se pueda adivinar la que falta
-function reparto(R, q, tipos) {
-  const total = R * q, tope = Math.floor(total / tipos.length) + 1;
+function reparto(l0, tipos) {
+  const total = l0.reduce((a, x) => a + x, 0), tope = Math.floor(total / tipos.length) + 1;
   for (;;) {
-    const l = Array.from({ length: R }, () => sample(tipos, q)), n = {}; l.flat().forEach((t) => { n[t] = (n[t] || 0) + 1; });
+    const l = l0.map((q) => sample(tipos, q)), n = {}; l.flat().forEach((t) => { n[t] = (n[t] || 0) + 1; });
     // «Cuáles eran» va antes que las demás, que ya enseñan alguna
     if (Object.keys(n).length >= Math.min(3, total) && Math.max(...Object.values(n)) <= tope) return l.map((x) => x.sort((a, b) => (b === 'cuales') - (a === 'cuales')));
   }
@@ -61,20 +63,20 @@ function reparto(R, q, tipos) {
 const memoria = {
   id: 'memoria', fam: 'mem', name: '¿Qué recuerdas?', themed: true, needsImages: true, mio: 8,
   gen({ lv, theme, C, recent, mode }) {
-    let [n, R, q] = tier(lv, MEMORIA); const [nuevas, sitios, orden, nombres, resp] = tier(lv, DE), todas = C.img(theme), av = cuantasHay(C, theme);
+    const E = peldano(lv, MEMORIA), { m: nuevas, s: sitios, o: orden, b: nombres, a: resp } = E, todas = C.img(theme), av = cuantasHay(C, theme); let { n, r: R, q } = E;
     if (av < 6) return null;
-    if (mode === 'mission') R = Math.min(R, q > 1 ? 2 : 3);
+    if (mode === 'mission') { const r = Math.min(R, q >= R * 2 ? 2 : 3); q = Math.round(q * r / R); R = r; } // menos rondas, igual de difíciles
     n = Math.min(n, Math.max(4, Math.floor(av * 0.62)));
     const m = Math.min(nuevas, av - n), vistas = new Set(), hayNombres = uniqBy(conNombre(todas), (x) => norm(x.label));
     // Las de cada ronda son otras, mientras queden; y a ser posible, de las que hace tiempo que no salen
-    const coge = (k) => {
+    const coge = (k, iguales) => {
       const orden3 = (x) => (vistas.has(x.id) ? 2 : recent.has(x.id) ? 1 : 0), l = sinRafagas(shuffle(todas).sort((a, b) => orden3(a) - orden3(b)), theme);
       if (theme === 'mio') return distintas(l, k);
       const nunca = l.filter((x) => orden3(x) === 0), sin = l.filter((x) => orden3(x) < 2), de = nunca.length >= k * 1.4 ? nunca : sin.length >= k ? sin : l.slice(0, k);
-      return lv >= 4 ? parecidas(de, k) : sample(de, k);
+      return iguales ? parecidas(de, k) : sample(de, k);
     };
-    const [c, f] = casillas(n), rondas = reparto(R, q, hayNombres.length >= 5 ? TIPOS : TIPOS.slice(0, 3)).map((tipos) => {
-      const l = shuffle(coge(n + m)), ids = l.slice(0, n), mas = l.slice(n); ids.forEach((x) => vistas.add(x.id));
+    const [c, f] = casillas(n), rondas = reparto(shuffle(entre(q, R)), hayNombres.length >= 5 ? TIPOS : TIPOS.slice(0, 3)).map((tipos) => {
+      const l = shuffle(coge(n + m, azar(E.p))), ids = l.slice(0, n), mas = l.slice(n); ids.forEach((x) => vistas.add(x.id));
       const pos = sample([...Array(c * f).keys()], n), dichas = conNombre(ids);
       if (dichas.length < 2) tipos = tipos.map((t) => (t === 'nombre' ? ['cuales', 'donde', 'orden'].find((x) => !tipos.includes(x)) : t));
       return { ids: ids.map((x) => x.id), pos, preg: tipos.map((t) => {
@@ -83,15 +85,15 @@ const memoria = {
         if (t === 'orden') return { t, de: shuffle(sample([...ids.keys()], Math.min(orden, n))) };
         return { t, de: sample(dichas, Math.min(nombres, dichas.length)).map((x, i) => {
           const es = norm(x.label), otras = ids.filter((y) => norm(y.label) !== es);
-          // Desde el nivel 4, a veces al revés: se dice el nombre y hay que señalar la imagen
-          if (lv >= 4 && i % 3 === 1 && otras.length === ids.length - 1) return { id: x.id, inv: true, op: shuffle([x, ...sample(otras, Math.min(5, otras.length))]).map((y) => y.id) };
+          // Desde cierto nivel, a veces al revés: se dice el nombre y hay que señalar la imagen
+          if (E.i && i % 3 === 1 && otras.length === ids.length - 1) return { id: x.id, inv: true, op: shuffle([x, ...sample(otras, Math.min(5, otras.length))]).map((y) => y.id) };
           const nv = uniqBy(shuffle([...conNombre(mas), ...hayNombres.filter((y) => !ids.includes(y))]).filter((y) => norm(y.label) !== es), (y) => norm(y.label)), si = uniqBy(shuffle(conNombre(otras)), (y) => norm(y.label)), d = Math.max(1, Math.round(resp / 4));
           const op = uniqBy([x, ...nv.slice(0, d), ...si, ...nv.slice(d)], (y) => norm(y.label)).slice(0, resp);
           return { id: x.id, op: shuffle(op).map((y) => y.id) };
         }) };
       }) };
     });
-    return { rondas, c, f, calla: callaCuantas(lv), paso: lv <= 3 ? 2400 : lv <= 6 ? 2000 : 1700, items: [...vistas] };
+    return { rondas, c, f, calla: !!E.c, paso: E.t * 100, items: [...vistas] };
   },
   mount(el, s, done, { C }) {
     const R = s.rondas.length, puntos = h('div', { class: 'rondas', 'aria-hidden': 'true' }, ...s.rondas.map(() => h('i', {}))), st = h('div', { class: 'phase' }); el.append(puntos, st);

@@ -4,14 +4,15 @@ import { h, fit, rules, ancha, adapta } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar, setLab } from '../botones.js';
 import { candidatas, sePuedeSeguir, abre, primera, cubre, ficha } from '../laminas.js';
-import { get, set, del } from '../store.js';
-import { tier, clamp, rnd } from '../util.js';
+import { set, del } from '../store.js';
+import { clamp, rnd } from '../util.js';
+import { suave } from '../niveles.js';
+import { aMedias } from '../medias.js';
 import { still, anim, burst, touch } from '../anim.js';
 
-// Piezas por nivel, y cuánto se transparenta la imagen en el recuadro como ayuda
-export const PIEZAS = [12, 20, 30, 42, 56, 72, 90, 110, 130, 150];
-const CORTO = [12, 12, 15, 20, 20, 24, 24, 30, 30, 30]; // en la misión
-export const GUIA = [.26, .2, .14, .09, 0, 0, 0, 0, 0, 0];
+// Piezas, y cuánto se transparenta la imagen en el recuadro como ayuda (de cinco en cinco niveles; en los de en medio, lo que toca)
+const PIEZAS = [12, 20, 30, 42, 56, 72, 90, 110, 130, 150], GUIA = [.26, .2, .14, .09, 0, 0, 0, 0, 0, 0];
+export const piezas = (lv) => Math.round(suave(PIEZAS, lv)), guia = (lv) => Math.round(suave(GUIA, lv) * 1000) / 1000;
 const M = .32, E0 = 1500; // margen de cada pieza para las lengüetas, en casillas; lado largo de la foto, en píxeles
 
 // Números al azar que se pueden repetir: el mismo puzle se corta igual al seguirlo otro día
@@ -53,15 +54,15 @@ function liso(foto, c, r) {
 }
 
 export default {
-  id: 'puzle', fam: 'coord', name: 'Puzle', themed: true, long: true, guarda: true, mio: 1,
+  id: 'puzle', fam: 'coord', name: 'Puzle', themed: true, long: true, guarda: true, mio: 1, cabe: 11,
   gen({ lv, theme, recent, mode, pinned }) {
-    const n = tier(lv, mode === 'mission' ? CORTO : PIEZAS), guia = tier(lv, GUIA);
+    const n = piezas(lv), g0 = guia(lv);
     // Un puzle a medias se sigue donde se dejó
-    const g = mode === 'game' ? get('puzle', null) : null;
-    if (g && g.lv === lv && g.n === n && sePuedeSeguir(g, pinned)) return { pics: [g.pic], n, guia, sem: g.sem, sigue: g, tema: g.theme, lv, guarda: true, items: [g.pic] };
+    const g = mode === 'game' ? aMedias('puzle') : null;
+    if (g && sePuedeSeguir(g, pinned)) return { pics: [g.pic], n: g.n, guia: guia(g.lv), sem: g.sem, sigue: g, tema: g.theme, lv: g.lv, viejo: g.viejo, guarda: true, items: [g.pic] };
     // Con muchas piezas hacen falta imágenes llenas de detalle: más cuadros y fotos que escenas dibujadas
-    const pics = candidatas(theme, recent, { propia: lv <= 3 ? .5 : .3 });
-    return { pics, n, guia, sem: rnd(1, 1e9), tema: theme, lv, guarda: mode === 'game', items: [pics[0]] };
+    const pics = candidatas(theme, recent, { propia: lv <= 15 ? .5 : .3 });
+    return { pics, n, guia: g0, sem: rnd(1e9), tema: theme, lv, guarda: mode === 'game', items: [pics[0]] };
   },
   mount(el, s, done) {
     rules(el, 'Recompón la imagen', 'Arrastra las piezas desde abajo hasta su sitio en el recuadro.');
@@ -120,7 +121,7 @@ export default {
       const x = base.getContext('2d'); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.fillStyle = '#F3EDE0'; x.fillRect(0, 0, base.width, base.height);
       if (s.guia) { x.globalAlpha = s.guia; x.drawImage(foto, 0, 0); x.globalAlpha = 1; }
       x.setTransform(E, 0, 0, E, 0, 0);
-      if (s.lv <= 3) { x.strokeStyle = 'rgba(90,78,58,.28)'; x.lineWidth = 1.1 / q; for (const p of P) x.stroke(p.p); }
+      if (s.lv <= 15) { x.strokeStyle = `rgba(90,78,58,${.3 - s.lv * .012})`; x.lineWidth = 1.1 / q; for (const p of P) x.stroke(p.p); }
       // En los demás, una crucecita en cada esquina: no dice qué pieza va, pero ayuda a no perderse con la mesa ampliada
       else { const g = .07, y1 = D.ch; x.strokeStyle = 'rgba(90,78,58,.3)'; x.lineWidth = .8 / q; x.beginPath(); for (let v = 1; v < D.r; v++) for (let u = 1; u < D.c; u++) { x.moveTo(u - g, v * y1); x.lineTo(u + g, v * y1); x.moveTo(u, v * y1 - g); x.lineTo(u, v * y1 + g); } x.stroke(); }
       for (const p of P) if (p.sitio === 'fija') pinta(x, p, E);
@@ -165,7 +166,7 @@ export default {
       if (solo && !P.some((o) => o.borde && o.sitio === 'bandeja')) bordes(false);
       if (n === P.length) setTimeout(() => acaba(false), 420);
     }
-    const guarda = () => { if (s.guarda) set('puzle', { pic: it.id, lv: s.lv, theme: s.tema, n: s.n, sem: s.sem, f: P.map((p) => +(p.sitio === 'fija')).join('') }); };
+    const guarda = () => { if (s.guarda) set('puzle', { pic: it.id, lv: s.lv, v: s.viejo ? 1 : 2, theme: s.tema, n: s.n, sem: s.sem, f: P.map((p) => +(p.sitio === 'fija')).join('') }); };
     const dice = (t = '') => { cuenta.innerHTML = `<b>${puestas()} de ${P.length} piezas</b>${t ? ` · ${t}` : ''}`; clearTimeout(msg); if (t) msg = setTimeout(() => !fin && dice(), 3200); };
 
     // De la pantalla a casillas del recuadro

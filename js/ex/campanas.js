@@ -5,7 +5,8 @@ import { gbar, gbtn, borrar } from '../botones.js';
 import { pick, rnd, shuffle, sample, clamp, sleep, esc } from '../util.js';
 import { pop, wiggle, burst, wave, flip as pasa, noteUp, ripple, touch as tic } from '../anim.js';
 import * as S from '../sonido.js';
-import { notas, dura } from '../solfeo/grabado.js';
+import { escalera, peldano, azar } from '../niveles.js';
+import { notas } from '../solfeo/grabado.js';
 import { puesto, enPuesto, midi, nombre, g } from '../solfeo/pauta.js';
 import { eventos } from '../solfeo/tocador.js';
 import { CONOCIDAS } from './lectura-melodias.js';
@@ -34,8 +35,12 @@ function cinta() {
 
 // ---------- 1. Eco de campanas ----------
 // El toque es el comienzo de una melodía de verdad, con una campana por cada nota distinta. Cada vez suena un trozo más largo
-// [campanas como mucho, campanas como poco, cambios de campana del toque completo, rondas, segundos por nota]
-const ECO = [[3, 3, 3, 3, 0.8], [4, 3, 4, 3, 0.76], [4, 4, 5, 4, 0.72], [5, 4, 6, 4, 0.68], [5, 4, 7, 4, 0.64], [6, 5, 8, 4, 0.6], [6, 5, 9, 5, 0.57], [7, 6, 10, 5, 0.54], [8, 6, 11, 5, 0.52], [8, 7, 13, 5, 0.5]];
+// c y f: campanas como mucho y como poco · k: cambios de campana del toque completo · r: rondas · s: centésimas de segundo por nota
+// o: veces que se puede volver a oír en cada ronda · e: fallos que se perdonan
+export const ECO = escalera({ c: 3, f: 3, k: 2, r: 3, s: 100, o: 4, e: 3 }, `
+  s=95 o- e- k=2.5                s=90 o- k=3 s=85 e-          s=80,o- c=4 k=3.5 s=78 k=4,s=76      k=4.5 f=4 s=74 k=5,r=4,s=72 k=5.5
+  c=5 s=70 k=6 k=6.5 s=68         k=7 s=66 c=6 k=7.5 f=5       k=8 s=64 s=62 k=8.5 r=5,s=60         k=9 s=58 c=7 k=9.5 f=6,s=56
+  k=10 s=54 c=8 k=10.5 k=11,s=53  f=7 s=52 k=12 k=12.5,s=51    k=13,s=50`);
 // Las primeras notas de una melodía que se tocan con N campanas como mucho. cambios: cuántas veces se pasa de una campana a
 // otra (repetir la misma no cuesta memoria)
 function toque(mel, frase, N, cambios) {
@@ -59,12 +64,12 @@ let ultimos = [];
 const eco = {
   id: 'eco', fam: 'mem', name: 'Eco de campanas', themed: false, sound: true,
   como: ['Escucha las campanas y repite el toque de memoria. Cada vez suena un trozo más largo.', 'Cada nota que aciertas se escribe en la partitura con el color de su campana: las graves, abajo; las agudas, arriba.', 'Al completarlo se oye cómo sigue la melodía, con su partitura entera.'],
-  nivel(lv) { const [N, m, k] = ECO[lv - 1]; return [m === N ? `${N} campanas` : `de ${m} a ${N} campanas`, `el toque cambia de campana unas ${k} veces`]; },
+  nivel(lv) { const { c, f, k, o, e, s } = peldano(lv, ECO); return [f === c ? `${c} campanas` : `de ${f} a ${c} campanas`, `el toque cambia de campana ${Number.isInteger(k) ? `unas ${k}` : `${Math.floor(k)} o ${Math.ceil(k)}`} veces`, s === 100 ? 'una campanada por segundo' : `una campanada cada ${String(s / 100).replace('.', ',')} segundos`, ...(o > 1 || e > 1 ? [`${e > 1 ? `${e} intentos más si te equivocas` : 'un intento más si te equivocas'}${o > 1 ? `, y se puede volver a oír ${o} veces` : ''}`] : [])]; },
   gen({ lv }) {
-    const [N, m, k, rondas, paso] = ECO[lv - 1], todos = toques(N, k, m), libres = todos.filter((t) => !ultimos.includes(t.id)), l = libres.length ? libres : todos, id = pick([...new Set(l.map((t) => t.id))]), t = pick(l.filter((x) => x.id === id));
+    const { c: N, f: m, k: k0, r: rondas, s: cs, o, e } = peldano(lv, ECO), k = azar(k0), paso = cs / 100, todos = toques(N, k, m), libres = todos.filter((t) => !ultimos.includes(t.id)), l = libres.length ? libres : todos, id = pick([...new Set(l.map((t) => t.id))]), t = pick(l.filter((x) => x.id === id));
     ultimos = [...ultimos, id].slice(-4); const T = t.van.length, largos = [];
     for (let n = T, por = Math.max(1, Math.round(T / 6)); n >= 2 && largos.length < rondas; n -= por) largos.unshift(n);
-    return { ...t, largos, paso };
+    return { ...t, largos, paso, otras: o, perdona: e };
   },
   mount(el, s, done) {
     const mel = CONOCIDAS.find((m) => m.id === s.id), T = s.van.length, toc = cinta(), compases = mel.c.slice(mel.frases[s.frase]);
@@ -74,7 +79,7 @@ const eco = {
     torre.el.classList.add('le-torre'); // la espadaña: un muro encalado, con una campana en cada arco
     el.append(h('div', { class: 'mu-game le-eco' }, hoja, puntos, dice, torre.el, pie));
     const man = mando(toc), otra = gbtn('Escuchar otra vez', () => { if (!oye) return; repite++; ronda(); }, 'ghost le-uno', 'escuchar'); pie.append(gbar(otra));
-    let r = 0, va = 0, oye = false, mejor = 0, segunda = false, repite = 0, dib, over = false;
+    let r = 0, va = 0, oye = false, mejor = 0, fallos = 0, repite = 0, dib, over = false;
     // La partitura del toque, en blanco: solo se ve lo que se va acertando
     const l = notas(frasear(compases)).slice(0, s.hasta + 1);
     const pon = (lista, cierre) => { dib = dibuja({ compases: null, lista, arm: mel.arm, compas: mel.compas }, hoja, { cierre }); rollo.replaceChildren(dib); rollo.style.transform = ''; };
@@ -86,13 +91,13 @@ const eco = {
       oye = false; otra.disabled = false; va = 0; blanco(); cuenta(); dice.textContent = 'Escucha…'; await sleep(420); if (!vivo(el)) return;
       let t = 0; const ev = s.van.slice(0, s.largos[r]).map((c, k) => { const e = { inst: 'campana', m: s.alturas[c] + sube, t, d: tiempos[k] + 0.7, vel: 0.8, c, k }; t += tiempos[k]; return e; });
       const ok = await man.suena(otra, () => toc.toca(ev, (k, e) => torre.light(e.c, tiempos[e.k] * 750))); if (!ok || !vivo(el)) return;
-      oye = true; otra.disabled = repite >= 1; dice.textContent = 'Ahora tú';
+      oye = true; otra.disabled = repite >= s.otras; dice.textContent = 'Ahora tú';
     }
     async function toca(i) {
       if (!oye) return; torre.ring(i);
       if (i !== s.van[va]) {
         oye = false; flash(torre.bells[i], 'bad', 600);
-        if (!segunda) { segunda = true; dice.textContent = 'Casi. Escúchalo otra vez'; await sleep(1100); if (vivo(el)) ronda(); } else { dice.textContent = 'Era esta otra'; torre.light(s.van[va], 900); await sleep(1100); if (vivo(el)) entera(); }
+        if (fallos < s.perdona) { fallos++; dice.textContent = 'Casi. Escúchalo otra vez'; await sleep(1100); if (vivo(el)) ronda(); } else { dice.textContent = 'Era esta otra'; torre.light(s.van[va], 900); await sleep(1100); if (vivo(el)) entera(); }
         return;
       }
       const n = nota(s.indices[va]); mira(va); n.classList.add('escrita'); n.style.setProperty('--c', ECO_COL[i]); va++; cuenta(); pop(puntos.children[va - 1], { to: 1.5 }); if (va < s.largos[r]) return;
@@ -112,26 +117,29 @@ const eco = {
       if (ok) acaba();
     }
     function acaba() {
-      if (over || !vivo(el)) return; over = true; const nota10 = mejor === T ? (segunda ? 0.85 : 1) : Math.min(0.8, 0.9 * mejor / T);
-      done({ score: nota10, text: `${mejor === T ? `Has repetido las ${T} campanadas${segunda ? ', con un segundo intento' : ''}.` : mejor ? `Has llegado a repetir ${mejor} campanadas seguidas de ${T}.` : 'Esta vez no ha salido. Prueba otra vez con calma.'}<br><br>Era ${esc(autoria(mel))}. ${esc(mel.info)}` });
+      if (over || !vivo(el)) return; over = true; const nota10 = mejor === T ? [1, 0.85, 0.72, 0.62][fallos] : Math.min(0.59, 0.8 * mejor / T);
+      done({ score: nota10, text: `${mejor === T ? `Has repetido las ${T} campanadas${fallos ? `, con ${['', 'un intento', 'dos intentos', 'tres intentos'][fallos]} más` : ''}.` : mejor ? `Has llegado a repetir ${mejor} campanadas seguidas de ${T}.` : 'Esta vez no ha salido. Prueba otra vez con calma.'}<br><br>Era ${esc(autoria(mel))}. ${esc(mel.info)}` });
     }
     this.fin = () => { toc.fin(); man.fin(); };
     pon(l, ''); blanco(); S.prepare(s.alturas.map((m) => ['campana', m + sube])).then(() => { if (vivo(el)) ronda(); });
   },
 };
 // ---------- 2. Campanas en orden ----------
-// [campanas, lo que se separan (de, a), en pasos de la escala o en medios tonos, si la nota se escribe al colocarla]
-const ORDEN = [[3, 3, 4, 0, 1], [3, 2, 4, 0, 1], [4, 2, 3, 0, 1], [4, 2, 3, 0, 0], [5, 1, 3, 0, 0], [5, 1, 2, 0, 0], [6, 1, 2, 0, 0], [6, 1, 1, 0, 0], [7, 1, 2, 1, 0], [7, 1, 1, 1, 0]];
+// k: campanas · a y b: lo que se separan, de a a b, en pasos de la escala o (m) en medios tonos · v: en cuántas se escribe la nota al colocarlas
+export const ORDEN = escalera({ k: 3, a: 4, b: 5, v: 9, m: 0 }, `
+  b=4 a=3.5 a=3 b=3.5             a=2.5 a=2 b=3 b=2.5 b=2      k=4,b=3 b=2.5 v=3 v=2 v=1          v=0 a=1.7 a=1.4 a=1 b=2
+  k=5,b=3 b=2.7 b=2.4 b=2.2 b=2   b=1.8 b=1.6 b=1.4 b=1.2 k=6,b=2          b=1.8 b=1.6 b=1.4 b=1.2 b=1          m=1,b=2 b=1.8 b=1.6 b=1.4 k=7,b=2
+  b=1.8 b=1.6 b=1.4 b=1.2 b=1.1   b=1 k=8,b=1.6 b=1.4 b=1.2 b=1`);
 const CROMO = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'], escrita = (m) => CROMO[m % 12] + (Math.floor(m / 12) - 1);
 const orden = {
   id: 'escalera', fam: 'mem', name: 'Campanas en orden', themed: false, sound: true,
   como: ['Toca una campana para oírla y después toca su escalón. La más grave va abajo; la más aguda, arriba.', 'Con «Escuchar» suenan en el orden en que las llevas.', 'Cada campana tiene su nota en la partitura: cuanto más aguda, más arriba se escribe.'],
-  nivel(lv) { const [k, a, b, medios, ve] = ORDEN[lv - 1]; return [`${k} campanas`, medios ? (b === 1 ? 'a medio tono una de otra' : 'casi iguales') : b === 1 ? 'a un tono o menos' : a >= 2 ? 'bien separadas' : 'algunas, muy cerca', ve ? 'la nota se escribe al colocar la campana' : 'las notas se ven al final']; },
+  nivel(lv) { const { k, a, b, m, v } = peldano(lv, ORDEN); return [`${k} campanas`, `de una a otra, ${a === b ? '' : 'de media, '}${String(Math.round((a + b) * 5) / 10).replace('.', ',')} ${m ? (a + b === 2 ? 'semitono' : 'semitonos') : a + b === 2 ? 'nota' : 'notas'}`, v > 8 ? 'la nota se escribe al colocar la campana' : v ? `${v === 1 ? 'una nota se escribe' : `${v} notas se escriben`} al colocar la campana` : 'las notas se ven al final']; },
   gen({ lv }) {
-    const [k, a, b, medios, ve] = ORDEN[lv - 1];
+    const { k, a, b, m: medios, v } = peldano(lv, ORDEN), paso = () => { const x = azar(a), y = Math.max(x, azar(b)); return x + rnd(y - x + 1); };
     for (;;) {
-      let x = medios ? 60 + rnd(9) : -2 + rnd(5); const ps = [medios ? escrita(x) : enPuesto(x)]; for (let i = 1; i < k; i++) { x += a + rnd(b - a + 1); ps.push(medios ? escrita(x) : enPuesto(x)); }
-      if (puesto(ps[k - 1]) > 9) continue; const mesa = shuffle(ps.map((_, i) => i)); if (mesa.every((x2, i) => x2 === i) || mesa.every((x2, i) => x2 === k - 1 - i)) continue; return { ps, mesa, ve };
+      let x = medios ? 60 + rnd(9) : -2 + rnd(5); const ps = [medios ? escrita(x) : enPuesto(x)]; for (let i = 1; i < k; i++) { x += paso(); ps.push(medios ? escrita(x) : enPuesto(x)); }
+      if (puesto(ps[k - 1]) > 9) continue; const mesa = shuffle(ps.map((_, i) => i)); if (mesa.every((x2, i) => x2 === i) || mesa.every((x2, i) => x2 === k - 1 - i)) continue; return { ps, mesa, ve: new Set(sample(ps.map((_, i) => i), Math.min(v, k))) };
     }
   },
   mount(el, s, done) {
@@ -149,7 +157,7 @@ const orden = {
       papel.innerHTML = `<svg viewBox="0 0 ${W.toFixed(1)} ${H}" style="height:${(H * e).toFixed(0)}px">${d}</svg>`;
     }
     const nota = (j) => papel.querySelector(`[data-j="${j}"]`), obs = new ResizeObserver(pinta); obs.observe(papel);
-    const mira = () => { huecos.forEach((x, j) => x.classList.toggle('full', donde.includes(j))); enviar.disabled = donde.some((w) => w < 0); if (s.ve) { notasDe = huecos.map((_, j) => { const b = donde.indexOf(j); return b < 0 ? null : b; }); pinta(); } };
+    const mira = () => { huecos.forEach((x, j) => x.classList.toggle('full', donde.includes(j))); enviar.disabled = donde.some((w) => w < 0); if (s.ve.size) { notasDe = huecos.map((_, j) => { const b = donde.indexOf(j); return s.ve.has(b) ? b : null; }); pinta(); } };
     const suena = (i) => { S.play('campanilla', ms[i], { vel: 0.85, ring: true }); flash(camp[i], 'on', 420); noteUp(camp[i], 'var(--gold)'); };
     const suelta = () => { sel = -1; camp.forEach((b) => b.classList.remove('sel')); };
     function coge(i) { if (quieta) return; toc.para(); suena(i); sel = sel === i ? -1 : i; camp.forEach((b, x) => b.classList.toggle('sel', x === sel)); if (sel >= 0 && donde[i] < 0) dice.textContent = 'Ahora toca su escalón'; }
@@ -158,7 +166,7 @@ const orden = {
       if (quieta) return; const esta = donde.indexOf(j); if (sel < 0) { if (esta >= 0) coge(esta); return; } if (esta === sel) { suelta(); return; }
       const b = sel, de = donde[b]; tic();
       pasa([camp[b], ...(esta >= 0 ? [camp[esta]] : [])], () => { if (esta >= 0) { if (de >= 0) { donde[esta] = de; huecos[de].append(camp[esta]); } else { donde[esta] = -1; hist.splice(hist.indexOf(esta), 1); casa(esta).append(camp[esta]); } } donde[b] = j; huecos[j].append(camp[b]); if (hist.includes(b)) hist.splice(hist.indexOf(b), 1); hist.push(b); }, { ms: 280 });
-      suelta(); mira(); if (s.ve && nota(j)) pop(nota(j), { from: 0.4 }); dice.textContent = donde.some((w) => w < 0) ? 'Toca otra campana' : '¿Suben todas? Escúchalas y pulsa «Enviar»';
+      suelta(); mira(); if (nota(j)) pop(nota(j), { from: 0.4 }); dice.textContent = donde.some((w) => w < 0) ? 'Toca otra campana' : '¿Suben todas? Escúchalas y pulsa «Enviar»';
     }
     const escalera = (l, seg) => man.suena(oir, () => toc.toca(l.map((b, x) => ({ inst: 'campanilla', m: ms[b], t: x * seg, d: seg, ring: true, b })), (x, e) => { flash(camp[e.b], 'on', 450); noteUp(camp[e.b], 'var(--gold)'); const n = nota(donde[e.b]); if (n) flash(n, 'on', seg * 800); }));
     function toca() { if (quieta) return; const l = huecos.map((_, j) => donde.indexOf(j)).filter((b) => b >= 0); if (!l.length) { suena(s.mesa[0]); return; } escalera(l, 0.6); }
@@ -195,13 +203,21 @@ const F = [4, 4], T3 = [3, 4], RITMOS = [
 // Dos manos que se juntan, con sus lunares
 const mano = (lado) => `<g class="pa-mano ${lado}"><path d="M26 118V96h30v22z" fill="${lado === 'iz' ? '#C8353F' : '#0B6B45'}"/><g fill="#FFFDF7"><circle cx="33" cy="104" r="2.8"/><circle cx="45" cy="104" r="2.8"/><circle cx="39" cy="112" r="2.8"/><circle cx="51" cy="112" r="2.8"/></g><path d="M23 92h36v7H23z" fill="${lado === 'iz' ? '#E9A93A' : '#F6E3B8'}"/><path d="M27 93c-3-12-4-22-3-33l2-31c.3-5 7.5-5 7.5 0V20c0-5.5 8-5.5 8 0v-3c0-5.5 8-5.5 8 0l.5 9c.5-5 7.5-5 7.5.5l-.5 32c0 13-1 24-4 34.5z" fill="#F0C39B"/><path d="M33.5 29v26M41.5 20v34M49.7 26v28" stroke="#CF9B6E" stroke-width="1.8" stroke-linecap="round"/><path d="M27 70c-7-5-10-13-9.5-22 .4-5 7-5 7.7 0 .5 5 2.5 9 6.5 12z" fill="#F0C39B" stroke="#CF9B6E" stroke-width="1.5"/></g>`;
 const PALMAS = `<svg viewBox="0 0 140 122" aria-hidden="true"><g transform="translate(6 2)">${mano('iz')}</g><g transform="translate(134 2) scale(-1 1)">${mano('de')}</g><g class="pa-chispa" stroke="#FFD25E" stroke-width="4" stroke-linecap="round"><path d="M70 14V3M52 18l-6-9M88 18l6-9M40 30l-10-5M100 30l10-5"/></g></svg>`;
-const NOTAS_PALMAS = [[2, 84, 0.42], [2, 88, 0.4], [3, 90, 0.37], [3, 92, 0.34], [3, 96, 0.31], [3, 100, 0.29], [3, 104, 0.27], [4, 106, 0.25], [4, 108, 0.23], [4, 112, 0.21]]; // [ritmos, golpes por minuto, margen]
-const veLaPartitura = (lv) => (lv <= 6 ? 'siempre' : lv <= 8 ? 'escuchar' : 'final');
+// c: dificultad del ritmo, de 1 a 8 · n: ritmos · p: golpes por minuto · g: margen, en centésimas de lo que dura la nota · t: cuándo se ve la partitura
+export const RITMO = escalera({ c: 1, n: 2, p: 80, g: 45, t: 0 }, `
+  c=1.3 p=84 c=1.6 g=42           c=2 p=88 g=40 n=3 p=90       c=2.5 g=38 c=3 p=92 g=36           p=94 g=34 p=96 g=32 p=98
+  c=3.5 g=31 c=4 p=100 g=30       c=4.5 c=5 p=102 g=28 c=5.5   c=6 g=27 p=104 c=6.5 t             c=7 g=26 p=106 n=4 c=7.5
+  c=8 g=24 t p=108 g=23           g=22 p=110 g=21 p=112 g=20`);
+const VE = ['siempre', 'escuchar', 'final'];
 const palmas = {
   id: 'palmas', fam: 'coord', name: 'Palmas a compás', themed: false, sound: true,
   como: ['Escucha el ritmo mientras se ilumina cada nota de la partitura. Después repítelo tú, dando palmas.', 'Puedes ir a tu velocidad: lo que cuenta es la forma del ritmo. En los silencios no se da palma.', 'Al acabar se marca cada nota: la que ha ido a su tiempo, la que ha llegado antes y la que ha llegado tarde.'],
-  nivel(lv) { const [n] = NOTAS_PALMAS[lv - 1], v = veLaPartitura(lv); return [`${n} ritmos`, v === 'siempre' ? 'con la partitura delante' : v === 'escuchar' ? 'la partitura se tapa al tocar tú' : 'la partitura se ve al final', lv <= 3 ? 'con bastante margen' : lv <= 6 ? 'con algo de margen' : 'con poco margen']; },
-  gen({ lv }) { const [n, pulso, margen] = NOTAS_PALMAS[lv - 1], k = clamp(Math.round(lv * 0.85), 1, 8), de = RITMOS.filter(([q]) => q <= k && q >= k - 1); return { rondas: sample(de, n).map(([, compas, r]) => ({ compas, l: notas(r.replace(/(^|\s)(?!r)([whqes]\.?)(?=\s|$)/g, '$1B4:$2')) })), pulso, margen, ve: veLaPartitura(lv) }; },
+  nivel(lv) { const { c, n, p, g, t } = peldano(lv, RITMO); return [`${n} ritmos ${c < 2 ? 'muy sencillos' : c < 3 ? 'sencillos' : c < 4 ? 'con puntillos' : c < 5 ? 'con semicorcheas' : c < 6 ? 'con contratiempos' : c < 7 ? 'con síncopas' : c < 8 ? 'revueltos' : 'muy revueltos'}`, ['con la partitura delante', 'la partitura se tapa al tocar tú', 'la partitura se ve al final'][t], `a ${p} golpes por minuto`, `vale adelantarse o retrasarse un ${g} %`]; },
+  gen({ lv }) {
+    const { c, n, p: pulso, g: margen, t } = peldano(lv, RITMO), salen = [];
+    while (salen.length < n) { const q = Math.max(1, azar(c) - rnd(2)), x = pick(RITMOS.filter((r) => r[0] === q && !salen.includes(r))); if (x) salen.push(x); }
+    return { rondas: salen.map(([, compas, r]) => ({ compas, l: notas(r.replace(/(^|\s)(?!r)([whqes]\.?)(?=\s|$)/g, '$1B4:$2')) })), pulso, margen: margen / 100, ve: VE[t] };
+  },
   mount(el, s, done) {
     const toc = cinta(), vuelta = h('div', { class: 'mu-rhead' }), rollo = h('div', { class: 'le-rollo' }), marcas = h('div', { class: 'pa-marcas' }), hoja = h('div', { class: 'le-hoja' }, rollo, marcas), dice = h('div', { class: 'mu-status le-dice' }), manos = h('button', { class: 'mu-pad', type: 'button', 'aria-label': 'Dar una palmada', html: PALMAS }), pie = h('div', { class: 'le-pie' });
     el.append(h('div', { class: 'mu-game le-palmas mu-fill' }, vuelta, hoja, dice, manos, pie));

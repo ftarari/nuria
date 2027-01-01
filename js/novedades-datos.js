@@ -12,6 +12,13 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '13.0', cosas: [
+    ['nuria', 'Cincuenta niveles', 'Cada juego empieza en el 1, y sube o baja según te vaya saliendo.'],
+    ['nuria', 'Cada nivel, con su porqué', 'Toca «Nivel» en un juego, o mira su ficha en tu progreso.'],
+    ['musica', 'Música, paso a paso', 'Cada lección acaba con ejercicios: si salen, se abre la siguiente.'],
+    ['musica', 'Repasos a tu medida', 'De vez en cuando toca repasar, sobre todo lo que más te cuesta.'],
+    ['pueblo', 'Tu pueblo, como estaba', 'Las monedas, los juegos abiertos y los días seguidos no cambian.'],
+  ] },
   { v: '12.9', cosas: [] },
   { v: '12.8', cosas: [
     ['musica', 'Música a tu medida', 'En «Practicar» y «Jugar» verás qué va con las lecciones que llevas.'],

@@ -2,7 +2,7 @@
 // en las pantallas con pestañas (nunca durante un juego, una lectura o en el pueblo) y se cambia a ella cuando Nuria lo pide.
 // Lo guardado en el móvil no se toca: solo cambian los archivos de la app.
 import { h, tap, toast, ICON } from './ui.js';
-import { get, set } from './store.js';
+import { get, set, estrenada } from './store.js';
 import { dayKey } from './util.js';
 import { VERSION } from './version.js';
 import { cola } from './mio-entrada.js';
@@ -28,7 +28,7 @@ export async function initVersiones() {
   const antes = get('version', null);
   if (antes !== VERSION) {
     set('version', VERSION);
-    if ((antes || Object.keys(get('days', {})).length) && !anotaNovedades(antes)) toast(`NurIA se ha actualizado a la versión ${VERSION}.`, 4000);
+    if ((antes || estrenada()) && !anotaNovedades(antes)) toast(`NurIA se ha actualizado a la versión ${VERSION}.`, 4000);
   }
   if (!SW) return;
   let habia = !!SW.controller; // la primera vez que se abre NurIA no hay versión anterior

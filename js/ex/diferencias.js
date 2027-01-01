@@ -4,22 +4,26 @@ import { h, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar } from '../botones.js';
 import { propias, lamina, trazo, svgDe, carga, ficha } from '../laminas.js';
-import { pick, shuffle, tier, clamp, esc, cap, listaY } from '../util.js';
+import { pick, shuffle, clamp, esc, cap, listaY } from '../util.js';
+import { escalera, peldano, azar } from '../niveles.js';
 import { anim, pop, burst } from '../anim.js';
 
 // Cuántas hay por nivel y cuántas de cada clase: fáciles de ver, medias y sutiles
-export const MEZCLA = [[4, 1, 0], [3, 2, 0], [2, 3, 1], [2, 3, 1], [1, 4, 2], [1, 4, 3], [0, 4, 4], [0, 4, 5], [0, 3, 7], [0, 2, 10]];
+// (f, m y s). Con decimales, unas veces una más y otras una menos
+export const NIVELES = escalera({ f: 4, m: 1, s: 0 }, `
+  ${'f-.2,m+.2 '.repeat(5)} ${'f-.2,m+.2,s+.2 '.repeat(5)} ${'f-.1,m+.1 '.repeat(5)} ${'f-.1,m+.1,s+.2 '.repeat(5)} ${'s+.2 '.repeat(5)}
+  ${'f-.2,s+.2 '.repeat(5)} ${'s+.2 '.repeat(5)} ${'m-.2,s+.4 '.repeat(5)} ${'m-.2,s+.6 '.repeat(5)} ${'m-.25,s+.5 '.repeat(4)}`);
 
 // Todas las diferencias posibles de una lámina: { k, nv, que, box: [[x0, y0, x1, y1]…] }
 const cambios = (it) => (it.esc ? it.esc.dif.map(([k, nv, que, box]) => ({ k, nv, que, box })) : it.cua.dif.map((d) => ({ k: d.k, nv: d.nv, que: d.que, box: [d.box], at: d.at, src: d.src })));
 const chocan = (a, b, m) => a.box.some((p) => b.box.some((q) => p[0] < q[2] + m && q[0] < p[2] + m && p[1] < q[3] + m && q[1] < p[3] + m));
 
 function reparte(it, lv) {
-  const todos = shuffle(cambios(it)), mez = tier(lv, MEZCLA), k = mez.reduce((a, b) => a + b), sel = [];
+  const E = peldano(lv, NIVELES), todos = shuffle(cambios(it)), mez = [azar(E.f), azar(E.m), azar(E.s)], k = mez.reduce((a, b) => a + b), sel = [];
   const cabe = (d) => !sel.includes(d) && !sel.some((x) => chocan(x, d, 14));
   mez.forEach((n, i) => { for (const d of todos) { if (!n) break; if (d.nv === i + 1 && cabe(d)) { sel.push(d); n--; } } });
   // Si no hay bastantes de una clase, se completa con las que más se le parezcan
-  const orden = lv >= 5 ? [3, 2, 1] : [1, 2, 3];
+  const orden = E.s >= 2 ? [3, 2, 1] : [1, 2, 3];
   for (const nv of orden) for (const d of todos) { if (sel.length >= k) break; if (d.nv === nv && cabe(d)) sel.push(d); }
   const lados = shuffle(sel.map((_, i) => i % 2));
   // Otros cambios, iguales en las dos: así la misma lámina no sale siempre igual

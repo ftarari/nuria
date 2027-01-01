@@ -3,7 +3,8 @@ import { h, tap, toast, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, borrar, terminar, dudosas } from '../botones.js';
 import { arrastra } from '../arrastre.js';
-import { pick, shuffle, tier, esFacil } from '../util.js';
+import { pick, shuffle, esFacil } from '../util.js';
+import { escalera, peldano, azar } from '../niveles.js';
 import { TEMAS_M, motivo, motivoSvg, motivosDe } from '../motivos.js';
 import { deal, pop, wave, burst, wiggle } from '../anim.js';
 
@@ -63,8 +64,11 @@ function razona(g0, R, tec) {
   }
   return true;
 }
-// Por nivel: lado, números que se dan y cuánto hay que razonar
-export const nivelSdk = (lv) => { const [n, dados, tec] = tier(lv, [[6, 20, 1], [6, 15, 1], [9, 45, 1], [9, 40, 1], [9, 36, 1], [9, 33, 1], [9, 30, 1], [9, 28, 2], [9, 26, 3], [9, 23, 3]]); return { n, dados, tec }; };
+// n: lado · d: números que se dan (con decimales, unas veces uno más) · t: cuánto hay que razonar
+export const NIVELES = escalera({ n: 6, d: 22, t: 1 }, `
+  d- d- d- d- d-                      d- d- d- d- n=9,d=48                 d- d- d- d- d-2                     d- d- d- d- d-2                     d-.6 d-.6 d-.6 d-.6 d-.6
+  d-.6 d-.6 d-.6 d-.6 d-.6            d-.4,t=2 d-.4 d-.4 d-.4 d-.4         d-.4 d-.4 d-.2,t=3 d-.5 d-.5        d-.6 d-.6 d-.6 d-.6 d-.6            d-.3 d-.3 d-.3 d-.3`);
+export const nivelSdk = (lv) => { const { n, d, t } = peldano(lv, NIVELES); return { n, dados: d, tec: t }; };
 function crea({ n, dados, tec }) {
   const R = rejilla(n), t0 = Date.now(); let best = null, bv = 1e9;
   do {
@@ -78,10 +82,10 @@ function crea({ n, dados, tec }) {
 
 let dib = null; // en esta sesión: con dibujos (true) o con números (false); null, según se haya elegido temática
 export const sudoku = {
-  id: 'sudoku', fam: 'razon', name: 'Sudoku', themed: 'elegida', long: true,
-  gen({ lv, theme, mode }) {
-    const N = mode === 'mission' ? { n: 6, dados: tier(lv, [22, 20, 18, 17, 16, 15, 14, 13, 12, 11]), tec: 1 } : nivelSdk(lv);
-    return { ...crea(N), dibujos: shuffle(motivosDe(theme || pick(TEMAS_M))).slice(0, N.n), conTema: !!theme, tenue: esFacil(lv), items: [] };
+  id: 'sudoku', fam: 'razon', name: 'Sudoku', themed: 'elegida', long: true, cabe: 10,
+  gen({ lv, theme }) {
+    const N = nivelSdk(lv);
+    return { ...crea({ ...N, dados: azar(N.dados) }), dibujos: shuffle(motivosDe(theme || pick(TEMAS_M))).slice(0, N.n), conTema: !!theme, tenue: esFacil(lv), items: [] };
   },
   mount(el, s, done) {
     const { n, sol, puzzle } = s, R = rejilla(n);

@@ -4,7 +4,8 @@ import { h, tap, toast, rules } from '../ui.js';
 import { gbar, gbtn, borrar, terminar, dudosas } from '../botones.js';
 import { arrastra } from '../arrastre.js';
 import { deal, pop, wave, burst, wiggle } from '../anim.js';
-import { pick, sample, shuffle, tier, esFacil, esc, norm, rnd, cap } from '../util.js';
+import { pick, sample, shuffle, esFacil, esc, norm, rnd, cap } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import { crea, siguiente, cumple } from './logica-motor.js';
 import { CASOS, PERSONAS } from './logica-datos.js';
 
@@ -59,18 +60,17 @@ function resumen(i, { gente, cats }, de) {
 // ---------------- El problema ----------------
 // Personas, categorías, y cómo son las pistas: cuáles salen y con qué peso, cuántas dan una respuesta hecha, cuántas en total
 // y cuántas vueltas hay que darles
-const NIVELES = [
-  [3, 2, { si: 3, no: 3, o: 1 }, 1, 4, [1, 3]],
-  [3, 3, { si: 3, no: 3, o: 2 }, 2, 6, [2, 5]],
-  [4, 2, { si: 2, no: 3, ni: 2, o: 2 }, 1, 6, [2, 5]],
-  [4, 3, { si: 3, no: 3, ni: 2, o: 2 }, 3, 7, [2, 6]],
-  [4, 3, { si: 3, no: 2, ni: 2, o: 2, antes: 3, justo: 2 }, 2, 7, [3, 7]],
-  [4, 4, { si: 4, no: 2, ni: 2, o: 2, antes: 2, justo: 3, junto: 1 }, 4, 9, [3, 8]],
-  [5, 3, { si: 3, no: 1, ni: 2, o: 3, uno: 1, antes: 2, justo: 3, junto: 2 }, 3, 8, [3, 9]],
-  [5, 3, { si: 1, ni: 2, o: 3, uno: 2, antes: 2, justo: 3, junto: 3 }, 1, 8, [4, 12]],
-  [5, 4, { si: 3, no: 1, ni: 2, o: 3, uno: 1, antes: 2, justo: 3, junto: 2 }, 4, 10, [4, 12]],
-  [5, 4, { si: 1, ni: 2, o: 3, uno: 2, antes: 2, justo: 3, junto: 3 }, 1, 10, [5, 20]],
+// CLASES: cómo son las pistas, de más a menos directas, y cuántas hay como mucho
+const CLASES = [
+  [{ si: 3, no: 3, o: 1 }, 4], [{ si: 3, no: 3, o: 2 }, 6], [{ si: 2, no: 3, ni: 2, o: 2 }, 6], [{ si: 3, no: 3, ni: 2, o: 2 }, 7],
+  [{ si: 3, no: 2, ni: 2, o: 2, antes: 3, justo: 2 }, 7], [{ si: 4, no: 2, ni: 2, o: 2, antes: 2, justo: 3, junto: 1 }, 9],
+  [{ si: 3, no: 1, ni: 2, o: 3, uno: 1, antes: 2, justo: 3, junto: 2 }, 8], [{ si: 1, ni: 2, o: 3, uno: 2, antes: 2, justo: 3, junto: 3 }, 8],
+  [{ si: 3, no: 1, ni: 2, o: 3, uno: 1, antes: 2, justo: 3, junto: 2 }, 10], [{ si: 1, ni: 2, o: 3, uno: 2, antes: 2, justo: 3, junto: 3 }, 10],
 ];
+// f: clase de pistas · n: personas · c: cosas de cada una · d: pistas que dan una respuesta hecha, como mucho · v: vueltas que hay que darles
+const NIVELES = escalera({ f: 1, n: 3, c: 2, d: 3, v: 1 }, `
+  d- d- v d- f=2,c=3,d=3,v=2           d- d- v d- f=3,n=4,c=2,d=2         d- v d- f=4,c=3,d=4,v=2 d-     v d- d- v f=5,d=3,v=3     d- v d- v f=6,c=4,d=4,v=3
+  v d- d- v f=7,n=5,c=3,d=3,v=3        v d- v d- f=8,d=2,v=4              d- v v d- f=9,c=4,d=4,v=4      d- v d- d- f=10,d=2,v=4    d- v v d-`);
 // n valores con la inicial distinta; los que van en orden, seguidos
 function valores(cat, n) {
   const l = cat[3].map(leeValor);
@@ -79,9 +79,8 @@ function valores(cat, n) {
   for (const x of shuffle(l)) if (out.length < n && !hay.has(norm(x.sig))) { hay.add(norm(x.sig)); out.push(x); }
   return out.length === n ? out.sort((a, b) => a.lab.localeCompare(b.lab, 'es')) : null;
 }
-function gen({ lv, theme, mode, recent }) {
-  if (mode === 'mission') lv = Math.min(lv, 4); // en la misión, de los que se hacen en unos minutos
-  const [n, C, pesos, max, tope, vueltas] = tier(lv, NIVELES), conOrden = pesos.antes ? (lv >= 8 ? 2 : 1) : 0;
+function gen({ lv, theme, recent }) {
+  const { f, n, c: C, d: max, v } = peldano(lv, NIVELES), [pesos, tope] = CLASES[f - 1], vueltas = [v, v + 1], conOrden = pesos.antes ? (f >= 8 ? 2 : 1) : 0;
   const suyos = CASOS.filter((x) => x.tema === theme), l = suyos.length ? suyos : CASOS;
   const frescos = l.filter((x) => !recent || !recent.has('lg:' + x.de)), caso = pick(frescos.length ? frescos : l);
   const ord = shuffle(caso.c.filter((c) => c[4])), resto = shuffle(caso.c.filter((c) => !c[4])), nOrd = Math.min(ord.length, conOrden || rnd(2));
@@ -221,5 +220,5 @@ function mount(el, s, done) {
   deal(pel, { from: 'crece', step: 40 }); deal(cel, { from: 'crece', step: 14 });
 }
 
-export default [{ id: 'logica', fam: 'razon', name: 'Problema lógico', themed: true, long: true, sirve: (C, t) => CASOS.some((x) => x.tema === t), gen, mount }];
+export default [{ id: 'logica', fam: 'razon', name: 'Problema lógico', themed: true, long: true, cabe: 20, sirve: (C, t) => CASOS.some((x) => x.tema === t), gen, mount }];
 export { NIVELES, pista, resumen };

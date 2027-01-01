@@ -1,8 +1,9 @@
-// Palabra intrusa: varias rondas. Todas las palabras parecen encajar; hay que dar con la que sobra. Al subir de nivel hay más palabras y más
-// de una que sobra, y desde el nivel 4 hay que decir también qué tienen en común las demás.
+// Palabra intrusa: cinco rondas. Todas las palabras parecen encajar; hay que dar con la que sobra. Al subir de nivel hay más palabras, más de
+// una que sobra, grupos con más trampa y más rondas en las que hay que decir también qué tienen en común las demás.
 import { h, tap, options, markAnswer } from '../ui.js';
 import { gbar, gbtn } from '../botones.js';
-import { pick, sample, shuffle, tier, esc } from '../util.js';
+import { pick, sample, shuffle, esc } from '../util.js';
+import { escalera, peldano, entre } from '../niveles.js';
 import { deal, pop, burst, wiggle } from '../anim.js';
 import { plain } from '../content.js';
 import { BANCO } from './intrusa-banco.js';
@@ -22,11 +23,12 @@ const FORMAS = [
 ];
 // La que más tienta: una que cumplen casi todas las palabras que van juntas, pero no todas
 const casi = (bien, menos) => pick(FORMAS.map(([x, f]) => [x, f(bien)]).filter(([x, n]) => n < bien.length && !menos.includes(x)).sort((p, q) => q[1] - p[1]).slice(0, 2))[0];
-// En cada nivel: cuántas palabras hay y cuántas de ellas sobran
-export const NIVELES = [[5, 1], [6, 1], [7, 1], [8, 1], [8, 2], [9, 2], [10, 2], [10, 3], [11, 3], [12, 3]];
-// De qué dificultad salen los grupos, uno por ronda
-const DE = [[1, 1, 1, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 2, 2], [1, 2, 2, 2, 2], [2, 2, 2, 2, 2], [2, 2, 2, 2, 3], [2, 2, 3, 3, 3], [3, 3, 3, 3, 3], [3, 3, 3, 3, 3], [3, 3, 3, 3, 3]];
-export const conRazon = (lv) => lv >= 4;
+// Entre las cinco rondas: p, palabras · s, cuántas de ellas sobran · m y d, rondas con un grupo de los de trampa y de los de mucha · r, rondas en
+// las que se pregunta también la razón · z, en cuántas de ellas hay cuatro razones en vez de tres
+export const RONDAS = 5;
+export const NIVELES = escalera({ p: 25, s: 5, m: 0, d: 0, r: 0, z: 0 }, `
+  p p r p p            p+2 m p+2 r m         p+2 m r p+2 m,r       r,s s,p s,m s,p s    p+2 d,m- p+2 p p
+  p d,m- p+2 p d,m-    s d,m- s+2 d,m- s+2   p p p+2 p p           p p z p+2 p          z z z z`);
 const NUM = ['', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete'], letra = (n) => NUM[n][0].toUpperCase() + NUM[n].slice(1);
 const enLista = (l) => l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} y ${l[l.length - 1]}`;
 // La letra encoge según la palabra más larga de cada botón, para que no se corte
@@ -35,23 +37,24 @@ const ancha = (t) => { const n = Math.max(...t.split(' ').map((x) => x.length));
 export const intrusa = {
   id: 'intrusa', fam: 'lang', name: 'Palabra intrusa', themed: false,
   gen({ lv, recent }) {
-    const [n, k] = tier(lv, NIVELES), usados = new Set(), rondas = tier(lv, DE).map((t) => {
+    const E = peldano(lv, NIVELES), usados = new Set(), N = entre(E.p, RONDAS), K = entre(E.s, RONDAS), rondas = N.map((n, i) => {
+      const k = K[i], t = i >= RONDAS - E.d ? 3 : i >= RONDAS - E.d - E.m ? 2 : 1, pide = i >= RONDAS - E.r;
       const l = GRUPOS.filter((g) => g.t === t && !usados.has(g) && g.bien.length >= n - k && g.sobra.length >= k), frescos = l.filter((g) => !recent.has('in:' + g.bien[0])), g = pick(frescos.length ? frescos : l); usados.add(g);
       const bien = sample(g.bien, n - k), sobra = sample(g.sobra, k), palabras = shuffle([...bien, ...sobra.map((x) => x[0])]);
-      const razones = shuffle([g.une, g.falsa, casi(bien, [g.une, g.falsa])]);
-      return { palabras, sobra, une: g.une, nota: g.nota.filter(([w]) => bien.includes(w)), razones, okR: razones.indexOf(g.une) };
+      const otra = casi(bien, [g.une, g.falsa]), razones = shuffle([g.une, g.falsa, otra, ...(pide && i >= RONDAS - E.z ? [casi(bien, [g.une, g.falsa, otra])] : [])]);
+      return { palabras, sobra, une: g.une, nota: g.nota.filter(([w]) => bien.includes(w)), pide, razones, okR: razones.indexOf(g.une) };
     });
-    return { rondas, razon: conRazon(lv), items: [...usados].map((g) => 'in:' + g.bien[0]) };
+    return { rondas, items: [...usados].map((g) => 'in:' + g.bien[0]) };
   },
   mount(el, s, done) {
     const puntos = h('div', { class: 'rondas', 'aria-hidden': 'true' }, ...s.rondas.map(() => h('i', {}))), caja = h('div', { class: 'ronda' });
-    el.append(puntos, caja); let k = 0, total = 0, bien = 0, razones = 0; const cuantas = s.rondas.reduce((a, r) => a + r.sobra.length, 0);
+    el.append(puntos, caja); let k = 0, total = 0, bien = 0, razones = 0; const cuantas = s.rondas.reduce((a, r) => a + r.sobra.length, 0), piden = s.rondas.filter((r) => r.pide).length;
     const ronda = () => {
       const r = s.rondas[k], S = r.sobra.map((x) => x[0]), m = S.length, n = r.palabras.length; caja.replaceChildren(); [...puntos.children].forEach((p, i) => p.classList.toggle('ahora', i === k));
       const cab = h('div', { class: 'instr' }, m > 1 ? `Sobran ${NUM[m]} palabras. Las demás tienen algo en común.` : `${letra(n - 1)} de estas palabras tienen algo en común. ¿Cuál sobra?`), abajo = h('div', { class: 'ronda-b' });
       caja.append(cab);
       const cols = n > 8 ? 3 : 2, viste = (btns) => { btns.forEach((b, i) => { const a = ancha(r.palabras[i]); if (a) b.classList.add(a); }); deal(btns, { from: 'crece', step: 30 }); };
-      const sigue = (hay) => { bien += hay; total += hay / m * (s.razon ? 0.65 : 1); if (s.razon) setTimeout(() => porque(hay), hay === m ? 450 : 1100); else fin(hay, hay === m); };
+      const sigue = (hay) => { bien += hay; total += hay / m * (r.pide ? 0.65 : 1); if (r.pide) setTimeout(() => porque(hay), hay === m ? 450 : 1100); else fin(hay, hay === m); };
       if (m === 1) {
         const ok = r.palabras.indexOf(S[0]), o = options(caja, r.palabras, (i, btns) => { markAnswer(btns, i, ok); sigue(i === ok ? 1 : 0); }, { cols });
         o.wrap.classList.add('intr'); viste(o.btns);
@@ -80,7 +83,7 @@ export const intrusa = {
         q.wrap.classList.add('razones'); deal(q.btns, { step: 40 });
       };
       const fin = (hay, todo) => {
-        const p = puntos.children[k]; p.className = todo && hay === m ? 'si' : hay || (s.razon && todo) ? 'medio' : 'no'; pop(p, { to: 1.5 });
+        const p = puntos.children[k]; p.className = todo && hay === m ? 'si' : hay || (r.pide && todo) ? 'medio' : 'no'; pop(p, { to: 1.5 });
         cab.textContent = hay === m ? '¡Eso es!' : m > 1 ? `Has dado con ${hay ? NUM[hay] : 'ninguna'} de las ${NUM[m]}.` : `La que sobraba era «${S[0]}».`;
         const b = h('button', { class: 'btn', type: 'button' }, k < s.rondas.length - 1 ? 'Siguiente' : 'Ver el resultado');
         tap(b, () => { if (++k < s.rondas.length) ronda(); else termina(); });
@@ -88,7 +91,7 @@ export const intrusa = {
         const t = h('div', { class: 'explica', html: `<p><b>${esc(r.une)}.</b></p>` + r.sobra.map(linea).join('') + r.nota.map(linea).join('') }); abajo.replaceChildren(t, b); deal([t, b], { step: 60 });
       };
     };
-    const termina = () => done({ score: total / s.rondas.length, text: `Has encontrado ${bien} de ${cuantas} intrusas${s.razon ? ` y has dado con la razón en ${razones} de ${s.rondas.length} rondas` : ''}.` });
+    const termina = () => done({ score: total / s.rondas.length, text: `Has encontrado ${bien} de ${cuantas} intrusas${piden ? ` y has dado con la razón en ${piden > 1 ? `${razones} de ${piden} rondas` : razones ? 'la ronda que la pedía' : 'ninguna ronda'}` : ''}.` });
     ronda();
   },
 };

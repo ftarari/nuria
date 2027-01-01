@@ -2,8 +2,11 @@
 import { h, tap, img, toast, feedback, hideSheet, openSheet, ICON, iconBtn, $, wordmark, brandmark, setLearning, tapada } from './ui.js';
 import { howTo, levelInfo, buttonsHelp, HOW_IDS, autoTheme } from './ayuda.js';
 import { loadContent, C, missingImages, precacheImages, fetchContent, contentWaiting, lazyPack } from './content.js';
-import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress, abreLoJugado, juegoDe, nivelJuego } from './store.js';
-import { nextChallenge, noteChoice, updateLevel, missionPlan, verdict, exercise, opcionesDe, gameChallenge, gameThemes } from './engine.js';
+import { settings, saveSettings, day, saveDay, record, recordLeft, recordTime, addDuration, markMission, streak, get, set, THEMES, FAMS, resetAll, exportProgress, checkBackup, importProgress, abreLoJugado, juegoDe, nivelJuego, mueveNivel } from './store.js';
+import { TOPE } from './niveles.js';
+import { porque, tras, nota, barra } from './porque.js';
+import { aMedias } from './medias.js';
+import { nextChallenge, noteChoice, missionPlan, verdict, exercise, opcionesDe, gameChallenge, gameThemes } from './engine.js';
 import { townTile, townScreen, population } from './pueblo.js';
 import { bandaJuego, resultadoJuego, olvidaVuelta } from './encargos-pantalla.js';
 import { houseScreen } from './casa.js';
@@ -46,7 +49,7 @@ import { resumen as calidadElegida } from './calidad.js';
 import { panelGraficos } from './graficos.js';
 import { solfeoTile, solfeoScreen, preparaSolfeo, solfeoCreditos, avisoNivel, esperaNivel } from './solfeo/entrada.js';
 import { karaokeScreen, karaokeCreditos, karaokeAbierto, hayPianoBar, hojaKaraoke } from './karaoke/entrada.js';
-import { alcance, topa, CON_LECCIONES } from './solfeo/alcance.js';
+import { alcance } from './solfeo/alcance.js';
 import { initVersiones, avisoVersion, buscaVersion, cambia } from './actualizar.js';
 import { hayNovedades, ofreceNovedades, verNovedades } from './novedades.js';
 import { anexo, abre as abreAnexos, alCambiar } from './anexos.js';
@@ -431,46 +434,24 @@ window.addEventListener('online', () => { if (C.db) lookForNews(); });
 
 // ---------------- Juego ----------------
 let entreVarios = false; // la próxima pantalla previa de un juego se abre para jugar entre varios
-// El nivel, entero, con el que se empezaría ahora: cada juego elegido desde «Juegos» tiene el suyo, que se adapta igual que el del día
-const gameNow = (id) => clamp(Math.round(nivelJuego(ultima(id)).level), 1, 10);
+// El nivel que se lleva en un juego
+const gameNow = (id) => nivelJuego(ultima(id)).n;
 // «Parejas» tiene dos opciones, con imágenes o con sonidos, y cada una su clave (js/engine.js). Desde las listas se abre por la última
 // que se ha jugado; sin sonido, por la que no suena
 function ultima(id) { const s = settings(), l = opcionesDe(id).filter((e) => s.sound !== false || !e.sound); return (l.find((e) => e.clave === s.modo[id]) || l[0] || { clave: id }).clave; }
 // Entre varios, cada opción es un juego (js/duelo/juegos.js)
 const DUELO_DE = { 'parejas:sonidos': 'parejas_son' }, dueloDe = (clave) => DUELO_DE[clave] || clave;
-// Nivel de los juegos al azar: lo elige Nuria al entrar y luego se adapta solo
-const freeLevel = (d) => (d.fl ? d.fl.level : d.level);
 
-// Hoja para cambiar de nivel (juegos al azar y juegos sueltos)
-// info(nivel): qué cambia con cada nivel. Con él, tocar un número lo explica y se confirma con el botón; sin él, se cambia al tocar
-// clave: el juego, si es de los de música que piden lecciones, para avisar de los niveles que van por delante
-function levelSheet(cur, title, onPick, more, info = null, clave = null) {
-  let sel = cur;
-  const box = h('div', { class: 'in' }, h('h3', {}, title), h('p', { class: 'ex' }, 'El 1 es el más suave y el 10 el más difícil. Después se sigue adaptando solo.'));
-  const grid = h('div', { class: 'lvpick' });
-  for (let i = 1; i <= 10; i++) {
-    const b = h('button', { class: 'lvb', type: 'button', 'aria-pressed': String(i === cur) }, String(i));
-    tap(b, () => { if (info) { sel = i; upd(); } else { hideSheet(); if (i !== cur) onPick(i); } }, 60);
-    grid.append(b);
-  }
-  const keep = h('button', { class: 'btn ghost mt', type: 'button', 'data-back': true }, `Seguir en el nivel ${cur}`);
-  tap(keep, hideSheet);
-  box.append(grid, h('div', { class: 'lvends' }, h('span', {}, 'Más suave'), h('span', {}, 'Más difícil')));
-  const inf = info ? h('div', { class: 'lvinfo', 'aria-live': 'polite' }) : null, med = h('div', { 'aria-live': 'polite' }), ok = h('button', { class: 'btn mt', type: 'button' }); if (clave) porDelante(grid, clave);
-  const upd = () => {
-    [...grid.children].forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === sel)));
-    inf.replaceChildren(...info(sel).map((t) => h('span', {}, t))); med.replaceChildren(...[clave && avisoNivel(clave, sel)].filter(Boolean));
-    ok.disabled = sel === cur; ok.textContent = sel === cur ? 'Elige otro nivel' : `Empezar otra en el nivel ${sel}`;
-  };
-  if (info) { tap(ok, () => { hideSheet(); onPick(sel); }); box.append(inf, med, ok); upd(); }
-  if (more) { const b = h('button', { class: 'btn sec mt', type: 'button' }, more[0]); tap(b, () => { hideSheet(); more[1](); }); box.append(b); }
-  box.append(keep);
-  openSheet(box);
+// Por qué se está en ese nivel. Se abre desde la pantalla de antes de empezar y tocando el nivel durante la partida
+// corto: es un reto abreviado, de la misión · mas: [texto, función], otro botón · lecc: si es de los de música, para ir a la que falta
+function hojaNivel(ex, { corto = false, mas = null, vuelve = 'Seguir', lecc = null } = {}) {
+  const clave = ex.clave, e = nivelJuego(clave), llega = alcance(clave); // en los de música, hasta dónde dejan subir las lecciones
+  const extra = !llega ? avisoNivel(clave, 1, lecc) : llega < TOPE && e.n >= llega ? h('div', { html: esperaNivel(clave, llega + 1) }) : null;
+  const ok = h('button', { class: 'btn mt', type: 'button', 'data-back': true }, vuelve); tap(ok, hideSheet);
+  const b = mas && h('button', { class: 'btn sec mt', type: 'button' }, mas[0]); if (b) tap(b, () => { hideSheet(); mas[1](); });
+  openSheet(h('div', { class: 'in', role: 'dialog', 'aria-label': 'Por qué este nivel' }, corto ? h('p', { class: 'ex' }, 'Este reto va abreviado: es más fácil de lo que te toca, para que quepa en la misión. No cuenta para el nivel.') : null,
+    porque(e, { nombre: ex.name + (clave !== ex.id ? `, ${ex.rotulo.toLowerCase()}` : ''), tope: Math.max(1, llega), extra }), b, ok));
 }
-// En los juegos de música, los niveles que piden lecciones sin hacer llevan una señal
-const porDelante = (grid, clave) => { if (CON_LECCIONES.includes(clave)) [...grid.children].forEach((b, i) => { if (i < alcance(clave)) return; b.classList.add('mas'); b.setAttribute('aria-label', `${i + 1}, por delante de tus lecciones`); }); };
-const CARET = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-function saveGameLevel(id, o) { const m = get('gameLv', {}); m[id] = o; set('gameLv', m); }
 // Botón de cerrar de la cabecera de los retos
 const closeBtn = (label, fn) => { const b = h('button', { class: 'iconbtn close', type: 'button', 'aria-label': label, html: ICON.close }); tap(b, fn); return b; };
 const closeBar = (title, sub, label, fn, extra = null) => h('header', { class: 'appbar play' }, closeBtn(label, fn), h('div', { class: 'bt' }, h('h1', {}, title), sub ? h('div', { class: 'bs' }, sub) : null), extra);
@@ -525,7 +506,7 @@ function play(mode, gameId) {
     planea(d);
   }
   const sessionWatch = stopwatch(null, { sheets: false }); // tiempo de uso, sin contar la aplicación en segundo plano
-  let session = { n: 0, s: 0, noSound: false };
+  let session = { n: 0, s: 0, sube: 0, noSound: false };
   const told = new Set(); // juegos cuyas instrucciones ya se han leído en esta sesión
   let pinned = null;  // temática elegida al entrar en un juego (null: va cambiando sola)
   let pide = null;    // el dibujo elegido en la galería del Mosaico escondido
@@ -542,7 +523,7 @@ function play(mode, gameId) {
   // La ✕ (y el gesto «Atrás») siempre es salir. Acabar la partida y ver el resultado es «Terminar», dentro de cada juego
   const exit = () => {
     if (mode === 'game' && !running) { hideSheet(); go(origin); return; } // sin partida en curso no hay nada que preguntar
-    const what = mode === 'mission' ? 'La misión queda guardada y puedes seguirla cuando quieras.' : mode === 'free' ? 'Lo que has jugado hasta ahora queda guardado.' : running.guarda ? 'Lo que llevas hecho queda guardado: puedes seguirlo otro día en este mismo nivel.' : 'Esta partida se quedará a medias y no puntuará. Todo lo anterior sigue guardado.';
+    const what = mode === 'mission' ? 'La misión queda guardada y puedes seguirla cuando quieras.' : mode === 'free' ? 'Lo que has jugado hasta ahora queda guardado.' : running.guarda ? 'Lo que llevas hecho queda guardado: puedes seguirlo otro día.' : 'Esta partida se quedará a medias y no puntuará. Todo lo anterior sigue guardado.';
     const box = h('div', { class: 'in' }, h('h3', {}, '¿Quieres salir?'), h('p', { class: 'ex' }, what));
     const keep = h('button', { class: 'btn', type: 'button', 'data-back': true }, 'Seguir jugando');
     const out = h('button', { class: 'btn ghost mt', type: 'button' }, mode === 'free' && session.n ? 'Salir y ver el resumen' : mode === 'game' ? 'Salir del juego' : mode === 'free' && azarDe === 'juegos' ? 'Volver a los juegos' : 'Salir al inicio');
@@ -566,10 +547,10 @@ function play(mode, gameId) {
     w.querySelectorAll('.kpi b').forEach((b) => { const m = /^(\d+)(\s%)?$/.exec(b.textContent); if (m) countUp(b, +m[1], { ms: 900, format: (n) => n + (m[2] || '') }); });
     if (mode === 'mission') confetti();
   }
+  const subidos = (n) => kpi(n, n === 1 ? 'nivel subido' : 'niveles subidos');
   function freeSummary() {
-    const dd = day();
     const b = h('button', { class: 'btn', type: 'button' }, VOLVER[azarDe] || 'Volver al inicio'); tap(b, () => go(azarDe));
-    summaryScreen('Un buen rato de juego', [h('div', { class: 'kpis' }, kpi(session.n, session.n === 1 ? 'juego' : 'juegos'), kpi(fmtPct(session.n ? session.s / session.n : 0), 'acierto medio'), kpi(Math.floor(freeLevel(dd)), 'nivel alcanzado'))], [b]);
+    summaryScreen('Un buen rato de juego', [h('div', { class: 'kpis' }, kpi(session.n, session.n === 1 ? 'juego' : 'juegos'), kpi(fmtPct(session.n ? session.s / session.n : 0), 'acierto medio'), subidos(session.sube))], [b]);
   }
   function missionSummary(won) {
     const dd = day();
@@ -580,12 +561,11 @@ function play(mode, gameId) {
     const b2 = h('button', { class: 'btn ghost', type: 'button' }, 'Volver al inicio'); tap(b2, () => go('inicio'));
     summaryScreen('¡Misión completada!', [
       h('p', { class: 'muted' }, `Racha: ${streak()} ${streak() === 1 ? 'día' : 'días'}`),
-      h('div', { class: 'kpis' }, kpi(`${ok}/${res.length}`, 'retos bien'), settings().showTimer ? kpi(fmtMin(dd.mission.ms || 0), 'de juego') : kpi(String(dd.mission.coins || 0), 'monedas'), kpi(Math.floor(dd.level), 'nivel alcanzado')),
+      h('div', { class: 'kpis' }, kpi(`${ok}/${res.length}`, 'retos bien'), settings().showTimer ? kpi(fmtMin(dd.mission.ms || 0), 'de juego') : kpi(String(dd.mission.coins || 0), 'monedas'), subidos(dd.mission.sube || 0)),
       h('div', { html: rewardBox(won) })], [b1, b3, b2]);
     coinRain(app.querySelector('.reward'), rain(won));
   }
 
-  let repite = null; // en los juegos al azar, el juego de leer música al que se le ha cambiado el nivel
   function next() {
     audioStop(); quita();
     drop();
@@ -598,8 +578,7 @@ function play(mode, gameId) {
     }
     let ch;
     if (mode === 'game') {
-      const gl = nivelJuego(gameId);
-      ch = gameChallenge(gameId, pide ? pide.lv : gl.level, dd, pinned, pide);
+      ch = gameChallenge(gameId, dd, pinned, pide);
       if (!ch) {
         screenBack = null; app.innerHTML = '';
         const w = layout({ bar: appbar({ title: 'Juegos', back: () => go('juegos') }) });
@@ -609,8 +588,7 @@ function play(mode, gameId) {
       if (ch.theme) { dd.lastTheme.push(ch.theme); dd.lastTheme = dd.lastTheme.slice(-8); saveDay(dd); }
     } else {
       const famWanted = mode === 'mission' ? dd.mission.plan[dd.mission.idx] : null;
-      ch = (repite && gameChallenge(repite, nivelJuego(repite).level, dd)) || nextChallenge(dd, famWanted, mode, mode === 'free' ? freeLevel(dd) : dd.level, session.noSound);
-      repite = null;
+      ch = nextChallenge(dd, famWanted, mode, session.noSound);
       if (!ch) { dd.mission.plan.length = dd.mission.idx; saveDay(dd); next(); return; } // ya no queda ningún juego distinto: antes que repetir, la misión se completa aquí
       noteChoice(dd, ch, mode); saveDay(dd);
     }
@@ -620,30 +598,19 @@ function play(mode, gameId) {
     const total = mode === 'mission' ? dd.mission.plan.length : 0;
     // Siempre con el nombre que tiene en «Juegos», para poder volver a él; en la misión va debajo del número de reto
     const title = mode === 'mission' ? `Reto ${dd.mission.idx + 1} de ${total}` : ch.ex.name;
-    const clave = ch.ex.clave, propio = mode === 'game' || ch.ex.lee; // propio: cuenta para el nivel de ese juego, y no para el del día
+    const clave = ch.ex.clave;
     const sub = [mode === 'mission' ? ch.ex.name : mode === 'free' ? `Juego ${session.n + 1}` : '', clave !== ch.ex.id ? ch.ex.rotulo : '', ch.theme ? THEMES[ch.theme].short : ''].filter(Boolean).join(' · ');
     // Reloj: en un juego suelto, solo si se ha activado para ese juego; en la misión y en los juegos al azar, con «Tiempo jugado» en Ajustes
     const clocked = mode === 'game' && canClock(gameId) && !!settings().clock[gameId];
     const timerEl = h('span', {}, '0:00');
     const timerChip = clocked || (mode !== 'game' && s.showTimer) ? h('span', { class: 'playclock', role: 'timer', 'aria-label': 'Tiempo de juego' }, h('i', { html: CLOCK }), timerEl) : null;
-    // Nivel del reto en curso; fuera de la misión se puede cambiar tocándolo
-    let lvEl;
-    if (mode === 'mission') lvEl = h('span', { class: 'chip' }, `Nivel ${ch.lv}`);
-    else {
-      const mas = propio && ch.lv > alcance(clave); // pide lecciones sin hacer
-      lvEl = h('button', { class: 'chip lvchip' + (mas ? ' mas' : ''), type: 'button', 'aria-label': `Nivel ${ch.lv}${mas ? ', por delante de tus lecciones' : ''}. Toca para cambiarlo` }, `Nivel ${ch.lv}`, h('span', { class: 'car', html: CARET }));
-      tap(lvEl, () => levelSheet(ch.lv, propio ? 'Nivel de este juego' : 'Cambiar de nivel', (i) => {
-        if (finished) return;
-        finished = true; pide = null;
-        if (propio) { saveGameLevel(clave, { level: i, lowRun: 0 }); if (mode === 'free') repite = clave; }
-        else { const d2 = day(); d2.fl = { level: i, lowRun: 0 }; saveDay(d2); }
-        next();
-      }, mode === 'game' && (gameThemes(gameId).length || canClock(gameId)) ? [ch.ex.galeria ? 'Elegir el dibujo o poner el reloj' : opcionesDe(juego).length > 1 ? 'Cambiar otras opciones' : gameThemes(gameId).length ? (canClock(gameId) ? 'Cambiar temática o reloj' : 'Cambiar temática') : 'Poner o quitar el reloj', () => { if (!finished) { finished = true; gameStart(); } }] : null, propio && levelInfo(clave, 1) ? (i) => levelInfo(clave, i, pinned) : null, propio ? clave : null));
-    }
+    // Nivel del reto en curso. Al tocarlo se ve por qué es ese; en un juego suelto, también lo demás que se puede cambiar
+    const lvEl = h('button', { class: 'chip lvchip', type: 'button', 'aria-label': `${ch.corto ? 'Reto abreviado' : `Nivel ${ch.lv}`}. Ver por qué` }, ch.corto ? 'Abreviado' : `Nivel ${ch.lv}`);
+    tap(lvEl, () => hojaNivel(ch.ex, { corto: ch.corto, vuelve: 'Seguir jugando', mas: mode === 'game' && (gameThemes(gameId).length || canClock(gameId)) ? [ch.ex.galeria ? 'Elegir el dibujo o poner el reloj' : opcionesDe(juego).length > 1 ? 'Cambiar otras opciones' : gameThemes(gameId).length ? (canClock(gameId) ? 'Cambiar temática o reloj' : 'Cambiar temática') : 'Poner o quitar el reloj', () => { if (!finished) { finished = true; gameStart(); } }] : null }));
     const bar = h('header', { class: 'appbar play fam-' + ch.fam },
       closeBtn(mode === 'game' ? 'Salir del juego' : 'Salir', exit),
       h('div', { class: 'bt' }, h('h1', {}, title), sub || timerChip ? h('div', { class: 'bs' }, timerChip, timerChip && sub ? ' · ' : null, sub) : null),
-      helpBtn(ch.ex, propio ? ch.lv : null, pinned), lvEl);
+      helpBtn(ch.ex, ch.lv, pinned || ch.theme), lvEl);
     if (mode === 'mission') {
       const seg = h('div', { class: 'pseg', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(dd.mission.idx) });
       for (let i = 0; i < total; i++) seg.append(h('i', { class: i < dd.mission.idx ? (dd.mission.results[i] >= 0.6 ? 'on' : 'half') : i === dd.mission.idx ? 'cur' : '' }));
@@ -666,20 +633,20 @@ function play(mode, gameId) {
       running = null;
       const score = clamp(res.score, 0, 1);
       const d2 = day();
-      record({ ex: ch.ex.id, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, mode, items: ch.spec.items || [] });
+      // El nivel del juego. Un reto abreviado, un dibujo elegido a mano y una partida de antes de la 13.0 no dicen nada de él
+      const antes = nivelJuego(clave), tope = Math.max(1, alcance(clave)), quieto = ch.corto || ch.spec.elegido || ch.spec.viejo;
+      const e = quieto ? antes : mueveNivel(clave, score, { tope, jugado: ch.spec.sigue ? ch.lv : antes.n }), sube = Math.max(0, e.n - antes.n);
+      const viejas = sube && levelInfo(clave, antes.n, pinned), nuevas = viejas ? levelInfo(clave, e.n, pinned).filter((x) => !viejas.includes(x)).slice(0, 3) : [];
+      const elNivel = ch.corto ? nota('Reto abreviado', `Era más fácil de lo que te toca, para que quepa en la misión. Sigues en el nivel ${e.n}.`) : ch.spec.elegido ? nota(`Sigues en el nivel ${e.n}`, 'Este dibujo lo has elegido tú, así que no cuenta para el nivel.') : ch.spec.viejo ? nota(`Sigues en el nivel ${e.n}`, 'Esta partida era de antes de los cincuenta niveles y no cuenta para el tuyo.')
+        : tras(antes.n, e, { nuevas, espera: score >= 0.85 && e.n >= tope && tope < TOPE ? esperaNivel(clave, e.n + 1) : '' });
+      record({ ex: ch.ex.id, clave, corto: ch.corto, fam: ch.fam, theme: ch.theme, level: ch.lv, score, ms, mode, items: ch.spec.items || [], sube });
       const time = clocked && !ch.spec.sigue ? recordTime(clave, ch.lv, ms, score) : null;
-      let espera = ''; if (ch.frena || ch.spec.elegido) { /* se ha jugado más bajo de lo que tocaba, por las lecciones, o un dibujo elegido a mano: no dice nada del nivel del día ni del suyo */ }
-      else if (propio) { const gl = nivelJuego(clave), antes = gl.level; updateLevel(gl, score); if (ch.ex.lee && topa(clave, antes, gl.level)) { gl.level = alcance(clave); if (score >= 0.85) espera = esperaNivel(clave, gl.level + 1); } /* los de leer esperan a la lección */ saveGameLevel(clave, gl); }
-      else if (mode === 'free') { if (!d2.fl) d2.fl = { level: d2.level, lowRun: 0 }; updateLevel(d2.fl, score); }
-      else updateLevel(d2, score);
-      // Lo más alto que ha salido bien hoy: mañana se calienta un par de niveles por debajo
-      if (!propio && score >= 0.6) d2.top = Math.max(d2.top || 0, ch.lv);
       const won = earn({ id: clave, lv: ch.lv, score, mission: mode === 'mission', azar: mode !== 'game', time, more: res.more, hidden: res.hidden }), enc = resultadoJuego(clave, won.base > 0), alPueblo = enc && mode === 'game' && (enc.hecho || origin === 'pueblo') ? () => go('pueblo') : null;
-      if (mode === 'mission') { d2.mission.results.push(score); (d2.mission.juegos ||= []).push(ch.ex.id); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; d2.mission.coins = (d2.mission.coins || 0) + won.n; }
+      if (mode === 'mission') { d2.mission.results.push(score); (d2.mission.juegos ||= []).push(ch.ex.id); d2.mission.idx++; d2.mission.ms = (d2.mission.ms || 0) + ms; d2.mission.coins = (d2.mission.coins || 0) + won.n; d2.mission.sube = (d2.mission.sube || 0) + sube; }
       else if (mode === 'free') d2.free++;
-      session.n++; session.s += score; mio.elige(null); // la siguiente, con otra foto
+      session.n++; session.s += score; session.sube += sube; mio.elige(null); // la siguiente, con otra foto
       saveDay(d2);
-      const text = (res.text || '') + espera + (time ? timeLine(ms, ch.lv, time) : '') + rewardBox(won) + (enc ? enc.html : '');
+      const text = (res.text || '') + elNivel + (time ? timeLine(ms, ch.lv, time) : '') + rewardBox(won) + (enc ? enc.html : '');
       const suelto = !pide; if (pide) pide = mosaicos.siguiente(ch.spec.n, ch.spec.id); // de la galería se pasa al siguiente dibujo de su grupo
       if (alPueblo && enc.hecho) feedback({ good: score >= 0.6, title: verdict(score), text, item: res.item, button: 'Volver al pueblo', otro: { texto: 'Otra partida', fn: next } }, alPueblo);
       else if (!suelto) feedback({ good: score >= 0.6, title: verdict(score), text, button: pide ? 'Siguiente dibujo' : 'Ver los dibujos', otro: pide && { texto: 'Ver los dibujos', fn: galeria } }, pide ? next : galeria);
@@ -707,34 +674,14 @@ function play(mode, gameId) {
     stage.append(intro); enter(intro);
   }
 
-  // Juegos al azar: antes de empezar se dice qué es y se elige el nivel (por defecto, el que lleva hoy)
-  function freeStart() {
-    screenBack = null;
-    const dd = day();
-    let sel = clamp(Math.floor(freeLevel(dd)), 1, 10);
-    app.innerHTML = '';
-    const w = layout({ bar: closeBar('Juegos al azar', null, 'Volver', () => go(azarDe)), cls: 'freestart' });
-    w.append(h('p', { class: 'fs-que' }, porAbrir().length && !settings().todos ? 'Los juegos que tienes abiertos, al azar y uno detrás de otro, hasta que quieras parar.' : 'Los que hay en Juegos, al azar y uno detrás de otro, hasta que quieras parar.', h('span', {}, s.sound !== false && CON_LECCIONES.some((k) => !alcance(k)) ? ' Los de música, según tus lecciones.' : null, ` Estos juegos dan un ${PLUS_AZAR}\u00a0% más de monedas.`)));
-    w.append(h('h2', { class: 'pagetitle' }, '¿En qué nivel empiezas?'));
-    w.append(h('p', { class: 'muted' }, `Hoy vas por el nivel ${Math.floor(dd.level)}. Después se adapta solo: sube si te sale bien y baja si cuesta.`));
-    const grid = h('div', { class: 'lvpick big' });
-    const start = h('button', { class: 'btn', type: 'button' }, '');
-    const btns = [];
-    const upd = () => { btns.forEach((b, i) => b.setAttribute('aria-pressed', String(i + 1 === sel))); start.textContent = `Empezar en el nivel ${sel}`; };
-    for (let i = 1; i <= 10; i++) { const b = h('button', { class: 'lvb', type: 'button' }, String(i)); tap(b, () => { sel = i; upd(); }, 60); btns.push(b); grid.append(b); }
-    tap(start, () => { const d2 = day(); d2.fl = { level: sel, lowRun: 0 }; saveDay(d2); next(); });
-    upd();
-    w.append(grid, h('div', { class: 'lvends' }, h('span', {}, 'Más suave'), h('span', {}, 'Más difícil')), h('div', { class: 'grow' }), start);
-  }
-  // Juego suelto: antes de empezar se puede elegir temática, nivel y si se juega con reloj. Todo viene ya puesto
-  // (temática automática, el nivel que lleva y sin reloj), así que basta con pulsar «Empezar».
+  // Juego suelto: antes de empezar se puede elegir la temática y si se juega con reloj. Todo viene ya puesto (temática automática y sin
+  // reloj), así que basta con pulsar «Empezar». El nivel no se elige: se ve cuál es, qué tiene y por qué.
   function gameStart() {
     audioStop(); quita(); drop(); unwatch(); clearFx();
     screenBack = null; pide = null;
     const ex = exercise(gameId), themes = gameThemes(gameId);
     const desc = fraseDe(juego), duelo = DUELO[dueloDe(gameId)] ? dueloDe(gameId) : null;
-    let lv = clamp(Math.round(nivelJuego(gameId).level), 1, 10);
-    const lv0 = lv;
+    const lv = nivelJuego(gameId).n;
     if (!themes.includes(pinned)) pinned = null;
     app.innerHTML = '';
     const w = layout({ bar: closeBar(ex.name, desc, VOLVER[origin] || 'Volver al inicio', () => go(origin), [starBtn(juego), helpBtn(ex, null, null, () => { if (elegido) reglasMesa({ lrow }, duelo, elegido()); return !!elegido; })]), cls: 'gamestart' });
@@ -742,7 +689,7 @@ function play(mode, gameId) {
     const choose = (cls, list, cur, onPick) => {
       const box = h('div', { class: cls, role: 'group' });
       for (const [v, ...kids] of list) {
-        const b = h('button', { type: 'button', class: cls === 'lvpick' ? 'lvb' : null, 'aria-pressed': String(v === cur) }, ...kids);
+        const b = h('button', { type: 'button', 'aria-pressed': String(v === cur) }, ...kids);
         tap(b, () => { for (const x of box.children) x.setAttribute('aria-pressed', String(x === b)); onPick(v); }, 60);
         box.append(b);
       }
@@ -775,20 +722,21 @@ function play(mode, gameId) {
         // «Lo mío» va en la primera fila, junto a «Automática»: así no hace falta una fila más
         choose('gs-th' + (themes.includes('mio') ? ' con' : ''), [[null, h('b', {}, 'Automática'), h('small', {}, autoTheme(gameId, ex.themed === 'elegida'))], ...[...themes].sort((a, b) => (b === 'mio') - (a === 'mio')).map((t) => [t, h('b', {}, THEMES[t].short)])], pinned, (t) => { pinned = t; drawInfo(); }));
     }
-    const info = levelInfo(gameId, lv) ? h('div', { class: 'lvinfo', 'aria-live': 'polite' }) : null;
-    const med = h('div', { class: 'lvmed', 'aria-live': 'polite' });
-    const drawInfo = () => { if (info) info.replaceChildren(...levelInfo(gameId, lv, pinned).map((t) => h('span', {}, t))); med.replaceChildren(...[avisoNivel(gameId, lv, go)].filter(Boolean)); };
-    let clockRow = null;
-    const clockSub = () => { const b = ((get('times', {})[gameId] || {})[lv] || {}).b; return b ? `Tu mejor tiempo en el nivel ${lv}: ${fmtClock(b)}` : 'Cuenta el tiempo, sin límite'; };
-    const niveles = choose('lvpick', Array.from({ length: 10 }, (_, i) => [i + 1, String(i + 1)]), lv, (v) => { lv = v; drawInfo(); if (clockRow) clockRow.querySelector('small').textContent = clockSub(); vale(); cabe(); }); porDelante(niveles, gameId);
-    solo.append(h('h3', { class: 'section' }, 'Nivel'), niveles,
-      h('div', { class: 'lvends' }, h('span', {}, 'Más suave'), h('span', {}, 'Más difícil')), ...(info ? [info] : []), med);
+    // El nivel: tocándolo se ve por qué es ese. Si hay una partida a medias, se sigue, y puede ser de otro
+    const caja = h('button', { class: 'nv-caja', type: 'button', 'aria-label': `Nivel ${lv} de ${TOPE}. Ver por qué` }, h('span', { class: 'nv-f' }, h('b', {}, `Nivel ${lv}`), h('small', {}, `de ${TOPE}`), h('span', { class: 'nv-pq' }, 'Por qué', h('i', { html: ICON.chev }))), barra(lv));
+    tap(caja, () => hojaNivel(ex, { vuelve: 'Entendido', lecc: go }));
+    const info = levelInfo(gameId, lv) ? h('div', { class: 'lvinfo', 'aria-live': 'polite' }) : null, med = h('div', { class: 'lvmed' }, avisoNivel(gameId, lv, go));
+    const drawInfo = () => {
+      if (!info) return; const g = ex.guarda ? aMedias(gameId) : null, sigue = g && (!pinned || g.theme === pinned) && !foto;
+      info.replaceChildren(...(sigue ? [h('span', { class: 'nv-med' }, g.viejo ? 'Sigues el que dejaste a medias' : `Sigues el que dejaste a medias, del nivel ${g.lv}`)] : []), ...levelInfo(gameId, sigue ? g.lv : lv, pinned).map((t) => h('span', {}, t)));
+    };
+    const clockSub = () => { const b = ((get('tiempos', {})[gameId] || {})[lv] || {}).b; return b ? `Tu mejor tiempo en el nivel ${lv}: ${fmtClock(b)}` : 'Cuenta el tiempo, sin límite'; };
+    solo.append(h('h3', { class: 'section' }, 'Nivel'), caja, ...(info ? [info] : []), med);
     drawInfo();
     const lista = h('div', { class: 'list mt' });
     if (ex.galeria) { const t = mosaicos.total(); lista.append(lrow({ svg: GAME_ICONS[juego], tone: 'dib', title: 'Elegir el dibujo', sub: 'Fáciles, medios y difíciles', value: `${t.van}/${t.de}`, onTap: galeria })); }
     if (canClock(gameId)) {
-      clockRow = lrow({ svg: CLOCK, tone: 'night', title: 'Jugar con reloj', sub: clockSub(), toggle: { on: !!settings().clock[gameId], change: (v) => upd((x) => { if (v) x.clock[gameId] = 1; else delete x.clock[gameId]; }) } });
-      lista.append(clockRow);
+      lista.append(lrow({ svg: CLOCK, tone: 'night', title: 'Jugar con reloj', sub: clockSub(), toggle: { on: !!settings().clock[gameId], change: (v) => upd((x) => { if (v) x.clock[gameId] = 1; else delete x.clock[gameId]; }) } }));
     }
     if (lista.firstChild) solo.append(lista);
     const start = h('button', { class: 'btn', type: 'button' }, h('span', {}, 'Empezar', h('small', { class: 'gs-worth' })));
@@ -799,7 +747,7 @@ function play(mode, gameId) {
     };
     const vale = () => say(`Hasta ${coinsTxt(upTo(gameId, lv))}${plusTxt(gameId)}`);
     abre = abreEn(duelo || gameId, start, w, () => sessionWatch.stop()); // las partidas entre varios no cuentan en Progreso
-    tap(start, () => { if (opciones.length > 1) upd((x) => { x.modo[juego] = gameId; }); if (elegido) { abre(elegido()); return; } if (lv !== lv0) saveGameLevel(gameId, { level: lv, lowRun: 0 }); next(); });
+    tap(start, () => { if (opciones.length > 1) upd((x) => { x.modo[juego] = gameId; }); if (elegido) { abre(elegido()); return; } next(); });
     const gap = h('div', { class: 'grow' });
     w.append(gap, start);
     // Las instrucciones salen aquí si caben enteras; si no (los juegos con temática casi no dejan hueco), en una pantalla
@@ -815,7 +763,7 @@ function play(mode, gameId) {
     const w = layout({ bar: closeBar(exercise(gameId).name, 'Elige un dibujo', 'Volver', gameStart), cls: 'galeria' });
     mosaicos.pinta(w, { pager, monedas: (lv) => `Hasta ${coinsTxt(upTo(gameId, lv))}`, empieza: (x) => { pide = x; next(); } });
   }
-  if (mode === 'free') freeStart(); else if (mode === 'game') gameStart(); else next();
+  if (mode === 'game') gameStart(); else next();
 }
 
 // ---------------- Juegos de mesa clásicos ----------------
@@ -898,8 +846,8 @@ function tarjetas() {
   // marca: en la Sala de música, si el nivel está a la medida de las lecciones hechas (solfeo/medida.js)
   const levelCard = (id, desc, clave = null, gente = false, marca = null) => {
     if (CLASICO[id]) { const n = CLASICO[id].juego.sitios, t = n.nombres.length > n.min ? `${n.min} a ${n.nombres.length}` : String(n.min); return gcard(id, desc, h('span', { class: 'glv' }, t), `Para ${t}`, () => go('juego/' + id)); }
-    const lv = clamp(Math.round(nivelJuego(clave || ultima(id)).level), 1, 10);
-    const m = marca && marca(clave, lv, true), c = gcard(id, desc, h('span', { class: 'glv' }, `Nivel ${lv}`), `Tu nivel: ${lv} de 10${m ? `. ${m.classList.contains('ok') ? '' : 'Pide la '}${m.textContent}` : ''}`, () => { set('nivelVisto', 1); if (clave) origin = 'solfeo'; if (gente && DUELO[id]) entreVarios = true; go('juego/' + (clave || id)); }); if (m) c.append(m); return c;
+    const lv = nivelJuego(clave || ultima(id)).n;
+    const m = marca && marca(clave, lv, true), c = gcard(id, desc, h('span', { class: 'glv' }, `Nivel ${lv}`), `Tu nivel: ${lv} de ${TOPE}${m ? `. ${m.classList.contains('ok') ? '' : 'Pide la '}${m.textContent}` : ''}`, () => { set('nivelVisto', 1); if (clave) origin = 'solfeo'; if (gente && DUELO[id]) entreVarios = true; go('juego/' + (clave || id)); }); if (m) c.append(m); return c;
   };
   // Lo que se hace por gusto, sin monedas ni nivel. El karaoke está cerrado hasta que haya un piano bar
   const extraCard = (id, desc) => {
@@ -922,8 +870,8 @@ function juegosDeMusica(page, marca) {
   const { levelCard } = tarjetas(), off = settings().off;
   const l = [...gameSections(true).find(([t]) => t === 'De música')[1].map(([id, d]) => [id, d, id]), ['parejas', 'Cartas que suenan igual', 'parejas:sonidos']].filter(([id]) => !off[id]);
   if (!l.length) { page.append(sinJuegos()); return; }
-  const t = h('div', { class: 'games' + (l.length <= 4 ? ' few' : '') }, ...l.map((x) => levelCard(...x, false, marca))), ya = t.querySelectorAll('.sol-mar.ok').length; page.append(t);
-  if (ya < l.length) t.append(h('p', { class: 'sol-ley' }, ...(ya ? [h('b', {}, 'A tu medida'), ' es con lo que llevas visto en Aprender. Los demás dicen hasta qué lección piden, y también se pueden jugar.'] : ['Cada juego dice hasta qué lección de Aprender pide. También se pueden jugar ya.'])));
+  const t = h('div', { class: 'games' + (l.length <= 4 ? ' few' : '') }, ...l.map((x) => levelCard(...x, false, marca))), piden = t.querySelectorAll('.sol-mar').length; page.append(t);
+  if (piden) t.append(h('p', { class: 'sol-ley' }, piden < l.length ? 'Los que ponen una lección son para cuando llegues a ella en Aprender. También se pueden jugar ya.' : 'Cada juego dice hasta qué lección de Aprender pide. También se pueden jugar ya.'));
 }
 // Cuando se han quitado todos los juegos de un grupo
 function sinJuegos() {
@@ -939,7 +887,7 @@ function games() {
   const { off, sound } = settings(), cerr = cerrados(), { levelCard, extraCard } = tarjetas();
   const tarjeta = (id, desc, gente = false) => (esExtra(id) ? extraCard(id, desc) : cerr.has(id) ? tarjetaCerrada(id, desc, verCerrado, marcas(id), marcasTxt(id)) : levelCard(id, desc, null, gente));
   // Un modo aparte, el primero: no es de ningún grupo
-  const azar = h('button', { class: 'gazar', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('span', { class: 'gazar-t' }, h('b', {}, 'Juegos al azar'), h('small', {}, 'Uno detrás de otro, sin tener que elegir')), h('span', { class: 'chev', html: ICON.chev }));
+  const azar = h('button', { class: 'gazar', type: 'button' }, h('span', { class: 'aic', html: HOME_IC.libre }), h('span', { class: 'gazar-t' }, h('b', {}, 'Juegos al azar'), h('small', {}, `Uno detrás de otro, con un ${PLUS_AZAR}\u00a0% más de monedas`)), h('span', { class: 'chev', html: ICON.chev }));
   tap(azar, () => alAzar('juegos'));
   const lejos = (page) => { if (hayNube()) page.append(listaLejos((f) => (f.inv ? hojaInvitacion(f, contesta) : aDistancia(f)), () => conCodigo())); };
   const pagina = ({ id, grupos }) => (page) => {
@@ -958,7 +906,7 @@ function games() {
   pager(w, [...CLASES.map((c) => [c.n, pagina(c)]), ['Todos', todos, null, FILTROS]], 'juegos');
   // La primera vez se explica qué es el nivel; después, por qué hay juegos cerrados y por qué unos dan más monedas. Va por encima de las tarjetas, para no quitarles sitio
   const explica = () => {
-    const [k, ...txt] = !get('nivelVisto', 0) ? ['nivelVisto', h('b', {}, 'El nivel'), ' es la dificultad, del 1 al 10. Cambia sola según te salga, y puedes elegirla al entrar en cada juego.']
+    const [k, ...txt] = !get('nivelVisto', 0) ? ['nivelVisto', h('b', {}, 'El nivel'), ` es la dificultad, del 1 al ${TOPE}. Cambia solo según te salga. Al entrar en cada juego se ve por qué estás en ese.`]
       : !get('marcasVisto', 0) ? ['marcasVisto', 'La moneda o el carrete dicen ', h('b', {}, 'qué da cada juego'), ', y las dos figuras, que se puede jugar con más gente.']
       : cerr.size && !get('candadoVisto', 0) ? ['candadoVisto', 'Los juegos con candado los guardan ', h('b', {}, 'los vecinos del pueblo'), ', que te los abren cuando les haces un encargo. Toca uno para ver de qué va.']
       : !get('plusVisto', 0) ? ['plusVisto', 'Los juegos que eliges poco dan más monedas: lo dice ', h('b', {}, 'la etiqueta dorada'), '. Arriba, en «Monedas», está todo.'] : [];

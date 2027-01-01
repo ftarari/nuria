@@ -1,5 +1,7 @@
 // Hace andar una lección de solfeo (lecciones.js): una pantalla por paso, con su dibujo, su sonido y su práctica.
 // Aquí están el armazón y los pasos de las primeras lecciones; los demás (leer de corrido, oído, dictado, cantar…), en pasos.js
+// Con leccion.examen es una tanda de ejercicios de los que cuentan (los del final de cada lección, los repasos): cada uno vale uno y solo
+// una vez, no se repiten los fallados, arriba se ve cuántos van y cuáles han salido, y los de cantar se pueden saltar
 import { h, tap } from '../ui.js';
 import { pick, rnd, shuffle, clamp } from '../util.js';
 import { efecto } from '../efectos.js';
@@ -9,6 +11,7 @@ import { tocador, eventos, alargada } from './tocador.js';
 import { ritmo as inventaRitmo, musica, comoPar } from './genera.js';
 import { pasosNuevos } from './pasos.js';
 import { lo, pon } from './almacen.js';
+import { cuantas, habilidad } from './cuenta.js';
 import { cierra as cierraMicro } from './oido.js';
 import { botonSonido } from './instrumentos.js';
 import * as V from './voces.js';
@@ -16,13 +19,19 @@ import * as V from './voces.js';
 export const OIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>';
 const BIEN = ['Eso es.', 'Muy bien.', 'Exacto.', 'Así es.'];
 const TODAS = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];
+const QUIETO = 40000; // ms: lo que se cuenta, como mucho, entre un toque y el siguiente
 
-// ctx: { layout, appbar }. fin(resultado): al acabar
-export function clase({ layout, appbar }, leccion, { salir, fin }) {
-  let vivo = true, paso = -1, aciertos = 0, preguntas = 0, limpia = null;
-  const barra = h('div', { class: 'sol-pasos' }), bar = appbar({ title: leccion.n, back: salir });
+// ctx: { layout, appbar }. fin(resultado): al acabar. deja(resultado): si se sale antes. resultado: { bien, de, ms, res }; en res, uno por
+// cada ejercicio, { ok, h: la habilidad, l: la lección de la que es, x: la nota, si es de nombrarla }
+// leccion.atajo: { t, fn }, un enlace debajo del primer paso
+export function clase({ layout, appbar }, leccion, { salir, fin, deja }) {
+  const ex = !!leccion.examen, intentos = ex ? 3 : leccion.id === 'practica' ? 2 : 99;
+  let vivo = true, paso = -1, aciertos = 0, preguntas = 0, limpia = null, acabado = false, act = null, total = leccion.pasos.reduce((a, p) => a + cuantas(p), 0), ms = 0, t0 = Date.now();
+  const res = [], late = () => { const a = Date.now(); ms += Math.min(a - t0, QUIETO); t0 = a; };
+  const barra = h('div', { class: 'sol-pasos' + (ex ? ' ex' : '') }), bar = appbar({ title: leccion.n, back: salir }), tit = bar.querySelector('h1');
   const w = layout({ bar, cls: 'clase' }), caja = h('div', { class: 'sol-paso' });
-  leccion.pasos.forEach(() => barra.append(h('i')));
+  for (let i = ex ? total : leccion.pasos.length; i > 0; i--) barra.append(h('i'));
+  w.addEventListener('pointerdown', late);
   const cartel = h('div', { class: 'sol-cuenta', 'aria-hidden': 'true' }), T = tocador(cartel), { toca, una } = T;
   w.append(h('div', { class: 'sol-prog' }, barra, botonSonido(() => T.para())), caja);
   V.screen(true);
@@ -34,7 +43,7 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
   const oir = (t, fn) => tap(h('button', { class: 'btn sec sol-oir', type: 'button', html: OIR + `<span>${t}</span>` }), fn, 250);
   const pie = (...l) => h('div', { class: 'sol-pie' }, ...l);
   const sigue = (t = 'Seguir') => boton(t, siguiente);
-  const pinta = (...l) => { if (limpia) { const f = limpia; limpia = null; f(); } caja.replaceChildren(...l.flat().filter(Boolean)); caja.classList.remove('entra'); void caja.offsetWidth; caja.classList.add('entra'); const v = w.parentElement; if (v) v.scrollTop = 0; ajusta(); };
+  const pinta = (...l) => { late(); if (ex) tit.textContent = acabado ? leccion.n : `${act && act.tit ? '' : 'Ejercicio '}${Math.min(preguntas + 1, total)} de ${total}${act && act.tit ? ` · ${act.tit}` : ''}`; if (!acabado && !paso && leccion.atajo) l.push(tap(h('button', { class: 'sol-enlace sol-atajo', type: 'button' }, leccion.atajo.t), leccion.atajo.fn, 300)); if (limpia) { const f = limpia; limpia = null; f(); } caja.replaceChildren(...l.flat().filter(Boolean)); caja.classList.remove('entra'); void caja.offsetWidth; caja.classList.add('entra'); const v = w.parentElement; if (v) v.scrollTop = 0; ajusta(); };
   // Que quepa sin desplazar la pantalla: si hace falta, todo más junto; y una partitura larga se desplaza dentro de su recuadro
   function ajusta() {
     const v = w.parentElement; if (!v) return; caja.classList.remove('justo'); if (v.scrollHeight > v.clientHeight + 1) caja.classList.add('justo');
@@ -53,8 +62,14 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
   }
   const mira = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => ajusta()); if (mira) { mira.observe(caja); mira.observe(w.parentElement || w); }
   const saca = (t, ok) => h('p', { class: 'sol-dice ' + (ok ? 'bien' : 'mal'), role: 'status' }, t);
-  const van = (k, n) => h('p', { class: 'sol-van' }, `${Math.min(k, n)} de ${n}`);
-  const apunta = (ok) => { preguntas++; if (ok) aciertos++; efecto(ok ? 'bien' : 'regular'); };
+  const van = (k, n) => (ex ? null : h('p', { class: 'sol-van' }, `${Math.min(k, n)} de ${n}`));
+  // Un ejercicio contestado. calla: sin sonido, que ya ha sonado. x: la nota que era
+  const apunta = (ok, calla = false, x = null) => {
+    late(); preguntas++; if (ok) aciertos++; res.push({ ok: !!ok, h: habilidad(act || {}), l: (act && act.l) || leccion.de || leccion.id, ...(x ? { x } : {}) });
+    if (ex) { const i = barra.children[preguntas - 1]; if (i) i.className = ok ? 'on' : 'on no'; } if (!calla) efecto(ok ? 'bien' : 'regular');
+  };
+  // Uno que no se hace ni cuenta (cantar cuando no se puede): hay uno menos
+  const omite = (n = 1) => { for (; n > 0 && total > preguntas; n--) { total--; if (ex && barra.lastChild) barra.lastChild.remove(); } };
   const recuerda = (p, ok) => { const s = lo(), n = { ...(s.notas || {}) }, [a, b] = n[p] || [0, 0]; n[p] = [Math.min(99, a + (ok ? 1 : 0)), Math.min(99, b + 1)]; pon({ notas: n }); };
   // El dibujo de un paso: fig, para una nota o unas pocas (pauta.js); par, para frases y varias voces (grabado.js)
   // Con más pentagramas, más pequeño: que quepan dos compases en cada renglón
@@ -69,9 +84,9 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
 
   function siguiente() {
     T.para(); paso++;
-    [...barra.children].forEach((x, i) => x.classList.toggle('on', i < paso));
+    if (!ex) [...barra.children].forEach((x, i) => x.classList.toggle('on', i < paso));
     if (paso >= leccion.pasos.length) { acaba(); return; }
-    const p = leccion.pasos[paso]; HACE[p.que](p);
+    const p = leccion.pasos[paso]; act = p; HACE[p.que](p);
   }
 
   const HACE = {
@@ -82,7 +97,7 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
     },
     // Qué nota es
     nombre(p) {
-      const l = tanda(p.de, p.n), clave = p.clave || 'sol'; let k = 0, vuelve = [];
+      const l = tanda(p.de, p.n), clave = p.clave || 'sol', valen = l.length; let k = 0, vuelve = []; // los que se repiten por haberlos fallado no cuentan
       const ops = p.de.length > 6 ? TODAS : TODAS.filter((n) => p.de.some((x) => nombre(x) === n));
       const minimo = Math.min(...p.de.map(puesto)), maximo = Math.max(...p.de.map(puesto));
       const otra = () => {
@@ -92,8 +107,8 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
         ops.forEach((o) => { const b = h('button', { type: 'button' }, o); tap(b, () => {
           if (fila.dataset.ya) return; const ok = o === nombre(x);
           una(x);
-          if (ok) { fila.dataset.ya = 1; b.classList.add('bien'); svg.classList.add('ok'); if (!fallo) { apunta(true); if (clave === 'sol') recuerda(x, true); } sitio.replaceChildren(saca(fallo ? `Es un ${o}.${repite ? ' Luego la repetimos.' : ''}` : pick(BIEN), true)); setTimeout(() => { if (vivo && sitio.isConnected) { k++; otra(); } }, fallo ? 1300 : 750); }
-          else { b.classList.add('mal'); b.disabled = true; if (!fallo) { fallo = true; apunta(false); if (clave === 'sol') recuerda(x, false); if (vuelve.length < 4 && k < p.n) { repite = true; vuelve.push(x); } } sitio.replaceChildren(saca('No. ' + pista(x, clave), false)); }
+          if (ok) { fila.dataset.ya = 1; b.classList.add('bien'); svg.classList.add('ok'); if (!fallo) { if (k < valen) apunta(true, false, x); else efecto('bien'); if (clave === 'sol') recuerda(x, true); } sitio.replaceChildren(saca(fallo ? `Es un ${o}.${repite ? ' Luego la repetimos.' : ''}` : pick(BIEN), true)); setTimeout(() => { if (vivo && sitio.isConnected) { k++; otra(); } }, fallo ? 1300 : 750); }
+          else { b.classList.add('mal'); b.disabled = true; if (!fallo) { fallo = true; if (k < valen) apunta(false, false, x); else efecto('regular'); if (clave === 'sol') recuerda(x, false); if (!ex && vuelve.length < 4 && k < valen) { repite = true; vuelve.push(x); } } sitio.replaceChildren(saca('No. ' + pista(x, clave), false)); }
         }, 60); fila.append(b); });
         pinta(marco(svg, 'gran'), h('h2', { class: 'sol-p' }, '¿Qué nota es?'), sitio, h('div', { class: 'grow' }), fila, van(k + 1, l.length));
       };
@@ -168,10 +183,12 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
       const dar = h('button', { class: 'sol-palma', type: 'button' }, 'Toca aquí'), pp = pie(), E = eventos(l), gp = golpeDe(compas);
       const todas = varias ? p.par.voces.map((v) => notas(v.n)) : l, vols = varias ? p.par.voces.map((v, i) => (i === mia ? 0 : 0.6)) : null, op = { pulso: p.pulso || 66, golpe: 1, compas, noms: varias ? p.par.voces.map((v) => v.nom) : null };
       const nota = (i) => dib.querySelector(varias ? `.pt-n[data-v="${mia}"][data-i="${i}"]` : `.pt-n[data-i="${i}"]`), borra = () => dib.querySelectorAll('.bien,.mal').forEach((x) => x.classList.remove('bien', 'mal'));
-      let toques = null, sale = 0;
+      let toques = null, sale = 0, mejor = false, contado = false;
+      // Vale si alguno de los intentos que cuentan ha salido bien o casi: el primero sirve también para cogerle el pulso
+      const cuenta = (ok, calla) => { if (!contado) { contado = true; apunta(ok, calla); } }, cierra = () => { cuenta(mejor, true); siguiente(); };
       const golpea = (e) => { e.preventDefault(); dar.classList.remove('da'); void dar.offsetWidth; dar.classList.add('da'); if (!toques) { if (!dar.classList.contains('ya')) sitio.replaceChildren(saca('Pulsa antes «Palmearlo»: te doy la entrada.', true)); } else { const ac = V.begin(); toques.push(ac.currentTime - (ac.outputLatency || ac.baseLatency || 0)); } };
       dar.addEventListener('pointerdown', golpea); dar.addEventListener('keydown', (e) => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) golpea(e); });
-      const botones = (hecha) => pp.replaceChildren(...[oir(sale ? 'Escucharlo otra vez' : 'Escucharlo', () => { toques = null; borra(); toca(todas, dib, op); }), boton(sale ? 'Otra vez' : 'Palmearlo', prueba, hecha ? 'ghost' : ''), hecha ? sigue() : null].filter(Boolean));
+      const botones = (hecha) => pp.replaceChildren(...[oir(sale ? 'Escucharlo otra vez' : 'Escucharlo', () => { toques = null; borra(); toca(todas, dib, op); }), boton(sale ? 'Otra vez' : 'Palmearlo', prueba, hecha ? 'ghost' : ''), hecha ? boton('Seguir', cierra) : null].filter(Boolean));
       async function prueba() {
         borra(); sitio.replaceChildren(saca(varias ? 'Cuenta los silencios y entra en tu sitio.' : 'Cuenta con los golpes y entra después.', true)); toques = []; dar.classList.add('ya'); dar.scrollIntoView({ block: 'nearest' });
         const ok = await toca(varias ? todas : l.map((n) => (n.p ? { r: n.f } : n)), null, { ...op, cuenta: 1, vols }); if (!vivo || !ok) return;
@@ -185,8 +202,10 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
         const difs = debe.map(([, t]) => da.map((x) => x - t).sort((x, y) => Math.abs(x) - Math.abs(y))[0]).filter((x) => x != null && Math.abs(x) < golpe * 0.5).sort((x, y) => x - y);
         const fijo = difs.length >= 2 ? clamp(difs[Math.floor(difs.length / 2)], -0.09, 0.22) : 0, margen = Math.min(0.17, golpe * 0.24, junto * 0.46), libres = da.map((x) => x - fijo); let bien = 0;
         for (const [i, t] of debe) { let m = -1; libres.forEach((x, j) => { if (Math.abs(x - t) <= margen && (m < 0 || Math.abs(x - t) < Math.abs(libres[m] - t))) m = j; }); const g = nota(i); if (m >= 0) { libres.splice(m, 1); bien++; g.classList.add('bien'); } else g.classList.add('mal'); }
-        const todo = bien === debe.length && !libres.length; if (sale === 1 || todo) apunta(todo); else efecto('regular');
-        sitio.replaceChildren(saca(!da.length ? 'No he notado ningún toque. Dale al botón grande con cada nota.' : todo ? 'Clavado.' : bien === debe.length ? 'Las notas están, pero ha sobrado algún toque.' : bien >= debe.length * 0.6 ? 'Casi. En dorado, las que se han ido un poco.' : 'Escúchalo otra vez y cuenta en voz alta.', todo)); botones(true);
+        const todo = bien === debe.length && !libres.length, vale = todo || (bien >= debe.length * 0.85 && libres.length <= 1); if (sale <= intentos && vale) mejor = true;
+        if (!contado && (todo || sale >= intentos)) cuenta(mejor); else efecto(vale ? 'bien' : 'regular');
+        const queda = ex && !mejor && sale < intentos ? ` Te ${intentos - sale === 1 ? 'queda un intento' : `quedan ${intentos - sale} intentos`}.` : '';
+        sitio.replaceChildren(saca(!da.length ? 'No he notado ningún toque. Dale al botón grande con cada nota.' : todo ? 'Clavado.' : ex && vale ? 'Casi clavado: vale.' : bien === debe.length ? 'Las notas están, pero ha sobrado algún toque.' : bien >= debe.length * 0.6 ? 'Casi. En dorado, las que se han ido un poco.' : 'Escúchalo otra vez y cuenta en voz alta.', todo || (ex && vale))); if (queda) sitio.append(h('p', { class: 'sol-queda' }, queda.trim())); botones(true);
       }
       botones(false);
       pinta(marco(dib, 'larga'), h('h2', { class: 'sol-p' }, p.p || 'Palmea este ritmo'), sitio, h('div', { class: 'grow' }), dar, pp);
@@ -201,7 +220,7 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
       pinta(marco(dib, 'larga'), titulo(p.t, p.x), h('div', { class: 'grow' }), pie(oir('Escuchar', () => toca(voces, dib, op)), cantar, seg));
     },
   };
-  Object.assign(HACE, pasosNuevos({ T, cartel, marco, titulo, boton, oir, pie, sigue, pinta, saca, van, apunta, recuerda, pregunta, siguiente, frase, tanda, vivo: () => vivo, alSalir: (fn) => { limpia = fn; }, BIEN, TODAS, OIR }));
+  Object.assign(HACE, pasosNuevos({ ex, salta: ex || leccion.area === 'mezcla', omite, T, cartel, marco, titulo, boton, oir, pie, sigue, pinta, saca, van, apunta, recuerda, pregunta, siguiente, frase, tanda, vivo: () => vivo, alSalir: (fn) => { limpia = fn; }, BIEN, TODAS, OIR }));
 
   // Una pregunta con sus respuestas. Al fallar se dice cuál era y se sigue: no se repite aquí
   function pregunta({ m, p, ops, ok, bien, cols, oye, van: v, al, sigue: luego, antes }) {
@@ -227,10 +246,11 @@ export function clase({ layout, appbar }, leccion, { salir, fin }) {
     if (k > 8) return 'El fa agudo está en la quinta línea, la de arriba del todo. Cuenta desde ahí.';
     return `${k % 2 === 0 ? `Está en la ${['primera', '', 'tercera', 'cuarta', 'quinta'][k / 2]} línea` : `Está en el ${['primer', 'segundo', 'tercer', 'cuarto'][(k - 1) / 2]} hueco`}. Cuenta desde el sol, que está en la segunda línea.`;
   }
+  const como = () => { late(); return { bien: aciertos, de: preguntas, ms, res }; };
   function acaba() {
-    const r = { bien: aciertos, de: preguntas }; [...barra.children].forEach((x) => x.classList.add('on'));
+    acabado = true; const r = como(); if (!ex) [...barra.children].forEach((x) => x.classList.add('on'));
     V.calla(); fin(r, (...l) => pinta(...l), { boton, pie });
   }
   siguiente(); T.pidelo();
-  return () => { vivo = false; if (mira) mira.disconnect(); T.fin(); if (limpia) limpia(); cierraMicro(); V.screen(false); };
+  return () => { vivo = false; if (!acabado && deja) deja(como()); if (mira) mira.disconnect(); T.fin(); if (limpia) limpia(); cierraMicro(); V.screen(false); };
 }

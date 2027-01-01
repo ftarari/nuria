@@ -118,7 +118,7 @@ function vale(t, x, off, mudo, con, cerr) {
 const junto = (t, m, x) => { const l = x.junto.filter((j) => hay(t, [j])).sort(() => Math.random() - 0.5); return l.find((j) => x.pon.some((id) => posibles(t, x).includes(id) && huecoJunto(t, m, byId[id], j))); };
 
 function recompensa(t, s, x) {
-  const lv = clamp(Math.round(nivelJuego(x.juega).level), 1, 10);
+  const lv = nivelJuego(x.juega).n;
   const m = x.juega ? Math.max(PAGA.minJuego, (worth(x.juega, lv) * PAGA.juego) / 100) : clamp((coste(t, x) * PAGA.obra) / 100, PAGA.minObra, PAGA.maxObra); // el plus por variar lo da el juego, no el encargo
   const r = VECINOS[x.q].r.filter(([i]) => mueble[i] && !s.reg.includes(x.q + i));
   // Uno de cada cuatro, un detalle para la casa y la mitad de monedas

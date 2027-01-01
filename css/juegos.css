@@ -315,6 +315,7 @@ html[data-oscuro] :is(.sdc.duda>b,.lg-c.duda){color:#82590A} /* las casillas son
 .an small{display:block;margin-top:2px;opacity:.85;font-size:.88rem;line-height:1.3}
 .pal.ida{opacity:.18;box-shadow:none}
 @media (max-height:700px){.an{padding:2px 11px;font-size:.98rem;line-height:1.44}.ans{gap:5px;margin-bottom:9px}.an-2 .pals{gap:6px}.an-2 .pal{min-height:39px}.an small{margin-top:0;font-size:.84rem}}
+@media (max-height:660px){.an-2 .pal{min-height:35px}.an-2 .pals{gap:5px 6px}}
 /* Juegos de imágenes con muchas cartas: caben siempre de alto. --f: filas (js/ex/mem.js) */
 @media not all and (min-width:760px) and (min-height:521px) and (min-aspect-ratio:1/1){
 .cards>.mcard{width:100%;max-height:calc((100dvh - 150px)/var(--f,1) - 8px)}

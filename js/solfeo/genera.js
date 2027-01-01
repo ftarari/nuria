@@ -20,7 +20,7 @@ export function triada(arm, modo = 'M', desde = 'A3') {
 export const GRADOS = ['1.º', '2.º', '3.º', '4.º', '5.º', '6.º', '7.º'];
 
 // ---- Ritmos: lo que puede llevar cada compás, de menos a más difícil ----
-const CELDAS = {
+export const CELDAS = {
   '4/4': [['q q q q', 'h h', 'q q h', 'h q q'], ['q q e e q', 'e e q q q', 'h e e q', 'q e e h', 'e e e e h'], ['h. q', 'q. e h', 'q. e q q', 'h q. e', 'q q q. e'], ['q r q q', 'q q q r', 'h q r', 'r:q q h', 'q r h'], ['s s s s q q q', 'q s s s s h', 'e s s q h', 's s e q q q'], ['r:e e q r:e e q', 'q r:e e h', 'r:e e e e h', 'q q r:e e q'], ['e. s q h', 'q e. s q q', 'e. s e. s h', 'h e. s q'], ['e q e h', 'q h q', 'e q e q q', 'q e3 e3 e3 h', 'e3 e3 e3 q q q', 'e q q q e']],
   '3/4': [['q q q', 'h q', 'q h', 'h.'], ['q e e q', 'e e q q', 'q q e e', 'h e e'], ['q. e q', 'h.', 'q q. e'], ['r:q q q', 'q q r', 'h r:q'], ['s s s s q q', 'q e s s q'], ['q r:e e q', 'r:e e q q'], ['e. s q q', 'q e. s q'], ['e q e q', 'e3 e3 e3 q q', 'q e q e']],
   '2/4': [['q q', 'h'], ['e e q', 'q e e', 'e e e e'], ['q. e', 'h'], ['q r', 'r:q q'], ['s s s s q', 'e s s q', 's s e q'], ['r:e e q', 'q r:e e'], ['e. s q', 'q e. s'], ['e q e', 'e3 e3 e3 q']],
@@ -29,7 +29,7 @@ const CELDAS = {
   '3/8': [['q.'], ['e e e', 'q e'], ['q e', 'e q'], ['q r:e', 'r:e e e'], ['e. s e', 's s e e'], ['e s s e'], ['e. s e'], ['s s s s s s']],
   '5/4': [['h. h', 'q q q h'], ['q q q q q', 'q e e q h'], ['q. e q h'], ['h. q r'], ['q q q e e q'], ['h q h'], ['h. q. e'], ['q q q q. e']],
 };
-const FINAL = { '4/4': ['w', 'h h', 'q q h', 'h.'], '3/4': ['h.', 'q q q', 'h.'], '2/4': ['h', 'q q'], '6/8': ['h.', 'q. q.'], '2/2': ['w', 'h h'], '3/8': ['q.'], '5/4': ['h. h', 'h h.'] };
+export const FINAL = { '4/4': ['w', 'h h', 'q q h', 'h.'], '3/4': ['h.', 'q q q', 'h.'], '2/4': ['h', 'q q'], '6/8': ['h.', 'q. q.'], '2/2': ['w', 'h h'], '3/8': ['q.'], '5/4': ['h. h', 'h h.'] };
 // Un compás tras otro: lista de listas de figuras. nivel: el que se practica; los de debajo salen también, menos
 export function celdas(compas, nivel, n, final = true) {
   const C = CELDAS[compas.join('/')], out = []; let antes = '';

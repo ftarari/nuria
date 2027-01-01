@@ -6,6 +6,7 @@
 import { get, set, juegoDe } from './store.js';
 import { dayKey, addDays } from './util.js';
 import { town, level, addPlata } from './pueblo-datos.js';
+import { dureza } from './niveles.js';
 
 export const COIN = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#C9CDD2"/><circle cx="12" cy="12" r="7" fill="none" stroke="#9AA1A8" stroke-width="1.6"/><path d="M9 12h6M12 9v6" stroke="#8A9096" stroke-width="1.6" stroke-linecap="round"/></svg>';
 export const num = (n) => n.toLocaleString('es-ES');
@@ -23,8 +24,9 @@ export const LENGTHS = [
   { name: 'Largo', coins: 100, to: 420 },
   { name: 'Muy largo', coins: 200, to: Infinity },
 ];
-// Segundos aproximados en los niveles 1, 4, 7 y 10. Están estimados por lo que hay que hacer en cada uno
-// (fichas, casillas, preguntas, jugadas), no medidos: se pueden afinar con los tiempos que guarda Progreso.
+// Segundos aproximados en los niveles 1, 16, 31 y 46 (en los de memoria, 11, 23, 35 y 47), que eran el 1, el 4, el 7 y el 10 cuando había
+// diez. Están estimados por lo que hay que hacer en cada uno (fichas, casillas, preguntas, jugadas), no medidos: se pueden afinar con los
+// tiempos que guarda Progreso.
 const SECS = {
   intrusa: [45, 95, 140, 180], sinonimos: [50, 90, 130, 170], analogias: [50, 80, 120, 150],
   anagrama: [60, 120, 200, 300],
@@ -38,13 +40,13 @@ const SECS = {
   tocar: [55, 95, 150, 150], cambiada: [90, 130, 180, 230], revuelta: [60, 90, 160, 220],
   eco: [45, 75, 105, 140], escalera: [30, 45, 80, 110], palmas: [45, 65, 75, 110], 'parejas:sonidos': [50, 90, 130, 190],
 };
-// En la misión algunos juegos largos salen recortados: cuentan como si fueran de este nivel, o este trozo de su duración
-const SHORT = { logica: 4, caso: 4, colorear: 1, crucigrama: 2, puzle: 2, deslizante: 5, gemelas: 2, solitario: 5, combinar: 5, hilera: 5, bloques: 7, sudoku: 1, parejas: 4 };
-const TROZO = { tablero: 0.6, solitario: 0.65, formar: 0.7, memoria: 0.7 };
+// En la misión algunos traen menos rondas o turnos: cuentan este trozo de su duración. Los demás que se acortan van en un nivel más bajo,
+// que es el que llega aquí («cabe», en cada juego)
+const TROZO = { tablero: 0.6, solitario: 0.65, formar: 0.7, memoria: 0.7, hilera: 0.8 };
 function seconds(id, lv, mission) {
   const s = SECS[id]; if (!s) return 60;
-  let l = Math.max(1, Math.min(10, lv)), k = 1;
-  if (mission) { if (SHORT[id]) l = Math.min(l, SHORT[id]); k = TROZO[id] || 1; }
+  const l = Math.min(10, dureza(id, lv)), k = mission ? TROZO[id] || 1 : 1;
+  if (l < 1) return s[0] * Math.max(0.45, 1 + (l - 1) * 0.2) * k; // los primeros de los de memoria, con menos imágenes
   const p = (l - 1) / 3, i = Math.min(2, Math.floor(p));
   return (s[i] + (s[i + 1] - s[i]) * (p - i)) * k;
 }
@@ -52,7 +54,7 @@ export const lengthFor = (secs) => LENGTHS.find((x) => secs < x.to);
 export const lengthOf = (id, lv, mission = false) => lengthFor(seconds(id, lv, mission));
 
 // ---------------- El nivel ----------------
-export const PER_LEVEL = 0.2; // cada nivel, un 20 % más: en el 6 se gana el doble que en el 1
+export const PER_LEVEL = 0.04; // cada nivel, un 4 % más: en el 26 se gana el doble que en el 1
 // Lo que da un reto si sale perfecto
 const coinsFor = (length, lv) => Math.round(length.coins * (1 + PER_LEVEL * (lv - 1)));
 export const worth = (id, lv, mission = false) => coinsFor(lengthOf(id, lv, mission), lv);
@@ -111,9 +113,9 @@ export const plusTxt = (id) => { const p = plusOf(id); return p ? ` (+${p}\u00a0
 const gasta = (us, clave) => { const id = juegoDe(clave); us[id] = [...lately(us[id]), dayKey()].slice(-PLUS.length); };
 
 // ---------------- Logros ----------------
-// Se guardan en «logros»: nv, nivel más alto que ha salido bien en cada juego · rec, récords ya premiados · seg, retos seguidos
-// muy bien · sum, lo que valen los de esa racha
-export const NEW_LEVEL = 50, NEW_TIME = 25, NEW_RECORD = 25; // en % de lo que vale el reto
+// Se guardan en «logros»: nv50, nivel más alto que ha salido bien en cada juego · rec50, récords ya premiados · seg, retos seguidos
+// muy bien · sum, lo que valen los de esa racha · nv y rec, lo mismo hasta la 12.9, con diez niveles: ya solo dicen que un juego no es nuevo
+export const FIRST = 50, NEW_LEVEL = 10, NEW_TIME = 25, NEW_RECORD = 25; // en % de lo que vale el reto
 // Formar palabras: por cada palabra por encima de la meta, hasta un tope, y por la palabra escondida
 export const MORE_WORD = 5, MORE_MAX = 50, HIDDEN = 15;
 export const STREAK = { 3: 15, 5: 20, 10: 25 }; // retos seguidos «Muy bien» o mejor: en % de lo que suman los de la racha, sean cortos o largos
@@ -131,26 +133,26 @@ function settle(value, score, extras) {
 // more: palabras por encima de la meta · hidden: ha salido la escondida
 export function earn({ id, lv, score, mission = false, azar = mission, time = null, more = 0, hidden = false }) {
   elegidos();
-  const L = get('logros', {}), nv = L.nv || (L.nv = {}), rec = L.rec || (L.rec = {}), value = worth(id, lv, mission);
-  const good = score >= 0.6, best = (get('best', {}) || {})[id];
+  const L = get('logros', {}), nv = L.nv50 || (L.nv50 = {}), rec = L.rec50 || (L.rec50 = {}), value = worth(id, lv, mission);
+  const good = score >= 0.6, marcas = (get('marcas', {}) || {})[id] || {}; // las del Tablero de palabras, una por cada largo de partida
   const before = L.sum ?? value * (L.seg || 0);
   L.seg = score >= 0.75 ? (L.seg || 0) + 1 : 0;
   L.sum = L.seg ? before + value : 0;
   const run = L.seg, total = L.sum;
   if (run >= 10) L.seg = L.sum = 0;
-  const first = good && !nv[id], up = good && lv > (nv[id] || 0), record = typeof best === 'number' && best > (rec[id] || 0) && rec[id] > 0;
-  if (typeof best === 'number') rec[id] = Math.max(best, rec[id] || 0);
+  const first = good && !nv[id] && !(L.nv || {})[id], up = good ? Math.max(0, lv - (nv[id] || 0)) : 0; let record = false;
+  for (const k in marcas) { const q = `${id}:${k}`; if (marcas[k] > (rec[q] || 0)) { record = record || rec[q] > 0; rec[q] = marcas[k]; } }
   const us = L.us, plus = azar ? PLUS_AZAR : plusFor(us[juegoDe(id)]);
   const r = settle(value, score, (base) => [
     plus && [`${mission ? 'Reto de la misión' : azar ? 'Juego al azar' : 'Por variar'} (+${plus}\u00a0%)`, pct(base, plus)],
-    up && [first ? 'Primera vez que sale bien' : `Nivel ${lv} superado por primera vez`, pct(value, NEW_LEVEL)],
+    up > 0 && [first ? 'Primera vez que sale bien' : up > 1 ? `${up} niveles superados, hasta el ${lv}` : `Nivel ${lv} superado por primera vez`, pct(value, first ? FIRST : up * NEW_LEVEL)],
     record && ['Nuevo récord', pct(value, NEW_RECORD)],
     more > 0 && [`${more} ${more === 1 ? 'palabra' : 'palabras'} por encima de la meta`, Math.min(more * pct(value, MORE_WORD), pct(value, MORE_MAX))],
     hidden && ['La palabra escondida', pct(value, HIDDEN)],
     time && time.best && time.prev && ['Tu mejor tiempo en este nivel', pct(value, NEW_TIME)],
     STREAK[run] && [`${run} retos seguidos muy bien`, pct(total, STREAK[run])],
   ]);
-  if (up && r.base) nv[id] = lv;
+  if (up > 0 && r.base) nv[id] = lv;
   if (r.base && !azar) gasta(us, id);
   set('logros', L);
   return { ...r, what: `Reto ${lengthOf(id, lv, mission).name.toLowerCase()}, nivel ${lv}` };
@@ -167,7 +169,7 @@ export function earnMission(results, days) {
 // Partidas entre varios de los juegos de siempre (los de mesa y de cartas dan carretes: retales.js). Valen por lo largas que son (secs, según lo que se elija) y por el rival. Contra los
 // vecinos, ganar da el total y perder por poco también da algo; con más personas, lo mismo gane quien gane. No cuentan para los logros,
 // pero sí para el plus por variar: también es un juego que se ha elegido.
-export const RIVAL_LV = [2, 4, 6, 8, 10], DUO_LV = 5; // a qué nivel de los juegos equivale cada rival
+export const RIVAL_LV = [6, 16, 26, 36, 46], DUO_LV = 21; // a qué nivel de los juegos equivale cada rival
 export const DUO = 0.75, WIN = 1, TIE = 0.8, LOSE = 0.7; // resultado, de 0 a 1 (al perder, por lo cerca que se ha quedado)
 const duelValue = (secs, rival) => coinsFor(lengthFor(secs), rival ? RIVAL_LV[rival - 1] : DUO_LV);
 // Lo más que se puede ganar con el juego id. rival: de 1 a 5, o null si hay más de una persona

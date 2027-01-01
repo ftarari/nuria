@@ -1,7 +1,8 @@
 // Letras desordenadas: varias palabras revueltas a la vez. Las letras que caen en las casillas marcadas forman, otra vez revueltas,
 // una última palabra. En los niveles altos las definiciones son rebuscadas y, al final, solo salen si se piden.
 import { h, tap } from '../ui.js';
-import { pick, sample, shuffle, tier, esc, listaY } from '../util.js';
+import { pick, sample, shuffle, esc, listaY } from '../util.js';
+import { escalera, peldano, entre } from '../niveles.js';
 import { deal, pop, wave, wiggle, flyIn, ghostFly, touch } from '../anim.js';
 import { gbar, gbtn, borrar, terminar, setLab } from '../botones.js';
 import { plain } from '../content.js';
@@ -49,36 +50,42 @@ function reparte(final, palabras) {
   return null;
 }
 
-// Cuántas palabras, cuántas letras tienen, cuántas la última y parte de definiciones rebuscadas (null: hay que pedirlas)
-export const NIVELES = [[3, [4, 5], [4, 5], 0], [3, [5, 6], [5, 6], 0], [4, [5, 6], [5, 7], 0.2], [4, [5, 7], [6, 7], 0.5], [4, [6, 7], [6, 8], 0.8], [4, [6, 8], [7, 8], 1], [5, [6, 8], [7, 9], 1], [5, [7, 8], [7, 9], 1], [5, [7, 9], [8, 10], null], [5, [8, 10], [8, 11], null]];
+// n: palabras · l: letras que suman entre todas · f: letras de la última · d: definiciones rebuscadas, contando la de la última · t: palabras con la
+// definición tapada, que hay que pedir
+export const NIVELES = escalera({ n: 3, l: 13, f: 4, d: 0, t: 0 }, `
+  l f l l l      n,l=20 l d f l    d l d l l      f d l d l      l l f t l
+  n,l=32 d l l l   l t l t l       t l f t l      t l l l l      l f l l`);
 
 export const anagrama = {
   id: 'anagrama', fam: 'lang', name: 'Letras desordenadas', themed: 'elegida',
   gen({ lv, theme, C, recent }) {
-    const [n, [mn, mx], [fn, fx], picardia] = tier(lv, NIVELES), com = banco(), tema = theme ? deTema(C, theme) : null;
+    const E = peldano(lv, NIVELES), { n } = E, largos = entre(E.l, n), mn = Math.max(4, largos[0] - 1), mx = largos[n - 1] + 1, com = banco(), tema = theme ? deTema(C, theme) : null;
     const todas = tema ? [...tema].filter(([w]) => VALE.test(w)).map(([w, o]) => ({ w, shown: o.shown, facil: o.d, dura: [] })) : [...com].map(([w, o]) => ({ w, ...o }));
     // De un tema puede haber pocas de un largo: se busca algo más arriba y abajo hasta juntar unas cuantas
     const deLargo = (a, b, min) => { for (let k = 0; ; k++) { const l = todas.filter((o) => o.w.length >= a - k && o.w.length <= b + Math.ceil(k / 2)); if (l.length >= min || k > 5) return l; } };
-    const W = deLargo(mn, mx, n * 8), F = deLargo(fn, fx, 24), frescas = W.filter((o) => !recent.has('an:' + o.w)), P = frescas.length >= n * 4 ? frescas : W;
-    const def = (o) => { const dura = o.dura.length && Math.random() < (picardia == null ? 1 : picardia); return pick(dura ? o.dura : o.facil); };
+    const W = deLargo(mn, mx, n * 8), F = deLargo(E.f, E.f, 24), frescas = W.filter((o) => !recent.has('an:' + o.w)), P = frescas.length >= n * 4 ? frescas : W;
+    const def = (o, dura) => pick(dura && o.dura.length ? o.dura : o.facil);
     const parecidas = (a, b) => a.slice(0, 4) === b.slice(0, 4);
     for (let t = 0; t < 400; t++) {
       const l = []; for (const o of shuffle(P)) { if (l.length === n) break; if (!l.some((x) => parecidas(x.w, o.w)) && unica(C, o.w)) l.push(o); }
       if (l.length < n) return null;
+      // Entre todas, las letras que tocan; si con ese tema no sale, lo más parecido según pasan los intentos
+      if (Math.abs(l.reduce((a, o) => a + o.w.length, 0) - E.l) > t / 80) continue;
       l.sort((a, b) => a.w.length - b.w.length);
       for (const f of sample(F, 60)) {
         if (f.w.length < n || l.some((o) => parecidas(o.w, f.w)) || recent.has('an:' + f.w)) continue;
         const m = reparte(f.w, l.map((o) => o.w)); if (!m || !unica(C, f.w)) continue;
+        const duras = new Set(shuffle([...l, f]).sort((a, b) => !!b.dura.length - !!a.dura.length).slice(0, E.d)), tapadas = new Set(shuffle(l).slice(0, E.t));
         const hueco = revuelve(f.w), libres = hueco.map((c, i) => i); // a qué casilla de la última va cada letra marcada
-        const lineas = l.map((o, i) => ({ w: o.w, shown: o.shown, def: def(o), letras: revuelve(o.w), marcas: Object.fromEntries(m[i].map((j) => { const k = libres.splice(libres.findIndex((x) => hueco[x] === o.w[j]), 1)[0]; return [j, k]; })) }));
-        return { lineas, final: { w: f.w, shown: f.shown, def: def(f), letras: hueco }, tapadas: picardia == null, items: [...l, f].map((o) => 'an:' + o.w) };
+        const lineas = l.map((o, i) => ({ w: o.w, shown: o.shown, def: def(o, duras.has(o)), tapada: tapadas.has(o), letras: revuelve(o.w), marcas: Object.fromEntries(m[i].map((j) => { const k = libres.splice(libres.findIndex((x) => hueco[x] === o.w[j]), 1)[0]; return [j, k]; })) }));
+        return { lineas, final: { w: f.w, shown: f.shown, def: def(f, duras.has(f)), letras: hueco }, items: [...l, f].map((o) => 'an:' + o.w) };
       }
     }
     return null;
   },
   mount(el, s, done) {
     const UP = (c) => c.toUpperCase();
-    const L = [...s.lineas.map((o) => ({ ...o, vista: !s.tapadas })), { ...s.final, marcas: {}, vista: true, final: true }].map((o) => ({ ...o, puestas: Array(o.w.length).fill(null), fijas: 0, fallos: 0, pidio: 0, hecha: false }));
+    const L = [...s.lineas.map((o) => ({ ...o, vista: !o.tapada })), { ...s.final, marcas: {}, vista: true, final: true }].map((o) => ({ ...o, puestas: Array(o.w.length).fill(null), fijas: 0, fallos: 0, pidio: 0, hecha: false }));
     const F = L[L.length - 1]; let a = null, fin = false, espera = false;
     const larga = Math.max(...L.map((o) => o.w.length));
     const caja = h('div', { class: 'ronda ld', style: { '--n': larga } }), filas = h('div', { class: 'ld-f' }), def = h('div', { class: 'ld-d', 'aria-live': 'polite' }), atril = h('div', { class: 'ld-a' });

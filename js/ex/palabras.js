@@ -3,7 +3,8 @@
 import { h, tap, toast, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar, holdTap, BI } from '../botones.js';
-import { pick, tier, esc, rnd, weighted } from '../util.js';
+import { pick, esc, rnd, weighted, shuffle } from '../util.js';
+import { escalera, peldano, azar } from '../niveles.js';
 import { drawWords, NAME_OF, THEME_WORD } from './vocab.js';
 import { plain } from '../content.js';
 import { anim, deal, ghostFly, pop, wave, burst, trail } from '../anim.js';
@@ -53,23 +54,26 @@ function evaluate(guess, target) {
   for (let i = 0; i < target.length; i++) if (res[i] !== 'ok' && left[guess[i]] > 0) { res[i] = 'near'; left[guess[i]]--; }
   return res;
 }
+// l: letras (5,3: de cada diez partidas, tres son de 6) · i: intentos · h: intentos fallados para que salga la pista sola (9: solo si se pide) ·
+// r: cuántos términos propios y nombres salen, de pocos a muchos
+export const NIV_ESCONDIDA = escalera({ l: 5, i: 7, h: 0, r: 0 }, `
+  h h r+.1 i- r+.1               h r+.1 h r+.1 h           h=9,r+.1 l+.1 l+.1 l+.1 l+.1    l+.1 r+.1 l+.1 r+.1 l+.1       r+.1 l+.1 r+.1 l+.2 r+.1
+  l+.1 l+.1 l+.1 l+.1 l+.1       l+.05 l+.05 l+.05 l+.05 l+.05    l+.05 l+.05 l+.05 l+.05 l+.05   r+.1 r+.1 r+.1 r+.1 r+.1       r+.1 r+.1 r+.1 i-`);
 const escondida = {
   id: 'escondida', fam: 'lang', name: 'Palabra escondida', themed: 'elegida', long: true,
   gen({ lv, theme, mix, C, recent }) {
     if (C.dict().all.size < 5000) return null; // sin diccionario (contenido aún sin descargar)
-    const [mn, mx] = tier(lv, [[5, 5], [5, 5], [5, 5], [5, 6], [5, 6], [6, 6], [6, 7], [6, 7], [7, 7], [7, 7]]);
-    const ok = (o) => o.w.length >= mn && o.w.length <= mx && !recent.has('es:' + o.w);
-    // Al subir de nivel salen más términos propios y nombres. Las que no tienen definición no dan pista: solo desde el nivel 3
-    const share = lv <= 2 ? [5, 4, 1, 0] : lv <= 5 ? [3, 5, 2, 2] : [2, 5, 3, 3];
-    const [o] = drawWords(C, { theme, mix }, 1, ok, { share });
+    const E = peldano(lv, NIV_ESCONDIDA), l = azar(E.l), ok = (o) => o.w.length === l && !recent.has('es:' + o.w) && (!!o.d || E.h >= E.i);
+    // Al subir de nivel salen más términos propios y nombres. Las que no tienen definición no dan pista: solo donde la pista ya no sale sola
+    const [o] = drawWords(C, { theme, mix }, 1, ok, { share: [[5, 2], [4, 5], [1, 3], [0, 3]].map(([a, b]) => Math.max(0.4, a + (b - a) * E.r)) });
     if (!o) return null;
-    return { word: o.w, shown: o.shown, hint: o.d, proper: !!o.proper, from: o.from, tries: lv <= 1 ? 7 : 6, showHint: lv <= 2, items: ['es:' + o.w] };
+    return { word: o.w, shown: o.shown, hint: o.d, proper: !!o.proper, from: o.from, tries: E.i, sale: E.h < E.i ? E.h : null, items: ['es:' + o.w] };
   },
   mount(el, s, done, { C }) {
     const L = s.word.length;
     const what = s.proper ? `Un nombre propio${s.from ? ' ' + NAME_OF[s.from] : ''}` : s.from ? `Una palabra ${THEME_WORD[s.from]}` : 'Una palabra';
     rules(el, `${what} de ${L} letras`, 'Verde: en su sitio. Ocre: en otro sitio. Gris: no está. Toca una letra para cambiarla antes de enviar.', { keep: true });
-    const hintBox = h('div', { class: 'hint' + (s.showHint ? '' : ' hidden') }, h('b', {}, 'Pista: '), s.hint || '');
+    const hintBox = h('div', { class: 'hint' + (s.sale === 0 ? '' : ' hidden') }, h('b', {}, 'Pista: '), s.hint || '');
     const board = h('div', { class: 'wboard', style: { '--n': L } });
     const rows = Array.from({ length: s.tries }, (_, ri) => {
       const r = h('div', { class: 'wrow' });
@@ -77,7 +81,7 @@ const escondida = {
       board.append(r); return { r, cells };
     });
     // cur: letras escritas en la fila (puede haber huecos). pos: casilla donde irá la próxima letra; -1 si está todo lleno.
-    let row = 0, cur = Array(L).fill(''), pos = 0, busy = false, over = false, usedHint = s.showHint;
+    let row = 0, cur = Array(L).fill(''), pos = 0, busy = false, over = false, pidio = false;
     const nextEmpty = (from) => { for (let k = 0; k < L; k++) { const i = (from + k) % L; if (!cur[i]) return i; } return -1; };
     const paint = () => rows[row].cells.forEach((c, i) => { c.textContent = cur[i] ? UP(cur[i]) : ''; c.classList.toggle('filled', !!cur[i]); c.classList.toggle('sel', i === pos && !busy && !over); });
     const start = () => { cur = Array(L).fill(''); pos = 0; busy = false; rows.forEach((x, i) => x.r.classList.toggle('now', i === row)); paint(); };
@@ -89,7 +93,7 @@ const escondida = {
     const finish = (won) => {
       over = true; kb.lock(); okBtn.disabled = give.disabled = true; rows[row].r.classList.remove('now'); rows[row].cells.forEach((c) => c.classList.remove('sel'));
       if (won) { wave(rows[row].cells, { up: 12 }); burst(rows[row].cells[Math.floor(L / 2)], { n: 18, spread: 90 }); }
-      const sc = won ? Math.max(0.55, 1 - 0.08 * row - (usedHint && !s.showHint ? 0.05 : 0)) : 0.2;
+      const sc = won ? Math.max(0.6, [1, 1, 0.95, 0.88, 0.76, 0.66, 0.6][row] - (pidio ? 0.05 : 0)) : 0.2; // en cuatro intentos o menos, muy bien
       setTimeout(() => done({ score: sc, text: `${won ? '¡La has encontrado!' : 'Esta vez se ha resistido.'} La palabra era <b>${esc(UP(s.shown))}</b>.${s.hint ? '<br>' + esc(s.hint) + (/[!?.]$/.test(s.hint) ? '' : '.') : ''}` }), won ? 900 : 600);
     };
     const type = (k) => {
@@ -109,7 +113,7 @@ const escondida = {
         const won = guess === s.word, last = row === s.tries - 1;
         busy = true; paint();
         rows[row].cells.forEach((c, i) => { setTimeout(() => { c.classList.add('rev', res[i]); }, i * 120); kb.mark(guess[i], res[i]); });
-        setTimeout(() => { if (over) return; if (won || last) finish(won); else { row++; start(); } }, L * 120 + 150);
+        setTimeout(() => { if (over) return; if (won || last) finish(won); else { row++; start(); if (s.sale && row >= s.sale) ensena(); } }, L * 120 + 150);
         return;
       }
       if (pos < 0) { toast('Toca la letra que quieras cambiar.'); return; }
@@ -118,12 +122,15 @@ const escondida = {
     };
     const kb = keyboard(type);
     const okBtn = h('button', { class: 'btn small main kenter', type: 'button' }, 'Enviar'); tap(okBtn, () => type('ENTER'), 250);
-    const hintBtn = gbtn('Pista', () => {
-      hintBox.classList.remove('hidden'); usedHint = true; hintBtn.remove();
+    const hintBtn = gbtn('Pista', () => { pidio = true; ensena(); }, 'ghost', 'pista');
+    // La pista sale al pedirla o, en los niveles bajos, sola cuando ya se han gastado unos cuantos intentos
+    function ensena() {
+      if (!s.hint || !hintBox.classList.contains('hidden')) return;
+      hintBox.classList.remove('hidden'); hintBtn.remove();
       const help = el.querySelector('.instr small'); if (help) help.remove(); // la pista ocupa el sitio de la explicación: el tablero no encoge
-    }, 'ghost', 'pista');
+    }
     const give = terminar(() => { if (!over && !busy) finish(false); });
-    el.append(hintBox, fit(board, L / s.tries, 150, L * 58), kb.el, gbar(s.showHint || !s.hint ? null : hintBtn, okBtn, give));
+    el.append(hintBox, fit(board, L / s.tries, 150, L * 58), kb.el, gbar(s.sale === 0 || !s.hint ? null : hintBtn, okBtn, give));
     start(); deal(rows.map((r) => r.r), { step: 45 });
   },
 };
@@ -131,42 +138,48 @@ const escondida = {
 // ======================================================================
 // Sopa de letras
 // ======================================================================
+// n: letras de lado · p: palabras · x: cuántas van en diagonal · r: cuántas van al revés · f: comienzos de palabra que no llevan a ninguna parte ·
+// c: palabras de tres o cuatro letras, que son las que más se esconden
+export const NIV_SOPA = escalera({ n: 8, p: 5, x: 0, r: 0, f: 0, c: 0 }, `
+  x x p x f       n=9 x f f c          p f x f c            n=10,r p,r r f r          f c f f r
+  p f r x f       n=11,r f p c f       p x r f f            p r x f c                 r,f x r,f x`);
+// Casillas de una palabra de largo k que empieza en (r, c) y va hacia (dr, dc), o null si se sale
+const enLinea = (n, r, c, [dr, dc], k) => { const er = r + dr * (k - 1), ec = c + dc * (k - 1); return er < 0 || ec < 0 || er >= n || ec >= n ? null : Array.from({ length: k }, (_, i) => (r + dr * i) * n + c + dc * i); };
+const RUMBOS = { recta: [[0, 1], [1, 0]], diagonal: [[1, 1], [-1, 1]] }, vuelta = ([a, b]) => [-a || 0, -b || 0];
+function hazSopa({ n, p, x, r, f, c }, { theme, mix, C, recent }) {
+  const share = { share: [4, 4, 2, 4] }, vale = (o) => o.w.length >= 3 && o.w.length <= n && !recent.has('so:' + o.w);
+  const cortas = c ? drawWords(C, { theme, mix }, c * 3, (o) => vale(o) && o.w.length <= 4, share) : [], largas = drawWords(C, { theme, mix }, p * 4, (o) => vale(o) && o.w.length >= 5, share);
+  if (cortas.length + largas.length < p) return null;
+  for (let t = 0; t < 30; t++) {
+    const G = Array(n * n).fill(''), placed = [], faltaC = Math.min(c, cortas.length), cola = [...shuffle(largas).slice(0, p - faltaC), ...shuffle(cortas)], resto = largas.filter((o) => !cola.includes(o));
+    // Cuáles van en diagonal y cuáles al revés, sin que tengan que ser las mismas
+    const modos = (k) => shuffle(Array.from({ length: p }, (_, i) => i < k)), dia = modos(x), rev = modos(r);
+    for (const o of [...cola, ...resto]) {
+      if (placed.length >= p) break;
+      const de = RUMBOS[dia[placed.length] ? 'diagonal' : 'recta'];
+      for (let k = 0; k < 80; k++) {
+        const d = pick(de), l = enLinea(n, rnd(n), rnd(n), rev[placed.length] ? vuelta(d) : d, o.w.length);
+        if (!l || !l.every((q, i) => !G[q] || G[q] === o.w[i])) continue;
+        l.forEach((q, i) => { G[q] = o.w[i]; }); placed.push({ w: o.w, shown: o.shown, cells: l }); break;
+      }
+    }
+    if (placed.length < p) continue;
+    // Comienzos falsos: las tres o cuatro primeras letras de una de las palabras, que después no siguen
+    for (let i = 0, k = 0; i < f && k < 300; k++) {
+      const w = pick(placed).w, m = w.length > 5 && rnd(2) ? 4 : 3; if (w.length < 5) { if (placed.every((o) => o.w.length < 5)) break; continue; }
+      const d = pick([...RUMBOS.recta, ...RUMBOS.diagonal]), l = enLinea(n, rnd(n), rnd(n), rnd(2) ? vuelta(d) : d, m);
+      if (!l || !l.every((q, j) => !G[q] || G[q] === w[j]) || l.filter((q) => G[q]).length > 1) continue;
+      l.forEach((q, j) => { G[q] = w[j]; }); i++;
+    }
+    for (let q = 0; q < n * n; q++) if (!G[q]) G[q] = randLetter();
+    return { n, grid: G, words: placed.sort((a, b) => a.w.localeCompare(b.w)), items: placed.map((o) => 'so:' + o.w) };
+  }
+  return null;
+}
 const sopa = {
   id: 'sopa', fam: 'lang', name: 'Sopa de letras', themed: 'elegida',
-  gen({ lv, theme, mix, C, recent }) {
-    const n = tier(lv, [8, 8, 9, 9, 10, 10, 10, 11, 11, 11]);
-    const nw = tier(lv, [5, 6, 6, 7, 8, 8, 9, 10, 11, 12]);
-    let dirs = [[0, 1], [1, 0]];
-    if (lv >= 2) dirs = dirs.concat([[1, 1], [-1, 1]]);
-    if (lv >= 5) dirs = dirs.concat([[0, -1], [-1, 0], [-1, -1], [1, -1]]);
-    const ws = drawWords(C, { theme, mix }, nw * 4, (o) => o.w.length >= 3 && o.w.length <= n && !recent.has('so:' + o.w), { share: [4, 4, 2, 4] });
-    if (ws.length < nw) return null;
-    for (let t = 0; t < 20; t++) {
-      const G = Array(n * n).fill('');
-      const placed = [];
-      for (const o of ws) {
-        if (placed.length >= nw) break;
-        let done = false;
-        for (let k = 0; k < 80 && !done; k++) {
-          const [dr, dc] = pick(dirs);
-          const r = rnd(n), c = rnd(n);
-          const er = r + dr * (o.w.length - 1), ec = c + dc * (o.w.length - 1);
-          if (er < 0 || ec < 0 || er >= n || ec >= n) continue;
-          let ok = true;
-          for (let i = 0; i < o.w.length; i++) { const ch = G[(r + dr * i) * n + c + dc * i]; if (ch && ch !== o.w[i]) { ok = false; break; } }
-          if (!ok) continue;
-          const cells = [];
-          for (let i = 0; i < o.w.length; i++) { const p = (r + dr * i) * n + c + dc * i; G[p] = o.w[i]; cells.push(p); }
-          placed.push({ w: o.w, shown: o.shown, cells });
-          done = true;
-        }
-      }
-      if (placed.length < nw) continue;
-      for (let p = 0; p < n * n; p++) if (!G[p]) G[p] = randLetter();
-      return { n, grid: G, words: placed.sort((a, b) => a.w.localeCompare(b.w)), items: placed.map((o) => 'so:' + o.w) };
-    }
-    return null;
-  },
+  gen({ lv, theme, mix, C, recent }) { return hazSopa(peldano(lv, NIV_SOPA), { theme, mix, C, recent }); },
+  haz: hazSopa, // con otras medidas: lo usa la partida entre varios (js/duelo/sopa.js)
   mount(el, s, done) {
     rules(el, `Encuentra las ${s.words.length} palabras`, 'Toca la primera letra y después la última (o arrastra de una a otra).');
     const n = s.n;

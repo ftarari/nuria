@@ -1,4 +1,4 @@
-// Motor: elige el siguiente reto, ajusta la dificultad del día
+// Motor: elige el siguiente reto y lo genera en el nivel que se lleva en ese juego (niveles.js)
 import INTRUSA from './ex/intrusa.js';
 import SINONIMOS from './ex/sinonimos.js';
 import ANAGRAMA from './ex/anagrama.js';
@@ -18,7 +18,8 @@ import CAMPANAS from './ex/campanas.js';
 import PAREJAS from './ex/parejas.js';
 import { C } from './content.js';
 import { settings, recentSet, THEMES, nivelJuego } from './store.js';
-import { weighted, clamp, pick, shuffle } from './util.js';
+import { weighted, pick, shuffle } from './util.js';
+import { TOPE, BIEN, MUY_BIEN } from './niveles.js';
 import * as mio from './mio.js';
 import { CLASICO } from './clasicos/fichas.js';
 import { cerrados } from './candados.js';
@@ -36,19 +37,25 @@ byId.parejas_son = byId['parejas:sonidos']; // así se llama entre varios (js/du
 // id: un juego o la clave de una de sus opciones. Los juegos de mesa clásicos no son retos: no están en EXERCISES, pero se abren y se llaman igual (con clasico: true)
 export const exercise = (id) => byId[id] || CLASICO[id];
 
-// Nivel entero para un reto: redondeo aleatorio del nivel continuo del día
-export function levelFor(level) { const f = Math.floor(level); return clamp(f + (Math.random() < level - f ? 1 : 0), 1, 10); }
-
-// Ajuste de dificultad tras cada reto (sirve para el nivel del día, el de los juegos al azar y el de cada juego)
-// Sube deprisa cuando sale muy bien y baja con suavidad cuando cuesta
-export function updateLevel(o, score, key = 'level') {
-  let L = o[key];
-  if (score >= 0.85) { L += L < 5 ? 1 : 0.7; o.lowRun = 0; }
-  else if (score >= 0.6) { L += 0.35; o.lowRun = 0; }
-  else { o.lowRun = (o.lowRun || 0) + 1; L -= o.lowRun >= 2 ? 1 : 0.5; }
-  o[key] = clamp(L, 1, 10);
-  return o[key];
+// En qué nivel sale un juego. En la misión, los que a partir de un nivel se hacen largos llevan un tope (cabe): si se va por uno más alto,
+// sale abreviado, más fácil de lo que toca, que no dice nada del nivel y no lo mueve. El solitario allí va siempre abreviado
+function aNivel(ex, mode) {
+  const suyo = nivelJuego(ex.clave).n; if (mode !== 'mission') return { lv: suyo, corto: false };
+  const lv = Math.min(suyo, ex.cabe || TOPE); return { lv, corto: !!ex.corto || lv < suyo };
 }
+
+// Cuánto cuesta cada juego, de 0 a 1, para que salga un poco más a menudo en la misión. Hace falta haber jugado unas cuantas veces: que se
+// juegue poco no es que cueste. Cuesta si su nivel va por debajo del de los demás o si salen mal bastantes de las últimas, y menos cuantas
+// más salgan muy bien, porque entonces ya está subiendo solo
+const YA = 5, ULTIMAS = 8, ENTERO = 15; // partidas para opinar · cuántas se miran · niveles por debajo que ya son el máximo
+function cuestan() {
+  const con = Object.values(FICHAS).flat().map((f) => ({ clave: f.clave, e: nivelJuego(f.clave) })).filter((x) => x.e.h.length >= YA), N = con.map((x) => x.e.n).sort((a, b) => a - b), medio = N.length ? N[N.length >> 1] : 0;
+  return Object.fromEntries(con.map(({ clave, e }) => {
+    const l = e.h.slice(-ULTIMAS).map((p) => p[2] / 100), de = (f) => l.filter(f).length / l.length;
+    return [clave, Math.min(1, Math.max(0, medio - e.n) / ENTERO + de((a) => a < BIEN)) * (1 - de((a) => a >= MUY_BIEN))];
+  }));
+}
+const CUESTA = 0.4, EMPUJE = 1.5, HASTA = 2; // desde cuánto cuenta como de los que cuestan · cuánto más sale el que más · cuántos así trae cada misión
 
 // Los juegos que pueden salir solos, en la misión o al azar: sin los que aún guardan los vecinos, sin los quitados en Ajustes y, de los de
 // música, solo los que ya se pueden resolver con las lecciones hechas (solfeo/alcance.js), o ninguno si no se puede oír. A la misión, además,
@@ -107,12 +114,14 @@ const themeOf = (ex, spec, theme) => (ex.themed && !spec.plain ? spec.tema || th
 // Elige y genera el siguiente reto
 // noSound: sin retos de música (ajuste «Sin sonido» o «Ahora no puedo oírlo» en esta sesión)
 // En la misión devuelve null si ya han salido todos los juegos que puede haber hoy
-export function nextChallenge(day, famWanted, mode = 'free', level = day.level, noSound = false) {
+export function nextChallenge(day, famWanted, mode = 'free', noSound = false) {
   const s = settings();
   const recent = recentSet();
   const tw = themeWeights(day);
   const mision = mode === 'mission', { from: todos, vale } = disponibles(mode, noSound), from = mision ? sinRepetir(todos, day) : todos, has = (f) => from.some((e) => e.fam === f);
   if (!from.length) return null;
+  const cuesta = mision ? cuestan() : {}, ya = mision ? (day.mission.juegos || []).filter((id) => opcionesDe(id).some((f) => cuesta[f.clave] >= CUESTA)).length : 0;
+  const empuje = (e) => (ya >= HASTA ? 1 : 1 + EMPUJE * Math.max(0, ...FICHAS[e.id].filter(vale).map((f) => cuesta[f.clave] || 0)));
   for (let attempt = 0; attempt < 30; attempt++) {
     let fam = famWanted;
     if (!fam || !has(fam) || attempt > 15) {
@@ -123,7 +132,7 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
       const idx = day.lastEx.lastIndexOf(e.id);
       const since = idx < 0 ? 99 : day.lastEx.length - idx;
       const base = since <= 1 ? 0.02 : since <= 3 ? 0.3 : since <= 6 ? 0.7 : 1.3;
-      return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1) * (e.sound ? 0.75 : 1);
+      return base * (e.long ? (mode === 'mission' ? 0.35 : 0.6) : 1) * (e.sound ? 0.75 : 1) * empuje(e);
     });
     if (ex.modos) ex = pick(FICHAS[ex.id].filter(vale));
     let theme = null;
@@ -132,19 +141,16 @@ export function nextChallenge(day, famWanted, mode = 'free', level = day.level, 
       if (cands.length) theme = weighted(cands, ([, w]) => w)[0];
       else if (ex.themed === true) continue;
     }
-    // Los de leer música van siempre al paso de quien está aprendiendo, no al del día
-    const suyo = ex.lee ? clamp(Math.round(nivelJuego(ex.clave).level), 1, 10) : levelFor(level);
-    // Y ninguno de música pasa de donde llegan las lecciones. frena: le tocaba un nivel más alto que el que se le pone
-    const lv = Math.min(suyo, alcance(ex.clave));
+    const { lv, corto } = aNivel(ex, mode);
     let spec = null;
     try { spec = ex.gen({ lv, theme, mix: tw, C, recent, s, mode }); } catch (e) { console.warn('gen', ex.id, e); }
     if (!spec) continue;
-    return { ex, spec, lv, theme: themeOf(ex, spec, theme), fam: ex.fam, frena: lv < suyo };
+    return { ex, spec, lv, corto, theme: themeOf(ex, spec, theme), fam: ex.fam };
   }
   // Último recurso: un reto sin tema
   const ex = ['sudoku', 'solitario', 'hilera'].map((id) => byId[id]).find((e) => !mision || !(day.mission.juegos || []).includes(e.id)); if (!ex) return null;
-  const lv = levelFor(level);
-  return { ex, spec: ex.gen({ lv, C, recent, s }), lv, theme: null, fam: ex.fam };
+  const { lv, corto } = aNivel(ex, mode);
+  return { ex, spec: ex.gen({ lv, C, recent, s, mode }), lv, corto, theme: null, fam: ex.fam };
 }
 
 // Temáticas con las que se puede jugar a un juego (ninguna si no usa temas)
@@ -157,14 +163,16 @@ export function gameThemes(id) {
 
 // Partida de un juego elegido desde «Juegos». Con pinned se juega siempre con esa temática;
 // si no, va cambiando sola según los gustos de Ajustes y sin repetir la última.
-// pide: lo que se ha elegido hacer en la galería del juego, si tiene (en el Mosaico escondido, un dibujo)
-export function gameChallenge(id, lv, day, pinned = null, pide = null) {
+// pide: lo que se ha elegido hacer en la galería del juego, si tiene (en el Mosaico escondido, un dibujo, que lleva su nivel)
+// Una partida que estaba a medias vale por el nivel en que se empezó (spec.lv), aunque ya se vaya por otro
+export function gameChallenge(id, day, pinned = null, pide = null) {
   const s = settings();
   const ex = byId[id];
   const recent = recentSet();
   const cands = gameThemes(id);
   const liked = themeWeights(day).filter(([t]) => ex.ambient || cands.includes(t)).concat(mioPeso(ex, day));
   if (!cands.includes(pinned)) pinned = null;
+  const lv = pide ? pide.lv : nivelJuego(ex.clave).n;
   for (let attempt = 0; attempt < 25; attempt++) {
     const pin = pinned && attempt < 18;
     let theme = null;
@@ -175,10 +183,10 @@ export function gameChallenge(id, lv, day, pinned = null, pide = null) {
       else if (cands.length) theme = pick(cands);
       if (!theme && ex.themed === true) return null;
     }
-    const L = clamp(Math.round(lv) - (attempt > 12 ? 1 : 0), 1, 10);
+    const L = Math.max(1, lv - (attempt > 12 ? 3 : 0));
     let spec = null;
     try { spec = ex.gen({ lv: L, theme, mix: themeWeights(day), C, recent, s, mode: 'game', pinned, pide }); } catch (e) { console.warn('gen', id, e); }
-    if (spec) return { ex, spec, lv: L, theme: themeOf(ex, spec, theme), fam: ex.fam };
+    if (spec) return { ex, spec, lv: (spec.sigue && spec.lv) || L, theme: themeOf(ex, spec, theme), fam: ex.fam };
   }
   return null;
 }

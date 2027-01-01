@@ -24,6 +24,7 @@ export const nombra = async (f) => { await cambia((a) => a.put(f)); toca(); };
 // deFuera: se ha quitado en otro dispositivo
 export const quita = async (id, deFuera = false) => { await cambia((a, b) => { a.delete(id); b.delete(id); }); if (!deFuera) apuntaQuitadas([id]); };
 
-const DE_SERIE = { voz: 'contralto', timbre: 'coro', timbreLec: 'piano', vel: 80, mezcla: 'fuerte', vols: null, mano: null, solo: 0, nombres: 1, cuenta: 1, golpe: 0, talla: 1, lec: {} };
+// v: 2, desde que hay que dominar cada lección para pasar a la siguiente (store.js, en junta(), borra lo de antes)
+const DE_SERIE = { v: 2, voz: 'contralto', timbre: 'coro', timbreLec: 'piano', vel: 80, mezcla: 'fuerte', vols: null, mano: null, solo: 0, nombres: 1, cuenta: 1, golpe: 0, talla: 1, lec: {} };
 export const lo = () => ({ ...DE_SERIE, ...get('solfeo', {}) });
 export const pon = (x) => { const v = { ...lo(), ...x }; set('solfeo', v); return v; };

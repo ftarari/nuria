@@ -96,6 +96,7 @@
 .le-ficha .pt{position:absolute;inset:1px 2px;width:calc(100% - 4px)!important;height:calc(100% - 2px);max-height:none;overflow:hidden}
 .le-ficha.fija{background:color-mix(in srgb,var(--v) 9%,var(--paper))}
 .le-ficha.bien{background:var(--ok-soft)}
+.le-muda{position:absolute;right:3px;top:2px;width:15px;height:15px;color:var(--v);opacity:.8;pointer-events:none}.le-muda svg{display:block;width:100%;height:100%}
 .le-hueco:has(.bien)>i{color:transparent}.le-hueco:has(.bien)>i::after{content:'✓';position:absolute;left:0;top:0;color:var(--ok);font-size:1rem}
 .le-ficha.lleva{z-index:9;filter:drop-shadow(0 10px 12px rgb(40 30 10 / .3));transition:none;cursor:grabbing}
 .le-hueco:has(.lleva),.le-sitio:has(.lleva){z-index:9}
@@ -168,7 +169,7 @@
 .pa-quien.nota{align-items:center;color:#8a5a12}.pa-quien.nota svg{height:62%;width:auto;max-width:60%}
 .pa-mesa .found .b{box-shadow:0 0 0 3px var(--gold2),0 3px 10px rgb(20 40 80 / .25)}
 .pa-son .b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#ffe3a1;background:linear-gradient(160deg,#2c5fa6,#173a72)}.pa-son .found .b{background:linear-gradient(170deg,#fff1cf,#f6d58f)}
-.pa-son .w{width:64%;opacity:.6}.pa-son .playing .w{opacity:1;animation:mu-pulse .5s ease-in-out infinite alternate}.pa-son .found .w{color:#8a5a12}
+.pa-son .w{width:64%;opacity:.6}.pa-son .playing .w{opacity:1;animation:mu-pulse .5s ease-in-out infinite alternate}.pa-son .found .w{color:#8a5a12}.pa-son .pa-quien+.w{width:34%;flex:none}
 .pa-quien{flex:1 1 0;min-height:0;width:100%;display:flex;align-items:flex-end;justify-content:center;padding-top:5px}.pa-quien .le-canta{position:static;height:100%;width:auto;min-width:0;flex:0 1 auto;animation:none}.pa-quien.q2 .le-canta{margin-inline:-7%}.pa-quien.q3 .le-canta{margin-inline:-9%}.pa-quien.q4 .le-canta{margin-inline:-10%}
 .pa-son .playing .ca-abierta{opacity:1;transform:none}.pa-son .playing .ca-cerrada{opacity:0}.pa-son .playing .pa-quien svg{animation:pa-canta .5s ease-in-out infinite alternate}@keyframes pa-canta{to{translate:0 -3px;rotate:2deg}}
 .pa-son .lab{flex:none;width:100%;padding:2px 4px 5px;background:rgb(255 253 247 / .85);color:#4a3310;font:750 min(.78rem,3.3vw)/1.08 var(--sans);text-align:center;overflow-wrap:break-word;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
@@ -189,7 +190,7 @@ html[data-mov=poco] :is(.le-toca,.le-cambia,.le-revuelta,.le-eco,.le-orden,.le-p
 /* Antes de jugar a «Parejas» hay dos cosas más que elegir: con qué cartas y con quién */
 .gs-how+.gs-how~.gs-body .lvinfo{min-height:36px}.gs-how+.gs-how{margin-top:0}.gs-how:has(+.gs-how) .seg button,.gs-how+.gs-how .seg button{min-height:38px}
 @media (max-height:740px){.gs-how:has(+.gs-how){margin:0 0 4px}.gs-how+.gs-how{margin-bottom:2px}.gs-how:has(+.gs-how) .seg button,.gs-how+.gs-how .seg button{min-height:34px}}
-@media (max-height:800px) and (max-width:759px){.ts3 .gs-how+.gs-how~.gs-body .lvinfo span{font-size:.78rem;padding-inline:8px}.ts3 .gs-how+.gs-how~.gs-body .lvinfo{min-height:30px;margin-block:6px 2px}.ts3 .gs-how+.gs-how~.gs-body .lvends,.ts3 .gs-how+.gs-how~.gs-body .lrow small{display:none}}
-@media (max-height:680px){.ts3 .gs-how+.gs-how~.gs-body .section{margin:3px 0 2px;font-size:1rem}.ts3 .gs-how+.gs-how~.gs-body .gs-th{gap:5px}.ts3 .gs-how+.gs-how~.gs-body .gs-th button{min-height:34px;font-size:.84rem}.ts3 .gs-how+.gs-how~.gs-body .lvb{min-height:34px}.ts3 .gs-how+.gs-how~.gs-body .lvpick{gap:5px 8px}}
+@media (max-height:800px) and (max-width:759px){.ts3 .gs-how+.gs-how~.gs-body .lvinfo span{font-size:.78rem;padding-inline:8px}.ts3 .gs-how+.gs-how~.gs-body .lvinfo{min-height:30px;margin-block:6px 2px}.ts3 .gs-how+.gs-how~.gs-body .lrow small{display:none}}
+@media (max-height:680px){.ts3 .gs-how+.gs-how~.gs-body .section{margin:3px 0 2px;font-size:1rem}.ts3 .gs-how+.gs-how~.gs-body .gs-th{gap:5px}.ts3 .gs-how+.gs-how~.gs-body .gs-th button{min-height:34px;font-size:.84rem}}
 /* Las cuatro pestañas de la Sala de música, a la vista */
 @media (max-width:430px){.view.solfeo .segtabs{gap:5px}.view.solfeo .segtab{flex:1 0 auto;padding-inline:clamp(7px,2.4vw,13px);font-size:clamp(.84rem,3.7vw,.95rem)}}

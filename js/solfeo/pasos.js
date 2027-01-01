@@ -16,7 +16,7 @@ const lista = (l) => l.join(', ').replace(/, ([^,]*)$/, ' y $1');
 const conNota = (l) => l.map((n, i) => (n.p && !(l[i - 1] && l[i - 1].une) ? i : -1)).filter((i) => i >= 0);
 
 export function pasosNuevos(K) {
-  const { T, marco, titulo, boton, oir, pie, pinta, saca, van, apunta, pregunta, siguiente, frase, BIEN, TODAS, vivo } = K;
+  const { T, marco, titulo, boton, oir, pie, pinta, saca, van, apunta, pregunta, siguiente, frase, BIEN, TODAS, vivo, ex } = K;
   // Hace n veces lo mismo y sigue con el paso siguiente
   const repite = (n, hace) => { let k = 0; const otra = () => { if (!vivo()) return; if (k >= n) siguiente(); else hace(k, () => { k++; otra(); }); }; otra(); };
   const luego = (seg, el, fn) => setTimeout(() => { if (vivo() && el.isConnected) fn(); }, seg * 1000);
@@ -34,11 +34,11 @@ export function pasosNuevos(K) {
   function lee(p) {
     repite(p.n || 1, (k, sigue) => {
       const m = musica(p.par ? p : { gen: { de: 'C4', a: 'C5', compases: 2, salto: 3, ...p.gen } }), l = m.voces[m.mia], dib = frase({ ...comoPar(m), toque: true }), donde = conNota(l), st = sitio();
-      const fila = h('div', { class: 'sol-noms', style: { '--n': 4 } }); let j = 0, fallo = false;
+      const fila = h('div', { class: 'sol-noms', style: { '--n': 4 } }); let j = 0, fallo = false, mal = 0; // de los que cuentan, el renglón entero es uno, y se perdona una nota
       const marca = () => { dib.querySelectorAll('.pt-z.ahora').forEach((z) => z.classList.remove('ahora')); if (j < donde.length) { const z = franja(dib, donde[j]); z.classList.add('ahora'); z.ownerSVGElement.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
       TODAS.forEach((o) => { const b = h('button', { type: 'button' }, o); tap(b, () => {
         if (j >= donde.length) return; const x = l[donde[j]].p, ok = o === TODAS['CDEFGAB'.indexOf(x[0])]; T.una(x, 0.5);
-        if (ok) { nota(dib, donde[j]).classList.add(fallo ? 'mal' : 'bien'); apunta(!fallo); K.recuerda(x.replace(/[#b]/, ''), !fallo); fallo = false; j++; [...fila.children].forEach((c) => { c.disabled = false; c.classList.remove('mal'); }); st.replaceChildren(); marca(); if (j === donde.length) { st.replaceChildren(saca(pick(BIEN), true)); luego(0.9, dib, sigue); } }
+        if (ok) { nota(dib, donde[j]).classList.add(fallo ? 'mal' : 'bien'); if (fallo) mal++; if (ex) efecto(fallo ? 'regular' : 'bien'); else apunta(!fallo, false, x); K.recuerda(x.replace(/[#b]/, ''), !fallo); fallo = false; j++; [...fila.children].forEach((c) => { c.disabled = false; c.classList.remove('mal'); }); st.replaceChildren(); marca(); if (j === donde.length) { if (ex) apunta(mal < 2, true); st.replaceChildren(saca(mal > 1 ? `Han fallado ${mal}. Ya saldrá.` : pick(BIEN), mal < 2)); luego(mal > 1 ? 1.6 : 0.9, dib, sigue); } }
         else { if (!fallo) efecto('regular'); fallo = true; b.classList.add('mal'); b.disabled = true; const a = j ? l[donde[j - 1]].p : null, d = a ? puesto(x) - puesto(a) : 0; st.replaceChildren(saca(!a ? 'No. Búscala desde el sol, que está en la segunda línea.' : d === 0 ? 'No. Es la misma que la anterior.' : `No. Está ${Math.abs(d) === 1 ? 'un puesto' : `${Math.abs(d)} puestos`} por ${d > 0 ? 'encima' : 'debajo'} de la anterior.`, false)); }
       }, 40); fila.append(b); });
       pinta(marco(dib, 'larga'), pideP(p.p || '¿Cómo se llama la señalada?'), st, h('div', { class: 'grow' }), fila, (p.n || 1) > 1 ? van(k + 1, p.n) : null); marca();
@@ -128,15 +128,15 @@ export function pasosNuevos(K) {
       const acaba = (t, ok) => { hecho = true; redibuja(); st.replaceChildren(saca(t, ok)); flechas.hidden = true; pp.replaceChildren(oir('Escuchar', () => toca(mio, dib)), boton('Seguir', sigue)); };
       const envia = boton('Enviar', () => {
         if (hecho) return; if (puestas.size < donde.length) { st.replaceChildren(saca(`${donde.length - puestas.size === 1 ? 'Te falta una nota' : `Te faltan ${donde.length - puestas.size} notas`} por colocar.`, false)); return; }
-        const mal = donde.filter((i) => mio[i].p !== bien[i].p); if (!fallos) apunta(!mal.length); else efecto(mal.length ? 'regular' : 'bien');
+        const mal = donde.filter((i) => mio[i].p !== bien[i].p); const casi = ex && !fallos && mal.length === 1 && donde.length > 5; if (!fallos) apunta(!mal.length || casi); else efecto(mal.length ? 'regular' : 'bien');
         if (!mal.length) { acaba(fallos ? 'Ahora sí.' : pick(BIEN), true); donde.forEach((i) => nota(dib, i, v).classList.add('bien')); toca(mio, dib); return; }
         fallos++; redibuja(); donde.forEach((i) => nota(dib, i, v).classList.add(mal.includes(i) ? 'mal' : 'bien')); act = donde.indexOf(mal[0]);
-        const j = act, d = puesto(bien[donde[j]].p) - puesto(bien[donde[j - 1]].p); st.replaceChildren(saca(`${mal.length === 1 ? 'Solo falla la que está en dorado.' : `Fallan ${mal.length}, en dorado.`} ${fallos > 1 ? `La primera de ellas ${d === 0 ? 'repite' : `${d > 0 ? 'sube' : 'baja'} ${Math.abs(d) === 1 ? 'un paso' : `un salto de ${NUMERO[Math.abs(d) + 1]}`}`}${d ? ' desde la anterior' : ' la anterior'}.` : 'Escúchalo otra vez.'}`, false));
-        if (fallos > 1) pp.replaceChildren(...botones(), boton('Ver cómo era', () => { bien.forEach((n, i) => { if (n.p) mio[i].p = n.p; }); acaba('Era así. Escúchalo mirando las notas.', true); }, 'ghost'));
+        const j = act, d = puesto(bien[donde[j]].p) - puesto(bien[donde[j - 1]].p); st.replaceChildren(saca(`${mal.length === 1 ? `Solo falla la que está en dorado${casi ? ': te vale' : ''}.` : `Fallan ${mal.length}, en dorado.`} ${fallos > 1 ? `La primera de ellas ${d === 0 ? 'repite' : `${d > 0 ? 'sube' : 'baja'} ${Math.abs(d) === 1 ? 'un paso' : `un salto de ${NUMERO[Math.abs(d) + 1]}`}`}${d ? ' desde la anterior' : ' la anterior'}.` : 'Escúchalo otra vez.'}`, false));
+        if (ex || fallos > 1) pp.replaceChildren(...botones(), boton('Ver cómo era', () => { bien.forEach((n, i) => { if (n.p) mio[i].p = n.p; }); acaba('Era así. Escúchalo mirando las notas.', true); }, 'ghost'));
       });
       const botones = () => [oir('Escuchar el dictado', () => { limpiar(dib); toca(bien, null); }), h('div', { class: 'sol-dos' }, boton('Oír lo mío', () => toca(mio, dib), 'sec'), envia)];
       redibuja(); pp.replaceChildren(...botones());
-      pinta(m0, pideP(p.p || 'Escribe lo que oyes'), st, h('div', { class: 'grow' }), flechas, pp, h('p', { class: 'sol-van' }, `${(p.n || 1) > 1 ? `${k + 1} de ${p.n} · ` : ''}Tócalas a su altura o usa las flechas`));
+      pinta(m0, pideP(p.p || 'Escribe lo que oyes'), st, h('div', { class: 'grow' }), flechas, pp, h('p', { class: 'sol-van' }, `${(p.n || 1) > 1 && !ex ? `${k + 1} de ${p.n} · ` : ''}Tócalas a su altura o usa las flechas`));
       if (varias) st.replaceChildren(saca('Las de arriba ya están: escribe la tuya.', true));
     });
   }
@@ -163,7 +163,7 @@ export function pasosNuevos(K) {
         if (ok) { acaba(fallos ? 'Ahora sí.' : pick(BIEN), true); return; }
         fallos++; const a = eventos(notas(conRayas(mio))).suena, b = eventos(l).suena; let j = 0; while (a[j] && b[j] && Math.abs(a[j].t - b[j].t) < 1e-6 && Math.abs(a[j].d - b[j].d) < 1e-6) j++;
         const t = Math.min(a[j] ? a[j].t : 1e9, b[j] ? b[j].t : 1e9); st.replaceChildren(saca(`Cambia en el pulso ${Math.floor((t % L) / gp) + 1}${nc > 1 ? ` del compás ${Math.floor(t / L) + 1}` : ''}. Escúchalo otra vez y fíjate ahí.`, false));
-        if (fallos > 1) pp.replaceChildren(...botones(), boton('Ver cómo era', () => { mio.splice(0, mio.length, ...bien); acaba('Era así.', true); }, 'ghost'));
+        if (ex || fallos > 1) pp.replaceChildren(...botones(), boton('Ver cómo era', () => { mio.splice(0, mio.length, ...bien); acaba('Era así.', true); }, 'ghost'));
       });
       const botones = () => [oir('Escuchar el ritmo', () => T.toca(l, null, { ...op, cuenta: 1 })), h('div', { class: 'sol-dos' }, borra, envia)];
       pintaMio(); pp.replaceChildren(...botones());
@@ -186,13 +186,16 @@ export function pasosNuevos(K) {
     const x = r.notas.find((n) => n.e !== 'ok'), que = x.e === 'calla' ? 'no la he oído' : `se ha ido ${x.e === 'alta' ? 'un poco alta' : 'un poco baja'}`; if (r.bien >= r.de * 0.75) return [`Muy bien. ${r.de - r.bien === 1 ? `Solo el ${nombre(l[x.i].p)} en dorado: ${que}.` : 'En dorado, las que se han ido.'}`, true];
     return [r.bien >= r.de * 0.4 ? `Vas por buen camino: ${r.bien} de ${r.de}. La primera que se va es un ${nombre(l[x.i].p)}: ${que}.` : 'Escúchala otra vez y repítela más despacio, diciendo los nombres.', false];
   };
+  let muda = false; // ha dicho que ahora no puede cantar: en esta tanda ya no se le pide más
   function entona(p) {
+    if (muda) { K.omite(p.n || 1); siguiente(); return; }
     repite(p.n || 1, (k, sigue) => {
+      const no = K.salta ? () => boton('Ahora no puedo cantar', () => { muda = true; K.omite((p.n || 1) - k); siguiente(); }, 'ghost') : () => '';
       const m = musica(p), v = m.mia, varias = m.voces.length > 1, l = m.voces[v], dib = frase({ ...comoPar(m), nombres: p.nombres ? (varias ? v : true) : false, toque: false, letra: null }), st = sitio(), pp = pie();
       const op = { pulso: p.pulso || (m.suelto ? 60 : 66), compas: m.compas, noms: m.de.map((x) => x.nom), vols: varias ? m.voces.map((x, i) => (i === v ? 1 : p.otras || 0.4)) : null }, E = eventos(l), todas = varias ? m.voces : l; let mejor = null, veces = 0;
-      const di = (t, ok) => st.replaceChildren(saca(t, ok)), mic = varias ? null : interruptor(di), cierra = () => { if (mejor != null) apunta(mejor); sigue(); };
+      const di = (t, ok) => st.replaceChildren(saca(t, ok)), mic = varias ? null : interruptor(di), cierra = () => { if (mejor != null) apunta(mejor); else K.omite(); sigue(); };
       const escuchar = (t = 'Escucharla') => oir(t, () => { limpiar(dib); T.toca(todas, dib, op); });
-      const inicio = () => pp.replaceChildren(h('div', { class: 'sol-dos' }, boton('Dame la nota', () => daNota(m), 'sec'), boton('Cantar', canta)));
+      const inicio = () => pp.replaceChildren(h('div', { class: 'sol-dos' }, boton('Dame la nota', () => daNota(m), 'sec'), boton('Cantar', canta)), no());
       const despues = (oido) => {
         const otra = boton('Otra vez', canta, 'sec');
         if (oido) pp.replaceChildren(escuchar('Escuchar cómo es'), h('div', { class: 'sol-dos' }, otra, boton('Seguir', cierra)));

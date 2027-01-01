@@ -3,6 +3,7 @@
 import { h } from '../ui.js';
 import { shuffle, sample, pick, clamp, esc } from '../util.js';
 import { noteUp } from '../anim.js';
+import { escalera } from '../niveles.js';
 import * as S from '../sonido.js';
 import { INSTR, PERC } from '../sintes.js';
 import { MELODIAS, notesOnly, phrases } from '../melodias.js';
@@ -83,12 +84,17 @@ const GRUPO = { tenor: 'hombre', barítono: 'hombre', bajo: 'hombre', soprano: '
 const GRAVES = (g) => g.tipo === 'barítono' || g.tipo === 'bajo';
 // En los últimos niveles, todas las parejas salen de uno de estos montones
 const PARECIDAS = [(g) => g.tipo === 'tenor', GRAVES, (g) => GRUPO[g.tipo] === 'mujer', (g) => GRUPO[g.tipo] === 'juntos', (g) => GRUPO[g.tipo] === 'orquesta'];
-// Por nivel: [parejas, de cada grupo como mucho, grupos distintos]
-export const PAREJAS = [[3, 1, 4], [4, 1, 4], [4, 2, 4], [5, 2, 4], [5, 2, 3], [6, 3, 3], [6, 3, 2], [7, 4, 2], [7, 7, 1], [8, 8, 1]];
+// p: parejas · u: cartas sueltas · v: en cuántas de las músicas se ve quién canta al darle la vuelta a la carta (9, todas)
+// m: de cada grupo, como mucho · g: grupos distintos
+export const PAREJAS = escalera({ p: 2, u: 0, v: 9, m: 1, g: 4 }, `
+  u u p,u=0 u u                   v=4 v- v- v- v-              p,u=0 u u m=1.5 m=2             u p,u=0 u u g=3.7
+  g=3.3 g=3 u p,u=0 m=2.5         m=3 u u g=2.7 g=2.5          g=2.2 g=2 u p,u=0 u             u u g=1.75,u=0 g=1.5 g=1.25
+  g=1 u u u p,u=0                 u u u u`);
 // Las que mejor suenan salen más a menudo. De zarzuela solo hay discos antiguos: su peso hace que salgan una o dos por partida
 const PESO = { 1: 1, 2: 3, 3: 6 }, peso = (g) => (g.gen === 'z' ? 2 : PESO[g.cal]);
 const alAzar = (l) => l.map((g) => [Math.random() ** (1 / peso(g)), g]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
 let ultimas = []; // las de la partida anterior no se repiten
+// [cuántas, de cada grupo como mucho, grupos distintos]
 export function elegirMusica([p, max, grupos]) {
   const bolsa = GRABACIONES.filter((g) => !ultimas.includes(g.id));
   // Un solo fragmento de cada obra, para que no haya cuatro cartas con el mismo nombre

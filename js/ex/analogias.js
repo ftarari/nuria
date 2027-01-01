@@ -1,28 +1,34 @@
 // Analogías: varias a la vez, con un hueco cada una, y debajo las palabras que faltan mezcladas con otras que tientan.
 import { h, tap } from '../ui.js';
-import { pick, rnd, shuffle, tier, esc } from '../util.js';
+import { pick, rnd, shuffle, esc } from '../util.js';
+import { escalera, peldano, azar } from '../niveles.js';
 import { deal, pop, wiggle, flyIn, touch } from '../anim.js';
 import { gbar, gbtn, borrar, terminar } from '../botones.js';
 import { BANCO } from './analogias-banco.js';
 import { arrastra } from '../arrastre.js';
 
 const FILAS = BANCO.split('\n').filter(Boolean).map((l) => { const [t, a, b, c, d, tientan, une] = l.split('|'); const x = { t: +t, a, b, c, d, tientan: tientan.split(',').map((w) => w.trim()), une }; x.todas = [a, b, c, d, ...x.tientan]; return x; });
-// Cuántas, palabras que sobran, dificultad y veces que se puede enviar
-export const NIVELES = [[3, 1, [1], 3], [3, 2, [1], 3], [4, 2, [1, 1, 2], 3], [4, 3, [1, 2], 2], [4, 3, [2], 2], [5, 3, [2], 2], [5, 3, [2, 2, 3], 2], [5, 4, [2, 3, 3], 2], [5, 4, [3], 2], [5, 4, [3], 1]];
+// n: comparaciones · s: palabras que sobran · m y d: comparaciones menos corrientes y rebuscadas · g: las que pueden venir dadas la vuelta · v: veces
+// que se puede enviar. Con decimales, unas partidas traen una más que otras
+export const NIVELES = escalera({ n: 3, s: 1, m: 0, d: 0, g: 0, v: 3 }, `
+  s g+.5 g+.5 m+.5 g+.5                       n m+.5 g+.5 m+.5 g                          s m+.5 g v- m+.5                m+.5 m+.25 m+.25 m+.25 m+.25    n,g m+.25 m+.25 m+.25 m+.25
+  d+.35,m-.35 d+.35,m-.35 d+.35,m-.35 d+.35,m-.35 d+.35,m-.35     s d+.4,m-.4 d+.4,m-.4 d+.4,m-.4 d+.4,m-.4       d+.4,m-.4 d+.4,m-.4 d+.4,m-.4 d+.4,m-.4 d=5,m=0
+  s+.5 s+.5 s+.5 s+.5 v-,s-2                  s+.5 s+.5 s+.5 s+.5`);
 // La misma relación se puede contar de cuatro maneras, y el hueco cambia de sitio. null es el hueco
 const FORMAS = [(x) => [x.a, x.b, x.c, null], (x) => [x.c, null, x.a, x.b], (x) => [x.b, x.a, null, x.c], (x) => [null, x.c, x.b, x.a]];
 
 export const analogias = {
   id: 'analogias', fam: 'lang', name: 'Analogías', themed: false,
   gen({ lv, recent }) {
-    const [n, sobran, ts, veces] = tier(lv, NIVELES), l = [];
+    const E = peldano(lv, NIVELES), { n } = E, sobran = azar(E.s), d = Math.min(n, azar(E.d)), m = Math.min(n - d, azar(E.m)), vueltas = azar(E.g), l = [];
     for (let t = 0; t < 400 && l.length < n; t++) {
-      const dif = pick(ts), op = FILAS.filter((x) => x.t === dif && l.every((y) => x.une !== y.une && !x.todas.some((w) => y.todas.includes(w)))), frescas = op.filter((x) => !recent.has('ag:' + x.c));
+      const dif = l.length < d ? 3 : l.length < d + m ? 2 : 1, op = FILAS.filter((x) => x.t === dif && l.every((y) => x.une !== y.une && !x.todas.some((w) => y.todas.includes(w)))), frescas = op.filter((x) => !recent.has('ag:' + x.c));
       if (op.length) l.push(pick(frescas.length ? frescas : op));
     }
     if (l.length < n) return null;
+    l.sort(() => Math.random() - 0.5);
     const tientan = l.flatMap((x) => shuffle(x.tientan).slice(0, Math.ceil(sobran / n)));
-    return { filas: l.map((x) => ({ d: x.d, une: x.une, forma: FORMAS[lv <= 3 ? 0 : rnd(4)](x) })), veces, palabras: shuffle([...l.map((x) => x.d), ...shuffle(tientan).slice(0, sobran)]), items: l.map((x) => 'ag:' + x.c) };
+    return { filas: l.map((x, i) => ({ d: x.d, une: x.une, forma: FORMAS[i < n - vueltas ? 0 : rnd(4)](x) })), veces: E.v, palabras: shuffle([...l.map((x) => x.d), ...shuffle(tientan).slice(0, sobran)]), items: l.map((x) => 'ag:' + x.c) };
   },
   mount(el, s, done) {
     const n = s.filas.length, F = s.filas.map((f) => ({ ...f, k: null, ok: 0 })); let vez = 0, act = 0, fin = false, espera = false;

@@ -6,6 +6,8 @@ import { exercise } from '../engine.js';
 import { UP, gbar, gbtn, pickByLevel, chance, pts, SITIOS, copia, nuevo, sigue, turno, jugadas, fin, marco, suyo, tarde, dura, tiembla } from './comun.js';
 
 const MISS = [0.4, 0.25, 0.12, 0.03, 0]; // veces que un vecino no ve ninguna y pasa
+// Cómo es la sopa de cada partida (las medidas, en js/ex/palabras.js)
+const MEDIDAS = { 4: { n: 9, p: 7, x: 4, r: 0, f: 0, c: 1 }, 6: { n: 10, p: 8, x: 4, r: 4, f: 0, c: 1 }, 10: { n: 11, p: 12, x: 6, r: 6, f: 0, c: 1 } };
 // Las casillas de a hasta b, si están en línea recta
 function linea(n, a, b) {
   const ra = Math.floor(a / n), ca = a % n, rb = Math.floor(b / n), cb = b % n;
@@ -51,7 +53,7 @@ export const sopa = {
   alAgotar: () => 'Al acabarse pasa el turno, como al pulsar «Pasar».',
   opciones: [{ key: 'p', titulo: 'Partida', def: 6, valores: [[4, 'Corta', '7 palabras'], [6, 'Normal', '8 palabras'], [10, 'Larga', '12 palabras']] }],
   prepara({ theme, mix, C, opts, recent }) {
-    const x = exercise('sopa').gen({ lv: opts.p, theme, mix, C, recent, s: {} });
+    const x = exercise('sopa').haz(MEDIDAS[opts.p], { theme, mix, C, recent });
     return x && { n: x.n, grid: x.grid.join(''), words: x.words.map((w) => ({ w: w.w, shown: w.shown, l: [w.cells[0], w.cells[w.cells.length - 1]] })) };
   },
   monta(el, e0, g) {

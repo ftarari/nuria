@@ -2,7 +2,8 @@
 // Diseños y nombres propios; ninguno tiene cuenta atrás ni se puede «perder» de golpe.
 import { h, tap, toast, fit, rules } from '../ui.js';
 import { gbar, gbtn, terminar } from '../botones.js';
-import { pick, tier, clamp } from '../util.js';
+import { pick, clamp } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import { gemelas } from './gemelas.js';
 import { hilera } from './hilera.js';
 import { solitario } from './solitario.js';
@@ -18,18 +19,24 @@ const shake = (el) => { el.classList.remove('shake'); void el.offsetWidth; el.cl
 // Escalera de letras: juntar letras iguales para subir (A+A=B, B+B=C…)
 // ======================================================================
 const LET = 'ABCDEFGHIJK';
+// v: cuántas A hay que juntar (E son 16; F, 32; G, 64…). Si no son justas las de una letra, se pide la siguiente y se empieza con lo que falta ya hecho
+const NIV_COMBINAR = escalera({ v: 16 }, `
+  v+2 v+2 v+4 v+4 v+4            v+2 v+2 v+2 v+2 v+2            v+2 v+2 v+2 v+2 v+2            v+2 v+2 v+2 v+2 v+4      v+4 v+4 v+4 v+4 v+4
+  v+4 v+4 v+4 v+4 v+4            v+4 v+4 v+4 v+4 v+8            v+8 v+8 v+8 v+8 v+16           v+16 v+16 v+16 v+16 v+16 v+16 v+16 v+16 v+16`);
+// { goal: la letra a la que hay que llegar, dadas: las que ya están en el tablero }, con la A como 1
+export function metaDe(lv) {
+  const { v } = peldano(lv, NIV_COMBINAR), goal = Math.ceil(Math.log2(v)) + 1, falta = 2 ** (goal - 1) - v;
+  return { goal, dadas: [7, 6, 5, 4, 3, 2, 1, 0].filter((b) => falta & (1 << b)).map((b) => b + 1) };
+}
 const combinar = {
-  id: 'combinar', fam: 'razon', name: 'Escalera de letras', themed: false, long: true,
-  gen({ lv, mode }) {
-    let goal = tier(lv, [5, 6, 6, 6, 7, 7, 7, 8, 8, 9]);
-    if (mode === 'mission') goal = Math.min(goal, 6);
-    return { goal, items: [] };
-  },
+  id: 'combinar', fam: 'razon', name: 'Escalera de letras', themed: false, long: true, cabe: 8,
+  gen({ lv }) { return { ...metaDe(lv), items: [] }; },
   mount(el, s, done) {
     rules(el, `Junta letras iguales hasta llegar a la ${LET[s.goal - 1]}`, 'Desliza el dedo sobre el tablero o usa las flechas. Dos A forman una B, dos B una C…');
     const N = 4;
     let g = Array(N * N).fill(0), prev = null, moves = 0, ended = false;
     const spawn = () => { const e = g.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0); if (!e.length) return -1; const p = pick(e); g[p] = Math.random() < 0.9 ? 1 : 2; return p; };
+    for (const v of s.dadas) g[pick(g.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0))] = v;
     spawn(); spawn();
     const board = h('div', { class: 'c48' });
     const cells = Array.from({ length: N * N }, () => { const c = h('div', { class: 'c48c' }); board.append(c); return c; });
@@ -85,7 +92,7 @@ const combinar = {
     document.addEventListener('keydown', tecla);
     const arrow = (d, path, label) => { const b = h('button', { class: 'arrow', type: 'button', 'aria-label': label, html: `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>` }); tap(b, () => slide(d), 90); return b; };
     const pad = h('div', { class: 'arrows' }, arrow('L', 'M15 6l-6 6 6 6', 'Izquierda'), arrow('U', 'M6 15l6-6 6 6', 'Arriba'), arrow('D', 'M6 9l6 6 6-6', 'Abajo'), arrow('R', 'M9 6l6 6-6 6', 'Derecha'));
-    el.append(target, fit(board, 1, 200, 440), pad, gbar(gbtn('Deshacer', () => { if (ended || !prev) return; g = prev; prev = null; draw(); cells.forEach((c, i) => tile(i) && pop(tile(i), { from: .85, ms: 160 })); }, 'ghost', 'deshacer'), terminar(() => { if (ended) return; ended = true; const best = Math.max(...g); done({ score: clamp((best - 1) / (s.goal - 1), 0, 1) * 0.8, text: `Has llegado hasta la ${LET[best - 1]}.` }); })));
+    el.append(target, fit(board, 1, 200, 440), pad, gbar(gbtn('Deshacer', () => { if (ended || !prev) return; g = prev; prev = null; draw(); cells.forEach((c, i) => tile(i) && pop(tile(i), { from: .85, ms: 160 })); }, 'ghost', 'deshacer'), terminar(() => { if (ended) return; ended = true; const best = Math.max(...g); done({ score: clamp((2 ** best - 2 ** (s.dadas[0] || 0)) / (2 ** s.goal - 2 ** (s.dadas[0] || 0)), 0, 1) * 1.1, text: `Has llegado hasta la ${LET[best - 1]}.` }); })));
     draw(); deal(target.children, { step: 30 }); deal(cells.map((c) => c.firstElementChild), { from: 'crece', step: 120, delay: 200 });
   },
 };

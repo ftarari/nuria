@@ -3,7 +3,8 @@
 import { h, tap, toast, fit, rules } from '../ui.js';
 import { zoomable } from '../zoom.js';
 import { gbar, gbtn, terminar } from '../botones.js';
-import { pick, sample, shuffle, tier } from '../util.js';
+import { pick, sample, shuffle } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import { motivo, motivoSvg, motivosDe, todos } from '../motivos.js';
 import { still, anim, deal, ghost, pop, burst, turn, wiggle } from '../anim.js';
 
@@ -118,17 +119,19 @@ function assign(slots, pairs) {
   }
   return false;
 }
-export const gemelasN = (lv) => tier(lv, [28, 36, 44, 52, 60, 68, 76, 84, 92, 100]);
-// Dibujos distintos: cuantos más hay, menos veces sale cada uno y menos parejas hay a la vista
-const caras = (lv) => tier(lv, [8, 10, 12, 14, 17, 20, 23, 27, 32, 40]);
+// n: fichas · d: dibujos distintos (cuantos más hay, menos veces sale cada uno y menos parejas hay a la vista) · o: las que no están libres salen
+// más oscuras (1) o no (0)
+export const NIVELES = escalera({ n: 28, d: 8, o: 1 }, `
+  d n+2 n+2 d n+4       d n+2 n+2 d n+4       d n+2 n+2 d n+4       d+2 n+2 n+2 d n+4     d+2 n+2 n+2 d n+4
+  d+2 n+2 n+2 d n+4     o=0 d+2 n+4 d+2 n+4   d+2 n+2 d+3 n+2 n+4   d+3 d+2 n+4 d+3 n+4   d+2 d+2 d+2 d+4`);
 
 export const gemelas = {
-  id: 'gemelas', fam: 'razon', name: 'Fichas gemelas', themed: 'elegida', long: true,
-  gen({ lv, theme, mode }) {
-    const n = mode === 'mission' ? Math.min(gemelasN(lv), 36) : gemelasN(lv);
-    const faces = theme ? shuffle(motivosDe(theme)).slice(0, caras(lv)) : sample(todos(), Math.min(caras(lv), n / 2));
+  id: 'gemelas', fam: 'razon', name: 'Fichas gemelas', themed: 'elegida', long: true, cabe: 7,
+  gen({ lv, theme }) {
+    const E = peldano(lv, NIVELES), { n } = E;
+    const faces = theme ? shuffle(motivosDe(theme)).slice(0, E.d) : sample(todos(), Math.min(E.d, n / 2));
     const pairs = Array.from({ length: n / 2 }, (_, i) => faces[i % faces.length]);
-    for (let t = 0; t < 12; t++) { const slots = buildLayout(n); if (slots && assign(slots, pairs)) return { slots, dim: lv <= 6, items: [] }; }
+    for (let t = 0; t < 12; t++) { const slots = buildLayout(n); if (slots && assign(slots, pairs)) return { slots, dim: !!E.o, items: [] }; }
     return null;
   },
   mount(el, s, done) {

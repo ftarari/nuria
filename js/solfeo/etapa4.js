@@ -4,10 +4,10 @@ import { VALE, todo } from './frases.js';
 
 // Dos voces: la soprano canta desde el principio; la contralto espera
 const SOLA = 'E5 D5 C5 D5 | E5 E5 D5:h | C5 D5 E5 C5 | D5 B4 C5:h';
-const dos = (s, c, mas = {}) => ({ voces: [{ n: s, nom: 'S' }, { n: c, nom: 'C' }], mia: 1, compas: [4, 4], ...mas });
-const TEMPOS = [['Largo', 'Muy lento y amplio'], ['Adagio', 'Lento'], ['Andante', 'Tranquilo, al paso'], ['Moderato', 'Ni lento ni rápido'], ['Allegro', 'Rápido'], ['Presto', 'Muy rápido']];
-const CAMBIOS = [['rit.', 'Ir frenando'], ['accel.', 'Ir cada vez más deprisa'], ['a tempo', 'Volver a la velocidad de antes'], ['cresc.', 'Ir cada vez más fuerte'], ['dim.', 'Ir cada vez más suave'], ['legato', 'Unido, sin cortes']];
-const FUERZAS = [['!pp G4:w', 'Muy suave'], ['!p G4:w', 'Suave'], ['!mp G4:w', 'Medio suave'], ['!mf G4:w', 'Medio fuerte'], ['!f G4:w', 'Fuerte'], ['!ff G4:w', 'Muy fuerte']];
+export const dos = (s, c, mas = {}) => ({ voces: [{ n: s, nom: 'S' }, { n: c, nom: 'C' }], mia: 1, compas: [4, 4], ...mas });
+export const TEMPOS = [['Largo', 'Muy lento y amplio'], ['Adagio', 'Lento'], ['Andante', 'Tranquilo, al paso'], ['Moderato', 'Ni lento ni rápido'], ['Allegro', 'Rápido'], ['Presto', 'Muy rápido']];
+export const CAMBIOS = [['rit.', 'Ir frenando'], ['accel.', 'Ir cada vez más deprisa'], ['a tempo', 'Volver a la velocidad de antes'], ['cresc.', 'Ir cada vez más fuerte'], ['dim.', 'Ir cada vez más suave'], ['legato', 'Unido, sin cortes']];
+export const FUERZAS = [['!pp G4:w', 'Muy suave'], ['!p G4:w', 'Suave'], ['!mp G4:w', 'Medio suave'], ['!mf G4:w', 'Medio fuerte'], ['!f G4:w', 'Fuerte'], ['!ff G4:w', 'Muy fuerte']];
 
 export default [
   { id: 'milinea', b: 'papel', n: 'Encontrar mi línea', d: 'Cuatro pentagramas, y uno es el tuyo', pasos: [

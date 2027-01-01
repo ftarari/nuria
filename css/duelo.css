@@ -145,6 +145,6 @@ html:is([data-paleta=terciopelo],[data-paleta=buganvilla]){--p3:#2F7A57}
   .duel .swords{gap:2px 12px}
 }
 /* Con el selector de arriba, la preparación en solitario también tiene que caber en 360 × 700 */
-@media (max-height:740px){.gs-how~.gs-body .lvends{display:none}.gs-how~.gs-body .gs-th button{min-height:42px;padding-block:3px}.gs-how~.gs-body .lvinfo{gap:4px 6px}.gs-how~.gs-body .lvinfo span{padding-block:2px}.gs-how~.gs-body .list{margin-top:9px}.gs-how~.btn,.gs-how~.gs-body .btn{margin-top:10px;min-height:54px;padding-block:6px}}
+@media (max-height:740px){.gs-how~.gs-body .gs-th button{min-height:42px;padding-block:3px}.gs-how~.gs-body .lvinfo{gap:4px 6px}.gs-how~.gs-body .lvinfo span{padding-block:2px}.gs-how~.gs-body .list{margin-top:9px}.gs-how~.btn,.gs-how~.gs-body .btn{margin-top:10px;min-height:54px;padding-block:6px}}
 /* El final con tres o cuatro jugadores, en un móvil bajo */
 @media (max-height:700px) and (max-width:759px){.me-final .me-orden{gap:4px;margin:8px 0 6px}.me-final .me-orden li{padding-block:2px}.me-final .me-orden .me-cara{width:30px;height:30px}.me-final .btn{min-height:50px}}

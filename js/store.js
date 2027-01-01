@@ -1,6 +1,7 @@
 // Almacenamiento local. Solo sale del dispositivo, cifrado, si se unen varios (js/union/)
 import { dayKey, addDays } from './util.js';
 import { CANDADOS, PIDEN } from './candados-datos.js';
+import { nuevo, mueve } from './niveles.js';
 
 const P = 'nuria.';
 const mem = {};
@@ -76,10 +77,12 @@ const EN_SU_SITIO = { melodia: 'tocar', distinto: 'cambiada' };
 export const ahora = (id) => JUNTOS[id] || id;
 // Un juego con dos opciones guarda lo de la segunda (nivel, reloj, instrucciones) con otra clave: «parejas:sonidos». De qué juego es una clave
 export const juegoDe = (clave) => ahora(String(clave).split(':')[0]);
-// Nivel propio de cada juego elegido desde «Juegos». Los de leer música empiezan por el principio
-const DESDE_CERO = ['tocar', 'cambiada', 'revuelta'];
-export const nivelDeSalida = (clave) => (DESDE_CERO.includes(clave) ? 1 : 3);
-export const nivelJuego = (clave) => get('gameLv', {})[clave] || { level: nivelDeSalida(clave), lowRun: 0 };
+// El nivel de cada juego, del 1 al 50: el mismo en la misión, en Juegos y al azar. Nadie lo elige: se empieza en el 1 y lo mueve cada
+// partida (niveles.js). Van en «niveles», con las últimas partidas de cada uno, que es de donde sale por qué se está en él (porque.js).
+// Hasta la 12.9 había diez, en «gameLv», y se podían elegir: se quedan guardados, pero ya solo dicen a qué se ha jugado alguna vez
+export const nivelJuego = (clave) => ({ ...nuevo(), ...get('niveles', {})[clave] });
+// Apunta una partida y devuelve lo que se lleva ahora. jugado: en qué nivel era, si no es el que se lleva (una que estaba a medias)
+export function mueveNivel(clave, acierto, como) { const m = get('niveles', {}), e = mueve({ ...nuevo(), ...m[clave] }, acierto, como); m[clave] = e; set('niveles', m); return e; }
 // de: de dónde se lee y dónde se guarda. Sin decir nada, en este aparato; alFormato() lo hace con lo que llega de otro (js/union/)
 const AQUI = { get, set, del };
 function junta({ get, set, del } = AQUI) {
@@ -117,6 +120,9 @@ function junta({ get, set, del } = AQUI) {
   }
   aVarios({ get, set, del });
   abreLoJugado({ get, set });
+  // El curso de música, desde el principio: hasta la 12.9 una lección contaba con solo verla, y ahora hay que dominarla. Una sola vez: con v
+  // en 2 ya no se toca. La voz, los sonidos y lo elegido en cada partitura se quedan como estén
+  const so = get('solfeo', null); if (isObj(so) && !(so.v >= 2)) { for (const k of ['lec', 'prac', 'notas']) delete so[k]; so.v = 2; set('solfeo', so); }
 }
 export function alFormato(d) { junta({ get: (k, def) => (k in d ? d[k] : def), set: (k, v) => { d[k] = v; }, del: (k) => { delete d[k]; } }); return d; }
 // Un juego al que ya se ha jugado (o que es favorito) no se cierra nunca: ni al llegar los candados, en la 9.1, ni al recuperar una copia
@@ -125,8 +131,8 @@ export function alFormato(d) { junta({ get: (k, def) => (k in d ? d[k] : def), s
 export function abreLoJugado({ get, set } = AQUI) {
   const a = get('abiertos', null), nuevo = !isObj(a) || !isObj(a.l), l = nuevo ? {} : a.l, falta = CANDADOS.filter(([id]) => !l[id]); if (!falta.length) return;
   const si = new Set(), mete = (o) => { if (isObj(o)) for (const k in o) si.add(juegoDe(k)); }, s = get('settings', null), c = get('clasicos', null), lo = get('logros', null);
-  for (const D of Object.values(get('days', null) || {})) if (isObj(D)) { mete(D.ex); mete(D.ab); }
-  mete(get('gameLv', null)); mete(get('times', null)); if (isObj(lo)) mete(lo.nv); if (isObj(c)) for (const k of ['cuenta', 'save', 'lv']) mete(c[k]);
+  for (const D of [...Object.values(get('days', null) || {}), ...Object.values(get('dias', null) || {})]) if (isObj(D)) { mete(D.ex); mete(D.ab); }
+  for (const k of ['gameLv', 'niveles', 'times', 'tiempos']) mete(get(k, null)); if (isObj(lo)) { mete(lo.nv); mete(lo.nv50); } if (isObj(c)) for (const k of ['cuenta', 'save', 'lv']) mete(c[k]);
   if (isObj(s) && Array.isArray(s.fav)) s.fav.forEach((id) => si.add(id));
   if (nuevo) {
     const p = get('pueblo', null), otros = get('pueblos', null), por = {};
@@ -153,48 +159,49 @@ function aVarios({ get, set, del }) {
   set('clasicos', x); del('duelos');
 }
 
-// Estado del día. Cada día se empieza con un calentamiento: dos niveles por debajo
-// del más alto que salió bien la última vez (entre 2 y 7), y desde ahí sube deprisa.
+// Estado del día: la misión y lo último que ha salido, para no repetir
 export function day() {
   const k = dayKey();
   let d = get('day', null);
   if (!d || d.date !== k) {
-    const ref = d ? (d.top || d.ref || Math.floor(d.level || 1) + 1) : 0;
-    const start = ref ? Math.min(7, Math.max(2, ref - 2)) : 2;
-    d = { date: k, level: start, ref, top: 0, lowRun: 0, mission: { idx: 0, results: [], done: false }, free: 0, lastEx: [], lastTheme: [], lastFam: [] };
+    d = { date: k, mission: { idx: 0, results: [], done: false }, free: 0, lastEx: [], lastTheme: [], lastFam: [] };
     set('day', d);
   }
   return d;
 }
 export function saveDay(d) { set('day', d); }
 
-// Registro agregado por día (compacto). Las entradas de fam, th y ex guardan n (retos), s (suma de aciertos),
-// ms (tiempo, con un tope de 3 min por reto) y l (suma de niveles). Desde la v2.8 (días con v: 2) llevan además
-// t (tiempo real) y mx (nivel más alto que ha salido bien), y el día guarda md (misión, libre o juego suelto),
-// xt (cada juego por temática) y ab (partidas dejadas a medias). Los días antiguos no los tienen y siguen valiendo.
-const newDay = () => ({ n: 0, s: 0, ok: 0, ms: 0, dur: 0, maxL: 0, fam: {}, th: {}, ex: {}, mis: 0, coordMs: 0, coordN: 0 });
+// Registro agregado por día (compacto), en «dias». Las entradas de fam, th y ex guardan n (retos), s (suma de aciertos), ms (tiempo, con un
+// tope de 3 min por reto), l (suma de niveles), t (tiempo real) y mx (nivel más alto que ha salido bien). El día guarda además md (misión,
+// libre o juego suelto), xt (cada juego por temática), ab (partidas dejadas a medias), lv (cada juego por niveles: [partidas, suma de
+// aciertos, las que han salido bien]), su (niveles subidos), art (artículos) y mu (la Sala de música, que lo lleva js/solfeo/).
+// Empezó de cero en la 13.0, con los cincuenta niveles. Lo de antes sigue en «days», que ya no cambia: solo sirve para la racha
+const newDay = () => ({ v: 2, n: 0, s: 0, ok: 0, ms: 0, dur: 0, maxL: 0, fam: {}, th: {}, ex: {}, mis: 0, coordMs: 0, coordN: 0 });
+// Cambia el día de hoy: f recibe lo que lleva
+// f cambia lo de hoy. Todo lo que se apunte en un día, también la música, pasa por aquí: así el día está siempre entero
+export function hoy(f) { const dias = get('dias', {}), k = dayKey(), D = dias[k] = { ...newDay(), ...dias[k] }; f(D); set('dias', dias); return D; }
+const marca = (f) => { const m = get('marcas', {}); f(m); set('marcas', m); };
 const r3 = (x) => Math.round(x * 1000) / 1000;
 const MAXT = 2 * 3600000;
+// clave: el juego, con su opción si tiene, para la cuenta por niveles. Un reto abreviado de la misión es más fácil de lo que toca: no entra en ella
 export function record(r) {
-  const days = get('days', {});
-  const k = dayKey();
-  const D = days[k] || (days[k] = newDay());
   const ms = Math.min(r.ms, 180000), t = Math.round(Math.min(r.ms, MAXT));
-  D.v = 2;
-  D.n++; D.s = r3(D.s + r.score); D.ok += r.score >= 0.6 ? 1 : 0; D.ms += ms;
-  D.maxL = Math.max(D.maxL, r.level);
-  const add = (o, key) => {
-    if (!key) return;
-    const x = o[key] || (o[key] = { n: 0, s: 0, ms: 0, l: 0 });
-    x.t = (x.t ?? x.ms) + t;
-    x.n++; x.s = r3(x.s + r.score); x.ms += ms; x.l += r.level;
-    if (r.score >= 0.6) x.mx = Math.max(x.mx || 0, r.level);
-  };
-  add(D.fam, r.fam); add(D.th, r.theme || '-'); add(D.ex, r.ex);
-  if (r.theme) { const X = D.xt || (D.xt = {}); const e = X[r.ex] || (X[r.ex] = {}); const c = e[r.theme] || (e[r.theme] = [0, 0, 0]); c[0]++; c[1] = r3(c[1] + r.score); c[2] += r.level; }
-  if (r.mode) { const M = D.md || (D.md = {}); const m = M[r.mode] || (M[r.mode] = [0, 0, 0]); m[0]++; m[1] = r3(m[1] + r.score); m[2] += t; }
-  if (r.fam === 'coord') { D.coordMs += ms; D.coordN++; }
-  set('days', days);
+  const D = hoy((D) => {
+    D.n++; if (r.sube) D.su = (D.su || 0) + r.sube; D.s = r3(D.s + r.score); D.ok += r.score >= 0.6 ? 1 : 0; D.ms += ms;
+    D.maxL = Math.max(D.maxL, r.level);
+    const add = (o, key) => {
+      if (!key) return;
+      const x = o[key] || (o[key] = { n: 0, s: 0, ms: 0, l: 0 });
+      x.t = (x.t ?? x.ms) + t;
+      x.n++; x.s = r3(x.s + r.score); x.ms += ms; x.l += r.level;
+      if (r.score >= 0.6) x.mx = Math.max(x.mx || 0, r.level);
+    };
+    add(D.fam, r.fam); add(D.th, r.theme || '-'); add(D.ex, r.ex);
+    if (r.theme) { const X = D.xt || (D.xt = {}); const e = X[r.ex] || (X[r.ex] = {}); const c = e[r.theme] || (e[r.theme] = [0, 0, 0]); c[0]++; c[1] = r3(c[1] + r.score); c[2] += r.level; }
+    if (r.mode) { const M = D.md || (D.md = {}); const m = M[r.mode] || (M[r.mode] = [0, 0, 0]); m[0]++; m[1] = r3(m[1] + r.score); m[2] += t; }
+    if (r.clave && !r.corto) { const X = (D.lv ||= {})[r.clave] ||= {}, c = X[r.level] ||= [0, 0, 0]; c[0]++; c[1] = r3(c[1] + r.score); if (r.score >= 0.6) c[2]++; }
+    if (r.fam === 'coord') { D.coordMs += ms; D.coordN++; }
+  });
   // Elementos recientes para no repetir
   if (r.items && r.items.length) {
     const rec = get('recent', []);
@@ -202,25 +209,16 @@ export function record(r) {
     for (const id of r.items) rec.push([id, t]);
     set('recent', rec.slice(-600));
   }
-  const best = get('best', {});
-  best.maxLevel = Math.max(best.maxLevel || 0, Math.floor(r.level));
-  best.mostInDay = Math.max(best.mostInDay || 0, D.n);
-  set('best', best);
+  marca((m) => { m.maxLevel = Math.max(m.maxLevel || 0, r.level); m.mostInDay = Math.max(m.mostInDay || 0, D.n); });
 }
 // Partida que se deja sin terminar: no cuenta como reto ni para el acierto, solo como uso del juego
 export function recordLeft(ex, ms) {
-  const days = get('days', {});
-  const k = dayKey();
-  const D = days[k] || (days[k] = newDay());
-  D.v = 2;
-  const A = D.ab || (D.ab = {}); const a = A[ex] || (A[ex] = [0, 0]);
-  a[0]++; a[1] += Math.round(Math.min(ms, MAXT));
-  set('days', days);
+  hoy((D) => { const a = (D.ab ||= {})[ex] ||= [0, 0]; a[0]++; a[1] += Math.round(Math.min(ms, MAXT)); });
 }
 // Tiempos de los juegos con reloj, por juego y nivel: b (mejor), n (partidas), s (suma) y d (día del mejor).
 // Solo se guardan los de las partidas que salen bien, para que terminar antes de tiempo no sea un récord.
 export function recordTime(ex, level, ms, score) {
-  const all = get('times', {});
+  const all = get('tiempos', {});
   const cur = all[ex] && all[ex][level];
   const prev = cur ? cur.b : null;
   if (score < 0.6) return { prev, saved: false, best: false };
@@ -229,52 +227,42 @@ export function recordTime(ex, level, ms, score) {
   if (best) { x.b = Math.round(ms); x.d = dayKey(); }
   x.n++; x.s += Math.round(ms);
   (all[ex] || (all[ex] = {}))[level] = x;
-  set('times', all);
+  set('tiempos', all);
   return { prev, saved: true, best };
 }
 export function addDuration(ms, mode) {
   if (ms < 3000) return;
-  const days = get('days', {});
-  const k = dayKey();
-  const D = days[k] || (days[k] = newDay());
-  D.dur += Math.min(ms, 3 * 3600000);
-  set('days', days);
-  const best = get('best', {});
-  best.longestSession = Math.max(best.longestSession || 0, ms);
-  set('best', best);
+  hoy((D) => { D.dur += Math.min(ms, 3 * 3600000); });
+  marca((m) => { m.longestSession = Math.max(m.longestSession || 0, ms); });
 }
-export function markMission() {
-  const days = get('days', {});
-  const k = dayKey();
-  if (days[k]) { days[k].mis = 1; set('days', days); }
-}
+export function markMission() { hoy((D) => { D.mis = 1; }); }
 // Un artículo leído, con sus preguntas, también cuenta como actividad del día (art: { n artículos, q preguntas, ok aciertos })
 export function markArticle(ok, q) {
-  const days = get('days', {});
-  const k = dayKey();
-  const D = days[k] || (days[k] = newDay());
-  const x = D.art || (D.art = { n: 0, q: 0, ok: 0 });
-  x.n++; x.q += q; x.ok += ok;
-  set('days', days);
+  hoy((D) => { const x = D.art ||= { n: 0, q: 0, ok: 0 }; x.n++; x.q += q; x.ok += ok; });
 }
 export function recentSet(hours = 72) {
   const lim = Date.now() - hours * 3600000;
   return new Set(get('recent', []).filter(([, t]) => t > lim).map(([id]) => id));
 }
+// Si se ha jugado alguna vez, con esta versión o con una de antes
+export const estrenada = () => [get('dias', {}), get('days', {})].some((d) => Object.keys(d).length > 0);
+// Los días seguidos, también los de antes de la 13.0. Cuentan los retos, los artículos y lo que se haga en la Sala de música
 export function streak() {
-  const days = get('days', {});
-  const active = (D) => !!D && (D.n > 0 || !!D.art);
+  const antes = get('days', {}), dias = get('dias', {});
+  const activo = (D) => !!D && (D.n > 0 || !!D.art || !!D.mu), active = (k) => activo(dias[k]) || activo(antes[k]);
   let k = dayKey();
-  if (!active(days[k])) k = addDays(k, -1);
+  if (!active(k)) k = addDays(k, -1);
   let n = 0;
-  while (active(days[k])) { n++; k = addDays(k, -1); }
+  while (active(k)) { n++; k = addDays(k, -1); }
   const best = get('best', {});
   if (n > (best.bestStreak || 0)) { best.bestStreak = n; set('best', best); }
   return n;
 }
 export function resetAll() {
   abreLoJugado(); // los juegos que ya estaban abiertos lo siguen estando
-  for (const k of ['days', 'recent', 'best', 'day', 'times']) del(k);
+  for (const k of ['dias', 'days', 'recent', 'marcas', 'best', 'day', 'tiempos', 'times']) del(k);
+  const N = get('niveles', null); if (N) { for (const k in N) N[k] = { ...nuevo(), n: N[k].n }; set('niveles', N); } // cada juego sigue en su nivel, sin las partidas
+  const so = get('solfeo', null); if (isObj(so)) { delete so.his; for (const k in so.prac || {}) so.prac[k] = { ...nuevo(), n: so.prac[k].n }; set('solfeo', so); } // y la música, igual: por donde iba, sin los intentos
   if (!get('union', null)) del('unionAntes'); // separado de los demás, lo que se borra aquí no se borra en ellos si se vuelve a unir
 }
 
@@ -284,9 +272,9 @@ export function resetAll() {
 // «pueblo» es el que está abierto y «pueblos», los demás: las copias que no lo traen tenían uno solo.
 // Al añadir una clave hay que decidir también cómo se junta lo de dos aparatos: js/union/mezcla.js, al final (si no se dice nada y ha
 // cambiado en los dos, se queda lo de este). Y si cambia la forma de algo ya guardado, el cambio va en junta(), que también se le hace a lo que llega
-export const BACKUP_KEYS = ['settings', 'days', 'best', 'recent', 'day', 'gameLv', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo', 'abiertos', 'mosaicos'];
+export const BACKUP_KEYS = ['settings', 'dias', 'days', 'marcas', 'best', 'recent', 'day', 'niveles', 'gameLv', 'tiempos', 'times', 'pueblo', 'pueblos', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'solfeo', 'abiertos', 'mosaicos'];
 // Lo que no traen las copias de versiones anteriores: al recuperar una de esas, se queda lo que haya
-const NUEVAS = new Set(['juntos', 'retales', 'armario', 'solfeo', 'mosaicos']);
+const NUEVAS = new Set(['niveles', 'dias', 'tiempos', 'marcas', 'juntos', 'retales', 'armario', 'solfeo', 'mosaicos']);
 const isObj = (x) => x != null && typeof x === 'object' && !Array.isArray(x);
 export function exportProgress() {
   const data = {};
@@ -298,7 +286,7 @@ export function checkBackup(obj) {
   if (!isObj(obj) || obj.app !== 'nuria' || obj.tipo !== 'copia' || !isObj(obj.data)) throw new Error('Este archivo no es una copia de NurIA.');
   if (obj.version > 4) throw new Error('Esta copia es de una versión más nueva de NurIA. Actualiza la app y vuelve a intentarlo.');
   const d = obj.data;
-  for (const k of ['settings', 'days', 'best', 'day', 'gameLv', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'abiertos', 'mosaicos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
+  for (const k of ['settings', 'dias', 'days', 'marcas', 'best', 'day', 'niveles', 'gameLv', 'tiempos', 'times', 'pueblo', 'logros', 'articulos', 'duelos', 'clasicos', 'juntos', 'personajes', 'retales', 'armario', 'abiertos', 'mosaicos']) if (k in d && !isObj(d[k])) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.personajes && 'lista' in d.personajes && !Array.isArray(d.personajes.lista)) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.retales && !(d.retales.n >= 0)) throw new Error('La copia está dañada y no se puede recuperar.');
   if (d.abiertos && !isObj(d.abiertos.l)) throw new Error('La copia está dañada y no se puede recuperar.');
@@ -312,7 +300,10 @@ export function checkBackup(obj) {
 export function importProgress(obj) {
   checkBackup(obj);
   const ya = 'abiertos' in obj.data ? null : get('abiertos', null); // una copia de antes de los candados abre los que le tocan, y los de aquí siguen abiertos
+  const so = obj.data.solfeo, yo = get('solfeo', null), curso = isObj(so) && !(so.v >= 2) && isObj(yo) && yo.v >= 2 ? yo : null;
   for (const k of BACKUP_KEYS) { if (k in obj.data) set(k, obj.data[k]); else if (!NUEVAS.has(k)) del(k); }
+  // Una copia de antes del curso nuevo no trae por dónde se va en él, así que se sigue por donde se iba, como en los niveles de los juegos
+  if (curso) { const c = { ...so }; for (const k of ['v', 'lec', 'prac', 'notas', 'vis', 'reps', 'rep', 'hab', 'his']) { delete c[k]; if (k in curso) c[k] = curso[k]; } set('solfeo', c); }
   del('union'); del('unionAntes'); // con lo de la copia, este aparato va otra vez por su cuenta: si no, lo viejo se llevaría por delante lo de los demás (js/union/)
   for (const k of ['puebloFoto', 'pueblosFotos']) del(k); // eran las de los pueblos que había antes; se hacen otras al entrar
   junta();

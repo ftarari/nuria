@@ -3,7 +3,8 @@
 // (solfeo/frases.js). Nadie pregunta teoría: se lee, se escucha y se toca.
 import { h, tap } from '../ui.js';
 import { gbar, gbtn, borrar, setLab, BI } from '../botones.js';
-import { tier, pick, rnd, shuffle, clamp, sleep, esc } from '../util.js';
+import { escalera, peldano, azar } from '../niveles.js';
+import { tier, pick, sample, shuffle, clamp, sleep, esc } from '../util.js';
 import { pop, wiggle, burst, wave, flip, noteUp } from '../anim.js';
 import * as S from '../sonido.js';
 import * as V from '../solfeo/voces.js';
@@ -58,6 +59,7 @@ const nombra = (p) => `un ${nombre(p).replace('♯', ' sostenido').replace('♭'
 // El teclado: de do a do si se puede, y nunca con menos de ocho teclas blancas
 const SOLFEO = ['Do', '', 'Re', '', 'Mi', 'Fa', '', 'Sol', '', 'La', '', 'Si'];
 const negra = (m) => [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12);
+const ROTULOS = [null, ['Do', 'Mi', 'Sol'], ['Do', 'Sol'], ['Do']]; // qué teclas blancas llevan el nombre: todas, tres, dos o una
 function teclado(lo, hi, onKey, rotulo) {
   let a = lo, b = hi; if (negra(a)) a--; if (negra(b)) b++;
   const blancas = () => { let n = 0; for (let m = a; m <= b; m++) if (!negra(m)) n++; return n; };
@@ -65,7 +67,7 @@ function teclado(lo, hi, onKey, rotulo) {
   if (blancas() < 8 && a % 12 <= 5) { const antes = a; a -= a % 12; if (blancas() > 8) a = antes; else while (blancas() < 8) { b++; if (negra(b)) b++; } }
   let lado = 0; while (blancas() < 8) { if (lado++ % 2) { a--; if (negra(a)) a--; } else { b++; if (negra(b)) b++; } }
   const kb = h('div', { class: 'mu-kb' }), keys = {}, W = blancas(); let w = 0;
-  for (let m = a; m <= b; m++) if (!negra(m)) { const n = SOLFEO[m % 12]; keys[m] = h('button', { class: 'mu-w', type: 'button', 'aria-label': n, 'data-m': m }, h('span', {}, rotulo === 'do' && n !== 'Do' ? '' : n)); kb.append(keys[m]); }
+  for (let m = a; m <= b; m++) if (!negra(m)) { const n = SOLFEO[m % 12]; keys[m] = h('button', { class: 'mu-w', type: 'button', 'aria-label': n, 'data-m': m }, h('span', {}, ROTULOS[rotulo] && !ROTULOS[rotulo].includes(n) ? '' : n)); kb.append(keys[m]); }
   for (let m = a; m <= b; m++) { if (!negra(m)) { w++; continue; } keys[m] = h('button', { class: 'mu-b', type: 'button', 'aria-label': 'Tecla negra', 'data-m': m, style: { left: `calc(${(w / W) * 100}% - ${(0.62 / W) * 50}%)`, width: `${(0.62 / W) * 100}%` } }); kb.append(keys[m]); }
   for (const [m, k] of Object.entries(keys)) {
     k.addEventListener('pointerdown', (e) => { e.preventDefault(); onKey(+m); });
@@ -96,16 +98,18 @@ export function mando(toc, alCambiar = () => {}) {
 
 // ---------- 1. Toca la melodía ----------
 // Se lee cada nota en el pentagrama y se toca su tecla. Qué melodía es se descubre tocándola.
-// [de dónde sale, cuántas notas, nombres debajo (2: todos, 1: la primera vez que sale cada nota, 0: ninguno), rótulos del teclado]
-const TOCA = [
-  [[1, 1], 15, 2, 'todas'], [[1, 2], 18, 1, 'todas'], [[1, 3], 20, 0, 'todas'], [[3, 4], 24, 0, 'todas'], [[3, 5], 28, 0, 'todas'],
-  [[4, 6], 32, 0, 'todas'], [[5, 7], 40, 0, 'do'], [3, 1, 0, 'todas'], [5, 2, 0, 'do'], [7, 2, 0, 'do'],
-];
+// a y b: la dificultad de las melodías, de a a b · n: cuántas notas, como mucho · m: nombres debajo (2, todos; 1, la primera vez que sale cada nota; 0,
+// ninguno; en medio, a veces) · o: rótulos del teclado (ver ROTULOS) · k: frases de Bach, y de qué dificultad (0, no son de Bach) · j: cuántas
+// El 6, el 11, el 16… pueden pedir lecciones nuevas (solfeo/alcance.js); los de en medio, nada que no salga ya en ellos. Igual en los otros dos
+export const TOCA = escalera({ a: 1, b: 1, n: 15, m: 2, o: 0, k: 0, j: 1 }, `
+  m=1.75 m=1.5 n=17 m=1.25        b=2,n=18,m=1 m=.8 n=19 m=.6 m=.4         b=3,n=20,m=0 n=21 n=22 n=23 a=2           a=3,b=4,n=24 n=25 n=26 n=27 n=28
+  b=5 n=29 n=30 n=31 o            a=4,b=6,n=32 n=34 o n=36 n=38            a=5,b=7,n=40,o n=42 n=44 a=6 n=48         k=3.5,o=0 o o o k=4,j=2
+  k=5 k=5.25 k=5.5 k=5.75 k=6     k=7 k=7.3 k=7.6 k=8 j`);
 const toca = {
   id: 'tocar', fam: 'coord', name: 'Toca la melodía', themed: false, long: true, sound: true, lee: true,
   como: ['Mira la nota dorada en el pentagrama y toca su tecla. Sin prisa: la melodía te espera.', 'Si te equivocas, te dice si tienes que ir más arriba o más abajo. Con «Pista» ves cuál es.', 'Al terminar oyes la melodía entera y se descubre cómo se llama.'],
-  nivel(lv) { const [de, n, nom, rot] = tier(lv, TOCA); return [Array.isArray(de) ? `hasta ${n} notas` : n > 1 ? 'dos frases de contralto, de Bach' : 'una frase de contralto, de Bach', nom === 2 ? 'con los nombres debajo' : nom ? 'con el nombre la primera vez' : 'sin nombres', ...(rot === 'do' ? ['en el teclado solo pone el do'] : [])]; },
-  gen({ lv }) { const [de, n, nombres, rotulo] = tier(lv, TOCA); return { trozos: Array.isArray(de) ? [comienzo(de, n)] : Array.from({ length: n }, () => deBach(de + rnd(2))), nombres, rotulo }; },
+  nivel(lv) { const { n, m, o, k, j } = peldano(lv, TOCA); return [!k ? `hasta ${n} notas` : `${['', 'una frase', 'dos frases', 'tres frases'][j]} de contralto, de Bach`, ...(k ? [`dificultad ${String(k).replace('.', ',')} de 8`] : []), m === 2 ? 'con los nombres debajo' : m > 1 ? `con el nombre la primera vez y, después, ${Math.round((m - 1) * 100)} de cada 100` : m === 1 ? 'con el nombre la primera vez' : m ? `la primera vez, ${Math.round(m * 100)} de cada 100 con su nombre` : 'sin nombres', ...(o ? [`en el teclado solo ${['', 'ponen el do, el mi y el sol', 'ponen el do y el sol', 'pone el do'][o]}`] : [])]; },
+  gen({ lv }) { const { a, b, n, m, o, k, j } = peldano(lv, TOCA); return { trozos: k ? Array.from({ length: j }, () => deBach(azar(k))) : [comienzo([a, b], n)], nombres: m, rotulo: o }; },
   mount(el, s, done) {
     const total = s.trozos.reduce((a, t) => a + cuantas(frasear(t.compases)), 0), dibujo = s.trozos[0].bach ? pick(['bach', 'vidriera']) : s.trozos[0].id;
     const toc = tocador(h('i')), alturas = s.trozos.flatMap((t) => notas(frasear(t.compases)).filter((n) => n.p).map((n) => midi(n.p)));
@@ -120,7 +124,7 @@ const toca = {
     function siguiente() {
       ti++; t = s.trozos[ti]; l = notas(frasear(t.compases)); const e = eventos(l); cola = e.suena.map((x) => ({ ...x, m: midi(x.p) }));
       dib = dibuja(t, hoja, { nombres: true }); const ya = new Set();
-      l.forEach((n, i) => { if (!n.p) return; const v = s.nombres === 2 || (s.nombres === 1 && !ya.has(n.p)); ya.add(n.p); letrero(i).classList.toggle('tapado', !v); });
+      l.forEach((n, i) => { if (!n.p) return; const v = Math.random() < (ya.has(n.p) ? s.nombres - 1 : s.nombres); ya.add(n.p); letrero(i).classList.toggle('tapado', !v); });
       rollo.replaceChildren(dib); rollo.style.transform = '';
       que.textContent = t.bach ? 'Tu voz en el coro' : '¿Qué melodía será?'; cuenta();
       dice.textContent = 'Lee la nota dorada y toca su tecla'; va = true; marca();
@@ -191,11 +195,12 @@ async function suenaCon(toc, t, dib, rollo, hoja, { cambiada = null, luces = tru
 
 // ---------- 2. La nota cambiada ----------
 // La frase está escrita y la contralto la canta, pero una nota no es la que pone. Hay que decir cuál.
-// [de dónde sale, cuántas notas, nombres, cuánto se separa la nota cambiada (de, a, en grados), se iluminan al sonar, cuántas cambia, el coro: 0, no suena; si no, cuánto (ver CORO)]
-const CAMBIA = [
-  [[1, 1], 8, 1, 3, 4, 1, 1, 0], [[1, 2], 10, 0, 3, 4, 1, 1, 0], [[1, 3], 14, 0, 2, 3, 1, 1, 0], [[2, 4], 16, 0, 2, 3, 1, 1, 0], [[3, 5], 16, 0, 2, 3, 0, 1, 0],
-  [2, 0, 0, 1, 2, 0, 1, 0], [3, 0, 0, 1, 2, 0, 2, 0], [4, 0, 0, 2, 3, 0, 1, 0.36], [5, 0, 0, 1, 2, 0, 1, 0.45], [7, 0, 0, 1, 1, 0, 2, 0.56],
-];
+// a, b, n y k: como en TOCA · m: rondas con los nombres debajo · l: rondas en las que se ilumina cada nota al sonar · p y q: cuánto se separa la nota
+// cambiada, de p a q grados · c: cuántas cambian · f: cuánto suena el coro, en centésimas (0, no suena; ver CORO)
+export const CAMBIA = escalera({ a: 1, b: 1, n: 8, k: 0, m: 3, l: 3, p: 3, q: 4, c: 1, f: 0 }, `
+  n m- n m-                       b=2,m- n p=2.5 n p=2                     b=3,n=13,q=3 n n a=2 l-                   b=4,n=16 n l- a=3 n
+  b=5,l- p=1.5 n=20 p=1 q=2.5     k=2.5,q=2 k=3 c=1.3 c=1.6 c=1.8          k=3.5,c=2 k=3.7 k=4 q=1.7 q=1.5           k=4.5,f=36,c=1,p=2,q=3 q=2.5 f=39 p=1.5 p=1
+  k=5.5,q=2,f=45 c=1.3 f=48 c=1.6 q=1.5        k=7.5,q=1,c=2,f=56 k=8 f=60 f=64 f=70`);
 const RONDAS = 3;
 function cambiaNotas(l, arm, de, a, cuantas) {
   const antes = (i) => (l[i - 1] && l[i - 1].barra ? l[i - 2] : l[i - 1]); // la ligadura puede venir del compás anterior
@@ -215,15 +220,15 @@ function cambiaNotas(l, arm, de, a, cuantas) {
 const cambiada = {
   id: 'cambiada', fam: 'razon', name: 'La nota cambiada', themed: false, sound: true, lee: true,
   como: ['Escucha a la contralto y sigue la partitura. En una nota se le escapa un gallo: no canta la que está escrita.', 'Toca esa nota en la partitura y pulsa «Enviar». La primera siempre está bien.', 'Escúchala las veces que quieras y párala con «Pausa». Si no aciertas a la primera, tienes otro intento.'],
-  nivel(lv) { const [de, , nom, a, b, luces, n, coro] = tier(lv, CAMBIA); return [Array.isArray(de) ? 'melodías conocidas' : 'frases de contralto, de Bach', n > 1 ? 'dos notas cambiadas' : 'una nota cambiada', b === 1 ? 'cambia muy poco' : a >= 3 ? 'cambia mucho' : 'cambia algo', ...(nom ? ['con nombres'] : []), luces ? 'cada nota se ilumina al sonar' : 'sin luces', ...(coro ? ['con el coro de fondo'] : [])]; },
+  nivel(lv) { const { n, k, m, l, p, q, c, f } = peldano(lv, CAMBIA), en = (x) => (x === 3 ? '' : ` en ${x === 2 ? 'dos rondas' : 'una ronda'}`); return [k ? `frases de contralto, de Bach, de dificultad ${String(k).replace('.', ',')} de 8` : `melodías conocidas, de hasta ${n} notas`, c === 1 ? 'una nota cambiada' : c === 2 ? 'dos notas cambiadas' : `una nota cambiada o, ${Math.round((c - 1) * 100)} de cada 100 veces, dos`, `canta ${p === q ? 'la de al lado' : `a ${String(Math.round((p + q) * 50) / 100).replace('.', ',')} notas de la escrita, de media`}`, ...(m ? [`con nombres${en(m)}`] : []), l ? `cada nota se ilumina al sonar${en(l)}` : 'sin luces', ...(f ? [`con el coro de fondo, al ${f} %`] : [])]; },
   gen({ lv }) {
-    const [de, max, nombres, a, b, luces, n, coro] = tier(lv, CAMBIA), rondas = [];
+    const { a, b, n: max, k, m, l: luces, p, q, c: cambian, f } = peldano(lv, CAMBIA), coro = f / 100, rondas = [];
     while (rondas.length < RONDAS) {
-      const t = Array.isArray(de) ? comienzo(de, max) : deBach(de + rnd(2)); if (!coro) t.voces = null;
+      const t = k ? deBach(azar(k)) : comienzo([a, b], max); if (!coro) t.voces = null;
       if (rondas.some((r) => r.t.id === t.id && t.id !== 'bach')) continue; // tres melodías distintas
-      const c = cambiaNotas(notas(frasear(t.compases)), t.arm, a, b, n); rondas.push({ t, ...c });
+      const de = azar(p), c = cambiaNotas(notas(frasear(t.compases)), t.arm, de, Math.max(de, azar(q)), azar(cambian)); rondas.push({ t, ...c, nombres: rondas.length < m, luces: rondas.length < luces });
     }
-    return { rondas, nombres, luces, coro };
+    return { rondas, coro };
   },
   mount(el, s, done) {
     const toc = tocador(h('i')), dots = h('div', { class: 'le-rondas', html: s.rondas.map(() => gallo('sin')).join('') }), dice = h('div', { class: 'mu-status le-dice' }), rollo = h('div', { class: 'le-rollo' }), hoja = h('div', { class: 'le-hoja le-toque' }, rollo), pie = h('div', { class: 'le-pie' }), sale = h('div', { class: 'le-sale' });
@@ -241,7 +246,7 @@ const cambiada = {
     const nota = (i) => dib.querySelector(`.pt-n[data-i="${i}"]`);
     const manda = (cambiada, luces) => suenaCon(toc, R.t, dib, rollo, hoja, { cambiada: cambiada ? R.l : null, luces, fondo: s.coro || 1, alNota, canta: true });
     const man = mando(toc, callan), oir = gbtn('Escuchar', escucha, 'ghost', 'escuchar');
-    function escucha() { return man.suena(oir, () => manda(true, !!s.luces)); }
+    function escucha() { return man.suena(oir, () => manda(true, R.luces)); }
     function pinta() {
       dib.querySelectorAll('.le-halo').forEach((x) => x.remove());
       for (const i of elegidas) { const n = nota(i), m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(n.querySelector('.pt-c').getAttribute('transform')); const o = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); o.setAttribute('class', 'le-halo'); o.setAttribute('cx', +m[1] + 5.9); o.setAttribute('cy', m[2]); o.setAttribute('rx', 12); o.setAttribute('ry', 11); n.prepend(o); }
@@ -250,7 +255,7 @@ const cambiada = {
     function ronda() {
       rollo.style.paddingBottom = '';
       r++; R = s.rondas[r]; elegidas = []; intentos = 0; [...dots.children].forEach((d, i) => d.classList.toggle('on', i === r)); sale.replaceChildren(); suelto.replaceChildren();
-      dib = dibuja(R.t, hoja, { nombres: !!s.nombres, toque: true }); if (R.t.voces) dib.querySelectorAll('.pt-n').forEach((n) => { n.dataset.v = 1; });
+      dib = dibuja(R.t, hoja, { nombres: R.nombres, toque: true }); if (R.t.voces) dib.querySelectorAll('.pt-n').forEach((n) => { n.dataset.v = 1; });
       rollo.replaceChildren(dib); rollo.style.transform = ''; abierta = true;
       const dos = R.quien.length > 1; dice.textContent = dos ? 'Hay dos notas que no canta como están escritas. Tócalas' : '¿Qué nota no canta como está escrita? Tócala';
       enviar = h('button', { class: 'btn main', type: 'button', disabled: true }, 'Enviar'); tap(enviar, responde);
@@ -301,11 +306,13 @@ const cambiada = {
 
 // ---------- 3. Partitura revuelta ----------
 // Suena una melodía y sus compases están sueltos sobre la mesa: hay que ponerlos en su orden, como un puzle.
-// [de dónde sale, cuántos compases, el primero ya puesto, compases que sobran, los que sobran se parecen, al tocar un compás suena]
-const REVUELTA = [
-  [[1, 1], 4, 1, 0, 0, 1], [[1, 2], 4, 0, 0, 0, 1], [[1, 3], 4, 0, 0, 0, 1], [[2, 4], 4, 0, 1, 0, 1], [[3, 5], 4, 0, 2, 0, 0],
-  [[1, 4], 6, 0, 0, 0, 0], [[3, 5], 6, 0, 1, 0, 0], [[3, 6], 6, 0, 2, 0, 0], [[3, 6], 6, 0, 2, 1, 0], [[4, 6], 6, 0, 2, 1, 0],
-];
+// a y b: la dificultad de la melodía, de a a b · n: compases · f: los primeros que ya están puestos · s: compases que sobran · i: de los que
+// sobran, cuántos se parecen a los buenos · u: cuántos suenan al tocarlos (9, todos) · e: veces que se puede volver a oír la melodía (9, las que se quiera)
+export const REVUELTA = escalera({ a: 1, b: 1, n: 4, f: 2, s: 0, i: 0, u: 9, e: 9 }, `
+  f- f- u=3 u=2                   u=1 b=2,s=1,u=9 i=1 u=4 u=3              u=2 u=1 b=3,s=2,u=9 i=2 u=5               u=4 u=3 b=4 a=2 u=2
+  u=1 u=0 b=5,a=3,n=6,f=1,s=1,i=1 s=1.5 s=2         i=1.5 i=2 f=0,s=1,i=0 i=.5 i=1          a=4 s=1.5 b=6 s=2 i=1.5          i=2 e=8 e=7 e=6 e=5
+  s=2.5,e=8 e=7 s=3 i=2.5 i=3     e=6 e=5 a=5 e=4 e=3`);
+const MUDA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5"/></svg>';
 const distintos = (l) => new Set(l).size;
 function trozoDe([d1, d2], n) {
   const ops = [];
@@ -317,12 +324,12 @@ function parecido(c, arm) { const l = notas(c), r = cambiaNotas([{ p: 'C4', f: '
 const revuelta = {
   id: 'revuelta', fam: 'razon', name: 'Partitura revuelta', themed: false, long: true, sound: true, lee: true,
   como: ['Cada vagón lleva un compás. Escucha la melodía y busca cuál suena primero, cuál después… Fíjate en si las notas suben o bajan.', 'Toca un vagón suelto para engancharlo en el primer hueco, o arrástralo a su sitio. Si lo tocas ya puesto, se suelta.', 'Con «Escuchar» suena la melodía de verdad, y con «La mía», cómo la llevas tú. Con «Pausa» la paras y la sigues.'],
-  nivel(lv) { const [, n, fija, sobran, igual, suena] = tier(lv, REVUELTA); return [`${n} compases`, ...(fija ? ['el primero ya está puesto'] : []), ...(sobran ? [sobran === 1 ? 'sobra uno' : igual ? 'sobran dos, y se parecen' : 'sobran dos'] : []), suena ? 'al tocar un compás, suena' : 'los compases no suenan al tocarlos']; },
+  nivel(lv) { const { n, f, s, i, u, e } = peldano(lv, REVUELTA), N = ['', 'uno', 'dos', 'tres']; return [`${n} compases`, ...(f ? [f > 1 ? 'los dos primeros ya están puestos' : 'el primero ya está puesto'] : []), ...(s ? [`${s === 1 ? 'sobra uno' : s % 1 ? `sobran ${N[Math.floor(s)]} o ${N[Math.ceil(s)]}` : `sobran ${N[s]}`}${i >= s ? ', muy parecido' + (s > 1 ? 's' : '') : i ? ', alguno muy parecido' : ''}`] : []), u > 8 ? 'al tocar un compás, suena' : u ? `solo ${u === 1 ? 'uno suena' : `${u} suenan`} al tocarlo${u === 1 ? '' : 's'}` : 'los compases no suenan al tocarlos', ...(e < 9 ? [`se puede volver a oír ${e} veces`] : [])]; },
   gen({ lv }) {
-    const [de, n, fija, sobran, igual, suena] = tier(lv, REVUELTA), t = trozoDe(de, n), quedan = [];
+    const E = peldano(lv, REVUELTA), { n, f: fija } = E, sobran = azar(E.s), iguales = Math.min(sobran, azar(E.i)), t = trozoDe([E.a, E.b], n), quedan = [];
     const otros = shuffle([...new Set(t.todos)].filter((c) => !t.compases.includes(c)));
-    for (let v = 0; quedan.length < sobran && v < 60; v++) { const c = !igual && otros.length ? otros.pop() : parecido(pick(t.compases), t.arm); if (!t.compases.includes(c) && !quedan.includes(c)) quedan.push(c); }
-    return { t, fija, suena, fichas: shuffle([...t.compases.slice(fija), ...quedan]) };
+    for (let v = 0; quedan.length < sobran && v < 60; v++) { const c = quedan.length >= iguales && otros.length ? otros.pop() : parecido(pick(t.compases), t.arm); if (!t.compases.includes(c) && !quedan.includes(c)) quedan.push(c); }
+    const fichas = shuffle([...t.compases.slice(fija), ...quedan]); return { t, fija, suenan: new Set(sample(fichas.map((_, i) => i), Math.min(E.u, fichas.length))), oir: E.e, fichas };
   },
   mount(el, s, done) {
     const t = s.t, N = t.compases.length, toc = tocador(h('i')), dice = h('div', { class: 'mu-status le-dice' }, 'Escucha la melodía…'), anden = h('div', { class: 'le-anden', html: locomotora() }, dice), huecos = h('div', { class: 'le-huecos' }), mesa = h('div', { class: 'le-mesa' }), pie = h('div', { class: 'le-pie' });
@@ -336,17 +343,18 @@ const revuelta = {
     const colores = shuffle(COLOR_VAGON); // sin relación con el orden: el color no da pistas
     const ficha = (c, fija) => { const color = colores.pop(), b = h('button', { class: 'le-ficha' + (fija ? ' fija' : ''), type: 'button', style: { '--v': color }, 'aria-label': 'Compás: ' + notas(c).map((n) => (n.p ? nombre(n.p) : 'silencio')).join(', ') }, dibujo(c)); b.c = c; b.color = color; return b; };
     const H = Array.from({ length: N }, (_, i) => h('div', { class: 'le-hueco' }, h('i', {}, String(i + 1)))), M = s.fichas.map(() => h('div', { class: 'le-sitio' }));
-    huecos.append(...H); mesa.append(...M); const F = s.fichas.map((c, i) => { const f = ficha(c); f.casa = M[i]; M[i].append(f); return f; }); if (s.fija) H[0].append(ficha(t.compases[0], true));
+    huecos.append(...H); mesa.append(...M); const F = s.fichas.map((c, i) => { const f = ficha(c); if (s.suenan.size && !s.suenan.has(i)) f.append(h('i', { class: 'le-muda', 'aria-label': 'No suena al tocarlo', html: MUDA })); f.casa = M[i]; M[i].append(f); return f; }); for (let i = 0; i < s.fija; i++) H[i].append(ficha(t.compases[i], true));
     const en = (x) => x.querySelector('.le-ficha'), orden = [];
     let abierta = false, intentos = 0;
     const enviar = h('button', { class: 'btn main', type: 'button', disabled: true }, 'Enviar');
-    const man = mando(toc, (si) => juego.classList.toggle('sonando', si)), bMia = gbtn('La mía', oyeMia, 'ghost', 'escuchar'), bOye = gbtn('Escuchar', oye, 'ghost', 'escuchar');
+    const man = mando(toc, (si) => juego.classList.toggle('sonando', si)), bMia = gbtn('La mía', oyeMia, 'ghost', 'escuchar'), bOye = gbtn('Escuchar', () => { if (quedan < 1) return; if (s.oir < 9) { quedan--; cuantasQuedan(); } oye(); }, 'ghost', 'escuchar');
+    let quedan = s.oir; const cuantasQuedan = () => { if (s.oir < 9) { setLab(bOye, `Escuchar (${quedan})`); bOye.disabled = !quedan; } }; cuantasQuedan();
     pie.append(gbar(borrar(() => { const f = orden.filter((x) => !x.fija).pop(); if (abierta && f) vuelve([f]); }, () => abierta && vuelve(orden.filter((x) => !x.fija))), bOye, bMia, man.boton, enviar));
     const mira = () => { enviar.disabled = !H.every(en); bMia.disabled = !H.some(en); }; mira();
     // Los que quepan por fila para que los compases salgan lo más grandes posible en esta pantalla: se prueba y se mide
     if (N > 4) juego.classList.add('seis'); const cols = (c) => { for (const [k, v] of [['--col', c], ['--a', Math.ceil(N / c)], ['--b', Math.ceil(s.fichas.length / c)]]) juego.style.setProperty(k, v); };
     // Y sin más aire arriba y abajo que el que ocupa la tinta
-    const vs = [...juego.querySelectorAll('.le-ficha svg')], bs = vs.map((v) => { const b = v.getBBox(); return [v.y0 - b.y, b.y + b.height - v.y0]; }), sube = Math.min(arr, Math.max(...bs.map((b) => b[0])) + 2), baja = Math.min(aba, Math.max(...bs.map((b) => b[1])) + 2);
+    const vs = [...juego.querySelectorAll('.le-ficha>svg')], bs = vs.map((v) => { const b = v.getBBox(); return [v.y0 - b.y, b.y + b.height - v.y0]; }), sube = Math.min(arr, Math.max(...bs.map((b) => b[0])) + 2), baja = Math.min(aba, Math.max(...bs.map((b) => b[1])) + 2);
     vs.forEach((v) => v.setAttribute('viewBox', `4 ${(v.y0 - sube).toFixed(1)} ${v.viewBox.baseVal.width} ${(sube + baja).toFixed(1)}`));
     const mide = (c) => { cols(c); const r = F[0].querySelector('svg').getBoundingClientRect(); return Math.min(r.width / W, r.height / (sube + baja)) * (N % c ? 0.75 : 1); }; // mejor sin huecos sueltos en la última fila
     cols((el.clientWidth >= 600 ? [4, 3, 2] : [2, 3]).map((c) => [mide(c), c]).reduce((a, x) => (x[0] > a[0] * 1.04 ? x : a))[1]);
@@ -357,15 +365,15 @@ const revuelta = {
       mueve([f, otra].filter(Boolean), () => { if (otra) { if (de.classList.contains('le-hueco')) de.append(otra); else { otra.casa.append(otra); orden.splice(orden.indexOf(otra), 1); } } hu.append(f); if (!orden.includes(f)) orden.push(f); });
       if (H.every(en)) dice.textContent = '¿Está ya el tren en su orden? Pulsa «Enviar»';
     }
-    const suelta = (c) => { if (s.suena) { quita(); toc.toca(notas(c), null, { pulso: t.pulso, compas: t.compas, vol: 0.6 }); } };
+    const suelta = (f) => { if (s.suenan.has(F.indexOf(f))) { quita(); toc.toca(notas(f.c), null, { pulso: t.pulso, compas: t.compas, vol: 0.6 }); } };
     // Un toque lo pone o lo quita; si se mueve el dedo, se arrastra
     F.forEach((f) => {
       let d = null, movido = false;
       f.addEventListener('pointerdown', (e) => { if (!abierta || f.fija || e.button > 0) return; d = { x: e.clientX, y: e.clientY, r: f.getBoundingClientRect() }; movido = false; f.setPointerCapture(e.pointerId); });
       f.addEventListener('pointermove', (e) => { if (!d) return; const x = e.clientX - d.x, yy = e.clientY - d.y; if (!movido && Math.hypot(x, yy) < 8) return; if (!movido) { movido = true; f.classList.add('lleva'); } f.style.translate = `${x}px ${yy}px`; const hu = sobre(e); H.forEach((q) => q.classList.toggle('cae', q === hu)); });
-      const acaba = (e, si) => { if (!d) return; const era = movido; d = null; f.classList.remove('lleva'); H.forEach((q) => q.classList.remove('cae')); if (!era) return; const hu = si ? sobre(e) : null; f.style.translate = ''; if (hu) { pon(f, hu); suelta(f.c); } else if (f.parentElement !== f.casa && si) vuelve([f]); };
+      const acaba = (e, si) => { if (!d) return; const era = movido; d = null; f.classList.remove('lleva'); H.forEach((q) => q.classList.remove('cae')); if (!era) return; const hu = si ? sobre(e) : null; f.style.translate = ''; if (hu) { pon(f, hu); suelta(f); } else if (f.parentElement !== f.casa && si) vuelve([f]); };
       f.addEventListener('pointerup', (e) => acaba(e, true)); f.addEventListener('pointercancel', (e) => acaba(e, false));
-      f.addEventListener('click', () => { if (movido) { movido = false; return; } if (!abierta || f.fija) return; if (f.parentElement === f.casa) { const hu = H.find((q) => !en(q)); if (hu) pon(f, hu); suelta(f.c); } else vuelve([f]); });
+      f.addEventListener('click', () => { if (movido) { movido = false; return; } if (!abierta || f.fija) return; if (f.parentElement === f.casa) { const hu = H.find((q) => !en(q)); if (hu) pon(f, hu); suelta(f); } else vuelve([f]); });
     });
     const sobre = (e) => H.find((q) => { const r = q.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; });
     let vuelta = 0; const quita = () => { vuelta++; juego.querySelectorAll('.suena').forEach((x) => x.classList.remove('suena')); };
@@ -373,12 +381,12 @@ const revuelta = {
     // Lo que lleva puesto, con la ficha que suena marcada
     async function oyeMia() {
       quita(); const mio = vuelta, l = H.map(en).filter(Boolean); if (!l.length) return;
-      await man.suena(bMia, () => toc.toca(notas(frasear(l.map((f) => f.c || t.compases[0]))), null, { pulso: t.pulso, compas: t.compas, vol: 0.62, alPulso: (q, k) => { if (mio === vuelta) l.forEach((f, i) => f.classList.toggle('suena', i === k)); } }));
+      await man.suena(bMia, () => toc.toca(notas(frasear(l.map((f) => f.c))), null, { pulso: t.pulso, compas: t.compas, vol: 0.62, alPulso: (q, k) => { if (mio === vuelta) l.forEach((f, i) => f.classList.toggle('suena', i === k)); } }));
       if (mio === vuelta) quita();
     }
     tap(enviar, () => {
       if (!abierta) return; toc.para(); quita(); intentos++;
-      const bien = H.map((q, i) => (en(q).c || t.compases[0]) === t.compases[i]), n = bien.filter(Boolean).length;
+      const bien = H.map((q, i) => en(q).c === t.compases[i]), n = bien.filter(Boolean).length;
       if (n === N) { acaba(); return; }
       const mal = []; H.forEach((q, i) => { const f = en(q); if (f.classList.contains('fija')) return; if (bien[i]) { f.classList.add('bien'); f.fija = true; } else { mal.push(f); wiggle(f); } });
       dice.textContent = n - s.fija > 0 ? 'Los que tienen ✓ ya están en su sitio' : 'Ninguno está todavía en su sitio';

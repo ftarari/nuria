@@ -2,7 +2,8 @@
 // Cada partida estrena silueta, juego de azulejos (de una temática) y encargo: reunir unos cuantos, limpiar la cal o las dos cosas.
 import { h, toast, fit, rules } from '../ui.js';
 import { gbar, gbtn, terminar } from '../botones.js';
-import { pick, sample, shuffle, tier, rnd } from '../util.js';
+import { pick, sample, shuffle, rnd } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import { still, burst, fall, flyIn, ghostFly, deal, touch, pop, wave, wiggle } from '../anim.js';
 import { ESTRELLA, NADA, dib, poder, silueta, juegoDe, azulejo, tablero, hileras, quitar, cambios, caer, repartir, mezclar, vecinas, dedos } from './hilera-motor.js';
 
@@ -12,7 +13,12 @@ const REPARTOS = [
   (c, r, W, H) => r >= H / 2, (c, r, W, H) => Math.abs(c - (W - 1) / 2) <= 1.5, (c, r) => (c + r) % 2 === 0, (c, r, W, H) => r < 2 || r >= H - 2,
   (c, r, W, H) => Math.abs(c - (W - 1) / 2) / W + Math.abs(r - (H - 1) / 2) / H < 0.34, (c, r, W) => c < 2 || c >= W - 2, (c, r) => r % 2 === 1, () => true,
 ];
-export const encargo = (lv) => ({ tipos: lv <= 4 ? 5 : 6, tam: lv <= 2 ? 'chicas' : lv <= 7 ? 'medias' : 'grandes', de: tier(lv, [15, 15, 18, 20, 22, 24, 26, 24, 27, 30]), cuantos: tier(lv, [1, 2, 2, 2, 2, 3, 3, 3, 3, 3]), cal: tier(lv, [0, 0, 14, 18, 22, 26, 30, 36, 44, 72]), doble: lv >= 7 });
+// a: dibujos distintos · t: tamaño del tablero · r: cuántos azulejos hay que reunir, y de k dibujos · c: cal que hay que limpiar · d: de cada cien
+// trozos de cal, cuántos son dobles
+export const NIVELES = escalera({ a: 5, t: 1, r: 14, k: 1, c: 0, d: 0 }, `
+  r r+2 r+2 k=2,r=12 r+2      r r t=2,r=15 c=8 r,c+2             c+2 r c+2 r c+2                 c+2 r c+2 a=6 r,c+2                 c+2 r k=3,r=19 c+2 r
+  c+2 r c+2 r c+2,d=10        r c+2,d+5 c+2 r,d+5 t=3,c+2        c+2,d+5 r c+3 r c+3              r,c+3 c+4 r,c+5 c+6 r,c+6           r,c+4 c+4 r,c+4 c+4`);
+export const encargo = (lv) => { const { a, t, r, k, c, d } = peldano(lv, NIVELES); return { tipos: a, tam: ['', 'chicas', 'medias', 'grandes'][t], de: r, cuantos: k, cal: c, doble: d / 100 }; };
 
 // Movimientos con los que se da por perfecto (medido jugando siempre la mejor jugada a la vista, con algo de margen)
 function parDe(goals, cal) {
@@ -21,10 +27,10 @@ function parDe(goals, cal) {
 }
 
 export const hilera = {
-  id: 'hilera', fam: 'coord', name: 'Azulejos en hilera', themed: 'elegida', long: true,
+  id: 'hilera', fam: 'coord', name: 'Azulejos en hilera', themed: 'elegida', long: true, cabe: 24,
   gen({ lv, theme, mode }) {
-    const E = encargo(mode === 'mission' ? Math.min(lv, 5) : lv), b = silueta(E.tam), tipos = juegoDe(theme, E.tipos);
-    let clase = lv <= 2 ? 'reunir' : pick(['reunir', 'cal', 'mixto', 'mixto']);
+    const E = encargo(lv), b = silueta(E.tam), tipos = juegoDe(theme, E.tipos);
+    let clase = !E.cal ? 'reunir' : pick(['reunir', 'cal', 'mixto', 'mixto']);
     if (mode === 'mission' && clase === 'mixto') clase = 'cal';
     const goals = clase === 'cal' ? [] : sample([...tipos.keys()], clase === 'mixto' ? Math.max(1, E.cuantos - 1) : E.cuantos).map((t) => [t, clase === 'mixto' || mode === 'mission' ? Math.round(E.de * 0.75) : E.de]);
     let cal = null;
@@ -32,7 +38,7 @@ export const hilera = {
       const todas = b.vale.map((ok, p) => p).filter((p) => b.vale[p]), f = pick(REPARTOS), want = Math.min(todas.length, clase === 'mixto' ? Math.round(E.cal * 0.75) : E.cal);
       const si = shuffle(todas.filter((p) => f(p % b.W, Math.floor(p / b.W), b.W, b.H))), no = shuffle(todas.filter((p) => !si.includes(p)));
       const donde = [...si, ...no].slice(0, Math.max(want, Math.min(si.length, want + 4)));
-      cal = b.vale.map(() => 0); donde.forEach((p) => (cal[p] = E.doble && Math.random() < 0.3 ? 2 : 1));
+      cal = b.vale.map(() => 0); donde.forEach((p) => (cal[p] = Math.random() < E.doble ? 2 : 1));
     }
     const grid = repartir(b, E.tipos); if (!grid) return null;
     const total = cal ? cal.reduce((a, x) => a + x, 0) : 0;

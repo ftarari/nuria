@@ -2,7 +2,8 @@
 import { h, toast, fit, rules } from '../ui.js';
 import { gbar, gbtn, borrar, terminar } from '../botones.js';
 import { shuffle, rnd } from '../util.js';
-import { tablero } from './bloques-formas.js';
+import { tablero, NIVELES } from './bloques-formas.js';
+import { peldano } from '../niveles.js';
 import { anim, deal, flip, flyIn, pop, wave, burst, wiggle, touch } from '../anim.js';
 
 // Azulejos vidriados: color de la cara y del canto
@@ -70,14 +71,14 @@ function losa(cells, [cara, canto]) {
 }
 
 export const bloques = {
-  id: 'bloques', fam: 'coord', name: 'Bloques que encajan', themed: false,
-  gen({ lv, mode }) {
-    const filas = tablero(mode === 'mission' ? Math.min(lv, 7) : lv), w = filas[0].length, hg = filas.length, fuera = [...filas.join('')].map((x) => x !== '#');
-    const parts = partition(w, hg, fuera, 3, lv <= 1 ? 4 : 5); if (!parts) return null;
-    const rotate = lv >= 2, cols = shuffle([...VIDRIO.keys()]);
+  id: 'bloques', fam: 'coord', name: 'Bloques que encajan', themed: false, cabe: 32,
+  gen({ lv }) {
+    const E = peldano(lv, NIVELES), filas = tablero(lv), w = filas[0].length, hg = filas.length, fuera = [...filas.join('')].map((x) => x !== '#');
+    const parts = partition(w, hg, fuera, 3, E.x); if (!parts) return null;
+    const rotate = E.g > 0, giran = new Set(shuffle([...parts.keys()]).slice(0, E.g > 8 ? parts.length : E.g)), cols = shuffle([...VIDRIO.keys()]);
     return { w, h: hg, fuera, rotate, items: [], pieces: shuffle(parts.map((cells, i) => {
       const home = cells.map((p) => [Math.floor(p / w), p % w]); let shape = norm(home);
-      if (rotate) for (let k = rnd(4); k > 0; k--) shape = rot(shape);
+      if (giran.has(i)) for (let k = E.g > 8 ? rnd(4) : 1 + rnd(3); k > 0; k--) shape = rot(shape);
       return { shape, home: norm(home), at: [Math.min(...home.map((x) => x[0])), Math.min(...home.map((x) => x[1]))], color: VIDRIO[cols[i % cols.length]] };
     })) };
   },
@@ -95,7 +96,7 @@ export const bloques = {
     // Los agujeros de dentro se ven macizos, para que no parezcan casillas
     fuera.forEach((f, p) => { if (!abierto.has(p)) board.append(h('i', { class: 'bmarco' + (f ? ' lleno' : ''), style: sitio(p) })); });
     const cells = fuera.map((f, p) => { if (f) return null; const c = h('i', { class: 'bcell', style: sitio(p) }); board.append(c); return c; }), deVerdad = cells.filter(Boolean);
-    const tray = h('div', { class: 'tray', style: { '--u': (total <= 25 ? 24 : total <= 42 ? 20 : 17) + 'px' } });
+    const tray = h('div', { class: 'tray' + (pcs.length > 14 ? ' muchas' : ''), style: { '--u': (total <= 25 ? 24 : total <= 42 ? 20 : 17) + 'px' } });
     pcs.forEach((p) => { p.el = h('button', { class: 'bpiece', type: 'button', 'data-k': p.i }); p.el.addEventListener('pointerdown', (e) => grab(p, e)); p.el.addEventListener('contextmenu', (e) => e.preventDefault()); p.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); turnPiece(p); } }); });
     const paint = (p) => {
       p.el.innerHTML = losa(p.cur, p.color); const R = alto(p.cur), C = ancho(p.cur);

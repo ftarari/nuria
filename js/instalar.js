@@ -2,7 +2,7 @@
 // En Android lo hace el propio navegador (beforeinstallprompt); si aún no lo permite, y en el iPhone, se explican los pasos.
 // Lo que se sabe se guarda en nuria.instalar = { no: no volver a ofrecerla sola, puesta: ya está instalada }. Es de cada móvil: no va en la copia de seguridad.
 import { h, tap, toast, brandmark, openSheet, hideSheet } from './ui.js';
-import { get, set } from './store.js';
+import { get, set, estrenada } from './store.js';
 import { enEste } from './util.js';
 
 const UA = navigator.userAgent;
@@ -70,7 +70,7 @@ export function installSheet({ go, auto = false, despues = () => {} } = {}) {
     } else {
       kids.push(h('ol', { class: 'inssteps' }, ...steps().map((x) => h('li', {}, h('span', {}, ...x)))));
       // En el iPhone la app instalada no ve lo que se ha guardado en Safari
-      if (ios && go && Object.keys(get('days', {})).length) {
+      if (ios && go && estrenada()) {
         const copy = h('button', { class: 'linkbtn', type: 'button' }, 'Hacer la copia');
         tap(copy, () => { shut(); go('ajustes/copia'); });
         kids.push(h('p', { class: 'insnote' }, 'Lo que llevas hecho aquí no pasa solo. Haz antes una copia de seguridad y recupérala en la app instalada. ', copy));

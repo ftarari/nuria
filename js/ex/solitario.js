@@ -1,7 +1,8 @@
 // Solitario: el clásico de siete columnas, con baraja francesa. Se comprueba al repartir que la partida tiene solución.
 import { h, toast, rules } from '../ui.js';
 import { gbar, gbtn, terminar } from '../botones.js';
-import { shuffle, tier } from '../util.js';
+import { shuffle } from '../util.js';
+import { escalera, peldano } from '../niveles.js';
 import { still, burst, wave, wiggle, touch } from '../anim.js';
 
 const S = ['picas', 'corazones', 'tréboles', 'diamantes'], ROJO = [0, 1, 0, 1];
@@ -61,7 +62,11 @@ function playout(s0, draw) {
 // De cada n partidas de prueba, qué parte sale
 function ease(s, draw, n) { let w = 0; for (let i = 0; i < n; i++) if (playout(s, draw)) w++; return w / n; }
 // Cartas que se sacan cada vez y lo fácil que tiene que ser el reparto (parte de las partidas de prueba que salen)
-export const nivelSol = (lv) => { const [draw, min, max] = tier(lv, [[1, 0.6, 1], [1, 0.45, 0.9], [1, 0.3, 0.7], [1, 0.2, 0.5], [1, 0.04, 0.3], [3, 0.35, 1], [3, 0.22, 0.6], [3, 0.12, 0.4], [3, 0.05, 0.22], [3, 0.01, 0.1]]); return { draw, min, max }; };
+// r: cartas que da el mazo cada vez · s: de cada cien partidas jugadas con sentido y algo de azar, cuántas salen con ese reparto
+export const NIVELES = escalera({ r: 1, s: 88 }, `
+  s-3 s-3 s-3 s-3 s-4    s-4 s-5 s-4 s-5 s-4       s-3 s-3 s-3 s-3 s-3    s-4 s-4 s-3 s-4 s-3    s-2 s-2 s-2 s-2 r=3,s=67
+  s-5 s-5 s-5 s-5 s-5    s-3 s-3 s-3 s-3 s-3       s-3 s-3 s-3 s-3 s-2    s-2 s-2 s-2 s- s-      s- s- s- s-`);
+export const nivelSol = (lv) => { const { r, s } = peldano(lv, NIVELES), x = s / 100; return { draw: r, min: x * 0.8, max: x * 1.2 + 0.03 }; };
 
 // ---------- Dibujo de las cartas ----------
 const PALO = [
@@ -87,9 +92,9 @@ function naipe(c) {
 }
 
 export const solitario = {
-  id: 'solitario', fam: 'razon', name: 'Solitario', themed: false, long: true,
+  id: 'solitario', fam: 'razon', name: 'Solitario', themed: false, long: true, corto: true, cabe: 24,
   gen({ lv, mode }) {
-    const N = nivelSol(mode === 'mission' ? Math.min(lv, 5) : lv), from = mode === 'mission' ? 4 : 0; // en la misión, con las cuatro primeras de cada palo ya subidas
+    const N = nivelSol(lv), from = mode === 'mission' ? 4 : 0; // en la misión, con las cuatro primeras de cada palo ya subidas
     const cards = Array.from({ length: 52 }, (_, i) => i).filter((c) => rank(c) >= from), t0 = Date.now();
     let best = null, far = 9;
     while (Date.now() - t0 < 450) {

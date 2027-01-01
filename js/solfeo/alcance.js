@@ -29,7 +29,8 @@ const PRACTICA = {
   seguir: [[1, 'pentagrama clave misi docentral graves agudas figuras corcheas compas pasos alteraciones puntillo anacrusa frase2'], [2, 'ligaduras sosclave bemclave'], [4, 'frase'], [5, 'milinea'], [7, 'becuadro'], [8, 'semicorcheas']],
 };
 export const dePractica = (id) => `practica/${id}`; // su clave en alcance(), faltan() y topa()
-const tabla = (clave) => PIDE[clave] || PRACTICA[clave.replace('practica/', '')] || [[10, '']];
+// Lo que no es de música no tiene tabla, y los encargos de construir ni siquiera tienen juego (clave sin valor): a todo eso se llega siempre
+const tabla = (clave = '') => PIDE[clave] || PRACTICA[clave.replace('practica/', '')] || [[10, '']];
 export const lecciones = () => get('solfeo', {}).lec || {};
 // El nivel más alto al que se puede pedir (0: todavía no puede salir). Los que no son de música, hasta el 10
 export function alcance(clave, hechas = lecciones()) {

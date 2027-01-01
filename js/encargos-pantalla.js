@@ -51,8 +51,9 @@ const banda = (q, tit, sub) => h('div', { class: 'en-banda' }, foto(q), h('span'
 // Antes de empezar un juego que ha pedido alguien
 export function bandaJuego(id) { const e = E.pedido(id); return e ? banda(E.deQue(e).q, `Encargo de ${E.vecinoDe(e).n}`, E.texto(e, 't')) : null; }
 // En el resultado: si con esta partida se ha cumplido el encargo de alguien o si todavía no, y cómo va la misión del pueblo. gana: si ha dado monedas.
-// Devuelve { hecho, html } o null
-export function resultadoJuego(id, gana) {
+// Devuelve { hecho, html } o null. Si algo de los encargos falla, el resultado del juego sale igual, sin esto
+export function resultadoJuego(id, gana) { try { return deEncargos(id, gana); } catch (e) { console.error('Encargos:', e); return null; } }
+function deEncargos(id, gana) {
   const r = gana ? E.jugado(id) : { e: E.pedido(id) }, e = r.e, m = E.estado(town()).mis, L = [];
   if (e) { const n = E.vecinoDe(e).n, nuevo = E.ensena(e); L.push(banda(E.deQue(e).q, gana ? `Encargo de ${n}: ¡hecho!` : `El encargo de ${n} sigue en pie`, gana ? (nuevo ? `Te espera en el pueblo para abrirte «${exercise(nuevo).name}».` : 'Te espera en el pueblo para darte las gracias.') : 'No hay prisa. Prueba otra vez cuando quieras.')); }
   if (r.hecha || r.mision) L.push(h('div', { class: 'en-banda' }, h('span', { class: 'en-foto en-med', html: r.hecha ? I.hecho : I.agenda }), h('span', {}, h('b', {}, r.hecha ? 'Misión de hoy del pueblo: ¡cumplida!' : `Misión de hoy del pueblo: ${r.mision.v} de ${r.mision.n} juegos`), h('small', {}, r.hecha ? (m.abre ? `Ya puedes construir ${el(m.abre)}.` : 'Mañana saldrá otra.') : r.mision.ok ? 'Los juegos ya están. Mira en la Agenda lo que falta.' : 'Otro juego distinto y esta parte está hecha.'))));

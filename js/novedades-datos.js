@@ -12,6 +12,7 @@
 // Quien se haya saltado versiones las ve todas juntas, y quien estrene la app puede leerlas también: mejor decir lo que hay
 // («Un juego de memoria…») que lo que había antes.
 export const NOVEDADES = [
+  { v: '12.9', cosas: [] },
   { v: '12.8', cosas: [
     ['musica', 'Música a tu medida', 'En «Practicar» y «Jugar» verás qué va con las lecciones que llevas.'],
     ['lectura', 'Lo que va por delante, avisa', 'Te dice qué lección viene antes. Puedes hacerlo igualmente.'],
